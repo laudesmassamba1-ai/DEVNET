@@ -11,13 +11,14 @@ import { CommentsPanel } from "@/components/CommentsPanel";
 import { GifPicker } from "@/components/GifPicker";
 import { Icon, asIconName } from "@/components/Icon";
 import { Motion } from "@/components/Motion";
+import { LinkPreviewCard } from "@/components/LinkPreviewCard";
 import { PostCard } from "@/components/PostCard";
 import { PostOwnerTools } from "@/components/PostOwnerTools";
 import { Sheet } from "@/components/Sheet";
 import { groupStoriesByAuthor, StoryRail, StoryViewer } from "@/components/StoryRail";
 import { useToast } from "@/components/Toast";
 import { WovenBand } from "@/components/WovenBand";
-import { api } from "@/lib/api/client";
+import { api, usingDemoData } from "@/lib/api/client";
 import { useSession } from "@/hooks/useSession";
 import { StatusComposer } from "@/components/StatusComposer";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -31,12 +32,18 @@ import {
   type StoryAudience,
 } from "@/lib/stories";
 import {
+  fetchBookmarkedPostIds,
+  toggleBookmark,
+} from "@/lib/signets";
+import {
   fetchFeedHydrationCached as fetchFeedHydration,
   fetchFeedPageCached as fetchFeedPage,
+  fetchLikedPostIds,
+  fetchMyReactions,
+  fetchRepostIds,
   setReaction, toggleLike, toggleRepost, type FeedScope,
   invalidatePostCache,
 } from "@/lib/social";
-import { toggleBookmark } from "@/lib/signets";
 import { usePostActions } from "@/hooks/usePostActions";
 import {
   fetchProjects,
@@ -49,10 +56,49 @@ import type { PostWithAuthor, StoryWithAuthor } from "@/lib/types";
 import type { Gif } from "@/lib/gifs";
 import { OPEN_POST_COMPOSER_EVENT } from "@/lib/ui-events";
 import { FEED_DENSITY_KEY, type FeedDensity } from "@/lib/ui-preferences";
-import { FeedRepositoryError } from "@/modules/feed";
+import { FeedRepositoryError, type FeedHydration } from "@/modules/feed";
 import { LANG_OPTIONS, readDraft, saveDraft } from "@/lib/feed-composer";
 import { mergePosts } from "@/lib/feed-posts";
+import { domainOf, fetchLinkPreview, firstUrl, normalizeUrl, type LinkPreview } from "@/lib/link-preview";
 import { peekCachedQuery } from "@/lib/queryCache";
+
+/**
+ * Repli quand le site ne fournit pas d'aperçu : on garde l'adresse et
+ * son domaine, sans image ni description inventées. Le message d'erreur
+ * promet que le lien reste publiable ; cette fonction tient la promesse.
+ */
+function linkOnlyPreview(url: string): LinkPreview {
+  const site = domainOf(url);
+  return { url, title: site, description: "", image: "", site };
+}
+
+/**
+ * État des interactions du lecteur pour une page.
+ *
+ * En production, la session serveur permet une lecture groupée et sûre.
+ * En démonstration, il n'y a **pas** de session serveur : la route
+ * renvoie l'état neutre, et l'écran croit alors que rien n'a été aimé,
+ * republié ou enregistré. On lit donc directement le store local, avec
+ * l'identifiant du compte choisi dans le navigateur. C'est ce qui rend
+ * le repost stable après un changement d'onglet.
+ */
+async function hydrateFeed(
+  me: string | undefined,
+  postIds: string[],
+): Promise<FeedHydration | null> {
+  if (!me) return null;
+  if (!usingDemoData()) return fetchFeedHydration(postIds);
+
+  const [likedPostIds, repostedPostIds, reactions, bookmarkedPostIds] =
+    await Promise.all([
+      fetchLikedPostIds(me, postIds),
+      fetchRepostIds(me, postIds),
+      fetchMyReactions(me, postIds),
+      fetchBookmarkedPostIds(me, postIds),
+    ]);
+
+  return { likedPostIds, repostedPostIds, reactions, bookmarkedPostIds };
+}
 
 export default function FeedPage() {
   const { profile } = useSession();
@@ -80,6 +126,13 @@ export default function FeedPage() {
   const [media, setMedia] = useState<{ url: string; kind: "image" | "video" } | null>(null);
   /** Envoi du média en cours : publier maintenant enverrait l'ancien état. */
   const [mediaBusy, setMediaBusy] = useState(false);
+  /** Article joint à la publication — cinq champs recopiés, pas un aperçu live. */
+  const [link, setLink] = useState<LinkPreview | null>(null);
+  /** Brouillon d'adresse, avant que l'aperçu ne soit lu. */
+  const [linkInput, setLinkInput] = useState("");
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkError, setLinkError] = useState<string | null>(null);
   /** Atelier visuel ouvert par-dessus la feuille de publication. */
   /** Texte des calques du statut en cours d'édition. */
   const [storyText, setStoryText] = useState("");
@@ -181,7 +234,7 @@ export default function FeedPage() {
    * fait croire à un échec — donc on lit, et le canal ne sert plus qu'à
    * actualiser les autres.
    */
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (replace = false) => {
     invalidatePostCache();
     setFeedError(null);
     try {
@@ -196,7 +249,11 @@ export default function FeedPage() {
       }
       const page = await fetchFeedPage({ scope, me: profile?.id });
       setEmptyScope(page.emptyScope);
-      setPosts((prev) => mergePosts(prev, page.rows));
+      // Une fusion garde les pages déjà lues ; un remplacement est requis
+      // quand une carte doit **disparaître** (retrait d'un repost dans
+      // « Abonnements »). Fusionner laisserait la carte fantôme à l'écran
+      // alors que la base ne la rend plus.
+      setPosts((prev) => (replace ? page.rows : mergePosts(prev, page.rows)));
       setHasMore(page.more);
     } catch (error) {
       if (!(error instanceof FeedRepositoryError)) throw error;
@@ -241,7 +298,7 @@ export default function FeedPage() {
     // Hydratation et projets sont indépendants : les lancer ensemble
     // supprime un aller-retour complet sur « charger plus ».
     const [hydration, projects] = await Promise.all([
-      profile ? fetchFeedHydration(added) : Promise.resolve(null),
+      profile ? hydrateFeed(profile.id, added) : Promise.resolve(null),
       fetchProjectsForPosts(added),
     ]);
     if (genRef.current !== gen) return;
@@ -258,7 +315,11 @@ export default function FeedPage() {
       }
       return next;
     });
-    setCursor(page.rows.length ? page.rows[page.rows.length - 1].created_at : cursor);
+    setCursor(
+      page.rows.length
+        ? page.rows[page.rows.length - 1].feed_at ?? page.rows[page.rows.length - 1].created_at
+        : cursor,
+    );
   }
 
   /** Bascule entre « Tout », « Abonnements » et « Communautés ». */
@@ -364,7 +425,11 @@ export default function FeedPage() {
       if (!alive || genRef.current !== gen) return null;
       setEmptyScope(page.emptyScope);
       setHasMore(page.more);
-      setCursor(page.rows.length ? page.rows[page.rows.length - 1].created_at : null);
+              setCursor(
+          page.rows.length
+            ? page.rows[page.rows.length - 1].feed_at ?? page.rows[page.rows.length - 1].created_at
+            : null,
+        );
       return page.rows;
     };
 
@@ -379,7 +444,7 @@ export default function FeedPage() {
       // lectures indépendantes : les mener en parallèle évite d'additionner
       // leurs latences au premier affichage du fil.
       const [hydration, projects] = await Promise.all([
-        profile ? fetchFeedHydration(rows.map((r) => r.id)) : Promise.resolve(null),
+        profile ? hydrateFeed(profile.id, rows.map((r) => r.id)) : Promise.resolve(null),
         fetchProjectsForPosts(rows.map((r) => r.id)),
       ]);
       if (!alive || genRef.current !== gen) return;
@@ -543,6 +608,11 @@ export default function FeedPage() {
     setGif(null);
     setMedia(null);
     setMediaBusy(false);
+    setLink(null);
+    setLinkInput("");
+    setLinkBusy(false);
+    setLinkOpen(false);
+    setLinkError(null);
     // Le projet choisi ne survit pas à la publication : le rattachement
     // est une décision par publication, pas une préférence. Le garder
     // ferait rattacher par automatisme des publications sans rapport.
@@ -556,6 +626,38 @@ export default function FeedPage() {
     setStoryText("");
     await refreshStories();
     toast("Statut publié · 24 h");
+  }
+
+  /**
+   * Lit l'aperçu d'un article, puis le garde dans le brouillon.
+   *
+   * Un échec n'est **pas** un blocage : on peut toujours publier le lien
+   * nu. L'aperçu est un enrichissement, pas une condition de publication —
+   * un site qui refuse les robots ne doit pas empêcher de partager une
+   * adresse.
+   */
+  async function previewLink(raw: string) {
+    const candidate = normalizeUrl(raw) ?? firstUrl(raw) ?? firstUrl(text);
+    if (!candidate) {
+      setLinkOpen(true);
+      setLinkError("Colle une adresse valide (https://…)");
+      return;
+    }
+
+    setLinkOpen(true);
+    setLinkBusy(true);
+    setLinkError(null);
+    const { preview, error } = await fetchLinkPreview(candidate);
+    setLinkBusy(false);
+
+    if (!preview) {
+      setLinkError(error);
+      return;
+    }
+
+    setLink(preview);
+    setLinkInput(preview.url);
+    setLinkOpen(false);
   }
 
   /** Le GIF reste un lien : son animation survit, contrairement à un export. */
@@ -605,13 +707,45 @@ export default function FeedPage() {
   async function publish() {
     if (!profile) return;
     const body = text.trim();
-    // Un GIF peut tenir lieu de texte : envoyer un GIF seul est un geste
-    // complet, comme une image dans une messagerie.
-    if (!body && !gif && !media) return toast("Écris quelque chose ou choisis un GIF ou une photo", "err");
+    // L'adresse saisie dans le panneau compte même si l'aperçu a échoué :
+    // c'est elle qu'on publie « telle quelle ». Sans cette lecture,
+    // l'écran promettait une publication que le bouton refusait.
+    const typedUrl = normalizeUrl(linkInput) ?? firstUrl(linkInput);
+    // Un GIF, une photo ou un article peuvent tenir lieu de texte :
+    // partager un lien est un geste complet, pas un commentaire vide.
+    if (!body && !gif && !media && !link && !typedUrl) {
+      return toast("Écris quelque chose ou choisis un GIF, une photo ou un article", "err");
+    }
     if (mediaBusy) return toast("Le média est encore en cours d'envoi", "err");
     if (media?.kind === "video") return toast("Le fil accepte les photos, pas les vidéos.", "err");
 
+    // Si le texte contient déjà une adresse et qu'aucun article n'est
+    // joint, on tente l'aperçu **au moment de publier**. C'est le geste
+    // naturel : coller un lien puis appuyer sur Publier. Un échec ne
+    // bloque rien — on publie alors le lien nu, ce qui reste une
+    // publication complète.
+    // Verrouillé avant l'aperçu : sans cela, un double clic pendant la
+    // lecture du site publierait deux fois la même chose.
     setBusy(true);
+
+    let article = link;
+    if (!article) {
+      // Le panneau d'adresse prime sur une adresse trouvée dans le texte :
+      // c'est le champ que l'utilisateur a rempli pour ça.
+      const detected = typedUrl ?? firstUrl(body);
+      if (detected) {
+        setLinkBusy(true);
+        const { preview } = await fetchLinkPreview(detected);
+        setLinkBusy(false);
+        if (preview) article = preview;
+        else if (typedUrl) {
+          // Échec d'aperçu : on publie le lien nu plutôt que de bloquer.
+          // La carte montre le domaine, seule information vérifiable.
+          article = linkOnlyPreview(typedUrl);
+        }
+      }
+    }
+
     // On relit la ligne insérée : il faut son identifiant pour la
     // rattacher à un projet. Une publication sans projet reste possible —
     // le rattachement est une information, pas une obligation.
@@ -635,6 +769,13 @@ export default function FeedPage() {
         // sa propre transformation (redimension, format MP4 pour vidéo).
         media_url: media?.url ?? "",
         media_type: media?.kind ?? "",
+        // L'article partagé (migration 082). Cinq champs recopiés : le
+        // fil ne contacte jamais un site tiers en affichant une carte.
+        link_url: article?.url ?? "",
+        link_title: article?.title ?? "",
+        link_description: article?.description ?? "",
+        link_image: article?.image ?? "",
+        link_site: article?.site ?? "",
       })
       .select("id")
       .single();
@@ -776,8 +917,15 @@ export default function FeedPage() {
     setRepostedIds((prev) =>
       reposted ? [...new Set([...prev, id])] : prev.filter((x) => x !== id),
     );
-    toast(reposted ? "Republié dans votre fil" : "Republié retiré");
-    void refresh();
+    toast(reposted ? "Republié dans ton fil" : "Republié retiré");
+    /*
+     * On remplace, on ne fusionne pas. Le fil relu place la reprise en
+     * tête — c'est tout le geste — alors qu'une fusion garderait l'ordre
+     * précédent et laisserait la carte à sa place d'origine. Le
+     * remplacement fait aussi disparaître une carte retirée dans
+     * « Abonnements ».
+     */
+    void refresh(true);
   }
 
   /**
@@ -851,7 +999,7 @@ export default function FeedPage() {
         <div className="mx-auto flex w-full min-w-0 max-w-[1000px] items-start justify-center gap-6 overflow-x-clip">
         <div className="w-full min-w-0 max-w-[720px] shrink-0 sm:max-w-[620px]">
         <div className="mb-3 flex min-h-11 items-center justify-between gap-3">
-          <h1 className="font-display text-[22px] font-semibold tracking-[-0.03em]">
+          <h1 className="font-display text-20 font-semibold tracking-[-0.03em]">
             Fil
           </h1>
           <div className="flex items-center gap-2">
@@ -920,7 +1068,7 @@ export default function FeedPage() {
           >
             <Icon name="package" size={14} strokeWidth={1.8} className="shrink-0 text-chalk-4" />
             <p className="label-micro min-w-0 flex-1 leading-[1.5] text-chalk-4">
-              Jeu d&apos;exemple — ne compte pas dans le score.
+              Jeu d&apos;exemple. Ne compte pas dans le score.
             </p>
             <button
               type="button" onClick={unseed} disabled={seeding}
@@ -942,7 +1090,27 @@ export default function FeedPage() {
             role="tablist"
             aria-label="Portée du fil"
             data-tour="feed-scope"
-            className="mb-3 flex gap-0 border-b border-line-2"
+            onKeyDown={(e) => {
+              /* Un role="tablist" doit être parcourable aux flèches : sans
+                 ce gestionnaire, les quatre portées sont atteignables au Tab
+                 (donc quatre arrêts pour rien) et aucune ne se choisit à la
+                 flèche. On suit le modèle WAI-ARIA des onglets. */
+              const order = ["all", "for-you", "followed", "communities"];
+              if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+              const items = Array.from(
+                e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+              );
+              const i = items.indexOf(document.activeElement as HTMLButtonElement);
+              if (i < 0) return;
+              e.preventDefault();
+              const next =
+                e.key === "ArrowRight"
+                  ? (i + 1) % items.length
+                  : (i - 1 + items.length) % items.length;
+              items[next].focus();
+              setScopeAndReset(order[next] as FeedScope | "communities");
+            }}
+            className="mb-3 -mx-4 flex gap-0 overflow-x-auto border-b border-line-2 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {([
               ["all", "Tout"],
@@ -955,8 +1123,9 @@ export default function FeedPage() {
                 role="tab"
                 type="button"
                 aria-selected={scope === value}
+                tabIndex={scope === value ? 0 : -1}
                 onClick={() => setScopeAndReset(value)}
-                className={`-mb-0.5 flex min-h-(--h-tap) items-center tab-underline px-3.5 py-2 font-mono text-12 max-[340px]:px-1.5 max-[340px]:tracking-[0.08em]
+                className={`-mb-0.5 flex min-h-(--h-tap) shrink-0 items-center whitespace-nowrap tab-underline px-3.5 py-2 font-mono text-12
                   font-bold uppercase tracking-[0.12em] transition-colors
                   duration-(--d-fast)
                   ${scope === value
@@ -1052,6 +1221,7 @@ export default function FeedPage() {
             onRepost={onRepost}
             bookmarked={bookmarkedIds.includes(p.id)}
             onBookmark={onBookmark}
+            onQuoted={() => void refresh()}
             onToggleLike={onToggleLike}
             onOpenComments={setCommentsFor}
             onOpenProfile={(pseudo) => router.push(`/u/${pseudo}`)}
@@ -1076,12 +1246,7 @@ export default function FeedPage() {
                 type="button"
                 onClick={loadMore}
                 disabled={loadingMore}
-                className="inline-flex h-(--h-tap) items-center gap-2
-                  rounded-(--radius-input) border border-line-2
-                  px-4 font-mono text-12 font-bold uppercase
-                  tracking-[0.12em] text-chalk-3 transition-colors
-                  duration-(--d-fast)
-                  hover:border-signal hover:text-signal disabled:opacity-40"
+                className="btn-action inline-flex h-(--h-tap) items-center gap-2 rounded-(--radius-input) border border-line-2 px-4 text-chalk-3 transition-colors duration-(--d-fast) hover:border-signal hover:text-signal disabled:opacity-40"
               >
                 <span aria-hidden={loadingMore || undefined}>
                   {loadingMore ? <Spinner /> : null}
@@ -1113,6 +1278,34 @@ export default function FeedPage() {
         open={open}
         onClose={resetSheet}
         title="Nouveau post"
+        footer={
+          <div className="flex gap-2.5">
+            {busy ? (
+              /* La publication compile : lint → build → ship. Le pipeline
+                 tient la place de la barre d'action le temps de la
+                 livraison — le geste est lisible, pas un spinner muet. */
+              <div className="flex-1">
+                <BuildPipeline />
+              </div>
+            ) : (
+              <>
+                <button type="button" onClick={resetSheet}
+                  className="rounded-(--radius-input) border border-transparent px-5 text-13
+                    font-bold text-chalk-2 transition-colors hover:bg-surface-2 hover:text-chalk">
+                  Annuler
+                </button>
+                <button
+                  type="button" onClick={publish} disabled={busy || mediaBusy}
+                  className="mo-press flex h-(--h-tap) flex-1 items-center justify-center gap-2
+                    rounded-(--radius-input) border border-line-3 bg-signal text-13 font-bold
+                    text-void shadow-sh-2 disabled:opacity-40"
+                >
+                  Publier
+                </button>
+              </>
+            )}
+          </div>
+        }
       >
         <textarea
           value={text} onChange={(e) => setText(e.target.value)}
@@ -1120,7 +1313,7 @@ export default function FeedPage() {
           aria-label="Texte de la publication"
           placeholder="Partage une question, un extrait ou une avancée."
           className="mb-3 w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
-            text-14 leading-[1.6] placeholder:text-chalk-4"
+            text-15 leading-[1.6] placeholder:text-chalk-4"
         />
 
         {/* Le GIF se choisit dans une feuille à part : la grille a besoin
@@ -1140,7 +1333,121 @@ export default function FeedPage() {
             <Icon name="gif" size={16} />
             {gif ? "Changer le GIF" : "Ajouter un GIF"}
           </button>
+
+          {/* Partager un article : le lien devient une carte avec le
+              titre et l'image du site. L'aperçu se lit une fois, à la
+              composition — pas à chaque affichage du fil. */}
+          <button
+            type="button"
+            onClick={() => {
+              if (link) {
+                // « Changer » rouvre le champ : garder la carte affichée
+                // sous un panneau fermé donnerait un bouton sans effet.
+                setLink(null);
+                setLinkOpen(true);
+                return;
+              }
+              const detected = firstUrl(text);
+              if (detected) {
+                setLinkInput(detected);
+                void previewLink(detected);
+              } else {
+                // Fermer doit aussi effacer l'erreur : sinon le panneau
+                // reste affiché par `linkError` et le bouton semble mort.
+                const next = !linkOpen;
+                setLinkOpen(next);
+                if (!next) setLinkError(null);
+              }
+            }}
+            aria-expanded={linkOpen}
+            className="inline-flex min-h-(--h-tap) items-center gap-1.5
+              rounded-(--radius-chip) border border-line-3 px-3 font-mono
+              text-12 font-bold uppercase tracking-[0.08em] text-chalk-3
+              transition-colors duration-(--d-fast)
+              hover:border-signal hover:text-signal"
+          >
+            <Icon name="link" size={16} />
+            {link ? "Changer l'article" : "Partager un article"}
+          </button>
         </div>
+
+        {(linkOpen || linkError) && !link ? (
+          <div className="mb-3 rounded-(--radius-input) border border-line-2
+            bg-surface-2 px-3 py-3">
+            <label
+              htmlFor="post-link-url"
+              className="label-micro mb-1.5 block text-chalk-3"
+            >
+              Adresse de l’article
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="post-link-url"
+                type="url"
+                inputMode="url"
+                value={linkInput}
+                onChange={(event) => setLinkInput(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  event.preventDefault();
+                  void previewLink(linkInput);
+                }}
+                placeholder="https://exemple.dev/article"
+                className="h-(--h-input) min-w-0 flex-1 rounded-(--radius-input)
+                  border border-line-3 bg-surface px-3 font-mono text-13
+                  placeholder:text-chalk-4"
+              />
+              <button
+                type="button"
+                onClick={() => void previewLink(linkInput)}
+                disabled={linkBusy}
+                className="inline-flex min-h-(--h-tap) shrink-0 items-center gap-1.5
+                  rounded-(--radius-input) border border-line-3 px-3 font-mono
+                  text-12 font-bold text-chalk-2 transition-colors
+                  hover:border-signal hover:text-signal disabled:opacity-40"
+              >
+                {linkBusy ? <Spinner /> : <Icon name="link" size={12} />}
+                Aperçu
+              </button>
+            </div>
+            {linkError ? (
+              <p role="alert" className="mt-2 text-12 leading-[1.5] text-danger">
+                {linkError} — le lien peut quand même être publié tel quel.
+              </p>
+            ) : (
+              <p className="mt-2 text-12 leading-[1.5] text-chalk-4">
+                Le titre et l’image du site seront affichés avec ta publication.
+              </p>
+            )}
+          </div>
+        ) : null}
+
+        {link ? (
+          <div className="relative mb-3">
+            <LinkPreviewCard
+              url={link.url}
+              title={link.title}
+              description={link.description}
+              image={link.image}
+              site={link.site}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                setLink(null);
+                setLinkInput("");
+                setLinkOpen(false);
+              }}
+              aria-label="Retirer l’article"
+              className="absolute right-2 top-2 z-10 inline-flex size-11
+                items-center justify-center rounded-(--radius-pill)
+                border border-line-3 bg-void/80 text-chalk shadow-sh-1
+                transition-colors hover:border-danger hover:text-danger"
+            >
+              <Icon name="close" size={14} />
+            </button>
+          </div>
+        ) : null}
 
         {gif && (
           <Motion role="scale" className="mb-3">
@@ -1156,8 +1463,8 @@ export default function FeedPage() {
                 onClick={() => setGif(null)}
                 aria-label="Retirer le GIF"
                 className="absolute right-2 top-2 inline-flex size-11 items-center
-                  justify-center rounded-full border border-line-3 bg-void/80
-                  text-chalk shadow-sh-1 backdrop-blur transition-colors
+                  justify-center rounded-[var(--radius-pill)] border border-line-3 bg-void/80
+                  text-chalk shadow-sh-1 transition-colors
                   hover:border-danger hover:text-danger"
               >
                 <Icon name="close" size={14} />
@@ -1208,7 +1515,7 @@ export default function FeedPage() {
                 type="button"
                 onClick={() => setMedia(null)}
                 aria-label="Retirer le media"
-                className="absolute right-2 top-2 inline-flex size-11 items-center justify-center rounded-full border border-line-3 bg-void/80 text-chalk shadow-sh-1 backdrop-blur transition-colors hover:border-danger hover:text-danger"
+                className="absolute right-2 top-2 inline-flex size-11 items-center justify-center rounded-[var(--radius-pill)] border border-line-3 bg-void/80 text-chalk shadow-sh-1 transition-colors hover:border-danger hover:text-danger"
               >
                 <Icon name="close" size={14} />
               </button>
@@ -1234,7 +1541,7 @@ export default function FeedPage() {
                 value={lang} onChange={(e) => setLang(e.target.value)}
                 className="h-(--h-input) w-full cursor-pointer
                   rounded-(--radius-input) border border-line-3 bg-surface
-                  px-3.5 text-14 shadow-sh-1"
+                  px-3.5 text-15 shadow-sh-1"
               >
                 {LANG_OPTIONS.map((l) => (
                   <option key={l} value={l}>{l || "Sélectionner…"}</option>
@@ -1272,7 +1579,7 @@ export default function FeedPage() {
             pas de lien vers une liste vide. */}
         <div className="mb-4">
           <p className="prompt-label mb-2 text-chalk-2">
-            projet <span className="text-chalk-4">— facultatif</span>
+            projet <span className="text-chalk-4">(facultatif)</span>
           </p>
           {myProjects.length === 0 ? (
             /*
@@ -1326,32 +1633,6 @@ export default function FeedPage() {
           )}
         </div>
 
-        <div className="mt-1 flex gap-2.5">
-          {busy ? (
-            /* La publication compile : lint → build → ship. Le pipeline
-               tient la place de la barre d'action le temps de la
-               livraison — le geste est lisible, pas un spinner muet. */
-            <div className="flex-1">
-              <BuildPipeline />
-            </div>
-          ) : (
-            <>
-              <button type="button" onClick={resetSheet}
-                className="rounded-(--radius-input) border border-transparent px-5 text-13
-                  font-bold text-chalk-2 transition-colors hover:bg-surface-2 hover:text-chalk">
-                Annuler
-              </button>
-              <button
-                type="button" onClick={publish} disabled={busy || mediaBusy}
-                className="mo-press flex h-(--h-tap) flex-1 items-center justify-center gap-2
-                  rounded-(--radius-input) border border-line-3 bg-signal text-13 font-bold
-                  text-void shadow-sh-2 disabled:opacity-40"
-              >
-                Publier
-              </button>
-            </>
-          )}
-        </div>
       </Sheet>
 
 

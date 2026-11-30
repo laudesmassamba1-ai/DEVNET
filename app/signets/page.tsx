@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
+import { ContextRail, RailRow, RailSection } from "@/components/ContextRail";
 import { EmptyState, Loading, PrimaryButton } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
 import { Motion } from "@/components/Motion";
@@ -86,15 +87,46 @@ export default function BookmarksPage() {
   }
 
   return (
-    <AppShell path="~/signets">
+    <AppShell
+      path="~/signets"
+      rail={
+        <ContextRail ariaLabel="Résumé des signets">
+          <RailSection title="Ta collection">
+            <RailRow label="gardées" value={rows?.length ?? "—"} />
+            <RailRow
+              label="auteurs distincts"
+              value={
+                rows
+                  ? new Set(rows.map((r) => r.author?.id ?? r.author_id)).size
+                  : "—"
+              }
+            />
+            <RailRow
+              label="avec du code"
+              value={
+                rows
+                  ? rows.filter((r) => (r as { code?: unknown }).code).length
+                  : "—"
+              }
+            />
+          </RailSection>
+          <RailSection title="Confidentialité">
+            <p className="font-mono text-12 leading-relaxed text-chalk-4">
+              Un signet reste privé : il n&apos;apparaît ni sur ton profil, ni
+              dans le fil de l&apos;auteur, ni dans ses compteurs.
+            </p>
+          </RailSection>
+        </ContextRail>
+      }
+    >
       <div className="px-(--gutter) pt-3" data-tour="signets-list">
         <Motion role="slide" delay={0}>
           <header className="mb-3 border-b-(--bw-heavy) border-line-2 pb-4">
-            <h1 className="font-display text-[1.375rem] font-bold tracking-[-0.02em]">
+            <h1 className="font-display text-20 font-bold tracking-[-0.02em]">
               Signets
             </h1>
-            <p className="mt-1.5 max-w-[46ch] text-sm leading-relaxed text-chalk-3">
-              Vos publications gardées, privées.
+            <p className="mt-1.5 max-w-[46ch] text-sm leading-relaxed text-chalk-2">
+              Tes publications gardées, privées.
             </p>
           </header>
         </Motion>

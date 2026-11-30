@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppShell, IconButton } from "@/components/AppShell";
 import { EmptyState, Loading } from "@/components/Avatar";
 import { Icon, asIconName } from "@/components/Icon";
+import { ApplyAction, CompatibilityBadge } from "@/components/projects/ProjectMatchBits";
 import { Motion } from "@/components/Motion";
 import { Sheet } from "@/components/Sheet";
 import { useToast } from "@/components/Toast";
@@ -258,7 +259,7 @@ export default function ProjectsPage() {
     >
       <div className="px-(--gutter) pt-3" data-tour="projects-list">
         <Motion role="slide" delay={40}>
-          <p className="mb-4 text-13 leading-relaxed text-chalk-3">
+          <p className="mb-4 text-13 leading-relaxed text-chalk-2">
             Chaque projet est un dépôt. Ceux qui recrutent affichent votre compatibilité.
           </p>
         </Motion>
@@ -372,7 +373,7 @@ export default function ProjectsPage() {
                       </span>
 
                       {p.description && (
-                        <span className="mt-0.5 line-clamp-2 block text-sm leading-snug text-chalk-3">
+                        <span className="mt-0.5 line-clamp-2 block text-sm leading-snug text-chalk-2">
                           {p.description}
                         </span>
                       )}
@@ -407,7 +408,7 @@ export default function ProjectsPage() {
                       {p.demand_roles.map((r) => (
                         <span
                           key={`dr-${r}`}
-                          className="rounded-(--radius-chip) border border-signal/40 bg-signal/10 px-1.5 py-0.5 font-mono text-12 text-signal-d"
+                          className="rounded-(--radius-chip) border border-line-3 bg-surface-2 px-1.5 py-0.5 font-mono text-12 text-chalk-2"
                         >
                           {roleLabel(r)}
                         </span>
@@ -415,29 +416,27 @@ export default function ProjectsPage() {
                     </div>
                   )}
 
-                  {(match && p.seeking) || (p.seeking && p.created_by !== profile?.id) ? (
-                    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-                      {match && p.seeking ? (
-                        <CompatibilityBadge score={match.score} tone={match.verdict.tone} label={match.verdict.label} />
-                      ) : <span />}
-                      {p.seeking && p.created_by !== profile?.id && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setApplyTo(p);
-                            setApplyRole(p.demand_roles[0] ?? "developpement");
-                            setApplyMessage("");
-                          }}
-                          className="mo-press inline-flex h-(--h-tap) items-center justify-center gap-2
-                            self-start rounded-(--radius-input) border border-signal bg-signal px-4
-                            text-13 font-bold text-void shadow-sh-2"
-                        >
-                          <Icon name="send" size={14} strokeWidth={2} />
-                          Postuler
-                        </button>
-                      )}
-                    </div>
-                  ) : null}
+                  {/* Le pied d'action est TOUJOURS rendu. Plus haut, il
+                      disparaissait quand le projet ne recrutait pas : deux
+                      cartes voisines prenaient alors des hauteurs
+                      inégales, et le bouton de l'une tombait plus bas que
+                      celui de l'autre — l'œil cherchait l'action au lieu de
+                      la trouver. Un pied absent n'est pas un pied vide : le
+                      bouton reste, désactivé, avec sa raison. */}
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
+                    {match && p.seeking ? (
+                      <CompatibilityBadge score={match.score} tone={match.verdict.tone} label={match.verdict.label} />
+                    ) : <span />}
+                    <ApplyAction
+                      seeking={p.seeking}
+                      mine={p.created_by === profile?.id}
+                      onClick={() => {
+                        setApplyTo(p);
+                        setApplyRole(p.demand_roles[0] ?? "developpement");
+                        setApplyMessage("");
+                      }}
+                    />
+                  </div>
                 </div>
               </Motion>
             );
@@ -461,14 +460,14 @@ export default function ProjectsPage() {
           placeholder="registre-cooperatives"
           ref={focusOnMount}
           className="mb-4 h-(--h-input) w-full rounded-(--radius-input)
-            border border-line-3 bg-surface px-3.5 text-14 shadow-sh-1
+            border border-line-3 bg-surface px-3.5 text-15 shadow-sh-1
             transition-[transform,box-shadow] duration-(--d-base)
             ease-(--ease-spring) placeholder:text-chalk-4
             focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
         />
 
         <label htmlFor="proj-desc" className="prompt-label mb-1.5 block text-chalk-2">
-          description <span className="text-chalk-4">— facultatif</span>
+          description <span className="text-chalk-4">(facultatif)</span>
         </label>
         <textarea
           id="proj-desc"
@@ -477,7 +476,7 @@ export default function ProjectsPage() {
           rows={2}
           placeholder="Ce que ce dépôt fait, en une phrase."
           className="mb-4 w-full rounded-(--radius-input) border border-line-3
-            bg-surface px-3.5 py-3 text-14 shadow-sh-1
+            bg-surface px-3.5 py-3 text-15 shadow-sh-1
             transition-[transform,box-shadow] placeholder:text-chalk-4
             focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
         />
@@ -493,7 +492,7 @@ export default function ProjectsPage() {
               onChange={(e) => setLanguage(e.target.value)}
               placeholder="Python"
               className="h-(--h-input) w-full rounded-(--radius-input)
-                border border-line-3 bg-surface px-3.5 text-14 shadow-sh-1
+                border border-line-3 bg-surface px-3.5 text-15 shadow-sh-1
                 placeholder:text-chalk-4
                 focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
             />
@@ -507,7 +506,7 @@ export default function ProjectsPage() {
               value={stage}
               onChange={(e) => setStage(e.target.value as ProjectStage)}
               className="h-(--h-input) w-full rounded-(--radius-input)
-                border border-line-3 bg-surface px-3 text-14 shadow-sh-1
+                border border-line-3 bg-surface px-3 text-15 shadow-sh-1
                 focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
             >
               {PROJECT_STAGES.map((s) => (
@@ -539,7 +538,7 @@ export default function ProjectsPage() {
               onChange={(e) => setDemandLanguages(e.target.value)}
               placeholder="Python, SQL"
               className="mb-4 h-(--h-input) w-full rounded-(--radius-input)
-                border border-line-3 bg-surface px-3.5 text-14 shadow-sh-1
+                border border-line-3 bg-surface px-3.5 text-15 shadow-sh-1
                 placeholder:text-chalk-4
                 focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
             />
@@ -604,7 +603,7 @@ export default function ProjectsPage() {
       >
         {applyTo && (
           <>
-            <p className="mb-4 text-sm leading-relaxed text-chalk-3">
+            <p className="mb-4 text-sm leading-relaxed text-chalk-2">
               {applyTo.demand_languages.length > 0 || applyTo.demand_roles.length > 0
                 ? "Ce projet cherche : " +
                   [...applyTo.demand_languages, ...applyTo.demand_roles.map(roleLabel)].join(", ")
@@ -619,7 +618,7 @@ export default function ProjectsPage() {
               value={applyRole}
               onChange={(e) => setApplyRole(e.target.value)}
               className="mb-4 h-(--h-input) w-full rounded-(--radius-input)
-                border border-line-3 bg-surface px-3 text-14 shadow-sh-1
+                border border-line-3 bg-surface px-3 text-15 shadow-sh-1
                 focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
             >
               {(applyTo.demand_roles.length > 0
@@ -640,7 +639,7 @@ export default function ProjectsPage() {
               rows={3}
               placeholder="Ce que vous apportez, en deux phrases."
               className="mb-5 w-full rounded-(--radius-input) border border-line-3
-                bg-surface px-3.5 py-3 text-14 shadow-sh-1
+                bg-surface px-3.5 py-3 text-15 shadow-sh-1
                 placeholder:text-chalk-4
                 focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
             />
@@ -694,13 +693,20 @@ function FilterBar({
   onReset: () => void;
 }) {
   const selectClass =
-    "h-11 rounded-(--radius-chip) border border-line-2 bg-surface px-2.5 " +
+    "h-11 shrink-0 rounded-(--radius-chip) border border-line-2 bg-surface px-2.5 " +
     "font-mono text-12 text-chalk-2 shadow-sh-1 focus:border-signal";
 
   return (
     <Motion role="slide" delay={80}>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 font-mono text-12 uppercase tracking-[0.12em] text-chalk-4">
+      {/* À 390 px, ces trois `<select>` se repliaient sur trois lignes et
+          consommaient tout l'écran avant le premier résultat : on scrollait
+          pour trouver la liste qu'on était venu chercher. La rangée devient
+          une ligne qui défile — `shrink-0` sur chaque champ empêche
+          l'écrasement, et le défilement latéral est le geste naturel d'un
+          rail de filtres. */}
+      <div className="-mx-(--gutter) mb-3 flex items-center gap-2 overflow-x-auto
+        px-(--gutter) pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-12 uppercase tracking-[0.12em] text-chalk-4">
           <Icon name="search" size={12} />
           filtrer
         </span>
@@ -741,15 +747,23 @@ function FilterBar({
           ))}
         </select>
 
+        {/* Ce bouton est un **filtre activable**, posé à côté de trois
+            `<select>`. Même hauteur, même bordure, même monospace : il se
+            confondait avec eux, et son `aria-pressed` était le seul indice.
+            Une coche explicite l'état — un filtre actif doit se voir sans
+            qu'on compare deux bordures. */}
         <button
           type="button"
           onClick={() => onToggle("seekingOnly", true)}
           aria-pressed={filters.seekingOnly}
-          className={`mo-press h-11 rounded-(--radius-chip) border px-2.5 font-mono text-12
-            transition-colors ${filters.seekingOnly
+          className={`mo-press inline-flex h-11 items-center gap-1.5 rounded-(--radius-chip) border px-2.5
+            font-mono text-12 transition-colors ${filters.seekingOnly
               ? "border-signal bg-signal/15 text-signal-d"
               : "border-line-2 text-chalk-3 hover:border-signal"}`}
         >
+          {filters.seekingOnly && (
+            <Icon name="check" size={11} strokeWidth={2.6} aria-hidden="true" />
+          )}
           recrute
         </button>
 
@@ -773,27 +787,11 @@ function FilterBar({
 /* Compatibilité                                                       */
 /* ------------------------------------------------------------------ */
 
-function CompatibilityBadge({
-  score,
-  tone,
-  label,
-}: {
-  score: number;
-  tone: "ok" | "warn" | "danger";
-  label: string;
-}) {
-  const color =
-    tone === "ok" ? "text-signal-d border-signal/50 bg-signal/12"
-    : tone === "warn" ? "text-chalk-2 border-line-3 bg-surface-2"
-    : "text-danger border-danger/40 bg-danger/8";
-
-  return (
-    <span
-      title={`Compatibilité : ${label}`}
-      className={`shrink-0 rounded-(--radius-input) border px-2 py-1 text-center ${color}`}
-    >
-      <span className="tnum block font-display text-base font-bold leading-none">{score}</span>
-      <span className="mt-0.5 block font-mono text-12 uppercase tracking-[0.08em]">% compat.</span>
-    </span>
-  );
-}
+/**
+ * L'action d'une carte de projet, toujours présente.
+ *
+ * Trois états, un seul emplacement : postuler, ou la raison pour laquelle
+ * on ne peut pas. Un bouton qui disparaît laisse un blanc que le visiteur
+ * interprète comme « carte mal chargée » ; un bouton désactivé avec son
+ * motif lui répond sans qu'il ait à chercher.
+ */

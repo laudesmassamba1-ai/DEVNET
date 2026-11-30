@@ -29,8 +29,13 @@
   --color-chalk-3:    #9A978B;
   --color-chalk-4:    #9A978B;
   --color-line:       #2A2A23;
-  --color-line-2:     #35352D;
-  --color-line-3:     #44443B;
+  /* Contours porteurs d'information : 3:1 sur page, surface et surface-2
+     (WCAG 1.4.11 — un champ ou un bouton délimité par son seul filet doit
+     se voir). `line` reste le filet décoratif, sous le seuil, réservé aux
+     séparateurs qui ne portent rien. Mesuré par scripts/check-contrast.mjs. */
+  --color-line-2:     #6A6A62;
+  --color-line-3:     #73736A;
+  --color-edge-strong:#6F6E65;
   --color-signal:     #FF7A45;
   --color-signal-d:   #FF7A45;
   --color-signal-fill:#FF7A45;
@@ -67,11 +72,8 @@
 
   --story-ring-gradient: var(--color-signal);
 
-  /* Matière : lavis d'encre chaud, très bas, jamais un halo de bouton. */
-  --page-wash:
-    radial-gradient(920px 540px at 88% -10%, rgb(255 122 69 / 8%), transparent 62%),
-    radial-gradient(720px 480px at -12% 18%, rgb(95 191 134 / 4%), transparent 60%),
-    linear-gradient(180deg, #15140F 0%, #11110E 52%, #0E0E0B 100%);
+  /* Fond plein : aucune trame, aucun lavis, aucun halo. */
+  --page-wash: none;
 
   /* Space Grotesk pour les titres, Instrument Sans pour la lecture,
      IBM Plex Mono pour les données. */
@@ -106,7 +108,7 @@
   --glass-lens:           none;
   --glass-sheen:          none;
   --glass-rim:            none;
-  --color-edge:           var(--color-line);
+  --color-edge:           var(--color-line-2);
   --shadow-drop:          none;
   --shadow-drop-lg:       var(--shadow-sh-1);
   --overlay-veil-bg:  rgb(17 17 14 / 72%);
@@ -295,9 +297,7 @@
 /* Thème clair : papier et encre, sans transparence ni halo. */
 :root[data-theme="light"] {
   color-scheme: light;
-  --page-wash:
-    radial-gradient(900px 520px at 88% -8%, rgb(255 122 69 / 8%), transparent 62%),
-    linear-gradient(180deg, #FAF8F2 0%, #F6F4EF 55%, #F1EEE6 100%);
+  --page-wash: none;
   --color-void: #16150F;
   --color-page: #F6F4EF;
   --color-page-end: #F6F4EF;
@@ -309,18 +309,22 @@
   --color-chalk-3: #58554B;
   --color-chalk-4: #6B685E;
   --color-line: #E3DFD3;
-  --color-line-2: #D7D2C5;
-  --color-line-3: #C6C0B2;
-  --color-signal: #C2410C;
+  /* Même doctrine qu'en sombre : les contours porteurs à 3:1 (voir le
+     bloc ci-dessus). `signal` descend d'un cran pour tenir 4,5:1 sur
+     surface-2. */
+  --color-line-2: #8D887B;
+  --color-line-3: #847E70;
+  --color-edge-strong:#8A8474;
+  --color-signal: #BF3E09;
   --color-signal-d: #A3330B;
-  --color-signal-fill: #C2410C;
+  --color-signal-fill: #BF3E09;
   --color-phosphor: #2F7D4F;
   --color-phosphor-d: #2F7D4F;
   --color-ok: #2F7D4F;
   --color-danger: #B3261E;
   --color-warn: #815A18;
   --color-info: #53645C;
-  --color-edge: #E3DFD3;
+  --color-edge: var(--color-line-2);
   --glass-bg: var(--color-surface);
   --glass-bg-strong: var(--color-surface);
   --glass-sheen: none;
@@ -370,10 +374,7 @@
    ══════════════════════════════════════════════════════════════════════ */
 :root[data-theme="savane"] {
   color-scheme: dark;
-  --page-wash:
-    radial-gradient(920px 540px at 84% -10%, rgb(32 191 169 / 10%), transparent 60%),
-    radial-gradient(720px 480px at 0% 100%, rgb(214 168 79 / 6%), transparent 55%),
-    linear-gradient(180deg, #0D1B17 0%, #0B1715 55%, #08120F 100%);
+  --page-wash: none;
 
   /* ── Fond et surfaces ── */
   --color-void: #0B1715;
@@ -393,7 +394,7 @@
   --color-line: #1E3A31;
   --color-line-2: #27483D;
   --color-line-3: #35604F;
-  --color-edge: #1E3A31;
+  --color-edge: var(--color-line-2);
 
   /* ── Action : turquoise, la touche d'interaction ── */
   --color-signal: #20BFA9;
@@ -456,7 +457,7 @@
   --gradient-ember:      var(--color-gold);
   --gradient-phosphor:   var(--color-signal);
   --gradient-aura:       none;
-  --story-ring-gradient: linear-gradient(135deg, var(--color-gold), var(--color-gold-d));
+  --story-ring-gradient: var(--color-gold);
 
   /* ── Densité : coque plus basse, rayons plus courts ── */
   --space-md: 10px;
@@ -495,11 +496,7 @@
 
 :root[data-theme="savane"] body {
   background-color: var(--color-page);
-  /* Une lueur très basse en haut de page : le fond respire sans devenir
-     un dégradé décoratif. */
-  background-image:
-    radial-gradient(120% 60% at 50% -10%, rgb(8 127 91 / 22%), transparent 70%);
-  background-repeat: no-repeat;
+  background-image: none;
 }
 
 /* Le turquoise est clair : le texte posé dessus doit être le vert nuit. */
@@ -548,9 +545,7 @@
    ══════════════════════════════════════════════════════════════════════ */
 :root[data-theme="savane-clair"] {
   color-scheme: light;
-  --page-wash:
-    radial-gradient(900px 520px at 84% -8%, rgb(32 191 169 / 7%), transparent 60%),
-    linear-gradient(180deg, #F7F4EA 0%, #F4F1E8 55%, #EEEAE0 100%);
+  --page-wash: none;
 
   --color-void: #0B1715;
   --color-page: #F4F1E8;
@@ -567,7 +562,7 @@
   --color-line: #DDD7C6;
   --color-line-2: #CFC8B4;
   --color-line-3: #BDB5A0;
-  --color-edge: #DDD7C6;
+  --color-edge: var(--color-line-2);
 
   /* Action : turquoise assombri — 5,2:1 sur ivoire, avec l'ivoire dessus. */
   --color-signal: #0A7263;
@@ -625,7 +620,7 @@
   --gradient-ember:      var(--color-gold);
   --gradient-phosphor:   var(--color-signal);
   --gradient-aura:       none;
-  --story-ring-gradient: linear-gradient(135deg, var(--color-gold), var(--color-gold-d));
+  --story-ring-gradient: var(--color-gold);
 
   /* Même densité que le thème nuit. */
   --space-md: 10px;
@@ -662,9 +657,7 @@
 
 :root[data-theme="savane-clair"] body {
   background-color: var(--color-page);
-  background-image:
-    radial-gradient(120% 60% at 50% -10%, rgb(10 114 99 / 10%), transparent 70%);
-  background-repeat: no-repeat;
+  background-image: none;
 }
 
 :root[data-theme="savane-clair"] .bg-signal {
@@ -705,9 +698,7 @@
    ══════════════════════════════════════════════════════════════════════ */
 :root[data-theme="bleu-nuit"] {
   color-scheme: light;
-  --page-wash:
-    radial-gradient(900px 520px at 88% -8%, rgb(32 191 169 / 10%), transparent 62%),
-    linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 55%, #F1F5F9 100%);
+  --page-wash: none;
 
   --color-void: #14213D;
   --color-page: #FFFFFF;
@@ -729,7 +720,7 @@
   --color-line: #E2E8F0;
   --color-line-2: #CBD5E1;
   --color-line-3: #94A3B8;
-  --color-edge: #E2E8F0;
+  --color-edge: var(--color-line-2);
 
   --color-signal: #20BFA9;
   --color-signal-d: #0F766E;
@@ -771,7 +762,7 @@
   --gradient-ember: var(--color-signal);
   --gradient-phosphor: var(--color-phosphor);
   --gradient-aura: none;
-  --story-ring-gradient: linear-gradient(135deg, var(--color-signal), #14213D);
+  --story-ring-gradient: var(--color-signal);
 
   --color-code-bg: #F1F5F9;
   --color-code-plain: #14213D;
@@ -807,7 +798,7 @@
    ══════════════════════════════════════════════════════════════════════ */
 :root[data-theme="savane"] .verify-badge,
 :root[data-theme="savane-clair"] .verify-badge {
-  background: linear-gradient(135deg, #F0DBA6 0%, #D6A84F 52%, #A87C2B 100%);
+  background: #D6A84F;
   color: #20160A;
   box-shadow: inset 0 0 0 1px rgb(255 246 220 / 55%);
   filter:
@@ -816,7 +807,7 @@
 }
 
 :root[data-theme="savane-clair"] .verify-badge {
-  background: linear-gradient(135deg, #E8CD8C 0%, #C0912F 52%, #8A6218 100%);
+  background: #C0912F;
 }
 
 [data-code-variant="paper"] {
@@ -1052,56 +1043,56 @@
 }
 .verify-shape-square {
   border-radius: 30%;
-  background: linear-gradient(135deg, #8FB4CE 0%, #4A7A99 100%);
+  background: #4A7A99;
   color: rgba(255, 255, 255, 0.96);
 }
 .verify-shape-diamond {
   clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
-  background: linear-gradient(135deg, #B7BFC9 0%, #7C8794 100%);
+  background: #7C8794;
   color: #141A20;
 }
 .verify-shape-triangle {
   clip-path: polygon(50% 4%, 100% 96%, 0% 96%);
-  background: linear-gradient(135deg, #CFA98C 0%, #9C6E4E 100%);
+  background: #9C6E4E;
   color: #22130A;
 }
 .verify-shape-pentagon {
   clip-path: polygon(50% 0%, 100% 39%, 81% 100%, 19% 100%, 0% 39%);
-  background: linear-gradient(135deg, #B6C878 0%, #7C9A45 100%);
+  background: #7C9A45;
   color: #1B2408;
 }
 .verify-shape-hexagon {
   clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-  background: linear-gradient(135deg, #8FCB9E 0%, #4C8B65 100%);
+  background: #4C8B65;
   color: rgba(255, 255, 255, 0.96);
 }
 .verify-shape-octagon {
   clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%);
-  background: linear-gradient(135deg, #87C8C2 0%, #3F8C86 100%);
+  background: #3F8C86;
   color: rgba(255, 255, 255, 0.96);
 }
 /* La clé de voûte : un trapèze posé sur sa base large. L'architecte ne
    porte plus une étoile — une pierre taillée dit le métier. */
 .verify-shape-keystone {
   clip-path: polygon(16% 6%, 84% 6%, 100% 94%, 0% 94%);
-  background: linear-gradient(135deg, #9BA6CE 0%, #5A6699 100%);
+  background: #5A6699;
   color: rgba(255, 255, 255, 0.96);
 }
 .verify-shape-shield {
   clip-path: polygon(50% 0%, 100% 13%, 100% 58%, 50% 100%, 0% 58%, 0% 13%);
-  background: linear-gradient(135deg, #D59A92 0%, #A64F45 100%);
+  background: #A64F45;
   color: rgba(255, 255, 255, 0.96);
 }
 /* L'arche : une porte ouverte, arrondie en haut. L'ambassadeur relie deux
    rives ; il porte un passage, pas une étoile à six branches. */
 .verify-shape-arch {
   border-radius: 9999px 9999px 16% 16%;
-  background: linear-gradient(135deg, #5FB07F 0%, #2A6B4A 100%);
+  background: #2A6B4A;
   color: rgba(255, 255, 255, 0.96);
 }
 .verify-shape-seal {
   clip-path: polygon(50% 0%, 70% 14%, 93% 25%, 91% 50%, 93% 75%, 70% 86%, 50% 100%, 30% 86%, 7% 75%, 9% 50%, 7% 25%, 30% 14%);
-  background: linear-gradient(135deg, #E7CE84 0%, #C99443 52%, #A6752F 100%);
+  background: #C99443;
   color: #1E1405;
   /* Le seul cachet qui déborde de sa découpe : la Légende se voit de
      loin, et c'est le seul or franc de la série. */
@@ -1450,91 +1441,56 @@
 /* Panneau : le verre posé — fond (token), bord, liseré, ombre ambiante. */
 @utility panel {
   border: var(--bw-thick) solid var(--color-edge);
-  background-color: var(--glass-bg);
-  background-image: var(--glass-sheen);
-  backdrop-filter: var(--glass-refract);
-  box-shadow: var(--glass-rim), var(--shadow-brut);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-brut);
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   VERRE — PLAQUES DE CRISTAL
+   SURFACES — PLEINES, FILETÉES, SANS RÉFRACTION
 
-   Une plaque de verre est un blanc buée : assez opaque pour que le texte
-   posé dessus reste net, assez flou pour qu'on sente la matière quand
-   elle recouvre du contenu. Ce qui la dessine, c'est la lumière retenue
-   sur son bord — le liseré (`--glass-rim`) et le filet de contour
-   (`--color-edge`) — soutenu par une buée (`--glass-refract`).
-   Toutes les surfaces ci-dessous puisent aux mêmes tokens, réglés dans
-   `:root`. Ce sont ces tokens qui font foi : on adoucit ou on renforce
-   tout le verre d'un seul endroit, jamais ici.
+   Les anciennes classes `glass-*` restent dans le code des écrans, mais
+   elles ne désignent plus un matériau translucide : ce sont des surfaces
+   opaques avec un filet. Aucun `backdrop-filter`, aucun voile, aucun
+   reflet. Une barre fixe doit rester lisible quand le contenu défile
+   dessous — c'est le filet qui le dit, pas un flou.
    ══════════════════════════════════════════════════════════════════ */
 
-/* Notes :
-   - Aucune règle ici ne pose `position` : forcer `position: relative` sur
-     `.glass-strong` écraserait le `sticky`/`fixed` des barres (en-tête,
-     nav basse, composer) — elles quitteraient l'écran au défilement.
-   - Un `backdrop-filter` crée un bloc conteneur pour les descendants
-     `fixed`/`absolute`. On ne l'applique donc jamais en masse : chaque
-     surface qui veut du verre le demande par sa classe. */
-
-/* ── Superposition ──
-   Le voile : ce qui passe **dessous** s'assombrit et se floute, pour que
-   la couche du dessus soit lisible. Le panneau : un verre bleu fumé,
-   suffisamment opaque pour que le texte clair garde un contraste franc. */
 @utility overlay-veil {
-  background-color: var(--overlay-veil-bg);
-  backdrop-filter: var(--overlay-blur);
+  background-color: color-mix(in srgb, var(--color-void) 76%, transparent);
   animation: veilIn var(--d-fast) var(--ease-entrance) both;
 }
 
 @utility overlay-frost {
-  background-color: var(--overlay-frost-bg);
-  backdrop-filter: var(--overlay-blur);
+  background-color: color-mix(in srgb, var(--color-void) 62%, transparent);
 }
 
 @utility overlay-panel {
-  background-color: var(--overlay-panel-bg);
-  backdrop-filter: var(--overlay-blur);
+  background-color: var(--color-surface);
+  border: var(--bw-thick) solid var(--color-edge);
 }
 
 @utility sheet-glass {
-  background-color: color-mix(in srgb, var(--color-surface) 94%, transparent);
-  backdrop-filter: blur(14px) saturate(1.12);
-  border-top-color: color-mix(in srgb, var(--color-chalk) 18%, var(--color-line));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-chalk) 12%, transparent);
+  background-color: var(--color-surface);
+  border-top: var(--bw-thick) solid var(--color-line-3);
 }
 
-/* Verre simple — transparent ; ne reste que le liseré de bord. */
 @utility glass {
-  background-color: var(--glass-bg);
-  background-image: var(--glass-sheen);
-  backdrop-filter: var(--glass-refract);
-  box-shadow: var(--glass-rim);
+  background-color: var(--color-surface);
 }
 
-/* La surface d'une barre fixe : plus de voile appuyé, seulement le
-   liseré. La barre se lit à son bord quand le contenu défile dessous. */
 @utility glass-strong {
-  background-color: var(--glass-bg-strong);
-  background-image: var(--glass-sheen);
-  backdrop-filter: var(--glass-refract-strong);
-  box-shadow: var(--glass-rim), var(--shadow-drop);
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-edge);
 }
 
-/* Le verre des **rangées** : bulles, lignes de navigation, entrées de
-   liste. Même dalle de cristal que les cartes, le liseré en moins lourd. */
 @utility glass-flat {
-  background-color: var(--glass-bg);
-  background-image: var(--glass-sheen);
+  background-color: var(--color-surface);
 }
 
-/* La carte : dalle de cristal posée sur le fond bleu, qui se soulève au
-   survol et dont le bord s'éclaircit. */
 @utility glass-card {
-  background-color: var(--glass-bg);
-  background-image: var(--glass-sheen);
+  background-color: var(--color-surface);
   border: var(--bw-thick) solid var(--color-edge);
-  box-shadow: var(--glass-rim), var(--shadow-drop);
+  box-shadow: var(--shadow-drop);
   transition: border-color var(--d-fast) var(--ease-continuous);
 
   &:hover {
@@ -1542,23 +1498,16 @@
   }
 }
 
-/* La surface fixe : filet + liseré, jamais de déplacement (une barre ne
-   bouge pas au survol). */
 @utility glass-edge {
-  background-color: var(--glass-bg-strong);
-  background-image: var(--glass-sheen);
-  backdrop-filter: var(--glass-refract-strong);
+  background-color: var(--color-surface);
   border: var(--bw-thick) solid var(--color-edge);
-  box-shadow: var(--glass-rim), var(--shadow-drop);
+  box-shadow: var(--shadow-drop);
 }
 
-/* Le verre flottant reçoit le flou et un filet plus marqué que les cartes. */
 @utility glass-lens {
-  background-color: var(--glass-bg-strong);
-  background-image: var(--glass-sheen);
-  backdrop-filter: var(--glass-lens);
+  background-color: var(--color-surface);
   border: var(--bw-thick) solid var(--color-edge);
-  box-shadow: var(--glass-rim), var(--shadow-drop);
+  box-shadow: var(--shadow-drop);
 }
 
 /* Gouttière de lignes : la colonne de numéros à gauche d'un bloc de
@@ -1581,9 +1530,7 @@ input[type="search"]::-webkit-search-decoration {
 
 /* Scanlines : très faible opacité, à poser sur une surface pleine. */
 @utility scanlines {
-  background-image: repeating-linear-gradient(
-    0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px
-  );
+  background-image: none;
 }
 
 /* Scanlines animées : une barre qui descend très lentement, comme le
@@ -1591,9 +1538,7 @@ input[type="search"]::-webkit-search-decoration {
 @utility scanlines-live {
   position: relative;
   overflow: hidden;
-  background-image: repeating-linear-gradient(
-    0deg, rgba(0, 0, 0, 0.20) 0 1px, transparent 1px 3px
-  );
+  background-image: none;
 
   &::after {
     content: "";
@@ -1601,22 +1546,15 @@ input[type="search"]::-webkit-search-decoration {
     inset-inline: 0;
     top: 0;
     height: 22%;
-    background: linear-gradient(
-      to bottom,
-      transparent,
-      rgba(231, 235, 243, 0.035),
-      transparent
-    );
-    animation: scan 9s linear infinite;
+    background: none;
+    animation: none;
     pointer-events: none;
   }
 }
 
 /* Trame diagonale : le « hachurage » des plans techniques. */
 @utility hatch {
-  background-image: repeating-linear-gradient(
-    115deg, var(--color-surface-3) 0 6px, var(--color-surface-2) 6px 12px
-  );
+  background: var(--color-surface-2);
 }
 
 
@@ -1667,13 +1605,8 @@ input[type="search"]::-webkit-search-decoration {
     position: absolute;
     inset: 0;
     transform: translateX(-100%);
-    background: linear-gradient(
-      90deg,
-      transparent,
-      var(--color-surface-3),
-      transparent
-    );
-    animation: shimmerSweep 1.6s var(--ease-continuous) infinite;
+    background: none;
+    animation: none;
     pointer-events: none;
   }
 }
@@ -1915,65 +1848,6 @@ input[type="search"]::-webkit-search-decoration {
   .mo-pre { opacity: 1; }
   .lift-card:hover, .lift-press:hover, .lift-press:active { transform: none; }
 
-  /* Verre liquide : la dalle ne se soulève plus au survol — le liseré
-     allumé reste, sans transition. */
-  :root[data-liquid="true"] .glass-card:hover,
-  :root[data-liquid="true"] .depth-card:hover { transform: none; }
-
-  /* Illustration Dev : l'affiche du dénouement (fix vert, signature). */
-  .devscene [class^="ds2-"], .devscene [class*=" ds2-"] {
-    animation: none !important;
-  }
-
-  .devscene .ds2-bug,
-  .devscene .ds2-flash,
-  .devscene .ds2-jail {
-    opacity: 0 !important;
-  }
-
-  .devscene .ds2-fix,
-  .devscene .ds2-signature {
-    opacity: 1 !important;
-  }
-
-  /* Stop motion : l'affiche est l'écran final de l'app. */
-  .devscene [class^="dsm-"], .devscene [class*=" dsm-"] {
-    animation: none !important;
-  }
-
-  .devscene .dsm-card-new,
-  .devscene .dsm-comment,
-  .devscene .dsm-bell-badge,
-  .devscene .dsm-heart-filled,
-  .devscene .dsm-chip-ok {
-    opacity: 1 !important;
-  }
-
-  .devscene .dsm-composer,
-  .devscene .dsm-toast,
-  .devscene .dsm-viewfinder,
-  .devscene .dsm-stamp-wrap {
-    opacity: 0 !important;
-    /*
-     * `opacity: 0` ne retire pas l'élément de l'arbre d'accessibilité : un
-     * lecteur d'écran le lit, et axe le mesure. Il mesurait donc un texte
-     * à opacité nulle et signalait 3,05:1 — un vrai défaut, mais pas celui
-     * qu'on croyait : le contraste d'un texte qu'on ne voit pas.
-     *
-     * `visibility: hidden` le retire des deux arbres. C'est ce que veut dire
-     * « masqué » : ni vu, ni lu, ni mesuré.
-     */
-    visibility: hidden !important;
-  }
-
-  .devscene .dsm-cam {
-    animation: none !important;
-  }
-
-  .devscene .dsm-replies,
-  .devscene .dsm-count-pop {
-    opacity: 1 !important;
-  }
 }
 
 
@@ -2013,726 +1887,6 @@ input[type="search"]::-webkit-search-decoration {
 :root[data-motion-level="essentiel"] .al-boil,
 :root[data-motion-level="essentiel"] .al-blink {
   animation: none !important;
-}
-
-/* ── Célébration : pluie de glyphes de code ──
-   Un palier franchi est un moment de compilation réussie : ce qui tombe
-   n'est pas des confettis, ce sont les caractères du métier. One-shot
-   (jamais de boucle), transform et opacity uniquement, couleurs par
-   jetons. Sous mouvement réduit, la durée tombe à ~0 : les glyphes
-   finissent invisibles — la feuille reste, la pluie non. */
-.devscene {
-  /* L'illustration à identité fixe : ses couleurs ne suivent pas les
-     thèmes (comme le logo) — elles vivent ici, documentées une fois. */
-  --dsc-bg: #DFE9FA;
-  --dsc-white: #FFFFFF;
-  --dsc-hairline: #B9CBE8;
-  --dsc-bush: #7FC79A;
-  --dsc-bush-d: #5FAF82;
-  --dsc-signal: #FF7A45;
-  --dsc-skin: #C49065;
-  --dsc-skin-d: #A87A50;
-  --dsc-skin-s: #B07B52;
-  --dsc-hair: #2A2119;
-  --dsc-ink: #2B2B33;
-  --dsc-tee: #2F7D4F;
-  --dsc-tee-d: #276A43;
-  --dsc-jean: #4A7CE8;
-  --dsc-jean-d: #3D69C4;
-  --dsc-sneaker: #F2F1EC;
-  --dsc-paper: #F4F3EE;
-  --dsc-paper-line: #C9D4E8;
-  --dsc-ok: #5FBF86;
-  --dsc-danger: #FF6B61;
-  --dsc-gold: #E6BC75;
-  --dsc-av-lime: #CDE3A4;
-  --dsc-av-pink: #F0C4C9;
-  --dsc-av-violet: #DBC4DF;
-}
-
-/* ══════════════════════════════════════════════════════════════════════
-   DEV SCENE — l'illustration animée de la page de connexion (style
-   flat Google). Une prise de douze secondes, rejouable par clé, jamais
-   une boucle. Tout ne touche que transform et opacity ; les poses de
-   repos sont les poses finales : sous mouvement réduit, l'affiche.
-   ══════════════════════════════════════════════════════════════════ */
-
-/* Les tuiles du réseau respirent (deux ondulations, pas une boucle). */
-@keyframes ds2Float {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-7px); }
-}
-.devscene .ds2-float { animation: ds2Float 1.6s var(--ease-continuous) 2 backwards; animation-delay: 0.4s; }
-
-/* Le personnage : deux bonds de joie à la célébration. */
-@keyframes ds2Hop {
-  0%, 100% { transform: translateY(0); }
-  40%      { transform: translateY(-14px); }
-}
-.devscene .ds2-hop { animation: ds2Hop 620ms var(--ease-spring) 2 backwards; animation-delay: 10.3s; }
-
-/* Les yeux clignent trois fois pendant la frappe. */
-@keyframes ds2Blink {
-  0%, 46%, 100% { transform: scaleY(1); }
-  50%, 96%      { transform: scaleY(0.1); }
-}
-.devscene .ds2-eyes { animation: ds2Blink 420ms steps(1, end) 3 backwards; animation-delay: 1s; transform-box: fill-box; transform-origin: center; }
-
-/* Le badge rouge du bug surgit ; la coche verte le remplace au fix. */
-.devscene .ds2-bug { opacity: 0; animation: ds2Pop var(--d-burst) var(--ease-snap) 2.6s forwards; }
-.devscene .ds2-fix { opacity: 0; animation: ds2Pop var(--d-burst) var(--ease-snap) 10.1s forwards; }
-@keyframes ds2Pop {
-  0% { opacity: 0; transform: scale(0.5); }
-  55% { opacity: 1; transform: scale(1.25); }
-  100% { opacity: 1; transform: scale(1); }
-}
-.devscene .ds2-fix, .devscene .ds2-bug { transform-box: fill-box; transform-origin: center; }
-
-/* Le flash du cliché. */
-.devscene .ds2-flash { opacity: 0; animation: ds2Flash 280ms var(--ease-continuous) backwards; animation-delay: 4.9s; }
-@keyframes ds2Flash {
-  0% { opacity: 0; transform: scale(0.4); }
-  30% { opacity: 0.9; transform: scale(1.3); }
-  100% { opacity: 0; transform: scale(1.7); }
-}
-
-/* Les bulles d'aide montent une à une depuis le bas. */
-@keyframes ds2Rise {
-  0% { opacity: 0; transform: translateY(22px) scale(0.85); }
-  60% { opacity: 1; transform: translateY(-3px) scale(1.05); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
-}
-.devscene .ds2-rise { opacity: 0; animation: ds2Rise var(--d-burst) var(--ease-spring) backwards; }
-.devscene .ds2-rise-1 { animation-delay: 6.4s; }
-.devscene .ds2-rise-2 { animation-delay: 7.3s; }
-.devscene .ds2-rise-3 { animation-delay: 8.2s; }
-
-/* Les confettis pleuvent une fois. */
-.devscene .ds2-jail { animation: confettiFall var(--d-orbit) var(--ease-entrance) backwards; }
-.devscene .ds2-jail-1 { animation-delay: 10.6s; }
-.devscene .ds2-jail-2 { animation-delay: 10.75s; }
-.devscene .ds2-jail-3 { animation-delay: 10.9s; }
-.devscene .ds2-jail-4 { animation-delay: 11.05s; }
-
-/* La signature se pose. */
-.devscene .ds2-signature { opacity: 0; animation: ds2In var(--d-slow) var(--ease-entrance) 11.3s forwards; }
-@keyframes ds2In {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
-
-
-
-/* ══════════════════════════════════════════════════════════════════════
-   DEV STOP MOTION — l'interface est la vedette, tournée sur un plateau.
-   Chaque geste passe par steps() : 2-3 images par mouvement. La caméra
-   zoome et recadre en marches. Une prise de 16,5 s (générique
-   d'ouverture), rejouable par session, jamais une boucle. Sous
-   mouvement réduit : l'écran final complet.
-   ══════════════════════════════════════════════════════════════════ */
-
-/* ── Le voile du générique : plein écran, il couvre la page de
-   connexion pendant la prise, puis se dissout (`dsm-exit` posé par la
-   page à la fin — l'unmount suit à 260 ms). ── */
-.dsm-intro {
-  position: fixed;
-  inset: 0;
-  z-index: 500;
-  display: grid;
-  place-items: center;
-  background: var(--color-page);
-  animation: dsmVeilIn 400ms steps(2, end) backwards;
-}
-.dsm-exit {
-  animation: dsmVeilOut 260ms var(--ease-continuous) forwards;
-}
-@keyframes dsmVeilIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes dsmVeilOut {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-/* Grand écran : la prise gagne en envergure. */
-@media (min-width: 900px) and (min-height: 760px) {
-  .dsm-intro .dsm-stage { transform: scale(1.22); }
-}
-/* Petits écrans : la prise se rétrécit, elle ne déborde jamais. */
-@media (max-width: 380px) {
-  .dsm-intro .dsm-stage { transform: scale(0.84); }
-}
-@media (max-height: 640px) {
-  .dsm-intro .dsm-stage { transform: scale(0.86); }
-}
-
-/* ── Le plateau : mur chaud, bureau, accessoires ── */
-.dsm-stage {
-  position: relative;
-  width: 340px;
-  height: 560px;
-  overflow: hidden;
-  border-radius: var(--radius-card);
-  border: 1px solid var(--color-line-2);
-  background:
-    radial-gradient(120% 70% at 50% 0%, var(--color-surface-2), var(--color-page) 70%);
-  animation: dsmSettle 500ms steps(3, end) backwards;
-}
-
-/* le mur : éclairage de scène chaud, jamais un fond plat */
-.dsm-wall {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(60% 42% at 30% 8%,
-      color-mix(in srgb, var(--color-signal) 16%, transparent), transparent 70%),
-    radial-gradient(50% 40% at 78% 10%,
-      color-mix(in srgb, var(--color-phosphor) 9%, transparent), transparent 70%);
-}
-
-/* le bureau : un plan en travers du bas du plateau */
-.dsm-desk {
-  position: absolute;
-  inset-inline: -8%;
-  bottom: 0;
-  height: 34%;
-  border-radius: var(--radius-card);
-  background: var(--color-surface-3);
-  border-top: 3px solid var(--color-line-3);
-  box-shadow:
-    0 -4px 0 color-mix(in srgb, var(--color-void) 55%, transparent),
-    inset 0 14px 0 color-mix(in srgb, var(--color-chalk) 4%, transparent);
-}
-
-.dsm-mug {
-  position: absolute;
-  left: 12%;
-  bottom: 62%;
-  width: 26px;
-  height: 24px;
-  border-radius: 4px 4px 6px 6px;
-  background: var(--color-chalk-2);
-  box-shadow: inset -3px 0 0 var(--color-chalk-3);
-}
-.dsm-mug::after {
-  content: "";
-  position: absolute;
-  right: -8px;
-  top: 4px;
-  width: 8px;
-  height: 12px;
-  border: 3px solid var(--color-chalk-3);
-  border-left: none;
-  border-radius: 0 6px 6px 0;
-}
-.dsm-pad {
-  position: absolute;
-  right: 10%;
-  bottom: 70%;
-  width: 30px;
-  height: 40px;
-  border-radius: 4px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-line-2);
-  rotate: -8deg;
-}
-.dsm-lamp { position: absolute; left: 6%; bottom: 88%; }
-.dsm-lamp-arm {
-  position: absolute;
-  bottom: 0;
-  left: 8px;
-  width: 4px;
-  height: 34px;
-  background: var(--color-chalk-3);
-  rotate: 14deg;
-}
-.dsm-lamp-head {
-  position: absolute;
-  top: -12px;
-  left: 0;
-  width: 20px;
-  height: 12px;
-  border-radius: 10px 10px 2px 2px;
-  background: var(--color-signal);
-  box-shadow: var(--glow-signal);
-}
-
-/* ── La caméra : elle zoome/recadre en marches ── */
-.dsm-cam {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  animation:
-    dsmCamA 4.5s steps(4, end) 0.3s forwards,
-    dsmCamB 3.2s steps(3, end) 4.9s forwards,
-    dsmCamC 3.4s steps(4, end) 8.2s forwards,
-    dsmCamD 3.0s steps(4, end) 11.7s forwards;
-}
-@keyframes dsmCamA { 0% { transform: scale(1) translate(0, 6px); } 100% { transform: scale(1.06) translate(0, 2px); } }
-@keyframes dsmCamB { from { transform: scale(1.06) translate(0, 2px); } to { transform: scale(1.14) translate(-4px, 0); } }
-@keyframes dsmCamC { from { transform: scale(1.14) translate(-4px, 0); } to { transform: scale(1.05) translate(0, 3px); } }
-@keyframes dsmCamD { from { transform: scale(1.05) translate(0, 3px); } to { transform: scale(1) translate(0, 0); } }
-
-/* ── Le téléphone ── */
-.dsm-phone {
-  position: relative;
-  width: 250px;
-  height: 460px;
-  overflow: hidden;
-  border-radius: 26px;
-  border: 2px solid var(--color-line-3);
-  background: var(--color-page);
-  box-shadow: 6px 6px 0 color-mix(in srgb, var(--color-void) 55%, transparent);
-}
-
-/* le reflet de la lampe sur la vitre : une trace oblique fixe */
-.dsm-glow {
-  position: absolute;
-  top: -30px;
-  left: -40px;
-  width: 90px;
-  height: 200px;
-  rotate: 18deg;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-chalk) 7%, transparent), transparent);
-  pointer-events: none;
-}
-
-/* ── Barre de statut : l'horloge avance en marches ── */
-.dsm-status {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 20px;
-  padding-inline: 14px;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  color: var(--color-chalk-4);
-}
-.dsm-clock { animation: dsmClockTick 480ms steps(1, end) 6.9s 1 forwards; }
-@keyframes dsmClockTick { to { color: var(--color-signal); } }
-.dsm-demo-pill {
-  border: 1px solid var(--color-line-2);
-  border-radius: 999px;
-  padding-inline: 5px;
-  font-size: 8px;
-  /*
-   * `--color-signal` (#20BFA9) donne 2,31:1 sur blanc : c'est une couleur
-   * d'accent et de lien, pas de texte fin. Le thème Bleu nuit redéfinit
-   * `--color-signal-d` (#0F766E, 5,47:1) pour exactement ce cas : un texte
-   * turquoise qui doit rester lisible. On l'utilise ici, avec repli sur
-   * `--color-signal` pour les thèmes sombres où `-d` n'existe pas.
-   */
-  color: var(--color-signal-d, var(--color-signal));
-}
-
-/* ── Barre de titre ── */
-.dsm-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 28px;
-  padding-inline: 12px;
-  border-bottom: 1px solid var(--color-line);
-  background: var(--color-surface);
-  font-family: var(--font-display);
-  color: var(--color-chalk);
-}
-.dsm-signal-text { color: var(--color-signal); }
-.dsm-bell { position: relative; display: inline-flex; color: var(--color-chalk-3); }
-.dsm-bell-badge {
-  position: absolute;
-  top: -6px;
-  right: -8px;
-  min-width: 13px;
-  padding-inline: 3px;
-  border-radius: 999px;
-  background: var(--color-signal);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 13px;
-  text-align: center;
-  color: var(--color-void);
-  opacity: 0;
-}
-.dsm-pop-late { animation: dsmPopStepped 240ms steps(2, end) 10.2s forwards; }
-
-/* ── Le fil ── */
-.dsm-feed { position: absolute; inset: 48px 0 0 0; padding: 8px 8px 12px; }
-
-.dsm-card {
-  position: relative;
-  border: 1px solid var(--color-line-2);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-  padding: 9px 10px;
-  box-shadow: 3px 3px 0 color-mix(in srgb, var(--color-void) 45%, transparent);
-}
-.dsm-card-new {
-  opacity: 0;
-  animation: dsmRiseStepped 480ms steps(4, end) 3.15s forwards;
-}
-@keyframes dsmRiseStepped {
-  0% { opacity: 0; transform: translateY(-16px) rotate(-1.2deg); }
-  50% { opacity: 1; transform: translateY(2px) rotate(0.5deg); }
-  100% { opacity: 1; transform: none; }
-}
-/*
- * Le « papier vieilli » de la carte démo se faisait par `opacity: 0.55` sur
- * tout le bloc. Ça marchait sur fond sombre, mais sur fond clair l'opacité
- * mélange le texte au blanc : `--color-chalk` tombait à 3,7:1 et
- * `--color-chalk-4` à 2,11:1. L'effet est conservé par une teinte de surface
- * et un liseré, pas par une transparence qui détruit le contraste.
- */
-.dsm-card-old { margin-top: 8px; background: var(--color-surface-2); border-radius: 8px; padding: 6px; }
-
-.dsm-row { display: flex; align-items: center; gap: 6px; }
-.dsm-avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 6px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--color-void);
-  background: var(--color-av-orange-bg);
-}
-.dsm-avatar-me { background: var(--color-av-lime-bg); }
-.dsm-av-lime { background: var(--color-av-lime-bg); }
-.dsm-av-pink { background: var(--color-av-pink-bg); }
-.dsm-av-violet { background: var(--color-av-violet-bg); }
-.dsm-name { font-size: 11px; font-weight: 700; color: var(--color-chalk); display: inline-flex; align-items: center; gap: 4px; }
-.dsm-pseudo { font-family: var(--font-mono); font-size: 9px; font-weight: 400; color: var(--color-chalk-4); }
-.dsm-verified { display: inline-flex; color: var(--color-signal); }
-.dsm-meta { margin-left: auto; font-family: var(--font-mono); font-size: 9px; color: var(--color-chalk-4); }
-
-.dsm-text {
-  margin-top: 6px;
-  font-size: 11.5px;
-  line-height: 1.5;
-  color: var(--color-chalk);
-}
-.dsm-tags { display: block; color: var(--color-signal); }
-.dsm-text-old { font-size: 10.5px; color: var(--color-chalk-2); }
-
-.dsm-code {
-  position: relative;
-  margin-top: 6px;
-  border: 1px solid var(--color-line-2);
-  border-radius: var(--radius-chip);
-  background: var(--color-code-bg);
-  padding: 6px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.dsm-code-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-family: var(--font-mono);
-  font-size: 8px;
-  color: var(--color-chalk-4);
-}
-.dsm-code-line { display: block; width: 70%; height: 4px; border-radius: 2px; background: var(--color-code-string); }
-.dsm-code-line-s { width: 40%; background: var(--color-code-keyword); }
-.dsm-code-cursor {
-  position: absolute;
-  right: 10px;
-  bottom: 8px;
-  width: 6px;
-  height: 8px;
-  background: var(--color-chalk);
-  opacity: 0;
-  animation: dsmBlinkStepped 400ms steps(1, end) 3 2.9s;
-}
-@keyframes dsmBlinkStepped {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
-}
-
-.dsm-actions { display: flex; align-items: center; gap: 8px; margin-top: 7px; color: var(--color-chalk-3); }
-.dsm-like { position: relative; display: inline-flex; color: var(--color-chalk-3); }
-.dsm-heart-filled {
-  position: absolute;
-  inset: 0;
-  display: inline-flex;
-  color: var(--color-signal);
-  opacity: 0;
-  animation: dsmHeart 300ms steps(2, end) 13.4s forwards;
-}
-@keyframes dsmHeart {
-  0% { opacity: 0; transform: scale(0.6); }
-  50% { opacity: 1; transform: scale(1.3); }
-  100% { opacity: 1; transform: scale(1); }
-}
-.dsm-count { font-family: var(--font-mono); font-size: 10px; color: var(--color-chalk-2); }
-.dsm-count-pop { animation: dsmPopStepped 240ms steps(2, end) 13.55s forwards; opacity: 0; }
-.dsm-replies {
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  color: var(--color-phosphor);
-  opacity: 0;
-  animation: dsmPopStepped 240ms steps(2, end) 12.2s forwards;
-}
-.dsm-chip-ok {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  margin-left: auto;
-  border: 1px solid var(--color-ok);
-  border-radius: 999px;
-  padding-inline: 6px;
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  font-weight: 700;
-  color: var(--color-ok);
-  opacity: 0;
-  animation: dsmPopStepped 240ms steps(2, end) 14.0s forwards;
-}
-@keyframes dsmPopStepped {
-  0% { opacity: 0; transform: scale(0.5) rotate(-4deg); }
-  50% { opacity: 1; transform: scale(1.15) rotate(2deg); }
-  100% { opacity: 1; transform: none; }
-}
-
-/* ── Les commentaires : trois papiers posés un à un ── */
-.dsm-comment {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid var(--color-line-2);
-  border-radius: var(--radius-card);
-  background: var(--color-surface-2);
-  padding: 6px 8px;
-  box-shadow: 2px 2px 0 color-mix(in srgb, var(--color-void) 45%, transparent);
-  opacity: 0;
-}
-.dsm-bubble-text { font-size: 10px; color: var(--color-chalk-2); }
-.dsm-comment-1 { bottom: 118px; animation: dsmComment 360ms steps(3, end) 8.4s forwards; }
-.dsm-comment-2 { bottom: 78px; animation: dsmComment 360ms steps(3, end) 9.3s forwards; }
-.dsm-comment-3 { bottom: 38px; animation: dsmComment 360ms steps(3, end) 10.2s forwards; }
-@keyframes dsmComment {
-  0% { opacity: 0; transform: translateY(8px) rotate(1.4deg); }
-  50% { opacity: 1; transform: translateY(-1px) rotate(-0.6deg); }
-  100% { opacity: 1; transform: none; }
-}
-
-/* ── La feuille de composition : monte en 3 images, tombe en 2 ── */
-.dsm-composer {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  border-top: 1px solid var(--color-line-2);
-  border-radius: var(--radius-card) var(--radius-card) 0 0;
-  background: var(--color-surface);
-  padding: 10px 12px 14px;
-  box-shadow: 0 -3px 0 color-mix(in srgb, var(--color-void) 45%, transparent);
-  animation:
-    dsmSheetUp 420ms steps(3, end) 0.45s forwards,
-    dsmSheetDown 320ms steps(2, end) 3.0s forwards;
-  /*
-   * Plus d'`opacity: 0` ici : la feuille glisse hors cadre au lieu de
-   * s'effacer. Une feuille translucide laissait son texte à 3,05:1, ce qui
-   * est un vrai défaut de lisibilité et pas seulement un chiffre d'audit.
-   */
-}
-/*
- * La feuille montait puis redescendait en fondu. Pendant ces fondus, le
- * texte du composer passait par des opacités où son contraste tombait sous
- * 4,5:1 — axe le mesurait, à juste titre : un texte à moitié transparent
- * sur fond clair n'est pas lisible.
- *
- * L'effet est conservé par le **déplacement** seul, qui est ce que le stop
- * motion raconte de toute façon : une feuille qui glisse. Elle ne devient
- * jamais translucide ; quand elle sort, elle sort du cadre et cesse d'être
- * mesurable.
- */
-@keyframes dsmSheetUp {
-  0% { transform: translateY(100%); }
-  50% { transform: translateY(24px); }
-  100% { transform: none; }
-}
-@keyframes dsmSheetDown {
-  from { transform: none; }
-  to { transform: translateY(100%); }
-}
-.dsm-typeline {
-  min-height: 30px;
-  border: 1px solid var(--color-line-2);
-  border-radius: var(--radius-chip);
-  background: var(--color-surface-2);
-  padding: 7px 8px;
-  font-size: 10.5px;
-  line-height: 1.5;
-  color: var(--color-chalk);
-  /*
-   * Le texte de la feuille reste **pleinement opaque**, même quand la feuille
-   * glisse hors cadre. L'opacité du parent s'applique à tout son contenu :
-   * à 0,5, ce texte tombait à 3,05:1 sur fond clair et 4,31:1 sur fond
-   * sombre. Un texte à moitié transparent n'est pas lisible, et c'est
-   * exactement ce qu'axe reprochait — pas un faux positif.
-   *
-   * `opacity` sur l'enfant ne s'additionne pas à celle du parent, donc ce
-   * n'est pas la solution. On retire l'animation de la feuille elle-même
-   * (voir `.dsm-composer`) et on garde ici le seul effet de frappe.
-   */
-  animation: dsmType 1.6s steps(20, end) 0.7s forwards;
-  clip-path: inset(0 100% 0 0);
-}
-@keyframes dsmType { to { clip-path: inset(0 0 0 0); } }
-.dsm-publish {
-  display: inline-flex;
-  margin-top: 7px;
-  border-radius: var(--radius-input);
-  background: var(--color-signal);
-  padding: 5px 16px;
-  font-size: 10.5px;
-  font-weight: 700;
-  color: var(--color-void);
-  animation: dsmPress 300ms steps(2, end) 2.65s forwards;
-}
-@keyframes dsmPress {
-  0% { transform: none; }
-  40% { transform: translate(1px, 1px) scale(0.97); }
-  100% { transform: none; }
-}
-
-/* ── Le viseur : photographier le bug, temps 3 ── */
-.dsm-viewfinder {
-  position: absolute;
-  inset: 0;
-  background: var(--color-void);
-  opacity: 0;
-  animation:
-    dsmViewIn 360ms steps(3, end) 5.3s forwards,
-    dsmViewOut 320ms steps(2, end) 7.3s forwards;
-}
-@keyframes dsmViewIn {
-  0% { opacity: 0; transform: translateY(14px); }
-  100% { opacity: 1; transform: none; }
-}
-@keyframes dsmViewOut {
-  from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: translateY(10px); }
-}
-.dsm-vf-corner {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  border: 2.5px solid var(--color-chalk);
-}
-.dsm-vf-tl { top: 46px; left: 22px; border-right: none; border-bottom: none; }
-.dsm-vf-br { right: 22px; bottom: 130px; border-left: none; border-top: none; }
-.dsm-vf-code {
-  position: absolute;
-  inset: 70px 40px auto 40px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  border: 1px dashed var(--color-line-2);
-  border-radius: var(--radius-chip);
-  padding: 14px 12px 18px;
-  background: var(--color-code-bg);
-}
-.dsm-vf-label {
-  position: absolute;
-  bottom: 100px;
-  left: 50%;
-  margin-left: -50px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--color-signal);
-}
-.dsm-vf-flash {
-  position: absolute;
-  inset: 0;
-  background: var(--color-chalk);
-  opacity: 0;
-  animation: dsmFlash 280ms steps(2, end) 6.55s forwards;
-}
-@keyframes dsmFlash {
-  0% { opacity: 0; }
-  45% { opacity: 0.95; }
-  100% { opacity: 0; }
-}
-
-/* ── Le tampon « résolu » : claque de haut, la scène tremble ── */
-.dsm-stamp-wrap {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-  opacity: 0;
-  animation:
-    dsmStamp 420ms steps(3, end) 14.35s forwards,
-    dsmShake 260ms steps(3, end) 14.75s forwards;
-}
-@keyframes dsmStamp {
-  0% { opacity: 0; transform: scale(2.4) rotate(-9deg); }
-  55% { opacity: 1; transform: scale(0.94) rotate(3deg); }
-  100% { opacity: 1; transform: scale(1) rotate(-3deg); }
-}
-@keyframes dsmShake {
-  0% { transform: translate(0, 0); }
-  30% { transform: translate(2px, -2px); }
-  60% { transform: translate(-2px, 1px); }
-  100% { transform: none; }
-}
-.dsm-stamp {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border: 3px double var(--color-ok);
-  border-radius: var(--radius-chip);
-  padding: 7px 14px;
-  rotate: -3deg;
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--color-ok);
-  background: color-mix(in srgb, var(--color-ok) 10%, transparent);
-}
-
-/* ── Le toast ── */
-.dsm-toast {
-  position: absolute;
-  top: 62px;
-  left: 50%;
-  margin-left: -46px;
-  border: 1px solid var(--color-line-2);
-  border-radius: 999px;
-  background: var(--color-surface);
-  padding: 5px 12px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--color-chalk);
-  box-shadow: 2px 2px 0 color-mix(in srgb, var(--color-void) 45%, transparent);
-  opacity: 0;
-  animation:
-    dsmToast 300ms steps(2, end) 3.35s forwards,
-    dsmToastOut 260ms steps(2, end) 5.45s forwards;
-}
-@keyframes dsmToast {
-  0% { opacity: 0; transform: translateY(-8px) rotate(-1deg); }
-  50% { opacity: 1; transform: translateY(1px) rotate(0.5deg); }
-  100% { opacity: 1; transform: none; }
-}
-@keyframes dsmToastOut {
-  from { opacity: 1; }
-  to { opacity: 0; transform: translateY(-6px); }
 }
 
 @keyframes confettiFall {
@@ -2843,8 +1997,8 @@ input[type="search"]::-webkit-search-decoration {
   inset: -2px;
   border-radius: inherit;
   clip-path: inherit;
-  background: radial-gradient(circle at 50% 35%, rgba(255,255,255,0.22) 0%, transparent 55%);
-  mix-blend-mode: screen;
+  background: none;
+  mix-blend-mode: normal;
   pointer-events: none;
   opacity: 0.8;
 }
@@ -2855,7 +2009,7 @@ input[type="search"]::-webkit-search-decoration {
   inset: -1px;
   border-radius: inherit;
   clip-path: inherit;
-  background: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.16) 0%, transparent 50%);
+  background: none;
   pointer-events: none;
   opacity: 0.7;
 }
@@ -2869,15 +2023,11 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 .verify-badge-lg {
-  filter:
-    drop-shadow(0 0 6px rgba(201,148,67,0.18))
-    drop-shadow(0 2px 4px rgba(35,42,29,0.32));
+  filter: drop-shadow(0 2px 4px rgba(35,42,29,0.32));
 }
 
 .verify-badge-inline {
-  filter:
-    drop-shadow(0 0 4px rgba(201,148,67,0.12))
-    drop-shadow(0 1px 2px rgba(35,42,29,0.28));
+  filter: drop-shadow(0 1px 2px rgba(35,42,29,0.28));
 }
 
 .verify-badge-sm {
@@ -2962,6 +2112,19 @@ input[type="search"]::-webkit-search-decoration {
    est le rythme et la matière — c'est ce qui les rend reconnaissables
    sans étiquette.
    ============================================================ */
+
+/* Le masque de carte (`a.absolute.inset-0`) couvre toute la surface pour
+   rendre le post ouvrable au clic. Sans cette règle, il passe aussi
+   au-dessus des boutons et des liens : un clic sur « J'aime », sur le
+   compteur de commentaires ou sur un hashtag ouvrait la publication à la
+   place. On remet chaque interactif de la carte au-dessus du masque ; le
+   seul lien laissé en dessous est celui qui porte l'ouverture du post. */
+.feed-post button,
+.feed-post a:not([href^="/post/"]),
+.feed-post [role="button"] {
+  position: relative;
+  z-index: 1;
+}
 
 [data-feed-density="comfortable"] .feed-post {
   border-radius: var(--radius-card);
@@ -3098,7 +2261,7 @@ input[type="search"]::-webkit-search-decoration {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.18), transparent 18%, transparent 82%, rgba(0, 0, 0, 0.28));
+  background: none;
 }
 
 .story-stage::after {
@@ -3138,7 +2301,7 @@ input[type="search"]::-webkit-search-decoration {
 
 .story-credit {
   padding-bottom: 0.5rem;
-  background: linear-gradient(to bottom, rgba(11, 11, 12, 0.92), rgba(11, 11, 12, 0));
+  background: none;
 }
 
 .story-control {
@@ -3153,7 +2316,7 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 .story-film span[class*="bg-signal"] {
-  box-shadow: 0 0 8px rgba(255, 92, 53, 0.55);
+  box-shadow: none;
 }
 
 .story-ticks {
@@ -3162,11 +2325,11 @@ input[type="search"]::-webkit-search-decoration {
   border: 1px solid var(--color-signal);
   border-radius: 1px;
   background: var(--color-signal);
-  box-shadow: 0 0 10px rgba(255, 92, 53, 0.5);
+  box-shadow: none;
 }
 
 .story-caption {
-  background: linear-gradient(to top, rgba(7, 8, 10, 0.55), transparent 70%);
+  background: none;
   font-size: clamp(16px, 2.4vw, 19px) !important;
   line-height: 1.5 !important;
   letter-spacing: -0.01em;
@@ -3176,7 +2339,8 @@ input[type="search"]::-webkit-search-decoration {
   border: 1px solid rgba(236, 233, 223, 0.14);
   border-radius: 2px;
   background: rgba(7, 8, 10, 0.82);
-  backdrop-filter: blur(10px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .story-tray button[aria-label^="Poser"] {
@@ -3314,389 +2478,115 @@ a,
   box-shadow: none !important;
 }
 
-/* ══════════════════════════════════════════════════════════════════
-   THÈME LIQUID GLASS — activable, par-dessus n'importe quel thème
-
-   Activé par `data-liquid="true"` sur <html> (réglage « Verre liquide »
-   dans Paramètres). Ce bloc ne change ni la mise en page ni la couleur
-   de base : il ne redéfinit que les jetons de verre, les filets, les
-   ombres et un fond à reflets, que les classes `glass-*` lisent déjà.
-   Il vient en fin de fichier pour l'emporter à spécificité égale sur
-   les blocs de thème. Désactivé = retour exact au rendu plat.
-   ══════════════════════════════════════════════════════════════════ */
-:root[data-liquid="true"] {
-  /* Transparence franche : la matière vient du flou et des bords,
-     jamais d'un voile blanc. Le remplissage ne fait que créditer
-     suffisamment la dalle pour la lisibilité du texte. */
-  --glass-bg:        color-mix(in srgb, var(--color-surface) 36%, transparent);
-  --glass-bg-strong: color-mix(in srgb, var(--color-surface) 60%, transparent);
-  --glass-refract:        blur(20px) saturate(1.9);
-  --glass-refract-strong: blur(26px) saturate(1.9);
-  --glass-lens:           blur(34px) saturate(2);
-  --glass-sheen: none;
-  --glass-rim:
-    inset 0 1px 0 rgb(255 255 255 / 0.5),
-    inset 0 -1px 0 rgb(0 0 0 / 0.28);
-
-  /* ── Réfraction sur les bordures ──
-     La lumière qui traverse le bord se dédouble : une frange chaude
-     (couleur d'action) côté lumière, une frange froide (phosphor) côté
-     ombre. Posées en inset, elles suivent le rayon de la bordure et ne
-     débordent jamais — aucune découpe, donc aucun menu rogné. */
-  --glass-chroma:
-    inset  1px  1px 0 color-mix(in srgb, var(--color-signal) 20%, transparent),
-    inset -1px -1px 0 color-mix(in srgb, var(--color-phosphor) 16%, transparent);
-
-  /* Le liseré allumé du survol : la dalle se tourne vers la lumière.
-     Deux composantes — un filet clair qui se tend, un halo qui s'ouvre —
-     crossfader par opacity seulement (interruptible). */
-  --glass-rim-lit:
-    inset 0 1.5px 0 color-mix(in srgb, #fff 55%, transparent),
-    inset 0 0 22px color-mix(in srgb, var(--color-signal) 13%, transparent);
-
-  --color-edge:   color-mix(in srgb, #fff 22%, var(--color-line));
-  --shadow-drop:  0 18px 44px -18px rgb(0 0 0 / 0.55), 0 3px 8px rgb(0 0 0 / 0.14);
-  --shadow-drop-lg: 0 26px 60px -20px rgb(0 0 0 / 0.6), 0 4px 12px rgb(0 0 0 / 0.16);
-  --overlay-blur: blur(24px) saturate(1.6);
-  /* Les feuilles flottent : voile plus profond, panneau givré. */
-  --overlay-veil-bg: color-mix(in srgb, var(--color-void) 62%, transparent);
-  --overlay-frost-bg: color-mix(in srgb, var(--color-surface) 55%, transparent);
-  --overlay-panel-bg: color-mix(in srgb, var(--color-surface) 70%, transparent);
-
-  /* ── La pilule de verre (iOS) ──
-     Les contrôles ronds — icône seule, onglet de navigation — deviennent
-     des pastilles de verre poli : flou saturé, reflet vertical, liseré
-     haut lumineux, ombre interne basse (la pilule est **convexe**).
-     La matière vit dans des jetons dédiés : hors mode liquide ils sont
-     absents, la pilule reste plate — aucun composant ne change. */
-  --pill-sheen: none;
-  --pill-refract: blur(16px) saturate(1.8);
-  --pill-rim:
-    inset 0 1px 0 rgb(255 255 255 / 0.55),
-    inset 0 -1px 0 rgb(0 0 0 / 0.30);
-  --pill-drop: 0 8px 20px -10px rgb(0 0 0 / 0.45);
-  --page-wash:
-    /* ── Le canvas liquide ──
-       Le verre ne se réfracte que sur ce qui est vivant derrière lui :
-       un champ de couleurs franches posées en larges taches fixes. Sans
-       canvas coloré, le liquide n'est qu'un gris flou. */
-    radial-gradient(52% 40% at 10% 4%, color-mix(in srgb, var(--color-signal) 30%, transparent), transparent 70%),
-    radial-gradient(46% 42% at 92% 12%, color-mix(in srgb, var(--color-moss, #8FAF4E) 24%, transparent), transparent 70%),
-    radial-gradient(40% 36% at 78% 46%, color-mix(in srgb, var(--color-av-violet-bg, #DBC4DF) 14%, transparent), transparent 70%),
-    radial-gradient(44% 40% at 12% 68%, color-mix(in srgb, var(--color-warn) 16%, transparent), transparent 70%),
-    radial-gradient(70% 50% at 55% 112%, color-mix(in srgb, var(--color-signal) 20%, transparent), transparent 72%),
-    linear-gradient(175deg, #16130E 0%, #101008 58%, #0B0A07 100%);
-}
 
 /* ══════════════════════════════════════════════════════════════════
-   MODE DESIGN LIQUIDE — la philosophie change avec la matière
+   FINITIONS PLATES — la règle qui tient tout le produit
 
-   Poser du verre sur l'interface plate ne suffit pas : une interface
-   en verre liquide a ses propres lois, et elles ne sont pas celles de
-   l'encre sur papier.
-
-   1. **Le contenu flotte sur un canvas vivant.** Les surfaces ne sont
-      plus des boîtes bordées empilées sur un fond : ce sont des dalles
-      de verre posées sur un champ de couleurs. La hiérarchie vient de
-      la profondeur (flou, ombre, liseré), pas du trait.
-   2. **Zéro bordure sec sur les contenants.** Un bord dessiné au trait
-      dit « boîte » ; le bord du verre est une *arête lumineuse*. Les
-      filets entre lignes restent — ils séparent, ils n'enferment pas.
-   3. **Rayons généreux.** Le verre poli casse mal : les angles vifs
-      sont des défauts de matière. Cartes 18 px, champs 12 px, puces
-      10 px, boutons d'action en pilule.
-   4. **Les barres détachées.** La barre de titre, la barre basse et le
-      panneau latéral ne sont plus des bandes plein-bord : ce sont des
-      îles flottantes, détachées du cadre par une marge de respiration.
-   5. **L'action reste pleine.** Le bouton d'action ne devient pas de
-      verre : sur un fond de verre, une cible pleine et franche reste le
-      seul repère non-ambigu.
+   Aucun dégradé décoratif, aucun flou d'arrière-plan, aucune pulsation.
+   Les quelques classes historiques qui en portaient encore sont
+   neutralisées ici, à un seul endroit : les écrans n'ont pas à être
+   réécrits pour que le rendu soit plat.
    ══════════════════════════════════════════════════════════════════ */
-
-/* ── Rayons de verre ── */
-:root[data-liquid="true"] {
-  --radius-card:  18px;
-  --radius-input: 12px;
-  --radius-chip:  10px;
+*, *::before, *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
-/* ── Les dalles : bord transparent, la matière porte l'arête ──
-   Le trait de bordure disparaît ; ce qui reste est fonctionnel (le
-   1 px de layout) et invisible. L'arête est dessinée par le rim, la
-   réfraction chromatique et l'ombre. */
-:root[data-liquid="true"] .depth-card,
-:root[data-liquid="true"] .glass-card,
-:root[data-liquid="true"] .glass-flat,
-:root[data-liquid="true"] .feed-post {
-  border-color: transparent;
-  background-color: var(--glass-bg);
-  background-image: none;
-  backdrop-filter: var(--glass-refract);
-  box-shadow: var(--glass-rim), var(--glass-chroma), var(--shadow-drop);
+.mo-pulse, .mo-breathe, .mo-scan, .mo-shimmer::after,
+.scanlines-live::after, .fd-icon-pulse, .mode-live {
+  animation: none !important;
 }
 
-/* La carte de fil a sa propre surface (bg-surface/30) : même matière,
-   même arête, même survol que depth-card. */
-:root[data-liquid="true"] .feed-post {
-  position: relative;
-  transition:
-    transform var(--d-base) var(--ease-spring),
-    background-color var(--d-fast) var(--ease-continuous);
+.mo-shimmer::after, .scanlines-live::after {
+  background: none !important;
 }
 
-:root[data-liquid="true"] .feed-post::after {
-  content: "";
-  position: absolute;
-  inset: calc(-1 * var(--bw-thick));
-  border-radius: inherit;
-  box-shadow: var(--glass-rim-lit);
-  opacity: 0;
-  transition: opacity var(--d-slow) var(--ease-continuous);
-  pointer-events: none;
+.verify-badge::before, .verify-badge::after {
+  content: none !important;
 }
 
-:root[data-liquid="true"] .feed-post:hover {
-  transform: translateY(-2px);
+.story-stage::before, .story-credit, .story-caption {
+  background: none !important;
 }
 
-:root[data-liquid="true"] .feed-post:hover::after {
-  opacity: 1;
+.story-film span[class*="bg-signal"], .story-ticks {
+  box-shadow: none !important;
 }
 
-/* Les boîtes `bg-surface` courantes (panneaux internes, champs de
-   panneaux) gagnent la matière sans changer leur role. */
-:root[data-liquid="true"] .glass-flat {
-  backdrop-filter: var(--glass-refract);
+.chat-wall {
+  background: var(--color-page) !important;
 }
 
-/* ── Les barres détachées : îles flottantes ── */
+/* ── Dock flottant : apparitions maîtrisées ──────────────────────────────
+   Le dock se lève et se couche sans acrobatie : un fondu-montée d'une
+   seule courbe, rien qui rebondisse. La seule animation travaillée est
+   celle de l'icône qu'on active — un enfoncement bref, un recalage, et
+   la couleur qui passe au signal. Rien d'autre ne bouge.
+   ─────────────────────────────────────────────────────────────────── */
 
-/* Barre de titre : une île posée sous la zone sûre, détachée du cadre. */
-:root[data-liquid="true"] [data-shell="topbar"] {
-  top: calc(var(--h-banner, 0px) + 8px);
-  margin-inline: 10px;
-  border: none;
-  border-radius: 20px;
-  box-shadow: var(--glass-rim), var(--glass-chroma), var(--shadow-drop);
-}
-
-/* Barre basse : un dock flottant, détaché du bord et du bas sûr. */
-:root[data-liquid="true"] [data-shell="dock"] {
-  left: 14px;
-  right: 14px;
-  bottom: calc(var(--h-safe-bottom) + 12px);
-  border: none;
-  border-radius: 24px;
-  box-shadow: var(--glass-rim), var(--glass-chroma), var(--shadow-drop-lg);
-}
-
-/* Barre d'état : une capsule de verre flottant au-dessus du dock —
-   elle masque le contenu qui arrive derrière elle et s'aligne sur le
-   retrait du dock. */
-:root[data-liquid="true"] [data-shell="statusbar"] {
-  left: 14px;
-  right: 14px;
-  bottom: calc(var(--h-safe-bottom) + var(--h-bottomnav) + 16px);
-  border: none;
-  border-radius: 999px;
-  background-color: var(--overlay-frost-bg);
-  background-image: none;
-  backdrop-filter: var(--glass-refract);
-  box-shadow: var(--glass-rim);
-}
-
-/* Panneau latéral (bureau) : une île verticale. */
-:root[data-liquid="true"] [data-shell="side"] {
-  margin: 10px 0 10px 10px;
-  height: calc(100dvh - var(--h-banner, 0px) - 20px);
-  border-right: none;
-  border-radius: 20px;
-  box-shadow: var(--glass-rim), var(--glass-chroma), var(--shadow-drop);
-}
-
-/* Le contenu ne colle plus aux barres flottantes : une marge de
-   respiration sous la barre de titre et au-dessus du dock. */
-:root[data-liquid="true"] [data-shell="topbar"] + * {
-  scroll-margin-top: 8px;
-}
-
-/* ── L'action reste pleine, en pilule ── */
-:root[data-liquid="true"] button.bg-signal {
-  border-radius: 999px;
-}
-
-/* ── Les feuilles : dalles flottantes, pas des tiroirs collés ── */
-:root[data-liquid="true"] .sheet-glass {
-  background-color: var(--overlay-frost-bg);
-  backdrop-filter: var(--overlay-blur);
-  border: none;
-  margin-inline: 8px;
-  border-radius: 24px;
-  box-shadow: var(--glass-rim), var(--glass-chroma), var(--shadow-drop-lg);
-}
-
-/* Le voile derrière une feuille : plus léger, le canvas doit rester
-   lisible derrière le verre. */
-:root[data-liquid="true"] .overlay-veil {
-  background-color: color-mix(in srgb, var(--color-void) 40%, transparent);
-}
-
-/* ── Thème clair : même philosophie, lumière pastel ──
-   Le canvas ivoire reçoit des taches pastel ; le verre reste lisible
-   grâce à son remplissage plus élevé (déjà posé plus haut). */
-:root[data-theme="light"][data-liquid="true"],
-:root[data-theme="savane-clair"][data-liquid="true"] {
-  --page-wash:
-    radial-gradient(50% 38% at 10% 4%, color-mix(in srgb, var(--color-signal) 16%, transparent), transparent 70%),
-    radial-gradient(44% 40% at 92% 12%, color-mix(in srgb, var(--color-phosphor) 13%, transparent), transparent 70%),
-    radial-gradient(40% 36% at 78% 46%, color-mix(in srgb, var(--color-av-violet-bg, #DBC4DF) 26%, transparent), transparent 70%),
-    radial-gradient(42% 38% at 12% 66%, color-mix(in srgb, var(--color-warn) 12%, transparent), transparent 70%),
-    radial-gradient(70% 50% at 55% 112%, color-mix(in srgb, var(--color-signal) 10%, transparent), transparent 72%),
-    linear-gradient(175deg, #FAF8F2 0%, #F5F2EA 60%, #EFECE2 100%);
-}
-
-/* ── 3D : la dalle se soulève et son bord accroche la lumière ──
-   Deux phénomènes, une seule transition (interruptible) : la carte
-   monte d'un cran-et-demi (transform), le liseré allumé crossfade par
-   opacity. Le pseudo porte la lumière ; la carte garde son overflow
-   intact — un picker posé dans une carte n'est jamais rogné. */
-:root[data-liquid="true"] .glass-card,
-:root[data-liquid="true"] .glass-edge,
-:root[data-liquid="true"] .glass-lens {
-  box-shadow: var(--glass-rim), var(--glass-chroma), var(--shadow-drop);
-}
-
-/* ── Les cartes réelles : `depth-card` ──
-   Conversations, groupes, communautés, tableau de tâches : c'est la
-   classe que les écrans posent vraiment. Même traitement que la dalle
-   de cristal — fond translucide, flou, réfraction chromatique, et au
-   survol la carte se soulève et son bord accroche la lumière. */
-:root[data-liquid="true"] .depth-card {
-  position: relative;
-  background-color: var(--glass-bg);
-  background-image: var(--glass-sheen);
-  backdrop-filter: var(--glass-refract);
-  box-shadow: var(--glass-rim), var(--glass-chroma), var(--shadow-drop);
-  transition:
-    transform var(--d-base) var(--ease-spring),
-    border-color var(--d-fast) var(--ease-continuous),
-    background-color var(--d-fast) var(--ease-continuous);
-}
-
-:root[data-liquid="true"] .depth-card::after {
-  content: "";
-  position: absolute;
-  inset: calc(-1 * var(--bw-thick));
-  border-radius: inherit;
-  box-shadow: var(--glass-rim-lit);
-  opacity: 0;
-  transition: opacity var(--d-slow) var(--ease-continuous);
-  pointer-events: none;
-}
-
-:root[data-liquid="true"] .depth-card:hover {
-  transform: translateY(-2px);
-}
-
-:root[data-liquid="true"] .depth-card:hover::after {
-  opacity: 1;
-}
-
-/* ── La pilule : matière des contrôles ──
-   L'utilitaire ne touche ni background-color ni box-shadow de l'élément :
-   les composants gardent leurs états (actif, hover, focus) — la pilule
-   n'ajoute que la matière (reflet, flou) et son liseré sur un pseudo,
-   qui ne peut donc pas entrer en conflit de cascade avec les ombres
-   existantes. Hors mode liquide, les jetons sont absents : rien ne se
-   dessine, la pilule est plate. */
-@utility glass-pill {
-  position: relative;
-  background-image: var(--pill-sheen, none);
-  backdrop-filter: var(--pill-refract, none);
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    box-shadow: var(--pill-rim, none), var(--pill-drop, none);
-    transition: box-shadow var(--d-base) var(--ease-spring);
-    pointer-events: none;
+@keyframes fd-rise {
+  from {
+    transform: translateY(calc(100% + 3rem));
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
   }
 }
 
-:root[data-liquid="true"] .glass-card {
-  position: relative;
-  transition:
-    transform var(--d-base) var(--ease-spring),
-    border-color var(--d-fast) var(--ease-continuous),
-    background-color var(--d-fast) var(--ease-continuous);
-}
-
-:root[data-liquid="true"] .glass-card::after {
-  content: "";
-  position: absolute;
-  inset: calc(-1 * var(--bw-thick));
-  border-radius: inherit;
-  box-shadow: var(--glass-rim-lit);
-  opacity: 0;
-  transition: opacity var(--d-slow) var(--ease-continuous);
-  pointer-events: none;
-}
-
-:root[data-liquid="true"] .glass-card:hover {
-  transform: translateY(-2px);
-}
-
-:root[data-liquid="true"] .glass-card:hover::after {
-  opacity: 1;
-}
-
-/* Thème clair : le poli se resserre — la lumière blanche est moins
-   visible sur ivoire, la frange chaude s'atténue pour rester un reflet,
-   jamais une couleur. */
-:root[data-theme="light"][data-liquid="true"],
-:root[data-theme="savane-clair"][data-liquid="true"] {
-  --glass-sheen: none;
-  /* Sur ivoire, le verre clair ne peut pas être aussi transparent que
-     sur encre : le remplissage remonte un peu, reste loin d'un voile. */
-  --glass-bg:        color-mix(in srgb, var(--color-surface) 52%, transparent);
-  --glass-bg-strong: color-mix(in srgb, var(--color-surface) 68%, transparent);
-  --glass-chroma:
-    inset  1px  1px 0 color-mix(in srgb, var(--color-signal) 26%, transparent),
-    inset -1px -1px 0 color-mix(in srgb, var(--color-phosphor) 20%, transparent);
-  --glass-rim-lit:
-    inset 0 1.5px 0 rgb(255 255 255 / 0.9),
-    inset 0 0 18px color-mix(in srgb, var(--color-signal) 16%, transparent);
-  /* Pilule en thème clair : le reflet s'appuie sur le blanc, l'ombre
-     interne basse porte la convexité (le fond sombre ne peut pas). */
-  --pill-rim:
-    inset 0 1px 0 rgb(255 255 255 / 0.8),
-    inset 0 -1.5px 0 rgb(0 0 0 / 0.10),
-    inset 0 0 8px rgb(255 255 255 / 0.35);
-  --pill-drop: 0 8px 18px -10px rgb(0 0 0 / 0.18);
-}
-
-/* Le fond à reflets doit aussi couvrir le body, pas seulement le root. */
-:root[data-liquid="true"] body {
-  background-attachment: fixed;
-}
-
-/* Verre réduit : sans transparence, le texte reste net sur tout fond. */
-@media (prefers-reduced-transparency: reduce) {
-  :root[data-liquid="true"] {
-    --glass-bg:        var(--color-surface);
-    --glass-bg-strong: var(--color-surface);
-    --glass-refract:        none;
-    --glass-refract-strong: none;
-    --glass-lens:           none;
-    --overlay-blur:         none;
-    /* La réfraction chromatique reste : elle vit sur la bordure, pas
-       dans la transparence — le bord continue d'accrocher la lumière. */
+@keyframes fd-sink {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(calc(100% + 3rem));
+    opacity: 0;
   }
 }
 
-/* Mouvement réduit : la carte ne se soulève plus ; le liseré allumé
-   s'affiche sans transition — l'état reste lisible, sans le mouvement.
-   La neutralisation vit dans le bloc d'accessibilité du mouvement, plus
-   haut dans ce fichier, qui coupe aussi les classes .mo-. */
+@keyframes fd-bubble {
+  from {
+    transform: translateX(-50%) translateY(5px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fd-icon {
+  0% { transform: scale(1); }
+  38% { transform: scale(0.84); }
+  72% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+.floating-dock-in {
+  animation: fd-rise 240ms var(--ease-spring) both;
+}
+
+.floating-dock-out {
+  animation: fd-sink 200ms var(--ease-spring) both;
+}
+
+.floating-dock-hidden {
+  transform: translateY(calc(100% + 3rem));
+  opacity: 0;
+}
+
+.floating-dock-bubble {
+  animation: fd-bubble 160ms var(--ease-spring) both;
+}
+
+.fd-icon-pulse {
+  display: inline-flex;
+  animation: fd-icon 380ms var(--ease-spring) both;
+}
+/* Les trames décoratives (scanlines, hachures) ne sont plus un matériau :
+   une surface pleine suffit. */
+.scanlines, .scanlines-live, .hatch {
+  background-image: none !important;
+}

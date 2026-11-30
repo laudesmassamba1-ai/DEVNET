@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AppShell, IconButton } from "@/components/AppShell";
 import { Avatar, EmptyState, Loading } from "@/components/Avatar";
+import { RailRow } from "@/components/ContextRail";
 import { Sheet } from "@/components/Sheet";
 import { Icon } from "@/components/Icon";
 import { Receipt } from "@/components/Receipt";
@@ -52,6 +53,13 @@ import {
 import { cascade } from "@/components/Motion";
 import type { Conversation, DirectMessage, UserLite } from "@/lib/types";
 import { canSendMessage, attachmentColumns, type MessageAttachment } from "@/lib/message-media";
+import {
+  acceptFriendRequest,
+  declineFriendRequest,
+  fetchFriendship,
+  fetchIncomingFriendRequests,
+  type IncomingFriendRequest,
+} from "@/lib/friends";
 import { fetchStickers, type StickerRowView } from "@/lib/stickers";
 import { convKey, filterConversations, filterMessagesByText, type Peer } from "@/lib/conversations";
 import { focusOnMount } from "@/lib/focus-on-mount";
@@ -84,7 +92,7 @@ function UnreadBadge({ count }: { count: number }) {
     <span
       key={popKey}
       className={`flex size-4.5 items-center justify-center
-        rounded-full bg-signal font-mono text-12 font-bold leading-none text-void
+        rounded-[var(--radius-pill)] bg-signal font-mono text-12 font-bold leading-none text-void
         ${popKey > 0 ? "mo-pop" : ""}`}
     >
       {count > 9 ? "9+" : count}
@@ -118,8 +126,36 @@ export default function MessagesPage() {
   /** Messages affichés : toute la conversation, ou ceux qui correspondent. */
   const visible = filterMessagesByText(messages, find);
   const [users, setUsers] = useState<UserLite[]>([]);
+  const [friendRequests, setFriendRequests] = useState<IncomingFriendRequest[]>([]);
+
+  // Les demandes reçues se lisent au chargement : elles doivent être
+  // visibles sans ouvrir le sélecteur, sinon personne ne les accepte.
+  useEffect(() => {
+    if (!profile?.id) return;
+    let alive = true;
+    void fetchIncomingFriendRequests(profile.id).then((rows) => {
+      if (alive) setFriendRequests(rows);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [profile?.id]);
   /** Messages non lus par conversation, avec leur quantité. */
   const [unreadConvs, setUnreadConvs] = useState<Record<string, number>>({});
+  /* Deux lectures de la liste, pour le volet de droite : combien de
+     messages attendent, et qui a écrit en dernier. */
+  const waiting = useMemo(
+    () => (convs ?? []).reduce((n, c) => n + (unreadConvs[c.conv.id] ?? 0), 0),
+    [convs, unreadConvs],
+  );
+  const mostRecent = useMemo(() => {
+    const list = convs ?? [];
+    if (list.length === 0) return null;
+    return list.reduce((best, c) =>
+      new Date(c.conv.last_message_at) > new Date(best.conv.last_message_at) ? c : best,
+    );
+  }, [convs]);
+
   /**
    * Instants de lecture par personne, dans la conversation ouverte.
    *
@@ -472,8 +508,43 @@ export default function MessagesPage() {
    * clique dans la liste mais pas quand on arrive depuis un profil »
    * serait exactement le genre de bug qu'on ne voit qu'en production.
    */
+  async function respondFriendRequest(
+    request: IncomingFriendRequest,
+    action: "accept" | "decline",
+  ) {
+    if (!profile) return;
+    const error =
+      action === "accept"
+        ? await acceptFriendRequest(profile.id, request.sender_id, request.id)
+        : await declineFriendRequest(profile.id, request.id);
+    if (error) {
+      toast(error, "err");
+      return;
+    }
+    setFriendRequests((prev) => prev.filter((row) => row.id !== request.id));
+    toast(action === "accept" ? "Demande d'ami acceptée" : "Demande refusée");
+  }
+
   async function startConversation(other: UserLite) {
     if (!profile) return;
+
+    /*
+     * Écrire demande un accord mutuel. Le bouton « Écrire » n'est plus
+     * le premier contact : il faut d'abord une demande d'ami acceptée.
+     * Le contrôle est ici, au seul endroit qui crée une conversation,
+     * donc aussi pour l'arrivée par `?to=pseudo`.
+     */
+    const friendship = await fetchFriendship(profile.id, other.id);
+    if (friendship.state !== "friends") {
+      toast(
+        friendship.state === "outgoing"
+          ? `Ta demande à @${other.pseudo} attend une réponse.`
+          : `Demande @${other.pseudo} en ami pour ouvrir la conversation.`,
+        "err",
+      );
+      return;
+    }
+
     const id = convKey(profile.id, other.id);
 
     const { data } = await api
@@ -1440,10 +1511,66 @@ export default function MessagesPage() {
               </ComposerBar>
             </div>
           ) : (
-            <div className="hidden h-full flex-col items-center justify-center gap-3
-              border-l border-line-2 text-chalk-4 shell:flex">
-              <Icon name="messages" size={24} strokeWidth={1.3} />
-              <p className="text-sm">Choisis une conversation</p>
+            /* Le volet droit était un vides de ~1000 px portant une seule
+               ligne : « Choisis une conversation ». C'est un ordre, pas un
+               contenu — et la page la plus consultée du produit restait la
+               plus creuse à grande largeur.
+
+               Il devient un résumé de la boîte : ce qui attend, avec qui,
+               depuis quand. Ces chiffres existent déjà (`convs`, `unread`) ;
+               ils n'étaient simplement pas montrés ici. */
+            <div className="hidden h-full flex-col gap-5 overflow-y-auto
+              border-l border-line-2 px-6 py-6 shell:flex">
+              <header>
+                <p className="label-micro text-chalk-3">Messagerie</p>
+                <h2 className="mt-2 font-display text-20 font-bold tracking-[-0.02em] text-chalk">
+                    {waiting > 0
+                      ? `${waiting} message${waiting > 1 ? "s" : ""} en attente`
+                      : "Rien à lire"}
+                  </h2>
+                <p className="mt-1.5 max-w-[38ch] text-13 leading-relaxed text-chalk-2">
+                  {waiting > 0
+                    ? "Les fils les plus récents sont en tête de la liste."
+                    : "Ouvre un fil pour répondre, ou écris à quelqu'un depuis le bouton « nouveau message »."}
+                </p>
+              </header>
+
+              <section className="border-t border-line-2 pt-3">
+                <h3 className="label-micro mb-2 text-chalk-3">Cette boîte</h3>
+                <div className="-py-1.5">
+                  <RailRow label="conversations" value={convs?.length ?? "—"} />
+                  <RailRow
+                    label="interlocuteurs"
+                    value={new Set((convs ?? []).map((c) => c.other?.id ?? "?")).size}
+                  />
+                  <RailRow label="non lus" value={waiting} tone={waiting > 0 ? "signal" : "muted"} />
+                </div>
+              </section>
+
+              {mostRecent && (
+                <section className="border-t border-line-2 pt-3">
+                  <h3 className="label-micro mb-2 text-chalk-3">Dernier arrivé</h3>
+                  <button
+                    type="button"
+                    onClick={() => setActive(mostRecent)}
+                    className="mo-press flex w-full items-start gap-2.5 rounded-(--radius-chip) border border-line-3 px-2.5 py-2 text-left transition-colors duration-(--d-fast) hover:border-signal"
+                  >
+                    <Avatar
+                      name={mostRecent.other?.prenom ?? "?"}
+                      color={mostRecent.other?.avatar_color}
+                      src={mostRecent.other?.avatar_url}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-13 font-semibold text-chalk">
+                        {mostRecent.other?.prenom ?? "Conversation"}
+                      </span>
+                      <span className="block truncate font-mono text-12 text-chalk-4">
+                        {mostRecent.conv.last_message || "—"}
+                      </span>
+                    </span>
+                  </button>
+                </section>
+              )}
             </div>
           )}
         </section>
@@ -1458,8 +1585,29 @@ export default function MessagesPage() {
           aria-label="Rechercher une conversation"
           placeholder="Rechercher…"
             className="mb-3 h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface
-              px-3.5 text-14 shadow-sh-1 placeholder:text-chalk-4
+              px-3.5 text-15 shadow-sh-1 placeholder:text-chalk-4
               focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]" />
+
+          {friendRequests.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setOpenNew(true)}
+              className="mb-3 flex w-full items-center gap-2.5 rounded-(--radius-card) border border-signal bg-surface-2 p-2.5 text-left"
+            >
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-(--radius-chip) bg-signal text-page">
+                <Icon name="users" size={14} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-13 font-bold">
+                  {friendRequests.length} demande{friendRequests.length > 1 ? "s" : ""} {"d'ami"}
+                </span>
+                <span className="block text-12 text-chalk-3">
+                  Accepter pour ouvrir la conversation
+                </span>
+              </span>
+              <Icon name="chevron-right" size={14} />
+            </button>
+          )}
 
           {visibleConvs === null && <Loading />}
 
@@ -1483,7 +1631,7 @@ export default function MessagesPage() {
               <Avatar name={other?.prenom} color={other?.avatar_color} src={other?.avatar_url} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-14 font-bold">
+                  <span className="text-15 font-bold">
                     {other?.prenom ?? "Utilisateur"}
                   </span>
                   {other?.verified && <VerifiedBadge tier={badgeFor(other, xpOf(other))} size="sm" />}
@@ -1509,10 +1657,52 @@ export default function MessagesPage() {
       </div>
 
       <Sheet open={openNew} onClose={() => setOpenNew(false)} title="Nouvelle conversation">
+        {friendRequests.length > 0 && (
+          <section className="mb-4 rounded-(--radius-card) border border-line-2 bg-surface-2 p-2.5">
+            <p className="mb-2 font-mono text-12 font-bold uppercase tracking-[0.12em] text-chalk-3">
+              Demandes d&apos;ami
+            </p>
+            {friendRequests.map((request) => (
+              <div key={request.id} className="mb-1.5 flex items-center gap-2.5 rounded-(--radius-input) bg-surface p-2 last:mb-0">
+                <Avatar
+                  name={request.sender?.prenom}
+                  color={request.sender?.avatar_color}
+                  src={request.sender?.avatar_url}
+                  size="sm"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-13 font-bold">
+                    {request.sender?.prenom ?? "Un compte"}
+                  </p>
+                  <p className="truncate font-mono text-12 text-chalk-4">
+                    @{request.sender?.pseudo ?? "inconnu"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void respondFriendRequest(request, "accept")}
+                  className="btn-action inline-flex h-8 items-center gap-1 rounded-(--radius-chip) border border-line-3 px-2.5 text-12 font-bold hover:border-signal hover:text-signal"
+                >
+                  <Icon name="check" size={12} />
+                  Accepter
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void respondFriendRequest(request, "decline")}
+                  aria-label={`Refuser la demande de ${request.sender?.pseudo ?? "ce compte"}`}
+                  className="btn-action inline-flex size-8 items-center justify-center rounded-(--radius-chip) border border-line-2 text-chalk-3 hover:border-danger hover:text-danger"
+                >
+                  <Icon name="close" size={12} />
+                </button>
+              </div>
+            ))}
+          </section>
+        )}
+
         <input value={userSearch} aria-label="Rechercher un pseudo" onChange={(e) => setUserSearch(e.target.value)}
           placeholder="Rechercher un pseudo…"
           className="mb-3 h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface
-            px-3.5 text-14 shadow-sh-1 placeholder:text-chalk-4" />
+            px-3.5 text-15 shadow-sh-1 placeholder:text-chalk-4" />
 
         {users.length === 0 && (
           <p className="py-6 text-center text-sm text-chalk-3">Aucun membre trouvé</p>
@@ -1520,8 +1710,8 @@ export default function MessagesPage() {
 
         {users.map((u) => (
           <button key={u.id} type="button" onClick={() => openWith(u)}
-            className="mb-1.5 flex w-full items-center gap-3 rounded-(--radius-card) border
-              border-line-3 bg-surface p-3 shadow-sh-1 transition-[transform,box-shadow]
+            className="depth-card mb-1.5 flex w-full items-center gap-3 rounded-(--radius-card) border
+              border-line-2/60 glass-flat p-2.5 text-left transition-[transform,box-shadow]
               hover:-translate-x-[2px] hover:-translate-y-[2px] hover:bg-surface-2 hover:shadow-sh-2">
             <Avatar name={u.prenom} color={u.avatar_color} src={u.avatar_url} />
             <div className="min-w-0 flex-1">

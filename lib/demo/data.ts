@@ -597,7 +597,7 @@ export const DEMO_GROUPS: Group[] = [
   {
     id: "g-1",
     name: "Python Afrique",
-    description: "Debutants et confirmés. On relit le code des autres sans se moquer.",
+    description: "Débutants et confirmés. On relit le code des autres sans se moquer.",
     category: "Data & IA",
     emoji: "terminal",
     created_by: "u-aminata",
@@ -607,7 +607,7 @@ export const DEMO_GROUPS: Group[] = [
   },
   {
     id: "g-2",
-    name: "Debutants en algo",
+    name: "Débutants en algo",
     description: "Tips, exercices et de l'inspiration. Posez vos questions, il n'y a pas de question bête.",
     category: "Algorithmique",
     emoji: "file",
@@ -619,7 +619,7 @@ export const DEMO_GROUPS: Group[] = [
   {
     id: "g-3",
     name: "Secu & CTF",
-    description: "Writeups, outils, et encore des writeups. Préparez-vous aux writeups.",
+    description: "Un CTF par semaine, le writeup en ligne à la fin. Les outils du métier passent par là.",
     category: "Cybersécurité",
     emoji: "lock",
     created_by: "u-thabo",

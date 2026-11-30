@@ -21,15 +21,25 @@
  * un branchement oublié devient une erreur de type, pas un écran vide.
  */
 
-import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
 import { EmptyState, Loading, Spinner } from "@/components/Avatar";
+import { CodeMentionBubble } from "@/components/CodeMentionBubble";
 import { Icon } from "@/components/Icon";
 import { MonacoCodeEditor } from "@/components/MonacoCodeEditor";
 import { Motion } from "@/components/Motion";
 import { RunOutput } from "@/components/RunOutput";
+import {
+  appendCommentMarker,
+  commentStyleForPath,
+  hasCommentMarker,
+  insertMentionPseudo,
+  removePreparedComment,
+  type CommentStyle,
+} from "@/lib/code-comments";
 import { diffLines, type Commit, type FileDiff } from "@/lib/git/history";
-import { buildTree, type FileNode } from "@/lib/git/paths";
+import { buildTree } from "@/lib/git/paths";
+import { TreeNode, type MentionTarget, type MentionAnchor } from "@/components/project/CodeTreeNode";
 import { refusalReason, type RunOutcome } from "@/lib/execution/runner";
 import { runtimeForPath } from "@/lib/execution/runtime";
 import type { PresenceEntry } from "@/lib/presence";
@@ -45,6 +55,12 @@ import { timeAgo } from "@/lib/utils";
  * lu dans la page, ce qui rend le déplacement vérifiable ligne à ligne.
  */
 export interface ProjectCodeViewProps {
+  /** Le dépôt qui porte les mentions de code. */
+  projectId: string;
+  /** L’auteur des mentions — la session courante. */
+  authorId: string;
+  /** Ligne à révéler à l’ouverture (lien d’une notification). */
+  focusLine?: number | null;
   /** Tous les fichiers de la branche. */
   files: RepoFileState[] | null;
   /** Fichier ouvert dans l'éditeur. */
@@ -63,8 +79,8 @@ export interface ProjectCodeViewProps {
   content: string;
   /** Écriture du brouillon par l'éditeur. */
   setDraft: (value: string) => void;
-  /** Enregistre le fichier courant. */
-  persist: () => Promise<void>;
+  /** Enregistre le fichier courant (ou un contenu donné, pour un envoi). */
+  persist: (contentOverride?: string, options?: { quiet?: boolean }) => Promise<void>;
   /** Une écriture est en cours. */
   busy: boolean;
   /** Lance le fichier courant. */
@@ -111,66 +127,11 @@ export interface ProjectCodeViewProps {
   showDiff: (sha: string) => Promise<void>;
 }
 
-function TreeNode({
-  node,
-  open,
-  onOpen,
-  depth,
-}: {
-  node: FileNode;
-  open: string | null;
-  onOpen: (path: string) => void;
-  depth: number;
-}) {
-  const pad = { paddingLeft: `${0.35 + depth * 0.7}rem` };
-
-  if (node.dir) {
-    return (
-      <li>
-        <span
-          className="flex items-center gap-1.5 py-1 font-mono text-12 text-chalk-4"
-          style={pad}
-        >
-          <Icon name="layers" size={11} className="shrink-0" />
-          <span className="truncate">{node.name}/</span>
-          <span className="tnum ml-auto text-12 text-chalk-4">{node.count}</span>
-        </span>
-        <ul>
-          {node.children.map((child) => (
-            <TreeNode
-              key={child.path}
-              node={child}
-              open={open}
-              onOpen={onOpen}
-              depth={depth + 1}
-            />
-          ))}
-        </ul>
-      </li>
-    );
-  }
-
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={() => onOpen(node.path)}
-        aria-current={open === node.path ? "true" : undefined}
-        style={pad}
-        className={`flex w-full items-center gap-1.5 py-1 text-left font-mono text-12
-          transition-colors duration-(--d-fast)
-          ${open === node.path
-            ? "bg-surface-2 text-signal"
-            : "text-chalk-3 hover:bg-surface-2/60 hover:text-chalk"}`}
-      >
-        <Icon name="file" size={11} className="shrink-0" />
-        <span className="truncate">{node.name}</span>
-      </button>
-    </li>
-  );
-}
 
 export function ProjectCodeView({
+  projectId,
+  authorId,
+  focusLine = null,
   files,
   open,
   openFile,
@@ -225,6 +186,114 @@ export function ProjectCodeView({
   const runStatus = run.status;
   const runOutputLength = run.output.length;
 
+  /* ── Mention de code ──
+     Le curseur dit la ligne ; le texte de cette ligne dit si une mention
+     vient d’être écrite dans un commentaire. On attend une courte pause
+     avant d’ouvrir la bulle, sinon elle apparaîtrait dès le premier
+     caractère du pseudo — et disparaîtrait au suivant. */
+  const [cursorLine, setCursorLine] = useState(1);
+  const [mention, setMention] = useState<MentionTarget | null>(null);
+  const [mentionAnchor, setMentionAnchor] = useState<MentionAnchor | null>(null);
+  const dismissedMention = useRef("");
+
+  const currentLine = current
+    ? (content.split("\n")[Math.max(0, cursorLine - 1)] ?? "")
+    : "";
+  const detectedMention =
+    /(?:\/\/|#|--|\/\*|<!--)\s*@([A-Za-z0-9_]+)(?:\s*-->)?\s*$/.exec(currentLine)?.[1] ?? null;
+
+  useEffect(() => {
+    if (!current || !detectedMention) return;
+    const key = `${current.path}:${cursorLine}:${detectedMention}`;
+    if (dismissedMention.current === key) return;
+    const timer = window.setTimeout(() => {
+      setMention({
+        path: current.path,
+        line: cursorLine,
+        pseudo: detectedMention,
+        style: commentStyleForPath(current.path),
+      });
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [current, cursorLine, detectedMention]);
+
+  /**
+   * Prépare une ligne et ouvre la bulle.
+   *
+   * On ajoute le commentaire vide (`// `, `# `, `<!--  -->`) seulement
+   * s’il n’existe pas déjà. Le pseudo, lui, n’est écrit qu’après l’envoi :
+   * une ligne ne doit pas prétendre avoir mentionné quelqu’un tant que le
+   * message n’est pas parti.
+   */
+  function startMention(line: number) {
+    if (!current || !authorId) return;
+    const style = commentStyleForPath(current.path);
+    const lines = content.split("\n");
+    const index = Math.max(0, line - 1);
+    const originalLine = lines[index] ?? "";
+    const prepared = !hasCommentMarker(originalLine, style);
+    if (prepared) {
+      lines[index] = appendCommentMarker(originalLine, style);
+      setDraft(lines.join("\n"));
+    }
+    setCursorLine(line);
+    setMention({
+      path: current.path,
+      line,
+      insertPseudo: true,
+      prepared,
+      originalLine,
+      style,
+    });
+  }
+
+  /**
+   * Annule la bulle et défait le commentaire vide qu’elle avait préparé.
+   *
+   * On ne touche à rien si la ligne a changé entre-temps : ce n’est plus
+   * le commentaire que l’on a ajouté, et l’effacer reviendrait à corriger
+   * une frappe qui n’est pas la nôtre.
+   */
+  function closeMention() {
+    if (mention) {
+      dismissedMention.current = `${mention.path}:${mention.line}:${mention.pseudo ?? ""}`;
+      if (mention.prepared && mention.originalLine !== undefined) {
+        const lines = content.split("\n");
+        const index = Math.max(0, mention.line - 1);
+        const line = lines[index] ?? "";
+        const cleaned = removePreparedComment(line, mention.originalLine, mention.style);
+        if (cleaned !== line) {
+          const next = [...lines];
+          next[index] = cleaned;
+          setDraft(next.join("\n"));
+        }
+      }
+    }
+    setMention(null);
+    setMentionAnchor(null);
+  }
+
+  /** Le message est parti : on inscrit le pseudo, puis on ferme. */
+  function acceptMention(pseudo: string) {
+    if (!mention) return;
+    let next = content;
+    if (mention.insertPseudo) {
+      const lines = content.split("\n");
+      const index = Math.max(0, mention.line - 1);
+      const line = lines[index] ?? "";
+      lines[index] = insertMentionPseudo(line, pseudo, mention.style.close);
+      next = lines.join("\n");
+      setDraft(next);
+      // La notification pointe vers cette ligne : on l'enregistre tout de
+      // suite, sinon le lien mènerait à un fichier où la mention n'existe
+      // pas encore. Le toast de la bulle reste seul visible.
+      if (!busy) void persist(next, { quiet: true });
+    }
+    dismissedMention.current = `${mention.path}:${mention.line}:${pseudo}`;
+    setMention(null);
+    setMentionAnchor(null);
+  }
+
   useEffect(() => {
     if (runStatus === "idle") return;
     const scroller = scrollerRef.current;
@@ -271,19 +340,24 @@ export function ProjectCodeView({
         aria-label="Fichiers"
         className={`${mobileFilesOpen ? "block" : "hidden"} lg:block lg:border-r-2 lg:border-line-2 lg:pr-3`}
       >
-        <p className="label prompt-label mb-2 flex items-center justify-between text-chalk-3">
-          fichiers
-          <button
-            type="button"
-            onClick={() => setCreating(true)}
-            aria-label="Nouveau fichier"
-            title="Nouveau fichier"
-            className="-mr-2 flex size-(--h-tap) items-center justify-center
-              text-chalk-4 transition-colors hover:text-signal"
-          >
-            <Icon name="plus" size={12} strokeWidth={2} />
-          </button>
-        </p>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="label prompt-label text-chalk-3">Explorateur</p>
+          <div className="flex items-center gap-1">
+            <span className="tnum rounded-(--radius-chip) border border-line-3 px-1.5 py-0.5 font-mono text-11 text-chalk-4">
+              {files?.length ?? 0}
+            </span>
+            <button
+              type="button"
+              onClick={() => setCreating(true)}
+              aria-label="Nouveau fichier"
+              title="Nouveau fichier"
+              className="-mr-2 flex size-(--h-tap) items-center justify-center rounded-(--radius-chip)
+                text-chalk-4 transition-colors hover:bg-surface-2 hover:text-signal"
+            >
+              <Icon name="plus" size={12} strokeWidth={2} />
+            </button>
+          </div>
+        </div>
 
         {files?.length === 0 && (
           <p className="px-1 font-mono text-12 text-chalk-4">
@@ -329,7 +403,7 @@ export function ProjectCodeView({
               <p className="font-mono text-12 text-danger">
                 {remote.path} a changé pendant que vous l&apos;éditiez.
               </p>
-              <p className="mt-0.5 text-12 leading-snug text-chalk-3">
+              <p className="mt-0.5 text-12 leading-snug text-chalk-2">
                 Rien n&apos;est écrasé : relisez le fichier avant
                 d&apos;écrire.
               </p>
@@ -337,13 +411,10 @@ export function ProjectCodeView({
             <button
               type="button"
               onClick={reloadFile}
-              className="mo-press inline-flex h-11 shrink-0 items-center gap-1.5
-                rounded-(--radius-chip) border border-danger px-2.5
-                font-mono text-12 font-bold uppercase tracking-[0.12em]
-                text-danger"
+              className="btn-action mo-press inline-flex h-11 shrink-0 items-center gap-1.5 rounded-(--radius-chip) border border-danger px-2.5 text-danger"
             >
               <Icon name="eye" size={11} strokeWidth={2} />
-              relire
+              Relire
             </button>
           </div>
         )}
@@ -377,8 +448,9 @@ export function ProjectCodeView({
             key={current.path}
             className="flex min-h-0 flex-none flex-col"
           >
-            <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-1.5">
+            <section className="overflow-hidden rounded-(--radius-card) border border-line-2 bg-surface shadow-sh-1">
+            <div className="flex shrink-0 flex-nowrap items-center justify-between gap-2 border-b border-line-2 bg-surface-2/50 px-2.5 py-2 max-sm:flex-col max-sm:items-stretch">
+              <div className="flex min-w-0 shrink items-center gap-1.5 max-sm:w-full max-sm:shrink-0">
                 <button
                   type="button"
                   aria-label={mobileFilesOpen ? "Masquer les fichiers" : "Afficher les fichiers"}
@@ -390,29 +462,38 @@ export function ProjectCodeView({
                 >
                   <Icon name="layers" size={14} />
                 </button>
-                <p className="truncate font-mono text-12 text-chalk-2">
-                  {current.path}
-                  {dirty && <span className="ml-2 text-signal">• modifié</span>}
-                  {/* La note du fichier suit le brouillon : elle sert
-                      à écrire, donc elle réagit à ce qu'on écrit. */}
-                  {currentScore && (
-                    <span
-                      className={`tnum ml-2 ${
-                        currentScore.grade.tone === "ok"
-                          ? "text-ok"
-                          : currentScore.grade.tone === "warn"
-                            ? "text-warn"
-                            : "text-danger"
-                      }`}
-                      title={`Score du fichier : ${currentScore.score}/1000 (${currentScore.grade.letter} — ${currentScore.grade.label})`}
-                    >
-                      {currentScore.score}
-                    </span>
-                  )}
-                </p>
+                <span className="hidden size-7 shrink-0 items-center justify-center rounded-(--radius-chip) bg-signal/10 text-signal sm:flex">
+                  <Icon name="file" size={14} strokeWidth={1.8} />
+                </span>
+                <div className="min-w-0 max-sm:flex-1">
+                  <p className="truncate font-mono text-12 text-chalk" title={current.path}>
+                    {current.path}
+                  </p>
+                  <p className="mt-0.5 flex items-center gap-1.5 font-mono text-11 text-chalk-4 max-sm:whitespace-nowrap">
+                    <span aria-hidden="true" className="size-1.5 rounded-full bg-signal/70" />
+                    ligne {cursorLine}
+                    {dirty && <span className="text-signal">· non enregistré</span>}
+                    {/* La note du fichier suit le brouillon : elle sert
+                        à écrire, donc elle réagit à ce qu'on écrit. */}
+                    {currentScore && (
+                      <span
+                        className={`tnum ml-1 border-l border-line-3 pl-1.5 max-sm:hidden ${
+                          currentScore.grade.tone === "ok"
+                            ? "text-ok"
+                            : currentScore.grade.tone === "warn"
+                              ? "text-warn"
+                              : "text-danger"
+                        }`}
+                        title={`Score du fichier : ${currentScore.score}/1000 (${currentScore.grade.letter} — ${currentScore.grade.label})`}
+                      >
+                        {currentScore.score}
+                      </span>
+                    )}
+                  </p>
+                </div>
               </div>
 
-              <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
+              <div className="flex min-w-0 items-center justify-end gap-1.5 max-sm:w-full max-sm:justify-between max-sm:gap-1">
                 {/* « Exécuter » n'apparaît que si le fichier a un
                     moteur. Sur un fichier sans runtime — une
                     image, un `README` — un bouton qui explain
@@ -428,10 +509,7 @@ export function ProjectCodeView({
                         ? "Téléchargement du moteur…"
                         : "Exécuter"
                     }
-                    className="mo-press inline-flex h-11 shrink-0 items-center
-                      gap-1.5 rounded-(--radius-chip) border border-signal
-                      bg-signal px-2.5 max-[340px]:px-2 font-mono text-12 font-bold
-                      uppercase tracking-[0.12em] text-void disabled:opacity-50"
+                    className="btn-action mo-press inline-flex h-11 shrink-0 items-center gap-1.5 rounded-(--radius-chip) border border-signal bg-signal px-2.5 max-[340px]:px-2 text-void disabled:opacity-50"
                   >
                     {run.status === "running" || run.status === "loading" ? (
                       <Spinner />
@@ -453,13 +531,10 @@ export function ProjectCodeView({
                     onClick={executeProject}
                     disabled={busyRunning || run.status === "loading"}
                     title="Exécuter le point d'entrée du projet (main.*, index.*)"
-                    className="mo-press inline-flex h-11 shrink-0 items-center
-                      gap-1.5 rounded-(--radius-chip) border border-signal
-                      bg-transparent px-2.5 font-mono text-12 font-bold
-                      uppercase tracking-[0.12em] text-signal disabled:opacity-50"
+                    className="btn-action mo-press inline-flex h-11 shrink-0 items-center gap-1.5 rounded-(--radius-chip) border border-signal bg-transparent px-2.5 text-signal disabled:opacity-50"
                   >
                     <Icon name="layers" size={11} strokeWidth={2} />
-                    projet
+                    Projet
                   </button>
                 )}
 
@@ -471,43 +546,55 @@ afficherait une promesse permanente pour une action momentanée. */}
                     type="button"
                     onClick={stopExecution}
                     title="Arrêter et terminer le worker"
-                    className="mo-press inline-flex h-11 shrink-0 items-center
-                      gap-1.5 rounded-(--radius-chip) border border-danger
-                      bg-transparent px-2.5 font-mono text-12 font-bold
-                      uppercase tracking-[0.12em] text-danger"
+                    className="btn-action mo-press inline-flex h-11 shrink-0 items-center gap-1.5 rounded-(--radius-chip) border border-danger bg-transparent px-2.5 text-danger"
                   >
                     <Icon name="stop" size={11} strokeWidth={2.2} />
-                    arrêter
+                    Arrêter
                   </button>
                 )}
 
                 <button
                   type="button"
-                  onClick={persist}
+                  onClick={() => void persist()}
                   disabled={busy || !dirty}
-                  className="mo-press inline-flex h-11 shrink-0 items-center gap-1.5
-                    rounded-(--radius-chip) border border-line-3 px-2.5 max-[340px]:px-2
-                    font-mono text-12 font-bold uppercase tracking-[0.12em]
-                    text-chalk-3 transition-[border-color,color]
-                    duration-(--d-fast)
-                    hover:border-signal hover:text-signal disabled:opacity-40"
+                  className="btn-action mo-press inline-flex h-11 shrink-0 items-center gap-1.5 rounded-(--radius-chip) border border-line-3 px-2.5 max-[340px]:px-2 text-chalk-3 transition-[border-color,color] duration-(--d-fast) hover:border-signal hover:text-signal disabled:opacity-40"
                 >
                   <Icon name="check" size={11} strokeWidth={2} />
-                  écrire
+                  Écrire
                 </button>
               </div>
             </div>
 
-            <div className="h-[calc(100dvh-230px)] min-h-90 lg:h-[calc(100dvh-250px)] lg:min-h-105">
+            <div className="h-[calc(100dvh-310px)] min-h-90 lg:h-[calc(100dvh-330px)] lg:min-h-105">
               <MonacoCodeEditor
                 path={current.path}
                 value={content}
                 onChange={setDraft}
                 onSave={persist}
                 onRun={execute}
+                focusLine={focusLine}
+                onSelectionChange={(selection) => setCursorLine(selection.head.line)}
+                onMentionStart={startMention}
+                onCaretAnchor={setMentionAnchor}
                 fill
               />
             </div>
+            </section>
+
+            {mention && mention.path === current.path && (
+              <CodeMentionBubble
+                key={`${mention.path}:${mention.line}:${mention.pseudo ?? ""}`}
+                projectId={projectId}
+                authorId={authorId}
+                path={mention.path}
+                line={mention.line}
+                snippet={content.split("\n")[mention.line - 1] ?? ""}
+                initialPseudo={mention.pseudo}
+                anchor={mentionAnchor}
+                onClose={closeMention}
+                onMentioned={acceptMention}
+              />
+            )}
 
             {/* La sortie occupe la place du fichier quand elle
                 existe : deux blocs côte à côte sur un téléphone

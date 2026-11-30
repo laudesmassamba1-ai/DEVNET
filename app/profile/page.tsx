@@ -136,7 +136,7 @@ function WeeklyGoalCard({ profileId }: { profileId: string }) {
       <p className="mb-3 text-sm leading-[1.5] text-chalk-3">
         {reached
           ? "Objectif atteint. Le fil t&apos;attend pour la suite."
-          : "Ajoutez encore un post pour tenir votre semaine."}
+          : "Ajoute encore un post pour tenir ta semaine."}
       </p>
       <div
         role="progressbar"
@@ -144,10 +144,10 @@ function WeeklyGoalCard({ profileId }: { profileId: string }) {
         aria-valuemax={target}
         aria-valuenow={count}
         aria-label={`${count} posts sur ${target}`}
-        className="h-2.5 w-full overflow-hidden rounded-full bg-surface-2"
+        className="h-2.5 w-full overflow-hidden rounded-[var(--radius-pill)] bg-surface-2"
       >
         <div
-          className="h-full rounded-full bg-(--gradient-amber-fire) shadow-(--shadow-sh-1)
+          className="h-full rounded-[var(--radius-pill)] bg-(--gradient-amber-fire) shadow-(--shadow-sh-1)
             transition-[width] duration-(--d-base) ease-(--ease-continuous)"
           style={{ width: `${pct}%` }}
         />
@@ -433,6 +433,7 @@ export default function ProfilePage() {
         failed ? (
           <EmptyState
             title="Profil illisible"
+              surface="activité"
             icon={<Icon name="flag" size={20} strokeWidth={1.5} />}
             action={
               <PrimaryButton onClick={retry}>Re-tenter</PrimaryButton>
@@ -454,9 +455,9 @@ export default function ProfilePage() {
             <div className="mt-4 mb-3 flex items-start gap-3.5">
               <Avatar name={profile.prenom} color={profile.avatar_color} size="lg" />
               <div className="min-w-0 flex-1 pt-0.5">
-                <h1 className="font-display text-[1.65rem] font-bold tracking-[-0.04em] leading-tight">
+                <h2 className="font-display text-26 font-bold tracking-[-0.04em] leading-tight">
                   {profile.prenom}
-                </h1>
+                </h2>
                 <div className="mt-0.5 mb-2 font-mono text-12 text-chalk-3">
                   @{profile.pseudo}
                 </div>
@@ -499,37 +500,33 @@ export default function ProfilePage() {
 
             <div className="mb-4 flex gap-7 border-t border-line-3 pt-3.5">
               <div>
-                <div className="tnum font-display text-[1.35rem] font-bold leading-none">
+                <div className="tnum font-display text-20 font-bold leading-none">
                   <CountUp value={posts?.length ?? 0} />
                 </div>
                 <div className="label-micro mt-0.5 text-chalk-3">Posts</div>
               </div>
               <div>
-                <div className="tnum font-display text-[1.35rem] font-bold leading-none">
+                <div className="tnum font-display text-20 font-bold leading-none">
                   <CountUp value={profile.followers ?? 0} />
                 </div>
                 <div className="label-micro mt-0.5 text-chalk-3">Abonnés</div>
               </div>
               <div>
-                <div className="tnum font-display text-[1.35rem] font-bold leading-none">
+                <div className="tnum font-display text-20 font-bold leading-none">
                   <CountUp value={profile.following ?? 0} />
                 </div>
                 <div className="label-micro mt-0.5 text-chalk-3">Suivis</div>
               </div>
-              {progress && (
-                <div className="ml-auto text-right">
-                  <div className="tnum font-display text-[1.35rem] font-bold leading-none text-signal">
-                    <CountUp value={progress.stats.xp} />
-                  </div>
-                  <div className="label-micro mt-0.5 text-chalk-3">XP</div>
-                </div>
-              )}
             </div>
-
             <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {/* XP figurait ici ET dans la ligne d'identité au-dessus, en
+                  orange dans les deux cas. Une mesure qu'on montre deux
+                  fois n'est pas mise en avant, elle est dupliquée : le
+                  lecteur ne sait plus laquelle regarder. Elle reste ici,
+                  dans la grille de détail, une seule fois. */}
               <div className="rounded-(--radius-card) border border-line-2 bg-surface-2/60 px-3 py-2.5">
                 <div className="label-micro text-chalk-4">XP</div>
-                <div className="tnum mt-1 font-display text-[1.2rem] font-bold leading-none text-signal">
+                <div className="tnum mt-1 font-display text-20 font-bold leading-none text-signal">
                   <CountUp value={progress?.stats.xp ?? 0} />
                 </div>
               </div>
@@ -541,7 +538,7 @@ export default function ProfilePage() {
               </div>
               <div className="rounded-(--radius-card) border border-line-2 bg-surface-2/60 px-3 py-2.5">
                 <div className="label-micro text-chalk-4">Dépôts</div>
-                <div className="tnum mt-1 font-display text-[1.2rem] font-bold leading-none text-chalk">
+                <div className="tnum mt-1 font-display text-20 font-bold leading-none text-chalk">
                   {profileSummary.projects}
                 </div>
               </div>
@@ -554,7 +551,7 @@ export default function ProfilePage() {
                   </div>
                 ) : (
                   <>
-                    <div className="tnum mt-1 font-display text-[1.2rem] font-bold leading-none text-chalk">
+                    <div className="tnum mt-1 font-display text-20 font-bold leading-none text-chalk">
                       {profileSummary.scoreAverage}
                     </div>
                     <div className="mt-0.5 text-12 uppercase tracking-[0.08em] text-chalk-4">
@@ -567,7 +564,7 @@ export default function ProfilePage() {
               </div>
               <div className="rounded-(--radius-card) border border-line-2 bg-surface-2/60 px-3 py-2.5">
                 <div className="label-micro text-chalk-4">Groupes</div>
-                <div className="tnum mt-1 font-display text-[1.2rem] font-bold leading-none text-chalk">
+                <div className="tnum mt-1 font-display text-20 font-bold leading-none text-chalk">
                   {profileSummary.groups}
                 </div>
               </div>
@@ -677,7 +674,7 @@ export default function ProfilePage() {
                   <div className="label-micro mb-1.5 text-chalk-3">
                     Email
                   </div>
-                  <div className="text-14">{profile.email}</div>
+                  <div className="text-15">{profile.email}</div>
                 </div>
                 {progress && progress.stats.activeDays.length > 0 && (
                   <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
@@ -691,7 +688,7 @@ export default function ProfilePage() {
                   <div className="label-micro mb-1.5 text-chalk-3">
                     Formation
                   </div>
-                  <div className="text-14">
+                  <div className="text-15">
                     {[profile.filiere, profile.niveau].filter(Boolean).join(" — ") || "—"}
                   </div>
                 </div>
@@ -722,14 +719,14 @@ export default function ProfilePage() {
                 </div>
                 <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
                   <div className="label-micro mb-1.5 text-chalk-3">Membre depuis</div>
-                  <div className="text-14">
+                  <div className="text-15">
                     {new Date(profile.created_at).toLocaleDateString("fr",
                       { year: "numeric", month: "long", day: "numeric" })}
                   </div>
                 </div>
                 <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
                   <div className="label-micro mb-2.5 text-chalk-3">Abonnements</div>
-                  <div className="flex gap-6 text-14">
+                  <div className="flex gap-6 text-15">
                     <span>
                       <strong className="tnum text-chalk"><CountUp value={profile.followers} /></strong>{" "}
                       abonné{profile.followers > 1 ? "s" : ""}
@@ -813,7 +810,7 @@ export default function ProfilePage() {
                     Vérification
                     <span className="rounded-(--radius-chip) border-(--bw-thin)
                       border-line-3 px-1.5 py-0.5 font-mono text-12 font-bold
-                      uppercase tracking-[0.1em] text-chalk-3">
+                      uppercase tracking-[0.12em] text-chalk-3">
                       {VERIFY_STATUS_LABEL[verifyStatus]}
                     </span>
                   </div>
@@ -822,9 +819,9 @@ export default function ProfilePage() {
                     {verifyStatus === "none" &&
                       "Le cachet atteste du nom affiché. Une demande, un examen : il ne s'obtient pas seul."}
                     {verifyStatus === "attente" &&
-                      "Demande en attente — un administrateur la tranchera. Vous pouvez la retirer."}
+                      "Demande en attente — un administrateur la tranchera. Tu peux la retirer."}
                     {verifyStatus === "refusee" &&
-                      "Demande refusée. Vous pouvez en soumettre une nouvelle en précisant ce qui manque."}
+                      "Demande refusée. Tu peux en soumettre une nouvelle en précisant ce qui manque."}
                     {verifyStatus === "acceptee" &&
                       "Compte vérifié. Le palier affiché suit votre XP ; il ne se retire pas en changeant de type de compte."}
                   </p>
@@ -909,7 +906,7 @@ export default function ProfilePage() {
                       taille ; le survol donne le titre de chaque forme. */}
                   <div className="mt-3 border-t border-line-2 pt-3">
                     <p className="mb-2 font-mono text-12 font-bold uppercase
-                      tracking-[0.1em] text-chalk-4">
+                      tracking-[0.12em] text-chalk-4">
                       Les onze cachets
                     </p>
                     <BadgeGallery
@@ -1021,20 +1018,20 @@ function EditForm({
   // Deux variantes du même champ : `inputBox` sans largeur, pour les champs
   // posés côte à côte (lignes de liens), et `inputCls` pleine largeur.
   const inputBox =
-    "h-(--h-input) rounded-(--radius-input) border border-line-3 bg-surface px-3.5 text-14 " +
+    "h-(--h-input) rounded-(--radius-input) border border-line-3 bg-surface px-3.5 text-15 " +
     "shadow-sh-1 placeholder:text-chalk-4";
   const inputCls = `w-full ${inputBox}`;
   const label = "label mb-1.5 block text-chalk";
 
   return (
     <div className="mo-slide px-4 py-4">
-      <h2 className="mb-4 font-display text-[1.3rem] font-bold">Modifier le profil</h2>
+      <h2 className="mb-4 font-display text-20 font-bold">Modifier le profil</h2>
 
       {/* Aperçu vivant : on voit la couleur d'avatar et le prénom s'accorder
           avant d'enregistrer — sinon on choisit à l'aveugle. */}
       <div className="mb-5 flex items-center gap-3 rounded-(--radius-card) border border-line-3 bg-surface p-3.5">
         <span
-          className={`grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full border text-[20px] font-bold ${avatarClass(color)}`}
+          className={`grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-pill)] border text-20 font-bold ${avatarClass(color)}`}
         >
           {avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- aperçu d'un média utilisateur, déjà compressé côté serveur
@@ -1117,7 +1114,7 @@ function EditForm({
               onClick={() => setColor(c)}
               aria-label={`Couleur ${c}`}
               aria-pressed={color === c}
-              className={`mo-press grid h-10 w-10 place-items-center rounded-full border-2 text-15 font-bold
+              className={`mo-press grid h-10 w-10 place-items-center rounded-[var(--radius-pill)] border-2 text-15 font-bold
                 transition-transform ${avatarClass(c)} ${
                   color === c ? "scale-110 border-chalk" : "border-transparent opacity-70 hover:opacity-100"
                 }`}
@@ -1161,7 +1158,7 @@ function EditForm({
           rows={3}
           placeholder="Une ligne sur vous…"
           className="w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
-            text-14 shadow-sh-1 placeholder:text-chalk-4"
+            text-15 shadow-sh-1 placeholder:text-chalk-4"
         />
       </div>
 

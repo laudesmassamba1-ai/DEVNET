@@ -1,9 +1,10 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Icon, type IconName } from "./Icon";
-import { BottomNav, Sidebar } from "./BottomNav";
+import { BottomNav } from "./BottomNav";
+import { FloatingDock } from "./FloatingDock";
 import { Loading } from "./Avatar";
 import { Logo } from "./Logo";
 import { Motion } from "./Motion";
@@ -12,6 +13,7 @@ import { StatusBar, StatusProvider } from "./StatusBar";
 import { useSession } from "@/hooks/useSession";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { getBackFallback } from "@/lib/navigation";
+import { GlobalSearch } from "@/components/GlobalSearch";
 
 /** Navigation par clavier, comme dans un terminal : une touche, un écran. */
 const KEY_FOCUS: Record<string, string> = {
@@ -52,10 +54,11 @@ function isTypingTarget(el: HTMLElement): boolean {
  * - En dessous de 880 px : la colonne unique. Onglet de titre en haut,
  *   contenu, onglets en bas, ligne d'état — la disposition qu'on
  *   attend d'un mobile.
- * - Au-dessus : le **panneau de gauche**. Une colonne de 620 px perdue au
- *   milieu d'un écran large donne une application qui a l'air cassée ;
- *   l'espace gagné devient un explorateur, et la ligne d'état y trouve sa
- *   place naturelle, au pied du panneau.
+ * - Au-dessus : **aucune colonne de navigation** — le dock flottant
+ *   (`FloatingDock`) est centré en bas de l'écran, masqué par défaut,
+ *   et n'apparaît que lorsqu'on l'appelle. Le contenu occupe 100 % de
+ *   la largeur : c'est la disposition d'un éditeur de code, où chaque
+ *   colonne permanente est une colonne perdue.
  *
  * Le basculement passe par une requête média et non par un rendu
  * différent : le DOM doit rester unique, sinon on perd l'état, le focus et
@@ -89,6 +92,18 @@ export function AppShell({
    * 6 pouces de haut n'est pas un IDE, c'est une fente.
    */
   immersive = false,
+  /**
+   * Rail de contexte : une colonne secondaire à droite du contenu, sur les
+   * écrans larges uniquement. Il ne prend jamais de place sur la colonne de
+   * lecture — il occupe l'espace qui, sinon, restait vide.
+   *
+   * C'est la réponse à la question que posait la composition desktop :
+   * agrandir la colonne de texte aurait cassé la longueur de ligne, laisser
+   * l'écran vide aurait fait de 1920 px un simple centrage. Le couple
+   * { contenu, rail } se compose à la place, comme le font un dépôt GitHub
+   * ou une fiche linéaire.
+   */
+  rail,
   children,
 }: {
   title?: string;
@@ -96,6 +111,7 @@ export function AppShell({
   action?: React.ReactNode;
   wide?: boolean;
   immersive?: boolean;
+  rail?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const { session, profile, loading } = useSession();
@@ -106,31 +122,6 @@ export function AppShell({
   const pathname = usePathname();
   const desktop = useIsDesktop();
   const backFallback = getBackFallback(pathname);
-
-  /**
-   * Le panneau de navigation est **repliable**.
-   *
-   * Un explorateur de 236 px est le bon choix pour naviguer, et le mauvais
-   * pour lire un long fil : sur un écran large, on veut pouvoir le ranger
-   * et récupérer la largeur. Le choix est mémorisé — un panneau qui se
-   * rouvre à chaque navigation serait plus pénible que de ne pas pouvoir
-   * le fermer.
-   *
-   * Il est lu **au montage**, jamais pendant le rendu : le serveur ne
-   * connaît pas `localStorage`, et lire sa valeur au premier rendu ferait
-   * diverger l'hydratation.
-   */
-  const [navOpen, setNavOpen] = useState(true);
-
-  useEffect(() => {
-    if (window.localStorage.getItem("devnet.nav") === "closed")
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-      setNavOpen(false);
-  }, []);
-
-  useEffect(() => {
-    window.localStorage.setItem("devnet.nav", navOpen ? "open" : "closed");
-  }, [navOpen]);
 
   function navigateBack() {
     if (window.history.length > 1) {
@@ -174,15 +165,10 @@ export function AppShell({
 
   return (
     <StatusProvider>
-      <div className={desktop ? "flex min-h-[calc(100dvh-var(--h-banner,0px))]" : ""}>
-        {desktop && navOpen && (
-          <Sidebar
-            path={path}
-            isAdmin={profile?.is_admin === true}
-            onCollapse={() => setNavOpen(false)}
-          />
-        )}
-
+      {/* La navigation de bureau est un dock flottant centré en bas : aucune
+          colonne permanente — l'éditeur de code récupère 100 % de la largeur,
+          et le dock ne remonte que lorsqu'on l'appelle. */}
+      <div className={desktop ? "min-h-[calc(100dvh-var(--h-banner,0px))]" : ""}>
         <div className="min-w-0 flex-1">
           <header
             data-shell="topbar"
@@ -205,22 +191,6 @@ export function AppShell({
               className="mo-grow pointer-events-none absolute inset-x-0 bottom-0 h-0.5
                 origin-left bg-signal opacity-60"
             />
-            {/* La réouverture vit ici, et pas dans le panneau : c'est le
-                seul bouton qui doit rester quand le panneau a disparu —
-                un bouton qui s'en va avec ce qu'il rouvre ne sert à rien.
-                Fermer se fait depuis le panneau lui-même, là où le geste
-                a un sens ; rouvrir se fait depuis la position stable. */}
-            {desktop && !navOpen && (
-              <div className="flex items-center border-r-(--bw-thin)
-                border-line px-2">
-                <IconButton
-                  label="Déplier la navigation"
-                  name="menu"
-                  onClick={() => setNavOpen(true)}
-                />
-              </div>
-            )}
-
             {backFallback && (
               <div className="flex items-center border-r-(--bw-thin) border-line px-1">
                 <IconButton label="Retour" name="arrow-left" onClick={navigateBack} />
@@ -228,19 +198,28 @@ export function AppShell({
             )}
 
             {title ? (
-              /* Onglet ouvert : il partage la ligne avec le contenu, et
+              /* Deux enfants, donc un fragment : le titre de section et
+                 la recherche globale partagent la même place dans la
+                 barre. Le bloc titre avait `bg-surface-2` en pleine
+                 hauteur, un filet orange sur sa gauche et une icône en
+                 tête — la silhouette exacte d'un champ de saisie. On
+                 cliquait dedans, rien ne se passait, et le produit
+                 n'avait aucune recherche globale. Le fond et le filet
+                 tombent : un titre n'a pas besoin d'être creusé. La
+                 recherche, elle, devient un vrai champ, à côté. */
+              <>
+              {/* Onglet ouvert : il partage la ligne avec le contenu, et
                  l'absence de coins le distingue de la barre qui le porte.
                  La `key` force le remontage à chaque navigation — sans elle,
                  React réutilise le nœud et l'animation ne se rejoue pas,
                  ce qui est exactement le comportement voulu d'un onglet
-                 qu'on rouvre. */
+                 qu'on rouvre. */}
               <Motion
                 key={title}
                 role="slide"
                 as="h1"
-                className="flex min-w-0 flex-1 items-center gap-2 self-center
-                  border-l-[3px] border-signal bg-surface-2 px-(--gutter) text-chalk
-                  font-display text-15 font-semibold tracking-[-0.02em]"
+                className="flex min-w-0 items-center gap-2 self-center px-(--gutter)
+                  text-chalk font-display text-15 font-semibold tracking-[-0.02em]"
               >
                 <Icon name="file" size={12} className="shrink-0 text-chalk-4" />
                 {/* Le titre cède avant les icônes : sur un écran de 320 px,
@@ -248,10 +227,17 @@ export function AppShell({
                     titre tronqué vaut mieux qu'une barre qui déborde. */}
                 <span className="truncate">{title}</span>
               </Motion>
+
+              {/* Recherche globale : présente sur tous les écrans non
+                  immersifs, en une seule touche d'entrée. `submit` va
+                  sur /search?q=…, qui existe et filtre déjà ; rien n'est
+                  simulé ici. */}
+              <GlobalSearch />
+              </>
             ) : (
               <div className="flex flex-1 items-center gap-2.5 px-(--gutter) shell:hidden">
                 <Logo size={26} className="mo-pop" key={pathname} />
-                <span className="font-display text-[1.15rem] font-bold
+                <span className="font-display text-17 font-bold
                   tracking-[-0.02em] leading-none">
                   DevNet<span className="text-signal">.</span>
                 </span>
@@ -260,7 +246,12 @@ export function AppShell({
 
             {!title && (
               <div className="hidden flex-1 items-center shell:flex">
-                <h1 className="label text-chalk-3">{path ?? "~"}</h1>
+                {/* Le chemin `~/fil` est un fil d'Ariane, pas le titre du
+                   document. En `h1`, il doublait celui de la page — deux
+                   `h1` sur /feed, et le lecteur d'écran annonçait « ~/fil »
+                   comme titre avant le vrai. `nav` + `aria-label` lui garde
+                   une sémantique, sans voler le niveau 1. */}
+                <p className="label text-chalk-3">{path ?? "~"}</p>
               </div>
             )}
 
@@ -296,6 +287,22 @@ export function AppShell({
               écran est plus grand ; les surfaces qui ont besoin de largeur
               (IDE, messagerie à deux volets) passent `wide` ou `immersive`
               et ne sont pas concernées. */}
+          <div
+            className={`${
+              rail && desktop && !immersive && !wide
+                ? /* Le rail de contexte change la géométrie du groupe, pas la
+                    colonne de lecture : main reste à 720 px (décision typographique
+                    documentée plus bas), mais le couple { contenu, rail } se centre
+                    comme une seule composition. Sans lui, un écran de 1920 px
+                    n'utilisait que 31 % de sa surface.
+
+                    `items-start` plutôt que `items-stretch` : le rail suit la
+                    page au défilement (il est collant chez l'appelant), il ne
+                    doit pas s'étirer sur la hauteur d'un contenu plus long. */
+                  "mx-auto flex w-full min-w-0 max-w-[1180px] items-start justify-center gap-6 px-(--gutter)"
+                : "px-(--gutter)"
+            }`}
+          >
           <Motion
             key={path}
             role={immersive ? "none" : "slide"}
@@ -311,10 +318,17 @@ export function AppShell({
                   : "max-w-[560px] min-h-0"}
               ${immersive
                 ? "pb-0"
-                : desktop && !wide ? "pb-10" : desktop ? "pb-0" : "pb-[calc(var(--h-bottomnav)+var(--h-status)+var(--space-lg))]"}`}
+                : desktop && !wide ? "pb-10" : desktop ? "pb-0" : "pb-[calc(var(--h-bottomnav)+var(--h-status)+var(--space-lg))]"}
+              ${rail && desktop && !immersive && !wide ? "min-w-0 flex-1" : ""}`}
           >
             {children}
           </Motion>
+          {rail && desktop && !immersive && !wide && (
+            <div className="w-[19rem] shrink-0 pt-2">
+              {rail}
+            </div>
+          )}
+          </div>
         </div>
 
         {!desktop && !immersive && (
@@ -323,6 +337,12 @@ export function AppShell({
             <StatusBar path={path} />
           </>
         )}
+
+        {/* Le dock de bureau : rendu une seule fois, hors du flux — fixé au
+            bas, centré, au-dessus de tout le contenu (z-50). Sur mobile et
+            petit écran, la barre d'onglets continue de porter la
+            navigation. */}
+        {desktop && <FloatingDock isAdmin={profile?.is_admin === true} />}
       </div>
     </StatusProvider>
   );
@@ -359,7 +379,7 @@ export function IconButton({
       onClick={onClick}
       data-tour={dataTour}
       className="glass-pill mo-press flex size-(--h-tap) items-center justify-center
-        rounded-full border-(--bw-thin) border-line-2/40 text-chalk
+        rounded-[var(--radius-pill)] border-(--bw-thin) border-line-2/40 text-chalk
         transition-[background-color,color,border-color]
         duration-(--d-fast) ease-(--ease-spring)
         hover:border-signal hover:bg-signal hover:text-void"

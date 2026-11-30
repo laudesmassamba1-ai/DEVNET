@@ -3,41 +3,22 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "./Avatar";
+import { LinkPreviewCard } from "./LinkPreviewCard";
 import { CodeBlock } from "./CodeBlock";
 import { Icon, asIconName } from "./Icon";
 import { Motion, useCount, useInView } from "./Motion";
 import { ReactionPicker } from "./ReactionPicker";
 import { ReportButton } from "./ReportButton";
-import { OfflineVideoButton } from "./OfflineVideoButton";
+import { ACTION, ACTION_ICON, MENU_ROW, InlineVideo } from "./feed/PostCardMedia";
 import { PostShareButton } from "./PostShareButton";
+import { QuoteComposer } from "./QuoteComposer";
+import { QuotedPostCard } from "./QuotedPostCard";
 import { Sheet } from "./Sheet";
 import { VerifiedBadge } from "./VerifiedBadge";
 import { badgeFor } from "@/lib/verification";
 import { clockTime, profileMeta, timeAgo } from "@/lib/utils";
 import { splitContent } from "@/lib/text";
 import type { PostWithAuthor } from "@/lib/types";
-
-/**
- * Barre d'actions : une seule cible, 44 px partout.
- *
- * Les boutons avaient chacun leur recette de classes — `px-2.5 py-2`,
- * `px-2`, un `size-8.5` pour « Signaler » — et trois d'entre eux
- * mesuraient 30 à 40 px de large au doigt. Une seule constante garantit
- * que le prochain bouton ajouté hérite de la bonne cible.
- */
-const ACTION =
-  "inline-flex min-h-(--h-tap) min-w-(--h-tap) items-center justify-center gap-1.5 " +
-  "rounded-(--radius-chip) border-(--bw-thin) px-3 font-mono text-12 font-medium " +
-  "transition-[color,border-color,background-color,transform] duration-(--d-fast) " +
-  "active:translate-y-px";
-
-/** Icône seule : même cible, sans largeur de texte. */
-const ACTION_ICON = `${ACTION} px-0`;
-
-/** Ligne de la feuille d'actions : même hauteur de cible que la barre. */
-const MENU_ROW =
-  "flex min-h-(--h-tap) items-center gap-3 rounded-(--radius-input) " +
-  "px-3 text-left text-14 text-chalk-2 hover:bg-surface-2";
 
 /**
  * Vidéo jointe à une publication.
@@ -49,39 +30,6 @@ const MENU_ROW =
  * `.mov` en HEVC, courant sur iPhone, ne se lit ni dans Chrome ni dans
  * Firefox, et une zone noire ne dit pas pourquoi.
  */
-function InlineVideo({ src }: { src: string }) {
-  const [failed, setFailed] = useState(false);
-
-  if (failed) {
-    return (
-      <a
-        href={src}
-        target="_blank"
-        rel="noreferrer"
-        className="mb-3 flex min-h-(--h-tap) items-center justify-center
-          rounded-(--radius-input) border border-line-2 bg-surface-2 px-4
-          text-center font-mono text-12 text-chalk-3"
-      >
-        Vidéo non lisible ici (format ou codec non pris en charge) — l’ouvrir
-      </a>
-    );
-  }
-
-  return (
-    <>
-      <video
-        src={`${src}#t=0.1`}
-        controls
-        playsInline
-        preload="metadata"
-        onError={() => setFailed(true)}
-        className="mb-3 max-h-105 w-full rounded-(--radius-input)
-          border border-line-2 bg-surface-2 object-contain"
-      />
-      <OfflineVideoButton url={src} className="mb-3" />
-    </>
-  );
-}
 
 /**
  * Carte de post.
@@ -116,6 +64,7 @@ export function PostCard({
   onRepost,
   bookmarked = false,
   onBookmark,
+  onQuoted,
 }: {
   post: PostWithAuthor;
   liked: boolean;
@@ -170,8 +119,24 @@ export function PostCard({
   bookmarked?: boolean;
   /** Enregistre ou retiré le signet. */
   onBookmark?: (id: string) => void;
+  /** Une citation vient d'être publiée : le parent peut rafraîchir sa vue. */
+  onQuoted?: (id: string) => void;
 }) {
   const router = useRouter();
+
+  /**
+   * Origine du site, lue **après le montage**.
+   *
+   * Le bouton de partage construisait `${window.location.origin}/post/…`
+   * pendant le rendu. Or la carte est rendue une première fois côté
+   * serveur, où `window` n'existe pas : la page entière tombait, et le
+   * partage « ne marchait pas » — pas parce que la feuille était fausse,
+   * parce qu'elle n'était jamais atteinte. On initialise vide et on
+   * remplit à l'hydratation ; d'ici là, l'adresse relative suffit.
+   */
+  const [origin] = useState(() =>
+    typeof window === "undefined" ? "" : window.location.origin,
+  );
 
   /**
    * La feuille des gestes secondaires, sous 640 px seulement.
@@ -183,6 +148,10 @@ export function PostCard({
    * la barre tient sur un rang. Le bureau ne change pas.
    */
   const [menuOpen, setMenuOpen] = useState(false);
+
+  /** Compositeur de citation propre à la carte : il existe sur tous les
+   *  écrans qui rendent une carte, sans que chacun doive le câbler. */
+  const [quoteOpen, setQuoteOpen] = useState(false);
 
   // L'auteur vient de la jointure, jamais des colonnes recopiées sur le
   // post : une recopie est figée à l'insertion, donc un changement de nom,
@@ -225,35 +194,34 @@ export function PostCard({
         que la gouttière raconte ; le survol la relève d'un cran, sans
         déplacer quoi que ce soit.
       */
-      className={`${entranceClass} feed-post flex overflow-hidden border-b border-line-2
+      className={`${entranceClass} feed-post relative flex overflow-hidden border-b border-line-2
         bg-surface/30 transition-[background-color,border-color,transform]
         duration-(--d-fast) ease-(--ease-spring)
         hover:-translate-y-px hover:border-line-3 hover:bg-surface/60`}
     >
       {/* Gouttière de lecture, distincte du texte et du code intégré. */}
       <div
-        className="feed-post__gutter flex w-8 shrink-0 flex-col items-center
+        className="feed-post__gutter flex w-12 shrink-0 flex-col items-center
           border-r border-line-2 py-4"
       >
         <Motion as="span" role="rotate">
           <Icon name="file" size={12} className="text-chalk-4" />
         </Motion>
 
-        {/* Cadran : deux lignes de deux chiffres tiennent dans les 32 px
-            de la gouttière et alignent la colonne de repères d'un post à
-            l'autre, sans élargir la marge de lecture. */}
+        {/* L'heure tient sur une ligne. Le « cadran » sur deux lignes
+            (15 / 48) était une intention de composition — aligner une
+            colonne de repères — mais à l'écran ce n'était plus une heure,
+            c'était une mise en page cassée : deux nombres sans séparateur,
+            que l'œil doit reconstituer. Une heure se lit en quatre
+            chiffres et un deux-points ; la gouttière a pris les 16 px
+            nécessaires, ce qui reste moins large qu'une colonne de date. */}
         <Motion as="span" role="slide" className="mt-2 block">
           <time
             dateTime={post.created_at}
             title={`Publié à ${posted}`}
-            className="line-gutter tnum block text-center leading-[1.5]"
+            className="tnum block whitespace-nowrap text-center font-mono text-12 leading-[1.5] text-chalk-4"
           >
-            <span aria-hidden="true">
-              {posted.slice(0, 2)}
-              <br />
-              {posted.slice(3, 5)}
-            </span>
-            <span className="sr-only">Publié à {posted}</span>
+            {posted}
           </time>
         </Motion>
 
@@ -273,6 +241,31 @@ export function PostCard({
       </div>
 
       <div className="feed-post__content min-w-0 flex-1 px-4 py-4">
+        {/* ── Attribution du repost ──
+            Un repost n'est pas une publication de celui qui le pose :
+            c'est la publication de quelqu'un d'autre, remontée dans un
+            autre fil. Le dire est le minimum — sans cette ligne, la même
+            carte apparaîtrait sous deux auteurs différents et l'échange
+            perdrait son origine. */}
+        {post.reposted_by ? (
+          <div className="mb-2 flex items-center gap-1.5 font-mono text-12 text-ok">
+            <Icon name="repost" size={12} strokeWidth={2.2} />
+            <span className="truncate">
+              <span className="font-bold">{post.reposted_by.prenom}</span>
+              {" "}a republié
+            </span>
+          </div>
+        ) : null}
+        {/* Lien principal de la carte : toute la surface devient
+            atteignable, sans imbriquer d'interactif dans un <a> (illégal)
+            ni voler le focus des boutons. L'anneau de focus est reporté
+            sur la carte par `.feed-post:focus-within` ; les interactifs
+            de la carte passent au-dessus du masque via globals.css. */}
+        <a
+          href={`/post/${post.id}`}
+          className="absolute inset-0 z-0"
+          aria-label={`Ouvrir la publication de ${name}`}
+        />
         {/* ── En-tête ── */}
         <Motion
           role="rise"
@@ -295,7 +288,7 @@ export function PostCard({
                 className="group/author -ml-0.5 flex min-h-(--h-tap) flex-col
                   justify-center py-1 text-left"
               >
-                <span className="inline-flex items-center gap-1.5 text-14
+                <span className="inline-flex items-center gap-1.5 text-15
                   font-semibold transition-colors group-hover/author:text-signal">
                   {name}
                   {author?.verified && (
@@ -374,6 +367,51 @@ export function PostCard({
             ),
           )}
         </Motion>
+
+        {/* ── Publication citée (migration 083) ──
+            Le bloc entier est un bouton : il mène à l'original. Un
+            `<a href="/post/…">` serait resté sous le masque de la carte
+            (globals.css réserve l'étirement au lien principal), tandis
+            qu'un bouton est déjà au-dessus. */}
+        {post.quoted ? (
+          <button
+            type="button"
+            onClick={() => router.push(`/post/${post.quoted!.id}`)}
+            aria-label={`Ouvrir la publication citée de ${
+              post.quoted.author?.prenom ?? "cet auteur"
+            }`}
+            className="mb-2.5 block w-full text-left"
+          >
+            <QuotedPostCard post={post.quoted} />
+          </button>
+        ) : post.quoted_post_id ? (
+          <button
+            type="button"
+            onClick={() => router.push(`/post/${post.quoted_post_id}`)}
+            className="mb-2.5 flex min-h-(--h-tap) w-full items-center gap-2
+              rounded-(--radius-input) border border-dashed border-line-2
+              px-3 font-mono text-12 text-chalk-4 transition-colors
+              hover:border-line-3 hover:text-chalk-2"
+          >
+            <Icon name="reply" size={12} />
+            Publication citée — voir l’original
+          </button>
+        ) : null}
+
+        {/* ── Article partagé (migration 082) ──
+            La carte est une **ancre sortante** : elle mène au site de
+            l'article, pas à la publication. Le clic est déjà au-dessus
+            du masque de la carte (globals.css), donc il ne vole pas le
+            geste « ouvrir la publication ». */}
+        {post.link_url ? (
+          <LinkPreviewCard
+            url={post.link_url}
+            title={post.link_title}
+            description={post.link_description}
+            image={post.link_image}
+            site={post.link_site}
+          />
+        ) : null}
 
         {/* ── GIF : le média est du contenu, il vient après le texte. ──
             `loading="lazy"` évite de charger les GIF des posts qu'on n'a
@@ -458,7 +496,7 @@ export function PostCard({
         {/* ── Actions ── */}
         <Motion
           role="slide"
-          className="mt-1 flex flex-wrap items-center gap-1.5 border-t border-line/70 pt-3"
+          className="feed-post__actions mt-1 flex flex-wrap items-center gap-1.5 border-t border-line/70 pt-3"
         >
           <button
             type="button"
@@ -498,7 +536,12 @@ export function PostCard({
           <button
             type="button"
             onClick={() => onOpenComments?.(post.id)}
-            aria-label={`Ouvrir les ${post.comments || 0} commentaires`}
+            /* WCAG 2.5.3 : le nom calculé doit contenir le texte visible.
+               Le bouton montre un nombre nu ; « Ouvrir les 7 commentaires »
+               ne contenait pas « 7 » seul sous cette forme, et une commande
+               vocale « clique 7 » ne trouvait pas la cible. Le nombre ouvre
+               désormais le nom, comme il ouvre l'écran. */
+            aria-label={`${comments} commentaire${comments === 1 ? "" : "s"} — ouvrir le fil`}
             className={`${ACTION} border-line text-chalk-3 hover:border-line-3 hover:bg-surface-2 hover:text-chalk`}
           >
             <Icon name="comment" size={14} />
@@ -524,7 +567,6 @@ export function PostCard({
             </span>
           ) : null}
 
-          <div className="hidden sm:contents">
           {/* Repost : ni like, ni partage. Le like dit « j'ai vu », le
               partage dit « envoie-le à quelqu'un », le repost dit « il
               fait partie de mon fil ». Le confondre avec le partage
@@ -550,6 +592,26 @@ export function PostCard({
             </Motion>
             {post.reposts ? <span className="tnum">{post.reposts}</span> : null}
           </button>
+
+          <div className="hidden sm:contents">
+          {/* Citer : le seul geste qui ajoute quelque chose à l'original.
+              Le repost le réaffiche, la citation en parle. D'où le nombre
+              de citations, distinct du nombre de reposts. */}
+          {meId ? (
+            <button
+              type="button"
+              onClick={() => setQuoteOpen(true)}
+              aria-label={`Citer cette publication${
+                post.quotes ? `, ${post.quotes} citations` : ""
+              }`}
+              title="Citer"
+              className={`${ACTION} border-line text-chalk-3 hover:border-line-3
+                hover:bg-surface-2 hover:text-chalk`}
+            >
+              <Icon name="reply" size={14} />
+              {post.quotes ? <span className="tnum">{post.quotes}</span> : null}
+            </button>
+          ) : null}
 
           {/* Le signet est le seul des quatre gestes qui ne parle **pas**
               aux autres : on garde une publication pour soi. D'où son
@@ -585,7 +647,10 @@ export function PostCard({
 
           {/* Partager reste dans la barre : c'est le geste le plus
               courant, il ne mérite pas une feuille. */}
-          <PostShareButton title={post.text} url={`${window.location.origin}/post/${post.id}`} />
+          <PostShareButton
+            title={post.text || post.link_title || "Publication DevNet"}
+            url={`${origin}/post/${post.id}`}
+          />
 
           <div className="hidden sm:contents">
 
@@ -653,21 +718,22 @@ export function PostCard({
 
         <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Actions">
           <div className="grid gap-1 px-(--gutter) pb-2">
-            <button
-              type="button"
-              onClick={() => {
-                onRepost?.(post.id);
-                setMenuOpen(false);
-              }}
-              aria-pressed={reposted}
-              className={`${MENU_ROW} ${reposted ? "text-ok" : ""}`}
-            >
-              <Icon name="repost" size={18} />
-              {reposted ? "Retirer de mon fil" : "Republier dans mon fil"}
-              {post.reposts ? (
-                <span className="tnum ml-auto text-chalk-4">{post.reposts}</span>
-              ) : null}
-            </button>
+            {meId ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setQuoteOpen(true);
+                }}
+                className={MENU_ROW}
+              >
+                <Icon name="reply" size={18} />
+                Citer cette publication
+                {post.quotes ? (
+                  <span className="tnum ml-auto text-chalk-4">{post.quotes}</span>
+                ) : null}
+              </button>
+            ) : null}
 
             <button
               type="button"
@@ -719,6 +785,14 @@ export function PostCard({
             )}
           </div>
         </Sheet>
+
+        <QuoteComposer
+          post={post}
+          meId={meId ?? null}
+          open={quoteOpen}
+          onClose={() => setQuoteOpen(false)}
+          onQuoted={onQuoted}
+        />
       </div>
     </article>
   );

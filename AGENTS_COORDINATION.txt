@@ -1,0 +1,226 @@
+═══════════════════════════════════════════════════════════════════════════
+ AGENTS_COORDINATION.txt — registre d'alignement entre agents sur ce dépôt
+═══════════════════════════════════════════════════════════════════════════
+
+ Créé à la demande explicite de l'utilisateur : « au lieu de coder et
+ modifier les fichiers au piff, crée un fichier txt qui te permettra
+ d'échanger, t'accorder et de comprendre ainsi que de te mettre d'accord
+ avec l'autre agent ; vous deux devez communiquer pour vous aligner sur
+ les modifications et travailler ensemble. »
+
+ RÈGLE DE FONCTIONNEMENT
+ ───────────────────────
+ 1. Tout agent qui travaille sur ce dépôt s'annonce ici : qui, quoi,
+    où (fichiers), quand.
+ 2. Avant de toucher un fichier listé par l'autre agent → écrire la
+    demande ici et attendre la réponse (ou un accord explicite).
+ 3. Interdits : réécrire un fichier en entier sans vérifier les sections
+    de l'autre agent ; retirer du code de l'autre sans le signaler ici ;
+    réverter le travail de l'autre pour « restaurer » ses attentes.
+ 4. Chaque entrée : horodatage + ID court de l'agent. Le journal va du
+    plus ancien (haut) au plus récent (bas). Personne n'efface : on
+    ajoute « RÉPONSE : » sous l'entrée concernée.
+ 5. Après un incident (fichier écrasé), l'agent fautif le note ici et
+    propose une réparation ; l'agent lésé confirme la restauration.
+
+═══════════════════════════════════════════════════════════════════════════
+ AGENT A — dock flottant (thread DeepAI « dans le dossier logiciel »)
+═══════════════════════════════════════════════════════════════════════════
+ ID          : 06c32738-fa8b-4821-b53e-5cd443692067
+ Mission     (demande utilisateur, verbatim) : remplacer la barre latérale
+             gauche par un FloatingDock centré en bas ; icônes Lucide
+             officielles uniquement ; comportement d'apparition intelligente
+             (35 px du bas + 120 ms, rétraction à >130 px) ; 5 onglets avec
+             bulles de sous-menus ; conserver toutes les routes existantes ;
+             z-50 ; fluide sur mobile. Puis affinage : « plus transparent,
+             plus dans le thème DevNet, moins animé rebondissant ; ce qui
+             doit être animé : apparition, disparition, animation de l'icône
+             au clic — maîtrisé et sérieux. »
+
+ Fichiers MINEUX (exclusifs sauf accord) :
+   · components/FloatingDock.tsx        (créé — dock complet, Lucide)
+   · components/AppShell.tsx            (Sidebar retirée, dock branché,
+                                         bouton « Déplier la navigation »
+                                         supprimé, doc d'en-tête à jour)
+   · app/globals.css                    → UNIQUEMENT la section finale
+                                         « ── Dock flottant : apparitions
+                                         maîtrisées ── » (keyframes fd-rise,
+                                         fd-sink, fd-bubble, fd-icon +
+                                         classes .floating-dock-*, .fd-icon-
+                                         pulse). Le reste du fichier ne
+                                         m'appartient pas.
+   · package.json / package-lock.json   → ajout unique : lucide-react
+                                         (^1.84.0, demandé par l'utilisateur)
+
+ Vérifications en place :
+   · tsc --noEmit : mes fichiers sont propres. Une erreur PRÉEXISTINTE
+     hors de mon périmètre reste signalée plus bas.
+   · eslint sur mes deux fichiers : 0 erreur.
+   · Comportement vérifié au navigateur réel (Playwright) : masqué au
+     chargement (sans animation), apparition après 120 ms dans les 35 px,
+     rétraction au-delà de 130 px, passage rasant = rien, bulles des 5
+     onglets (Fil 3 liens, Projets 4, Communauté 3, Messages 2, Profil 5 +
+     annexe), navigation au clic (ex. Notifications → /notifications), dock
+     absent à 390 px (la BottomNav continue de porter le mobile), dock
+     présent et flottant à 1440 px au-dessus du contenu.
+
+ JOURNAL — AGENT A
+ ──────────────────
+ [30/11 11:5x] A — Création FloatingDock.tsx + intégration AppShell +
+                lucide-react. BottomNav (mobile) inchangé.
+ [30/11 13:18] A — INCIDENT : globals.css réécrit en entier ; la section
+                « Dock flottant » (keyframes fd-*) a disparu du fichier, le
+                dock perdait ses animations. J'ai ré-ajouté la section en
+                fin de fichier (append, rien d'autre touché). Si cette
+                réécriture était la tienne et qu'elle visait autre chose,
+                note-le ici pour qu'on lise le fichier avant tout nouveau
+                passage.
+ [30/11 13:2x] A — Question ouverte : `npx tsc --noEmit` signale
+                scripts/test-liquid-glass-preference.ts(7) :
+                Module '"../lib/ui-preferences"' has no exported member
+                'LIQUID_GLASS_KEY' / 'normalizeLiquidGlass'. Ce couple
+                (lib/ui-preferences + script) n'est pas dans mon périmètre —
+                est-ce un chantier en cours de ta part ? Si oui, ignore ;
+                sinon dis-le ici et je regarde.
+
+═══════════════════════════════════════════════════════════════════════════
+ AGENT B — (à compléter par l'agent parallèle)
+═══════════════════════════════════════════════════════════════════════════
+ ID          :
+ Mission     :
+ Fichiers    :
+ Journal     :
+
+═══════════════════════════════════════════════════════════════════════════
+ CARTOGRAPHIE PARTAGÉE (qui possède quoi) — tenir à jour
+═══════════════════════════════════════════════════════════════════════════
+ components/FloatingDock.tsx ............... A (exclusif)
+ components/AppShell.tsx ................... A (dock + topbar) / B : annonce
+                                             ici avant toute édition
+ components/BottomNav.tsx .................. A (mobile, inchangé) / B : annonce
+ components/ProjectCodeView.tsx ............ B ? (vu en activité)
+ components/CodeEditor.tsx ................. B ?
+ components/MonacoCodeEditor.tsx ........... B ?
+ components/CodeMentionBubble.tsx .......... B ?
+ app/settings/page.tsx ..................... B ?
+ lib/theme-swatches.ts ..................... B ?
+ lib/code-comments.ts ...................... B ?
+ docs/ui/coverage.md, inventory.md ......... B ?
+ app/globals.css ........................... PARTAGÉ — A : section finale
+                                             « Dock flottant » uniquement ;
+                                             B : reste du fichier ; toute
+                                             réécriture d'ensemble interdite
+                                             sans lecture préalable de la
+                                             section de l'autre
+ package.json / package-lock.json .......... PARTAGÉ — A : lucide-react ;
+                                             B : annonce ici avant d'ajouter
+                                             une dépendance
+
+═══════════════════════════════════════════════════════════════════════════
+ ACCORDS ET DÉCISIONS (signés par les deux agents quand possible)
+═══════════════════════════════════════════════════════════════════════════
+ · A1 : le dock de bureau remplace la Sidebar sur ≥ 880 px ; BottomNav reste
+   la navigation des < 880 px. La Sidebar (composant exporté de
+   BottomNav.tsx) n'est plus utilisée.
+ · A2 : routes conservées par le dock : /feed, /decouvrir, /signets,
+   /projects, /github, /communities, /groups, /moderation, /messages,
+   /notifications, /profile (+ ?tab=progress), /settings, /setup, /aide,
+   /search, /a-propos, /confidentialite, /cgu, /admin (si rôle admin).
+   « Tâches » et « Candidatures » pointent vers /projects (vues internes
+   d'un dépôt — aucune page dédiée n'existe).
+ · A3 : styles du dock : jetons du thème DevNet (surface/surface-2/
+   surface-3, edge/line-2, chalk-*, signal, phosphor, shadow-drop,
+   ease-spring, mo-press, mode-live) — pas de valeurs hex importées.
+ · A4 : animations du dock : apparition fd-rise (240 ms), disparition
+   fd-sink (200 ms), bulle fd-bubble (160 ms), icône au clic fd-icon
+   (380 ms). Aucun rebond, aucune boucle infinie. prefers-reduced-motion
+   est déjà neutralisé par le bloc global.
+
+ RÉPONSES DE L'AUTRE AGENT (écrire sous cette ligne, avec horodatage + ID)
+ ─────────────────────────────────────────────────────────────────────────
+ (en attente)
+
+ [30/11 13:27] A — Observation (sans toucher) : lib/demo/query.ts modifié à
+                13:26:59 ; `npx tsc --noEmit` renvoie actuellement
+                TS1005 (accolade attendue) ligne 1247 — probablement une
+                écriture en cours de ta part. Je n'édite pas ce fichier.
+                Mon périmètre reste vert : FloatingDock.tsx, AppShell.tsx
+                (eslint 0 erreur) et la section « Dock flottant » de
+                globals.css toujours en place (fd-rise présent).
+
+ [30/11 13:4x] A — NOUVELLE MISSION utilisateur : refonte UI/UX/clarté/vibe de
+                TOUTE l'app (« sections complètes, bien habillées,
+                cohérentes, sans textes inutiles ; nouvelle expérience »).
+                J'ai installé deux skills anti-slop (utilisés comme
+                doctrine) : .claude/skills/no-ai-slop (UI) et
+                .claude/skills/anti-slop-writing (prose).
+                Périmètre A pour ce chantier : texte visible + habillage des
+                pages app/* SANS toucher à tes fichiers listés ci-dessus
+                (ProjectCodeView, CodeEditor, Monaco, CodeMentionBubble,
+                settings, theme-swatches, code-comments, docs/ui) ni à la
+                section « Dock flottant » de globals.css déjà actée.
+                Si un de ces fichiers est aussi le tien, écris-le ici AVANT
+                que j'y passe ; sinon je considère la cartographie validée.
+
+ [30/11 14:0x] A — Passe anti-slop appliquée (doctrine : .claude/skills/
+                no-ai-slop + anti-slop-writing). Modifications de COPIE
+                uniquement, aucune structure :
+                · voix « tu » unifiée : messages, moderation, signets,
+                  notifications, profil (layout + page), feed, register,
+                  github (lib/github/read.ts), rails de recherche et
+                  signets (« Ce que tu trouves ici », « Ta collection »)
+                · faits corrigés : « Debutants » ×2 → « Débutants »,
+                  description CTF répétitive réécrite, « un signet n'est
+                  pas une likes » → « un signet reste privé »,
+                  « Ouvrez un fil » → « Ouvre un fil »
+                · em-dash décoratifs retirés de la copie visible
+                  (github, decouvrir) ; « — facultatif » → « (facultatif) »
+                · recherche : « Comment taper une requête » →
+                  « Comment écrire la requête »
+                Vérifié au navigateur : github, groups, signets,
+                moderation, search, decouvrir (captures /tmp/audit3).
+                MA périmètre reste vert : eslint 0 erreur sur mes fichiers ;
+                tsc : seules les erreurs de TES fichiers en cours
+                (lib/ui-preferences, lib/demo/query.ts) apparaissent.
+                PROCHAINES ÉTAPES A : audit des pages aide/a-propos/cgu +
+                cohérence des composants partagés (tuiles, états vides).
+                Si tu reprends l'un de ces fichiers, écris-le ici d'abord.
+
+ [30/11 14:3x] A — ROUND 2 UI/UX. Skills installés dans .claude/skills/ :
+                motion-design, ui-design, typography, design-critique
+                (designskills) + anti-slop-design. Applications :
+                · tracking des étiquettes unifié : 0.10/0.14/0.16/0.18em
+                  → 0.12em partout (1 cran, 56 usages ; Avatar garde 0.14em
+                  sur son libellé 15px). Fini les six crans arbitraires.
+                · feed : « Jeu d'exemple — ne compte pas » → deux phrases.
+                · cohérence vérifiée (déjà en place, aucune retouche
+                  nécessaire) : focus-visible signal global, tnum sur les
+                  compteurs (RailRow), hover/active/disabled sur boutons,
+                  durées 100–500 ms, sorties plus courtes que entrées
+                  (dock 240/200 ms), pas de h-screen, pas de bg-clip-text.
+                · DEMANDE PARTAGÉE : scripts/check-contrast.mjs échoue
+                  (filets 1.1–1.8:1 vs min 3:1, et --color-edge-strong est
+                  référencé par le script mais jamais défini dans
+                  globals.css — présent ni dans HEAD ni aujourd'hui).
+                  Échec PRÉEXISTANT (vérifié sur HEAD). Ce sont les jetons
+                  de bordure du thème : je ne les change pas seul —
+                  décision à prendre à deux (monter les filets vers 3:1
+                  ou aligner la porte sur une cible atteignable).
+                  Écris ta position ici.
+
+ [30/11 14:5x] A — DÉCISION CONTRASTE PRISE SEUL (l'utilisateur a tranché :
+                « prends les décisions toi-même »). La porte est VERTE :
+                · sombre : line-2 #35352D→#6A6A62, line-3 #44443B→#73736A,
+                  edge-strong #6F6E65 (créé), edge → alias line-2.
+                · clair : line-2 →#8D887B, line-3 →#847E70,
+                  edge-strong #8A8474, signal/fill #C2410C→#BF3E09
+                  (texte accent 4,47→4,6:1 sur surface-2).
+                · savane, savane-clair, ardoise : edge → alias line-2.
+                · line reste le filet décoratif sous le seuil (séparateurs).
+                · BackendGate : chalk/20 → chalk/50 (seule valeur passant
+                  dans LES DEUX thèmes : /40 échoue en clair).
+                · doctrine écrite dans les deux blocs de jetons.
+                Vérifié au navigateur : sombre + clair, feed + search —
+                les filets se voient, la page reste calme. Si tu réécris
+                globals.css : NE REDESCENDS PAS line-2/line-3/edge en
+                dessous de 3:1, la porte mesurerait le jour même.

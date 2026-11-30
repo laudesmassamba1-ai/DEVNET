@@ -134,9 +134,8 @@ export default function GithubPage() {
       <div className="px-(--gutter) pt-3">
         <div className="mb-4 rounded-(--radius-input) border border-line-3 bg-surface-2 px-3.5 py-3
           text-12 leading-relaxed text-chalk-2">
-          Vos dépôts GitHub, <span className="font-bold text-chalk">sans quitter DevNet</span> :
-          parcourez le code, les commits et les branches, puis <span className="font-bold text-chalk">
-          copiez un dépôt vers un projet</span> — fichiers et historique.
+          Le code, les commits et les branches de tes dépôts GitHub, lisibles ici. Un dépôt se
+          copie vers un projet, historique compris.
         </div>
 
         {repos === null && !error ? (
@@ -145,6 +144,7 @@ export default function GithubPage() {
           <div className="pt-6">
             <EmptyState
               title="Dépôts indisponibles"
+              surface="dépôts"
               hint={GITHUB_ERROR_TEXT[error]}
               icon={<Icon name={needsConnect ? "lock" : "globe"} size={20} />}
               action={
@@ -152,9 +152,7 @@ export default function GithubPage() {
                   <button
                     type="button"
                     onClick={connect}
-                    className="h-(--h-input) rounded-(--radius-chip) border
-                      border-signal bg-signal px-4 font-mono text-12 font-bold
-                      tracking-[0.1em] text-void uppercase shadow-sh-1"
+                    className="btn-action h-(--h-input) rounded-(--radius-chip) border border-signal bg-signal px-4 text-void shadow-sh-1"
                   >
                     Connecter GitHub
                   </button>
@@ -164,7 +162,7 @@ export default function GithubPage() {
                     onClick={() => void load()}
                     className="h-(--h-input) rounded-(--radius-chip) border
                       border-line-3 bg-surface px-4 font-mono text-12 font-bold
-                      tracking-[0.1em] text-chalk uppercase shadow-sh-1"
+                      tracking-[0.12em] text-chalk uppercase shadow-sh-1"
                   >
                     Réessayer
                   </button>
@@ -200,6 +198,7 @@ export default function GithubPage() {
             {visible.length === 0 ? (
               <EmptyState
                 title="Aucun dépôt"
+              surface="dépôts"
                 hint={query ? "Aucun dépôt ne correspond au filtre." : "Votre compte n'a aucun dépôt lisible."}
                 icon={<Icon name="globe" size={20} />}
               />
@@ -226,7 +225,7 @@ export default function GithubPage() {
                           </span>
                         </Link>
                         {r.description && (
-                          <p className="mt-1 line-clamp-2 text-12 leading-relaxed text-chalk-3">
+                          <p className="mt-1 line-clamp-2 text-12 leading-relaxed text-chalk-2">
                             {r.description}
                           </p>
                         )}
@@ -242,7 +241,7 @@ export default function GithubPage() {
                         disabled={busy !== null || !profile}
                         className="h-(--h-input) shrink-0 rounded-(--radius-chip)
                           border border-signal bg-signal px-3 font-mono text-12
-                          font-bold tracking-[0.1em] text-void uppercase shadow-sh-1
+                          font-bold tracking-[0.12em] text-void uppercase shadow-sh-1
                           disabled:opacity-40"
                       >
                         {busy === r.full_name ? "Import…" : "Importer"}

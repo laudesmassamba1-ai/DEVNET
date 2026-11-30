@@ -25,8 +25,8 @@ export type GithubReadError =
 /** Le remède de chaque échec : se reconnecter, ou réessayer. */
 export const GITHUB_ERROR_TEXT: Record<GithubReadError, string> = {
   unconfigured: "GitHub n'est pas configuré sur cette instance.",
-  "no-token": "Connectez GitHub depuis votre profil pour voir vos dépôts.",
-  "no-scope": "Le jeton GitHub n'a pas les droits nécessaires — reconnectez-vous.",
+  "no-token": "Connecte GitHub depuis ton profil pour voir tes dépôts.",
+  "no-scope": "Le jeton GitHub n'a pas les droits nécessaires. Reconnecte-toi depuis ton profil.",
   "not-found": "Introuvable : le dépôt est privé, ou n'existe plus.",
   api: "GitHub n'a pas répondu comme prévu. Réessayez.",
 };

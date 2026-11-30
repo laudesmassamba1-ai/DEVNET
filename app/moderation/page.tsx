@@ -13,6 +13,7 @@ import {
   REASONS, STATUS_LABEL, TARGET_LABEL,
 } from "@/lib/reports";
 import type { ReportStatus, ReportWithReporter } from "@/lib/types";
+import { formatDate } from "@/lib/utils";
 
 /**
  * La vue de modération — `/moderation`.
@@ -121,11 +122,11 @@ export default function ModerationPage() {
         role="slide"
         className="border-b-(--bw-heavy) border-line-2 px-(--gutter) py-4"
       >
-        <h1 className="font-display text-[1.35rem] font-bold tracking-[-0.02em] text-chalk">
+        <h2 className="font-display text-20 font-bold tracking-[-0.02em] text-chalk">
           Signalements
-        </h1>
+        </h2>
         <p className="mt-1 font-mono text-12 leading-relaxed text-chalk-4">
-          Vos contenus signalés. Vous seul voyez cette page.
+          Tes contenus signalés. Tu es seul à voir cette page.
         </p>
       </Motion>
 
@@ -162,12 +163,14 @@ export default function ModerationPage() {
         {rows !== null && rows.length === 0 && (
           <EmptyState
             title="Aucun signalement reçu"
+              surface="signalements"
           />
         )}
 
         {rows !== null && rows.length > 0 && visible.length === 0 && (
           <EmptyState
             title="Rien dans cette catégorie"
+              surface="signalements"
           />
         )}
 
@@ -214,9 +217,9 @@ export default function ModerationPage() {
                       anonyme par construction, et afficher un nom
                       inviterait à le déduire du motif. */}
                   <p className="mt-1.5 font-mono text-12 text-chalk-4">
-                    signalé {new Date(r.created_at).toLocaleDateString("fr-FR")}
+                    signalé {formatDate(r.created_at)}
                     {r.resolved_at &&
-                      ` · classé le ${new Date(r.resolved_at).toLocaleDateString("fr-FR")}`}
+                      ` · classé le ${formatDate(r.resolved_at)}`}
                   </p>
                 </div>
               </div>
@@ -229,11 +232,11 @@ export default function ModerationPage() {
                     disabled={busyId === r.id}
                     className="mo-press inline-flex h-8 flex-1 items-center justify-center
                       gap-1.5 rounded-(--radius-chip) border border-ok bg-ok/10
-                      font-mono text-12 font-bold uppercase tracking-[0.1em]
+                      btn-action
                       text-ok disabled:opacity-40"
                   >
                     <Icon name="check" size={12} strokeWidth={2.4} />
-                    traité
+                    Traiter
                   </button>
 
                   <button
@@ -242,11 +245,11 @@ export default function ModerationPage() {
                     disabled={busyId === r.id}
                     className="mo-press inline-flex h-8 flex-1 items-center justify-center
                       gap-1.5 rounded-(--radius-chip) border border-line-3
-                      font-mono text-12 font-bold uppercase tracking-[0.1em]
+                      btn-action
                       text-chalk-3 disabled:opacity-40"
                   >
                     <Icon name="close" size={12} strokeWidth={2.4} />
-                    écarter
+                    Écarter
                   </button>
                 </div>
               )}

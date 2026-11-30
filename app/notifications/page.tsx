@@ -3,6 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
+import {
+  ContextRail,
+  RailRow,
+  RailSection,
+} from "@/components/ContextRail";
 import { Avatar, EmptyState, Loading, PrimaryButton, Spinner } from "@/components/Avatar";
 import { Icon, type IconName } from "@/components/Icon";
 import { Motion, waitForExit } from "@/components/Motion";
@@ -243,7 +248,41 @@ export default function NotificationsPage() {
   const emptyAll = page !== null && page.groups.length === 0;
 
   return (
-    <AppShell title="Notifications" path="~/notifications">
+    <AppShell
+      title="Notifications"
+      path="~/notifications"
+      rail={
+        <ContextRail ariaLabel="Répartition des notifications">
+          <RailSection title="Non lues par type">
+            {/* Le chiffre global est déjà dans la cloche et dans le titre de
+                la page. Ce que le rail apporte, c'est la répartition : savoir
+                d'où viennent les 18 non lus sans dérouler la liste. */}
+            <div className="-py-1.5">
+              {NOTIFICATION_KINDS.map((k) => (
+                <RailRow
+                  key={k}
+                  label={KIND_LABEL[k]}
+                  value={unread?.byKind?.[k] ?? 0}
+                  tone={(unread?.byKind?.[k] ?? 0) > 0 ? "signal" : "muted"}
+                />
+              ))}
+            </div>
+            {unread?.saturated && (
+              <p className="mt-2 font-mono text-12 leading-relaxed text-chalk-4">
+                Compte tronqué : le total est un minimum.
+              </p>
+            )}
+          </RailSection>
+          <RailSection title="Cette boîte">
+            <p className="font-mono text-12 leading-relaxed text-chalk-4">
+              Les notifications gardent leur groupe tant qu&apos;une action du même
+              type n&apos;arrive pas : un second like sur la même publication
+              remplit le compteur, il n&apos;ajoute pas une ligne.
+            </p>
+          </RailSection>
+        </ContextRail>
+      }
+    >
       <div className="px-(--gutter) pt-3" data-tour="notifications-list">
         {/* ── Barre d'outils ──
             Deux actions, à droite, dans la disposition qu'elles ont
@@ -425,7 +464,7 @@ export default function NotificationsPage() {
                       <>
                         <p className="text-13 font-bold">{KIND_LABEL.challenge} du jour</p>
                         <p className="mt-1 text-12 text-chalk-4">
-                          Trois défis vous attendent aujourd&apos;hui. Relevez-les sur votre profil.
+                          Trois défis t&apos;attendent aujourd&apos;hui. Releve-les sur ton profil.
                         </p>
                       </>
                     ) : (
@@ -451,9 +490,27 @@ export default function NotificationsPage() {
                           )}
                         </p>
 
+                        {/* Une mention de code porte son propre message :
+                            c'est lui qui dit pourquoi la personne est
+                            appelée, et il vaut mieux que l'extrait d'une
+                            publication qui n'existe pas. */}
+                        {latest.mention_message && (
+                          <div className="mt-1.5 border-l-2 border-signal/50 pl-2">
+                            <p className="line-clamp-2 text-12 leading-snug text-chalk-2">
+                              « {latest.mention_message} »
+                            </p>
+                            {latest.code_path && (
+                              <p className="mt-0.5 truncate font-mono text-12 text-chalk-4">
+                                {latest.code_path}
+                                {latest.code_line ? `:${latest.code_line}` : ""}
+                              </p>
+                            )}
+                          </div>
+                        )}
+
                         {/* L'extrait dit *de quoi* parle la notification.
                             Sans lui, douze likes se ressemblent douze fois. */}
-                        {excerpt && (
+                        {excerpt && !latest.mention_message && (
                           <p className="mt-1 truncate text-12 text-chalk-4">« {excerpt} »</p>
                         )}
                       </>
@@ -486,12 +543,7 @@ export default function NotificationsPage() {
               type="button"
               onClick={loadMore}
               disabled={loadingMore}
-              className="inline-flex h-(--h-tap) items-center gap-2
-                rounded-(--radius-input) border border-line-2 px-4
-                font-mono text-12 font-bold tracking-[0.12em]
-                text-chalk-3 uppercase transition-colors
-                duration-(--d-fast) hover:border-signal hover:text-signal
-                disabled:opacity-40"
+              className="btn-action inline-flex h-(--h-tap) items-center gap-2 rounded-(--radius-input) border border-line-2 px-4 text-chalk-3 transition-colors duration-(--d-fast) hover:border-signal hover:text-signal disabled:opacity-40"
             >
               <span aria-hidden={loadingMore || undefined}>
                 {loadingMore ? <Spinner /> : null}

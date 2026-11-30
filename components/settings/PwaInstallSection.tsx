@@ -1,0 +1,69 @@
+import { Icon } from "@/components/Icon";
+import { usePwa } from "@/components/PwaManager";
+
+export function PwaInstallSection() {
+  const { installed, canInstall, isIos, updateReady, install, applyUpdate } = usePwa();
+
+  return (
+    <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
+      <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
+        <Icon name="download" size={18} strokeWidth={2} />
+        Application
+      </h2>
+
+      {installed ? (
+        <p className="mt-3 flex items-start gap-2 text-sm leading-relaxed text-chalk-2">
+          <Icon name="check" size={16} className="mt-0.5 shrink-0 text-ok" />
+          DevNet est installée sur cet appareil. Elle s&apos;ouvre en plein écran,
+          comme une application native.
+        </p>
+      ) : canInstall ? (
+        <>
+          <p className="mt-2 text-sm leading-relaxed text-chalk-2">
+            Installe DevNet pour l&apos;ouvrir en plein écran et la lancer plus vite.
+          </p>
+          <button
+            type="button"
+            onClick={() => void install()}
+            className="lift-press mt-4 flex h-(--h-tap) items-center justify-center gap-2
+              rounded-(--radius-input) border border-signal bg-signal px-5
+              text-sm font-bold text-void shadow-sh-2"
+          >
+            <Icon name="download" size={16} />
+            Installer DevNet
+          </button>
+        </>
+      ) : isIos ? (
+        <div className="mt-2 text-sm leading-relaxed text-chalk-2">
+          <p>Pour installer DevNet sur ton iPhone ou iPad :</p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5">
+            <li>Ouvre cette page dans Safari.</li>
+            <li>Appuie sur le bouton Partager.</li>
+            <li>Choisis « Sur l&apos;écran d&apos;accueil ».</li>
+          </ol>
+        </div>
+      ) : (
+        <p className="mt-2 text-sm leading-relaxed text-chalk-2">
+          Ouvre le menu de ton navigateur puis choisis « Installer DevNet » ou
+          « Ajouter à l&apos;écran d&apos;accueil ». L&apos;installation est aussi
+          proposée automatiquement quand le navigateur le permet.
+        </p>
+      )}
+
+      {updateReady && (
+        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line-2 pt-4">
+          <p className="text-sm text-chalk-3">Une nouvelle version est prête.</p>
+          <button
+            type="button"
+            onClick={applyUpdate}
+            className="flex h-(--h-tap) items-center justify-center rounded-(--radius-input)
+              border border-line-3 bg-surface px-4 text-xs font-bold text-chalk
+              hover:border-signal"
+          >
+            Recharger
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}

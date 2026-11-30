@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell, IconButton } from "@/components/AppShell";
+import { ContextRail, RailRow, RailSection } from "@/components/ContextRail";
 import { Avatar, EmptyState, Loading } from "@/components/Avatar";
 import { CodeBlock } from "@/components/CodeBlock";
 import { Icon, asIconName, isIconName } from "@/components/Icon";
@@ -17,6 +18,12 @@ import type { LeaderEntry } from "@/lib/progress";
 import type { Community, PostWithAuthor, Project } from "@/lib/types";
 import { badgeFor } from "@/lib/verification";
 import { timeAgo } from "@/lib/utils";
+/**
+ * Le repli de démonstration est décidé à la compilation : la sonde réseau
+ * qui dirait « backend absent » n'a pas encore répondu au premier rendu,
+ * donc un composant piloté par elle apparaîtrait après coup — ou jamais.
+ */
+const FORCE_DEMO = process.env.NEXT_PUBLIC_FORCE_DEMO === "true";
 
 export default function DiscoverPage() {
   const { profile, loading: sessionLoading } = useSession();
@@ -36,6 +43,37 @@ export default function DiscoverPage() {
   return (
     <AppShell
       path="~/vivier"
+      rail={
+        <ContextRail ariaLabel="Ce que le vivier regarde">
+          <RailSection
+            title="Composition du vivier"
+            onlyIf={!!data && data.proofs.length + data.rising.length + data.ateliers.length + data.cercles.length > 0}
+          >
+            {/* Un rail de compteurs à zéro a l'air cassé : chaque ligne se
+                tait quand elle n'a rien à signaler. */}
+            <RailRow label="preuves" value={data?.proofs.length ?? 0} hideWhenZero />
+            <RailRow label="en ascension" value={data?.rising.length ?? 0} hideWhenZero />
+            <RailRow label="ateliers" value={data?.ateliers.length ?? 0} hideWhenZero />
+            <RailRow label="cercles" value={data?.cercles.length ?? 0} hideWhenZero />
+            <RailRow
+              label="dont vous suivez"
+              value={data ? data.joined.size : 0}
+              tone="signal"
+              hideWhenZero
+            />
+          </RailSection>
+          <RailSection title="Comment c'est trié">
+            <p className="font-mono text-12 leading-relaxed text-chalk-4">
+              Le vivier ne suit pas l&apos;horloge : une preuve reste tant qu&apos;elle
+              apporte quelque chose. La semaine en cours pèse
+              {' '}
+              <span className="text-chalk-2">{data?.signalsWeek ?? "—"}</span>
+              {' '}signaux, et ton XP
+              {' '}vaut <span className="text-chalk-2">{data?.myXp ?? 0}</span>.
+            </p>
+          </RailSection>
+        </ContextRail>
+      }
       action={
         <IconButton
           label="Rechercher un développeur"
@@ -84,9 +122,9 @@ export default function DiscoverPage() {
             <aside className="space-y-4 lg:sticky lg:top-[calc(var(--h-topbar)+12px)]">
               <NextStep xp={data.myXp} ready={!sessionLoading} signedIn={Boolean(profile)} />
               <Shortcuts />
-              <section className="rounded-(--radius-card) border border-dashed border-line-2 p-4">
+              <section className="card-dashed p-3">
                 <p className="label-micro text-chalk-4">Règle du vivier</p>
-                <p className="mt-2 text-sm leading-relaxed text-chalk-3">
+                <p className="mt-2 text-sm leading-relaxed text-chalk-2">
                   Rien ici ne se découvre au hasard : une preuve publiée, un atelier qui
                   cherche des mains, un cercle qui s&apos;ouvre. Des traces de travail,
                   pas des images à faire défiler.
@@ -105,19 +143,25 @@ function Hero({ data }: { data: Discover | null }) {
   const level = xp === undefined ? null : levelFor(xp);
 
   return (
-    <section className="relative overflow-hidden rounded-(--radius-card) border border-line-2 bg-surface p-6 depth-panel sm:p-8">
+    <section className="relative overflow-hidden card p-4 sm:p-6 depth-panel">
       <div className="pointer-events-none absolute -right-10 -top-10 hidden opacity-90 sm:block">
         <Sonar signals={data?.signalsWeek ?? 0} />
       </div>
 
       <p className="label-micro text-chalk-4">Le Vivier · captation continue</p>
-      <h1 className="mt-3 max-w-[20ch] font-display text-[clamp(1.75rem,4.2vw,2.7rem)] font-bold leading-[1.03] tracking-[-0.035em] text-chalk">
+      {/* Corps du titre : trois crans de l'échelle, pas un `clamp()`.
+          Un fluide qui monte à 43,2 px inventait un cran entre 34 et 46 —
+          invisible comme repère, mais suffisant pour décrocher l'alignement
+          du bloc. `text-26` sur mobile, `text-34` dès que la colonne a de
+          l'air : la hiérarchie reste la même à toute largeur. */}
+      <h1 className="mt-3 max-w-[20ch] font-display text-26 font-bold leading-[1.03]
+        tracking-[-0.035em] text-chalk md:text-34">
         Ce qui monte <span className="text-signal">se prouve</span>.
       </h1>
-      <p className="mt-3 max-w-[48ch] text-13 leading-relaxed text-chalk-3">
+      <p className="mt-3 max-w-[48ch] text-13 leading-relaxed text-chalk-2">
         Le Vivier ne classe pas des images. Il écoute les publications de code, les
-        ateliers qui recrutent et les cercles qui s&apos;ouvrent — puis il montre ce
-        qui mérite une visite.
+        ateliers qui recrutent et les cercles qui s&apos;ouvrent, puis montre ce qui
+        mérite une visite.
       </p>
 
       <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
@@ -154,30 +198,19 @@ function Hero({ data }: { data: Discover | null }) {
 function Sonar({ signals }: { signals: number }) {
   return (
     <div aria-hidden className="relative size-52.5">
-      <div className="absolute inset-0 rounded-full border border-line-2/80" />
-      <div className="absolute inset-[15%] rounded-full border border-dashed border-line-2/70" />
-      <div className="absolute inset-[32%] rounded-full border border-line-3/50" />
-      <div className="absolute inset-0 overflow-hidden rounded-full">
-        {/* La classe dédiée permet au niveau « essentiel » de couper le
-            balayage d'ambiance sans couper les spinners de chargement. */}
-        <div
-          className="sonar-sweep mo-spin size-full rounded-full"
-          style={{
-            background:
-              "conic-gradient(from 0deg, transparent 0deg, color-mix(in srgb, var(--color-moss) 34%, transparent) 38deg, transparent 64deg)",
-          }}
-        />
-      </div>
+      <div className="absolute inset-0 rounded-[var(--radius-pill)] border border-line-2/80" />
+      <div className="absolute inset-[15%] rounded-[var(--radius-pill)] border border-dashed border-line-2/70" />
+      <div className="absolute inset-[32%] rounded-[var(--radius-pill)] border border-line-3/50" />
       {/* Le point central bat trois fois à chaque nouvelle valeur : le
           sonar « capte », puis se tait. Une boucle infinie serait une
           alarme permanente pour une information stable. */}
       <span
         key={signals}
-        className="mode-live absolute left-1/2 top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-signal"
+        className="absolute left-1/2 top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-pill)] bg-signal"
       />
-      <span className="absolute left-[24%] top-[62%] size-1 rounded-full bg-signal/70" />
-      <span className="absolute left-[68%] top-[30%] size-1 rounded-full bg-signal/50" />
-      <span className="absolute left-[72%] top-[70%] size-1 rounded-full bg-signal/40" />
+      <span className="absolute left-[24%] top-[62%] size-1 rounded-[var(--radius-pill)] bg-signal/70" />
+      <span className="absolute left-[68%] top-[30%] size-1 rounded-[var(--radius-pill)] bg-signal/50" />
+      <span className="absolute left-[72%] top-[70%] size-1 rounded-[var(--radius-pill)] bg-signal/40" />
       <span className="label-micro absolute inset-x-0 bottom-[6%] text-center text-chalk-4">
         {signals} échos
       </span>
@@ -210,9 +243,47 @@ function Section({
   );
 }
 
+/**
+ * Un exemple, annoncé comme tel.
+ *
+ * Ce n'est pas du contenu qui se fait passer pour réel : la ligne porte
+ * sa mention « exemple ». Elle montre au visiteur à quoi ressemble un
+ * classement quand le produit a des publications — ce que trois lignes
+ * « vide » ne disent pas.
+ */
+function SampleRising() {
+  return (
+    <div className="mt-3">
+      <p className="label-micro mb-2 text-chalk-4">exemple : ce que l’écran affiche dès un post</p>
+      <ol className="opacity-60">
+        {[
+          { name: "Aminata", handle: "@aminata_dev", xp: 128 },
+          { name: "Koffi", handle: "@koffi", xp: 96 },
+        ].map((r, i) => (
+          <li key={r.handle} className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
+            <span className="tnum label w-5 shrink-0 text-13 text-chalk-4">{i + 1}</span>
+            <span className="min-w-0 flex-1 truncate text-13 text-chalk-2">{r.name}</span>
+            <span className="tnum font-mono text-12 text-chalk-3">{r.xp} XP</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 function Rising({ rows }: { rows: LeaderEntry[] }) {
   if (rows.length === 0) {
-    return <EmptyState title="Personne n'a publié cette semaine" hint="Le courant repartira au premier post." icon={<Icon name="chart" size={18} />} />;
+    return (
+      <>
+        <EmptyState title="Personne n'a publié cette semaine" hint="Le courant repartira au premier post." icon={<Icon name="chart" size={18} />} />
+        {/* Une page de découverte qui s'ouvre sur trois cadres vides ne
+            découvre rien : elle montre un produit vide. Le vivier tourne
+            sur un backend de démonstration — autant le dire et montrer
+            ce que l'écran SAIT faire, plutôt que de laisser le visiteur
+            juger l'interface sur un cas qu'il n'a pas choisi. */}
+        {FORCE_DEMO && <SampleRising />}
+      </>
+    );
   }
 
   const top = Math.max(...rows.map((r) => r.xp), 1);
@@ -241,9 +312,9 @@ function Rising({ rows }: { rows: LeaderEntry[] }) {
             </Link>
             <span className="label-micro block truncate text-chalk-4">@{r.pseudo}</span>
           </div>
-          <span className="hidden h-[3px] w-27.5 overflow-hidden rounded-full bg-line-2 sm:block">
+          <span className="hidden h-[3px] w-27.5 overflow-hidden rounded-[var(--radius-pill)] bg-line-2 sm:block">
             <span
-              className="block h-full rounded-full bg-signal"
+              className="block h-full rounded-[var(--radius-pill)] bg-signal"
               style={{ width: `${Math.max(8, (r.xp / top) * 100)}%` }}
             />
           </span>
@@ -256,7 +327,19 @@ function Rising({ rows }: { rows: LeaderEntry[] }) {
 
 function Proofs({ proofs }: { proofs: PostWithAuthor[] }) {
   if (proofs.length === 0) {
-    return <EmptyState title="Aucune preuve récente" hint="Publie du code pour ouvrir le vivier." icon={<Icon name="code" size={18} />} />;
+    return (
+      <>
+        <EmptyState title="Aucune preuve récente" hint="Publie du code pour ouvrir le vivier." icon={<Icon name="code" size={18} />} />
+        {FORCE_DEMO && (
+          <p className="mt-2 border-t border-line pt-2 text-12 text-chalk-4">
+            Une preuve, c’est un extrait qui a compilé : le bloc
+            <span className="font-mono text-chalk-3"> test </span>
+            qui suit le code, et son résultat horodaté. Le premier post
+            avec du code fait apparaître cette section.
+          </p>
+        )}
+      </>
+    );
   }
 
   const [featured, ...rest] = proofs;
@@ -278,7 +361,7 @@ function ProofCard({ proof, featured = false }: { proof: PostWithAuthor; feature
   return (
     <Link
       href={`/post/${proof.id}`}
-      className={`group flex min-w-0 flex-col overflow-hidden rounded-(--radius-card) border border-line-2 bg-surface p-4 depth-card transition-colors hover:border-line-3 hover:bg-surface-2/50
+      className={`group flex min-w-0 flex-col overflow-hidden card-flat p-3 depth-card transition-colors hover:border-line-3 hover:bg-surface-2/50
         ${featured ? "sm:col-span-2" : ""}`}
     >
       <div className="flex items-center gap-2">
@@ -311,7 +394,7 @@ function ProofCard({ proof, featured = false }: { proof: PostWithAuthor; feature
         </div>
       ) : (
         proof.code && (
-          <pre className="mt-2.5 max-h-16 overflow-hidden rounded-(--radius-input) border border-line bg-void/90 px-3 py-2 font-mono text-12 leading-[1.5] text-page/85">
+          <pre className="mt-2.5 max-h-16 overflow-hidden card-code bg-void/90 px-3 py-2 font-mono text-12 leading-[1.5] text-page/85">
             {proof.code.split("\n").slice(0, 3).join("\n")}
           </pre>
         )
@@ -343,9 +426,9 @@ function Ateliers({ ateliers }: { ateliers: Project[] }) {
         <li key={p.id}>
           <Link
             href={`/projects/${p.id}`}
-            className="group flex items-start gap-3 rounded-(--radius-input) border border-line px-3 py-2.5 transition-colors hover:border-line-3 hover:bg-surface-2/50"
+            className="group flex items-start gap-3 card-flat px-3 py-2.5 transition-colors hover:border-signal"
           >
-            <span className="grid size-9 shrink-0 place-items-center rounded-(--radius-input) border border-line bg-surface-2 text-base">
+            <span className="grid size-9 shrink-0 place-items-center rounded-(--radius-input) card-flat-2 text-base">
               {isIconName(p.emoji) ? (
                 <Icon name={p.emoji} size={16} />
               ) : /\p{Extended_Pictographic}/u.test(p.emoji) ? (
@@ -363,7 +446,7 @@ function Ateliers({ ateliers }: { ateliers: Project[] }) {
               {p.demand_languages.length > 0 && (
                 <div className="mt-1.5 flex flex-wrap gap-1">
                   {p.demand_languages.slice(0, 4).map((l) => (
-                    <span key={l} className="label-micro rounded-full border border-line-2 px-1.5 py-0.5 text-chalk-4">
+                    <span key={l} className="label-micro rounded-[var(--radius-pill)] border border-line-2 px-1.5 py-0.5 text-chalk-4">
                       {l}
                     </span>
                   ))}
@@ -389,9 +472,9 @@ function Cercles({ cercles, joined }: { cercles: Community[]; joined: Set<string
         <Link
           key={c.id}
           href={`/communities/${c.slug}`}
-          className="group flex items-start justify-between gap-3 rounded-(--radius-card) border border-line-2 bg-surface p-4 transition-colors hover:border-line-3 hover:bg-surface-2/50"
+          className="group flex items-start justify-between gap-3 rounded-(--radius-card) card-flat p-3 transition-colors hover:border-line-3 hover:bg-surface-2/50"
         >
-          <span className="grid size-9 place-items-center rounded-full border border-line bg-surface-2 text-chalk-2">
+          <span className="grid size-9 place-items-center rounded-[var(--radius-pill)] card-flat-2 text-chalk-2">
             <Icon name={asIconName(c.icon, "globe")} size={16} />
           </span>
           <div className="min-w-0 flex-1">
@@ -414,7 +497,7 @@ function NextStep({ xp, ready, signedIn }: { xp?: number; ready: boolean; signed
 
   if (!signedIn) {
     return (
-      <section className="rounded-(--radius-card) border border-line-2 bg-surface p-4">
+      <section className="rounded-(--radius-card) card-flat p-3">
         <p className="prompt-label text-chalk-2">Ta prochaine marche</p>
         <p className="mt-2 text-sm text-chalk-3">Connecte-toi pour suivre ton palier.</p>
         <Link href="/login" className="label-micro mt-3 inline-flex items-center gap-1 text-signal">
@@ -427,14 +510,14 @@ function NextStep({ xp, ready, signedIn }: { xp?: number; ready: boolean; signed
   const level = levelFor(xp ?? 0);
 
   return (
-    <section className="rounded-(--radius-card) border border-line-2 bg-surface p-4 depth-card">
+    <section className="card-flat p-3 depth-card">
       <p className="prompt-label text-chalk-2">Ta prochaine marche</p>
       <div className="mt-3 flex items-center gap-2">
         <span className="font-display text-15 font-bold text-chalk">{level.title}</span>
         <span className="label-micro ml-auto text-chalk-4">palier {level.level}</span>
       </div>
-      <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-line-2">
-        <div className="h-full rounded-full bg-signal" style={{ width: `${level.progress * 100}%` }} />
+      <div className="mt-2.5 h-1 overflow-hidden rounded-[var(--radius-pill)] bg-line-2">
+        <div className="h-full rounded-[var(--radius-pill)] bg-signal" style={{ width: `${level.progress * 100}%` }} />
       </div>
       <p className="mt-2 text-12 text-chalk-3">
         {level.next
@@ -459,7 +542,7 @@ function Shortcuts() {
   );
 
   return (
-    <section className="rounded-(--radius-card) border border-line-2 bg-surface p-2">
+    <section className="card-flat p-2.5">
       {links.map((l) => (
         <Link
           key={l.href}

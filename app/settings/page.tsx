@@ -5,8 +5,11 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api/client";
 import { AppShell } from "@/components/AppShell";
-import { LiquidGlassToggle } from "@/components/LiquidGlassToggle";
-import { usePwa } from "@/components/PwaManager";
+import {
+  ContextRail,
+  RailSection,
+} from "@/components/ContextRail";
+import { PwaInstallSection } from "@/components/settings/PwaInstallSection";
 import { useSession } from "@/hooks/useSession";
 import { Icon } from "@/components/Icon";
 import { Loading } from "@/components/Avatar";
@@ -22,6 +25,8 @@ import {
 } from "@/lib/device-notify";
 import { asVerificationStatus, VERIFY_STATUS_LABEL } from "@/lib/verification";
 import { broadcastTheme, normalizeTheme, THEMES, THEME_STORAGE_KEY } from "@/lib/theme";
+import { THEME_SWATCHES } from "@/lib/theme-swatches";
+import { PasswordField } from "@/components/PasswordField";
 import {
   applyMotionLevel,
   FEED_DENSITY_KEY,
@@ -30,11 +35,6 @@ import {
   type FeedDensity,
   type MotionLevel,
 } from "@/lib/ui-preferences";
-
-const inputCls =
-  "h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 text-14 " +
-  "shadow-sh-1 transition-[box-shadow,border-color] placeholder:text-chalk-4 " +
-  "focus-visible:ring-2 focus-visible:ring-signal/70 focus-visible:ring-offset-2 focus-visible:ring-offset-page";
 
 type Theme = (typeof THEMES)[number]["id"];
 
@@ -302,18 +302,70 @@ export default function SettingsPage() {
   if (!session) return null;
 
   return (
-    <AppShell title="Paramètres" path="~/settings">
+    <AppShell
+      title="Paramètres"
+      path="~/settings"
+      rail={
+        <ContextRail ariaLabel="Thème et état du compte">
+          <RailSection title="Thème actif">
+            {/* Les cinq thèmes sont déjà des tuiles plus bas sur la page, mais
+                sans aperçu : on choisissait un nom, pas un rendu. Ici chaque
+                ligne porte ses trois couleurs réellement rendues, et la ligne
+                du thème actif est marquée — le choix devient visible avant
+                d'être appliqué. */}
+            <ul className="-my-1.5">
+              {THEMES.map((t) => (
+                <li key={t.id}>
+                  <button
+                    type="button"
+                    onClick={() => setTheme(t.id)}
+                    aria-pressed={theme === t.id}
+                    className={`mo-press flex min-h-(--h-tap) w-full items-center gap-2.5 rounded-(--radius-chip) px-1.5 text-left transition-colors duration-(--d-fast)
+                      ${theme === t.id ? "text-chalk" : "text-chalk-4 hover:text-chalk-2"}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="flex shrink-0 overflow-hidden rounded-[var(--radius-chip)] border border-line-3"
+                    >
+                      <span className="block h-4 w-2.5 bg-[var(--sw-bg)]"
+                        style={{ ["--sw-bg" as string]: THEME_SWATCHES[t.id][0] }} />
+                      <span className="block h-4 w-2.5"
+                        style={{ background: THEME_SWATCHES[t.id][1] }} />
+                      <span className="block h-4 w-2.5"
+                        style={{ background: THEME_SWATCHES[t.id][2] }} />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate font-mono text-12">
+                      {t.label}
+                    </span>
+                    {theme === t.id && (
+                      <Icon name="check" size={11} className="shrink-0 text-signal" />
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </RailSection>
+          <RailSection title="Ce que change le thème">
+            <p className="font-mono text-12 leading-relaxed text-chalk-4">
+              Fond, filets, texte et couleurs de code — y compris l’éditeur.
+              Rien d’autre : la mise en page, les tailles et les gestes
+              restent les mêmes d’un thème à l’autre.
+            </p>
+          </RailSection>
+        </ContextRail>
+      }
+    >
       <div className="mo-rise mx-auto w-full max-w-[760px] px-5 py-8 sm:py-10">
         <p className="label prompt-label text-signal">Compte</p>
         <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-chalk sm:text-4xl">
           Paramètres
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-chalk-3">
+        <p className="mt-2 text-sm leading-relaxed text-chalk-2">
           Gère ton compte, ta sécurité et tes préférences.
         </p>
 
         <div className="mt-8 space-y-6">
-          <section className="rounded-(--radius-card) border border-line-2 bg-surface p-5 sm:p-6">
+          <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
               <Icon name="profile" size={18} strokeWidth={2} />
               Informations du compte
@@ -352,7 +404,7 @@ export default function SettingsPage() {
             </dl>
           </section>
 
-          <section className="rounded-(--radius-card) border border-line-2 bg-surface p-5 sm:p-6">
+          <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
               <Icon name="lock" size={18} strokeWidth={2} />
               Sécurité
@@ -365,28 +417,23 @@ export default function SettingsPage() {
               .
             </p>
             <form onSubmit={changePassword} className="mt-4 grid gap-3 sm:grid-cols-2">
-              <label className="block sm:col-span-1">
-                <span className="label mb-1.5 block text-chalk-3">Nouveau mot de passe</span>
-                <input
-                  type="password"
-                  autoComplete="new-password"
+              <div className="sm:col-span-1">
+                <PasswordField
+                  label="Nouveau mot de passe"
                   value={pw}
-                  onChange={(e) => setPw(e.target.value)}
-                  placeholder="6 caractères minimum"
-                  className={inputCls}
+                  onChange={setPw}
                 />
-              </label>
-              <label className="block sm:col-span-1">
-                <span className="label mb-1.5 block text-chalk-3">Confirmer</span>
-                <input
-                  type="password"
-                  autoComplete="new-password"
+              </div>
+              <div className="sm:col-span-1">
+                <PasswordField
+                  label="Confirmer"
                   value={pw2}
-                  onChange={(e) => setPw2(e.target.value)}
-                  placeholder="••••••••"
-                  className={inputCls}
+                  onChange={setPw2}
+                  error={pw2.length > 0 && pw2 !== pw ? "Les deux saisies diffèrent." : null}
+                  showCriteria={false}
+                  hint="Le même mot de passe, une seconde fois."
                 />
-              </label>
+              </div>
               <div className="sm:col-span-2">
                 {pwErr && <p className="text-xs text-warn">{pwErr}</p>}
                 {pwMsg && <p className="text-xs text-ok">{pwMsg}</p>}
@@ -401,7 +448,7 @@ export default function SettingsPage() {
             </form>
           </section>
 
-          <section className="rounded-(--radius-card) border border-line-2 bg-surface p-5 sm:p-6">
+          <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
               <Icon name="sun" size={18} strokeWidth={2} />
               Apparence
@@ -458,7 +505,6 @@ export default function SettingsPage() {
                 ))}
               </div>
             </fieldset>
-            <LiquidGlassToggle />
             <fieldset className="mt-5 border-t border-line-2 pt-4">
               <legend className="text-13 font-semibold text-chalk">Mouvement de l’interface</legend>
               <p className="mt-1 text-12 text-chalk-4">
@@ -508,12 +554,12 @@ export default function SettingsPage() {
 
           <PwaInstallSection />
 
-          <section className="rounded-(--radius-card) border border-line-2 bg-surface p-5 sm:p-6">
+          <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
               <Icon name="notifications" size={18} strokeWidth={2} />
               Notifications
             </h2>
-            <p className="mt-2 text-13 leading-relaxed text-chalk-3">
+            <p className="mt-2 text-13 leading-relaxed text-chalk-2">
               Les alertes disponibles apparaissent dans le centre intégré. La section ci-dessous
               gère les alertes écran verrouillé ; leur disponibilité dépend des clés VAPID du
               serveur.
@@ -528,12 +574,12 @@ export default function SettingsPage() {
             </Link>
           </section>
 
-          <section className="rounded-(--radius-card) border border-line-2 bg-surface p-5 sm:p-6">
+          <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
               <Icon name="messages" size={18} strokeWidth={2} />
               Messages
             </h2>
-            <p className="mt-2 text-13 leading-relaxed text-chalk-3">
+            <p className="mt-2 text-13 leading-relaxed text-chalk-2">
               Choisissez ce que vous acceptez de recevoir en conversation privée.
             </p>
             <label className="mt-4 flex min-h-(--h-tap) items-center justify-between gap-4 border-t border-line-2 pt-4">
@@ -564,12 +610,12 @@ export default function SettingsPage() {
             )}
           </section>
 
-          <section className="rounded-(--radius-card) border border-line-2 bg-surface p-5 sm:p-6">
+          <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
               <Icon name="notifications" size={18} strokeWidth={2} />
               Alertes sur cet appareil
             </h2>
-            <p className="mt-2 text-13 leading-relaxed text-chalk-3">
+            <p className="mt-2 text-13 leading-relaxed text-chalk-2">
               Le son, la bannière et le chiffre sur l&apos;icône signalent un message reçu
               pendant que DevNet est ouvert. Sur iPhone, la bannière demande d&apos;abord
               l&apos;application ajoutée à l&apos;écran d&apos;accueil.
@@ -672,7 +718,7 @@ export default function SettingsPage() {
             )}
           </section>
 
-          <section className="rounded-(--radius-card) border border-line-2 bg-surface p-5 sm:p-6">
+          <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
               <Icon name="link" size={18} strokeWidth={2} />
               Liens utiles
@@ -691,7 +737,7 @@ export default function SettingsPage() {
               <Icon name="flag" size={18} strokeWidth={2} />
               Suppression du compte
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-chalk-3">
+            <p className="mt-2 text-sm leading-relaxed text-chalk-2">
               La suppression automatisée n&apos;est pas disponible. Aucun bouton de cette page
               ne supprimera tes données ni ne désactivera ton compte.
             </p>
@@ -714,72 +760,5 @@ export default function SettingsPage() {
       </div>
 
     </AppShell>
-  );
-}
-
-function PwaInstallSection() {
-  const { installed, canInstall, isIos, updateReady, install, applyUpdate } = usePwa();
-
-  return (
-    <section className="rounded-(--radius-card) border border-line-2 bg-surface p-5 sm:p-6">
-      <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
-        <Icon name="download" size={18} strokeWidth={2} />
-        Application
-      </h2>
-
-      {installed ? (
-        <p className="mt-3 flex items-start gap-2 text-sm leading-relaxed text-chalk-3">
-          <Icon name="check" size={16} className="mt-0.5 shrink-0 text-ok" />
-          DevNet est installée sur cet appareil. Elle s&apos;ouvre en plein écran,
-          comme une application native.
-        </p>
-      ) : canInstall ? (
-        <>
-          <p className="mt-2 text-sm leading-relaxed text-chalk-3">
-            Installe DevNet pour l&apos;ouvrir en plein écran et la lancer plus vite.
-          </p>
-          <button
-            type="button"
-            onClick={() => void install()}
-            className="lift-press mt-4 flex h-(--h-tap) items-center justify-center gap-2
-              rounded-(--radius-input) border border-signal bg-signal px-5
-              text-sm font-bold text-void shadow-sh-2"
-          >
-            <Icon name="download" size={16} />
-            Installer DevNet
-          </button>
-        </>
-      ) : isIos ? (
-        <div className="mt-2 text-sm leading-relaxed text-chalk-3">
-          <p>Pour installer DevNet sur ton iPhone ou iPad :</p>
-          <ol className="mt-2 list-decimal space-y-1 pl-5">
-            <li>Ouvre cette page dans Safari.</li>
-            <li>Appuie sur le bouton Partager.</li>
-            <li>Choisis « Sur l&apos;écran d&apos;accueil ».</li>
-          </ol>
-        </div>
-      ) : (
-        <p className="mt-2 text-sm leading-relaxed text-chalk-3">
-          Ouvre le menu de ton navigateur puis choisis « Installer DevNet » ou
-          « Ajouter à l&apos;écran d&apos;accueil ». L&apos;installation est aussi
-          proposée automatiquement quand le navigateur le permet.
-        </p>
-      )}
-
-      {updateReady && (
-        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line-2 pt-4">
-          <p className="text-sm text-chalk-3">Une nouvelle version est prête.</p>
-          <button
-            type="button"
-            onClick={applyUpdate}
-            className="flex h-(--h-tap) items-center justify-center rounded-(--radius-input)
-              border border-line-3 bg-surface px-4 text-xs font-bold text-chalk
-              hover:border-signal"
-          >
-            Recharger
-          </button>
-        </div>
-      )}
-    </section>
   );
 }

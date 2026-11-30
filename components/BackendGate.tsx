@@ -42,7 +42,7 @@ export function BackendGate({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           onClick={() => void probeBackend(true)}
-          className="rounded-md border border-chalk/20 px-4 py-2 text-sm hover:bg-chalk/5"
+          className="rounded-md border border-chalk/50 px-4 py-2 text-sm hover:bg-chalk/5"
         >
           Réessayer
         </button>
