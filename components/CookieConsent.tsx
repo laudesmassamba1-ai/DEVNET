@@ -102,8 +102,8 @@ export function CookieConsent() {
               Cookies et stockage local
             </h2>
             <p id="cookie-description" className="mt-1.5 text-13 leading-relaxed text-chalk-2">
-              DevNet utilise le stockage nécessaire à la session, au thème et
-              au mode hors ligne. Tu peux aussi autoriser des préférences
+              DevNet utilise le stockage nécessaire à la session, à la densité
+              d’affichage et au mode hors ligne. Tu peux aussi autoriser des préférences
               durables et une mesure d&apos;audience anonyme. Aucun cookie
               publicitaire n&apos;est posé.{" "}
               <Link

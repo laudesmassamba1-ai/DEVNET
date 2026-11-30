@@ -38,7 +38,7 @@ const FAQ: { theme: string; items: { q: string; a: string }[] }[] = [
       },
       {
         q: "Pourquoi l’app installée n’a-t-elle pas de barre d’adresse ?",
-        a: "C’est le mode autonome du manifeste : la fenêtre est celle de l’application, pas celle du navigateur. L’encoche et la barre d’accueil de l’iPhone sont prises en compte (marges de sécurité), et la barre d’état adopte la couleur du thème clair ou sombre.",
+        a: "C’est le mode autonome du manifeste : la fenêtre est celle de l’application, pas celle du navigateur. L’encoche et la barre d’accueil de l’iPhone sont prises en compte (marges de sécurité), et la barre d’état adopte la couleur de l’interface.",
       },
       {
         q: "Comment mise à jour l’application installée ?",
