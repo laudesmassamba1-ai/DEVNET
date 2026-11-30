@@ -72,6 +72,8 @@ export interface DemoStore {
    * arbre.
    */
   git_commit_files: Row[];
+  /** Mentions de code (migration 084). */
+  code_mentions: Row[];
   /** Rattachement d'une publication à un projet (migration 009). */
   post_projects: Row[];
   /**
@@ -84,6 +86,8 @@ export interface DemoStore {
    * `syncCounters`, avec les autres déclencheurs.
    */
   notifications: Row[];
+  /** Demandes d'ami (migration 085). */
+  friend_requests: Row[];
   /**
    * Les signalements (migration 011).
    *
@@ -183,15 +187,15 @@ export interface DemoStore {
  * v11 : les tables `communities` et `community_members` (migration 028) et
  * la colonne `posts.community_id`.
  */
-const KEY = "devnet.demo.v15";
+const KEY = "devnet.demo.v16";
 
 const TABLES: (keyof DemoStore)[] = [
   "users", "posts", "groups",
   "group_messages", "conversations", "direct_messages", "conversation_members",
   "channels", "channel_members",
   "projects", "project_members",
-  "git_commits", "git_refs", "git_files", "git_commit_files", "post_projects",
-  "notifications", "reports",
+  "git_commits", "git_refs", "git_files", "git_commit_files", "code_mentions", "post_projects",
+  "notifications", "reports", "friend_requests",
   "github_connections", "project_links", "project_sessions",
   "post_likes", "comments", "follows", "group_members",
   "issues", "issue_comments",
@@ -233,11 +237,13 @@ function seed(): DemoStore {
       ...DEMO_GIT_COMMIT_FILES,
       ...DEMO_GIT_COMMIT_FILES_BRANCHES,
     ]) as unknown as Row[],
+    code_mentions: [],
     post_projects: structuredClone(DEMO_POST_PROJECTS) as unknown as Row[],
     // Alimentée par le rejeu des déclencheurs au chargement, comme
     // `conversation_members` : un jeu de données écrit à la main
     // finirait par ne plus correspondre aux tables d'origine.
     notifications: [],
+    friend_requests: [],
     reports: structuredClone(DEMO_REPORTS) as unknown as Row[],
     github_connections: structuredClone(DEMO_GITHUB_CONNECTIONS) as unknown as Row[],
     project_links: structuredClone(DEMO_PROJECT_LINKS) as unknown as Row[],
@@ -302,7 +308,12 @@ function syncCounters(store: DemoStore): DemoStore {
     p.likes = count(store.post_likes, (l) => l.post_id === id);
     p.comments = count(store.comments, (c) => c.post_id === id);
     p.reactions = count(store.reactions, (r) => r.post_id === id);
-    p.reposts = count(store.reposts, (r) => r.post_id === id);
+    // Migration 086 : anciennes reprises + republications (posts qui pointent ici).
+    p.reposts =
+      count(store.reposts, (r) => r.post_id === id) +
+      count(store.posts, (q) => q.reposted_post_id === id);
+    // Migration 083 : une citation est un post qui pointe vers un autre.
+    p.quotes = count(store.posts, (q) => q.quoted_post_id === id);
   }
 
   // Les stories périmées ne sont pas « cachées » par un drapeau : elles

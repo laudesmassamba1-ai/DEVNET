@@ -224,6 +224,9 @@ const UPDATE_FORBIDDEN_COLUMNS: Record<string, string[]> = {
   // celui qui l'a fait, ou viser autre chose que le contenu qu'il a
   // signalé. Un signalement est un **fait**, comme une notification :
   // on le classe, on ne le réécrit pas.
+  // 085 : une demande garde son identité. Répondre, c'est écrire
+  // `status` et `responded_at`, pas réattribuer l'expéditeur.
+  friend_requests: ["id", "sender_id", "recipient_id", "created_at"],
   reports: [
     "id",
     "reporter_id",
@@ -237,6 +240,11 @@ const UPDATE_FORBIDDEN_COLUMNS: Record<string, string[]> = {
     "created_at",
     "resolved_at",
   ],
+  // 083 : la cible d'une citation ne se réécrit pas, et le compteur
+  // `quotes` est un cache du déclencheur. Le `revoke update (…)` de la
+  // migration 083 ferme ces deux colonnes au client.
+  // 086 : une republication ne se réattribue pas (revoke update).
+  posts: ["quoted_post_id", "quotes", "reposted_post_id"],
   notifications: [
     "id",
     "recipient_id",
@@ -521,6 +529,10 @@ const DELETE_ROW_RULES: Record<string, (row: Row, me: string, store: DemoStore) 
   // écart de forme, mais un delete qui réussirait serait un écart de
   // fond : la trace aurait disparu.
   reports: (): boolean => false,
+
+  // 085 : l'expéditeur retire sa demande ; le destinataire la décline
+  // depuis la ligne de mise à jour. On ne supprime pas une demande reçue.
+  friend_requests: (row: Row, me: string): boolean => row.sender_id === me,
 };
 
 /**
@@ -578,6 +590,9 @@ const UPDATE_ROW_RULES: Record<string, (row: Row, me: string, store: DemoStore) 
   // réécrit ni le règlement ni la visibilité.
   communities: (row: Row, me: string, store: DemoStore): boolean =>
     isCommunityStaff(store, row.id, me),
+
+  // 085 : seul le destinataire répond à une demande qu'il a reçue.
+  friend_requests: (row: Row, me: string): boolean => row.recipient_id === me,
 };
 
 /**
@@ -620,6 +635,10 @@ const INSERT_ROW_RULES: Record<string, (candidate: Row, me: string, store: DemoS
   // ligne est la sienne, comme un signet ou une adhésion.
   extension_installs: (candidate: Row, me: string): boolean =>
     candidate.user_id === me,
+
+  // 085 : on n'envoie une demande que sous son propre nom, jamais à soi.
+  friend_requests: (candidate: Row, me: string): boolean =>
+    candidate.sender_id === me && candidate.recipient_id !== me,
 };
 
 /**
@@ -1598,6 +1617,10 @@ class Query<S = Row[]> {
           related.find((u) => u.id === row.user_id) ??
           related.find((u) => u.id === row.author_id) ??
           related.find((u) => u.id === row.actor_id) ??
+          // `sender_id` : une demande d'ami joint l'expéditeur, pas le
+          // destinataire. Le test vient avant `recipient_id`, qui n'est
+          // pas une jointure (le destinataire est le lecteur).
+          related.find((u) => u.id === row.sender_id) ??
           // `reporter_id` : un signalement ne porte ni `user_id`, ni
           // `author_id`, ni `actor_id` — sa seule personne est celle
           // qui signale. Sans cette ligne, la jointure ne trouverait
@@ -1714,6 +1737,52 @@ class Query<S = Row[]> {
                 '"comments_parent_not_self" (23514)',
             },
           };
+        }
+      }
+    }
+
+    // Migration 083 : une publication ne se cite pas elle-même. Le
+    // déclencheur `posts_reject_self_quote` le refuse avec 23514 ; le
+    // démo fait de même, sinon une auto-citation paraîtrait dans le fil.
+    if (this.table === "posts") {
+      for (const candidate of input) {
+        if (candidate.quoted_post_id && candidate.quoted_post_id === candidate.id) {
+          return {
+            data: null,
+            error: {
+              message:
+                'new row for relation "posts" violates check constraint ' +
+                '"posts_no_self_quote" (23514)',
+            },
+          };
+        }
+        // Migration 086 : une publication ne se republie pas elle-même.
+        if (candidate.reposted_post_id && candidate.reposted_post_id === candidate.id) {
+          return {
+            data: null,
+            error: {
+              message:
+                'new row for relation "posts" violates check constraint ' +
+                '"posts_repost_not_self" (23514)',
+            },
+          };
+        }
+        // Un seul repost par personne et par original (index unique 086).
+        if (candidate.reposted_post_id) {
+          const dup = store.posts.some(
+            (p) =>
+              p.author_id === candidate.author_id &&
+              p.reposted_post_id === candidate.reposted_post_id,
+          );
+          if (dup) {
+            return {
+              data: null,
+              error: {
+                message:
+                  'duplicate key value violates unique constraint "posts_one_repost_per_author" (23505)',
+              },
+            };
+          }
         }
       }
     }

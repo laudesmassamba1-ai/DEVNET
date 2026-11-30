@@ -5,9 +5,8 @@ import {
   enqueueOfflineLike,
   isRetryableOfflineError,
 } from "@/lib/offline-queue";
-import { fetchBookmarkedPostIds } from "@/lib/signets";
-import { fetchProjectsForPosts } from "@/lib/repo";
 import { withAuthorXp } from "@/lib/author-xp";
+import { withQuotedPosts } from "@/lib/quoted-posts";
 import {
   attachmentColumns,
   canSendMessage,
@@ -280,52 +279,148 @@ export async function fetchReactionCounts(
   return out;
 }
 
+/* ── Citations ────────────────────────────────────────────────────── */
+
+/**
+ * Publie une citation : un nouveau post, avec un commentaire, qui
+ * référence l'original.
+ *
+ * La différence avec `toggleRepost` est la raison d'être du geste : un
+ * repost réaffiche sans rien dire, une citation dit quelque chose **à
+ * propos** d'une publication. Le texte est donc obligatoire — une
+ * citation vide serait un repost qui coûte une ligne de plus.
+ *
+ * L'original n'est pas modifié, et son auteur n'est pas recopié : la
+ * carte de citation lit l'auteur par jointure, comme partout ailleurs.
+ * `quoted_post_id` est refusé à la mise à jour par la migration 083 :
+ * une citation ne se détourne pas après coup.
+ */
+export async function quotePost(
+  quotedPostId: string,
+  me: string,
+  text: string,
+): Promise<{ id: string | null; error: string | null }> {
+  if (!me) return { id: null, error: "Non connecté" };
+  const clean = text.trim();
+  if (!clean) return { id: null, error: "Écris un commentaire pour citer" };
+  if (clean.length > 4000) return { id: null, error: "4000 caractères maximum" };
+  if (!quotedPostId) return { id: null, error: "Publication à citer introuvable" };
+
+  const { data, error } = await api
+    .from("posts")
+    .insert({
+      author_id: me,
+      text: clean,
+      quoted_post_id: quotedPostId,
+    })
+    .select("id")
+    .single();
+
+  if (error) return { id: null, error: error.message };
+  return { id: (data as { id: string } | null)?.id ?? null, error: null };
+}
+
 /* ── Reposts ──────────────────────────────────────────────────────── */
 
-/** Publie ou retire le repost de `me`. Retourne si le post est republié. */
+/** Longueur maximale d'une publication, mention comprise. */
+const POST_MAX_LENGTH = 4000;
+
+/**
+ * Republie `postId` sous le nom de `me`.
+ *
+ * Republier crée une **publication** : elle porte le texte de l'original,
+ * suivi d'une mention de son auteur, et elle est visible de tous. Elle
+ * garde `reposted_post_id` pour savoir qu'elle existe déjà et pour pouvoir
+ * la retirer (migration 086).
+ *
+ * Une republication d'une republication remonte à l'original : on ne
+ * chaîne pas les reprises, sinon la mention pointerait vers un intermédiaire.
+ *
+ * Seul le texte est repris. Les médias et les liens de l'original restent
+ * sur l'original : la republication n'est pas une copie de ses pièces jointes.
+ */
 export async function toggleRepost(
   postId: string,
   me: string,
 ): Promise<{ reposted: boolean; error: string | null }> {
   if (!me) return { reposted: false, error: "Non connecté" };
 
-  // On **lit** avant d'écrire, parce qu'un « toggle » qui ne sait pas
-  // dans quel état il est ne peut pas être atomique dans les deux sens :
-  // supprimer puis insérer revient toujours à « republié », et le retrait
-  // devient impossible. Une lecture, puis une seule écriture.
-  //
-  // Le coût est une requête de plus que pour `toggleLike`. Il est
-  // justifié : le like se déduit de l'échec d'insertion, alors que le
-  // retrait du repost n'a aucun « échec » à exploitable — il réussit
-  // toujours, qu'il y ait une ligne ou non.
+  // Lire l'original d'abord : une reprise remonte à sa racine, et c'est
+  // sur la racine qu'on teste « déjà republié ».
+  const { data: target, error: targetError } = await api
+    .from("posts")
+    .select("id, text, author_id, reposted_post_id")
+    .eq("id", postId)
+    .maybeSingle();
+
+  if (targetError) return { reposted: false, error: targetError.message };
+  if (!target) return { reposted: false, error: "Publication introuvable" };
+
+  const picked = target as {
+    id: string;
+    text: string;
+    author_id: string;
+    reposted_post_id: string | null;
+  };
+
+  let source = picked;
+  if (picked.reposted_post_id) {
+    const { data: root, error: rootError } = await api
+      .from("posts")
+      .select("id, text, author_id, reposted_post_id")
+      .eq("id", picked.reposted_post_id)
+      .maybeSingle();
+    if (rootError) return { reposted: false, error: rootError.message };
+    if (!root) return { reposted: false, error: "Publication introuvable" };
+    source = root as typeof picked;
+  }
+  const rootId = source.id;
+
+  // On **lit** avant d'écrire : un « toggle » doit savoir dans quel état il
+  // est pour être réversible. Supprimer puis insérer reviendrait toujours à
+  // « republié », et le retrait deviendrait impossible.
   const { data: existing, error: readError } = await api
-    .from("reposts")
-    .select("post_id")
-    .eq("post_id", postId)
-    .eq("user_id", me)
+    .from("posts")
+    .select("id")
+    .eq("author_id", me)
+    .eq("reposted_post_id", rootId)
     .maybeSingle();
 
   if (readError) return { reposted: false, error: readError.message };
 
   if (existing) {
     const { error } = await api
-      .from("reposts")
+      .from("posts")
       .delete()
-      .eq("post_id", postId)
-      .eq("user_id", me);
+      .eq("id", (existing as { id: string }).id);
 
     return error
       ? { reposted: true, error: error.message }
       : { reposted: false, error: null };
   }
 
-  const { error } = await api
-    .from("reposts")
-    .insert({ post_id: postId, user_id: me });
+  // Lecture séparée du pseudo : la jointure implicite n'est pas fiable
+  // sur tous les adaptateurs, et la mention ne doit jamais partir vide.
+  const { data: author, error: authorError } = await api
+    .from("users")
+    .select("pseudo")
+    .eq("id", source.author_id)
+    .maybeSingle();
+  if (authorError) return { reposted: false, error: authorError.message };
+  const pseudo = (author as { pseudo?: string } | null)?.pseudo ?? "";
+  const mention = pseudo ? `@${pseudo}` : "";
+  const suffix = mention ? `\n\n${mention}` : "";
+  const body = source.text.slice(0, Math.max(0, POST_MAX_LENGTH - suffix.length)).trimEnd();
+  const text = `${body}${suffix}`;
 
-  // Un doublon ici signifierait qu'un autre posteur a fait la même chose
-  // entre la lecture et l'écriture : l'état demandé est atteint, donc on
-  // ne le signale pas comme une panne.
+  const { error } = await api.from("posts").insert({
+    author_id: me,
+    text,
+    reposted_post_id: rootId,
+  });
+
+  // Une republication déjà faite entre la lecture et l'écriture (index
+  // unique de la migration 086) : l'état demandé est atteint.
   if (error && !/duplicate key|23505/i.test(error.message)) {
     return { reposted: false, error: error.message };
   }
@@ -566,7 +661,8 @@ export async function fetchPostById(id: string): Promise<PostWithAuthor | null> 
   const row = (data as PostWithAuthor) ?? null;
   if (!row) return null;
   const [enriched] = await withAuthorXp([row]);
-  return enriched ?? row;
+  const [hydrated] = await withQuotedPosts([enriched ?? row]);
+  return hydrated ?? row;
 }
 
 /** Le profil public d'un pseudo, et une première page de ses posts. */
@@ -588,7 +684,9 @@ export async function fetchProfileByPseudo(
     .order("created_at", { ascending: false })
     .limit(PAGE_SIZE + 1);
 
-  const rows = await withAuthorXp((posts as PostWithAuthor[]) ?? []);
+  const rows = await withQuotedPosts(
+    await withAuthorXp((posts as PostWithAuthor[]) ?? []),
+  );
 
   return {
     user: user as PublicProfile,
@@ -681,86 +779,8 @@ export function fetchFeedHydrationCached(
   return cachedQuery("feedHydration", [[...postIds].sort()], () => fetchFeedHydration(postIds));
 }
 
-/** Version en cache de `fetchLikedPostIds` (TTL 30s). */
-export async function fetchLikedPostIdsCached(
-  me: string,
-  postIds: string[],
-): Promise<string[]> {
-  if (postIds.length === 0 || !me) return [];
-  return cachedQuery("likedPostIds", [me, postIds.sort()], () =>
-    fetchLikedPostIds(me, postIds),
-  );
-}
-
-/** Version en cache de `fetchRepostIds` (TTL 30s). */
-export async function fetchRepostIdsCached(
-  me: string,
-  postIds: string[],
-): Promise<string[]> {
-  if (postIds.length === 0 || !me) return [];
-  return cachedQuery("repostIds", [me, postIds.sort()], () =>
-    fetchRepostIds(me, postIds),
-  );
-}
-
-/** Version en cache de `fetchMyReactions` (TTL 30s). */
-export async function fetchMyReactionsCached(
-  me: string,
-  postIds: string[],
-): Promise<Record<string, string>> {
-  if (postIds.length === 0 || !me) return {};
-  return cachedQuery("myReactions", [me, postIds.sort()], () =>
-    fetchMyReactions(me, postIds),
-  );
-}
-
-/** Version en cache de `fetchBookmarkedPostIds` (TTL 30s). */
-export async function fetchBookmarkedPostIdsCached(
-  me: string,
-  postIds: string[],
-): Promise<string[]> {
-  if (postIds.length === 0 || !me) return [];
-  return cachedQuery("bookmarkedPostIds", [me, postIds.sort()], () =>
-    fetchBookmarkedPostIds(me, postIds),
-  );
-}
-
-/** Version en cache de `fetchProjectsForPosts` (TTL 30s). */
-export async function fetchProjectsForPostsCached(
-  postIds: string[],
-): Promise<Map<string, { id: string; name: string; emoji: string }>> {
-  if (postIds.length === 0) return new Map();
-  return cachedQuery("projectsForPosts", [postIds.sort()], () =>
-    fetchProjectsForPosts(postIds),
-  );
-}
-
-/** Version en cache de `fetchProfileByPseudo` (TTL 30s). */
-export async function fetchProfileByPseudoCached(
-  pseudo: string,
-): Promise<{ user: PublicProfile | null; posts: PostWithAuthor[]; more: boolean }> {
-  return cachedQuery("profileByPseudo", [pseudo], () =>
-    fetchProfileByPseudo(pseudo),
-  );
-}
-
-/** Version en cache de `fetchFollowList` (TTL 30s). */
-export async function fetchFollowListCached(
-  targetId: string,
-  kind: FollowListKind,
-): Promise<PublicProfile[]> {
-  return cachedQuery("followList", [targetId, kind], () =>
-    fetchFollowList(targetId, kind),
-  );
-}
-
 /** Invalide le cache lié aux posts (likes, reactions, etc.). */
 export function invalidatePostCache() {
   invalidateCache("feedHydration");
-  invalidateCache("likedPostIds");
-  invalidateCache("repostIds");
-  invalidateCache("myReactions");
-  invalidateCache("bookmarkedPostIds");
-  invalidateCache("projectsForPosts");
   invalidateCache("feedPage");
 }

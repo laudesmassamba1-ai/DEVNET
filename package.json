@@ -124,7 +124,10 @@
     "license:matrix": "node scripts/legal/license-audit.mjs --write-matrix",
     "sbom": "node scripts/legal/license-audit.mjs --sbom",
     "css:parity": "node scripts/legal/css-parity.mjs",
-    "verify:legal": "npm run license:check && npm run css:parity && npm run sbom -- --check"
+    "verify:legal": "npm run license:check && npm run css:parity && npm run sbom -- --check",
+    "test:link-preview": "tsx scripts/test-link-preview.ts",
+    "test:repost-feed": "tsx scripts/test-repost-feed.ts",
+    "test:quotes": "tsx scripts/test-quotes.ts"
   },
   "dependencies": {
     "@block65/webcrypto-web-push": "^2.0.0",

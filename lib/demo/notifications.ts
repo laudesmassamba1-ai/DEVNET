@@ -41,6 +41,8 @@ export interface NotificationSources {
   comments: Row[];
   direct_messages: Row[];
   conversations: Row[];
+  /** Mentions de code (migration 084). */
+  code_mentions?: Row[];
   /** Le résultat : où poser les lignes manquantes. */
   notifications: Row[];
 }
@@ -80,6 +82,7 @@ function dedupeKey(row: Row): string {
     post_id: (row.post_id ?? null) as string | null,
     comment_id: (row.comment_id ?? null) as string | null,
     conversation_id: (row.conversation_id ?? null) as string | null,
+    code_mention_id: (row.code_mention_id ?? null) as string | null,
   });
 }
 
@@ -105,6 +108,11 @@ function raise(
     post_id?: unknown;
     comment_id?: unknown;
     conversation_id?: unknown;
+    code_mention_id?: unknown;
+    mention_message?: unknown;
+    project_id?: unknown;
+    code_path?: unknown;
+    code_line?: unknown;
     created_at?: unknown;
   },
 ): void {
@@ -121,6 +129,11 @@ function raise(
     post_id: (event.post_id ?? null) as string | null,
     comment_id: (event.comment_id ?? null) as string | null,
     conversation_id: (event.conversation_id ?? null) as string | null,
+    code_mention_id: (event.code_mention_id ?? null) as string | null,
+    mention_message: (event.mention_message ?? null) as string | null,
+    project_id: (event.project_id ?? null) as string | null,
+    code_path: (event.code_path ?? null) as string | null,
+    code_line: (event.code_line ?? null) as number | null,
     created_at:
       (event.created_at as string | undefined) ?? new Date().toISOString(),
     read_at: null,
@@ -222,6 +235,23 @@ export function replayNotifications(sources: NotificationSources): void {
         created_at: comment.created_at,
       });
     }
+  }
+
+  // 4.3 bis — les mentions de code (migration 084). Le destinataire est
+  // déjà porté par la ligne : il n’y a pas de texte à analyser, et la
+  // mention vise le dépôt au lieu d’une publication.
+  for (const mention of sources.code_mentions ?? []) {
+    raise(sources, existing, nextId, {
+      recipient_id: mention.recipient_id,
+      actor_id: mention.author_id,
+      kind: "mention",
+      code_mention_id: mention.id,
+      mention_message: mention.message,
+      project_id: mention.project_id,
+      code_path: mention.path,
+      code_line: mention.line,
+      created_at: mention.created_at,
+    });
   }
 
   // 4.4 — un message vise tous les participants sauf son auteur.

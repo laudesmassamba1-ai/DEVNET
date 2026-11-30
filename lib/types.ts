@@ -172,6 +172,19 @@ export interface Post {
   media_url?: string;
   /** `image`, `video`, ou vide quand la publication n'a pas de fichier. */
   media_type?: "" | "image" | "video";
+  /**
+   * Article partagé (migration 082).
+   *
+   * Cinq champs recopiés au moment de la publication depuis l'Open Graph
+   * du site : le fil ne contacte jamais un tiers en lisant une carte, et
+   * un aperçu qui changerait chez la source ne réécrit pas un post déjà
+   * publié. `link_url` vide = publication sans article.
+   */
+  link_url?: string;
+  link_title?: string;
+  link_description?: string;
+  link_image?: string;
+  link_site?: string;
   /** Cache, maintenu par le déclencheur `sync_post_likes`. Jamais écrit par le client. */
   likes: number;
   /**
@@ -192,6 +205,24 @@ export interface Post {
   reactions?: number;
   /** Nombre de reposts, cache du déclencheur `sync_post_reposts`. */
   reposts?: number;
+  /**
+   * Publication citée par celle-ci (migration 083).
+   *
+   * Une citation est une **nouvelle** publication : elle a son texte, son
+   * auteur et ses réactions. L'original n'est pas dupliqué, il est
+   * référencé — supprimer l'original détache la citation sans effacer le
+   * commentaire.
+   */
+  quoted_post_id?: string | null;
+  /** Nombre de citations, cache du déclencheur `sync_post_quotes`. */
+  quotes?: number;
+  /**
+   * Publication republiée par celle-ci (migration 086). Null pour une
+   * publication ordinaire. Le texte est celui de l'original, suivi d'une
+   * mention de son auteur ; supprimer l'original ne supprime pas la
+   * republication, qui devient une publication ordinaire.
+   */
+  reposted_post_id?: string | null;
   /**
    * Hashtags du texte, extraits par le déclencheur `posts_sync_tags`.
    * Jamais écrit par le client — d'où sa présence ici : la valeur
@@ -809,9 +840,38 @@ export interface Notification {
   conversation_id: string | null;
   /** Sanction visée par une décision de modération ou un recours. */
   sanction_id?: string | null;
+  /**
+   * Mention de code : la ligne source, et sa copie d'affichage.
+   *
+   * Une mention de publication garde `post_id` ; une mention de code
+   * n'a pas de publication, elle porte ces quatre champs. Ils sont
+   * optionnels pour ne pas obliger les anciens écrans à les connaître.
+   */
+  code_mention_id?: string | null;
+  mention_message?: string | null;
+  project_id?: string | null;
+  code_path?: string | null;
+  code_line?: number | null;
   created_at: string;
   /** La seule colonne que le client peut écrire. */
   read_at: string | null;
+}
+
+/**
+ * Une mention de code envoyée depuis un dépôt.
+ *
+ * C'est le fait source : la notification en est la conséquence, produite
+ * par le déclencheur `notify_code_mention` (migration 084).
+ */
+export interface CodeMention {
+  id: string;
+  project_id: string;
+  path: string;
+  line: number;
+  message: string;
+  author_id: string;
+  recipient_id: string;
+  created_at: string;
 }
 
 /** Une notification avec son auteur résolu, pour l'affichage. */
@@ -992,7 +1052,63 @@ export type PublicProfile = UserLite &
   Pick<User, "bio" | "langages" | "ville" | "pays" | "links" | "followers" | "following">;
 
 /** Un post enrichi de son auteur via la jointure `users`. */
-export type PostWithAuthor = Post & { author: AuthorWithBadge | null };
+/**
+ * Le repost qui a fait apparaître cette publication dans le fil.
+ *
+ * Le repost ne recopie ni le texte ni l'auteur : il **réaffiche** la
+ * publication d'origine, avec la personne qui l'a reprise. C'est ce qui
+ * distingue un repost d'une citation — et c'est pourquoi l'attribution
+ * voyage avec la ligne de fil, pas avec le post.
+ */
+export interface RepostAttribution {
+  id: string;
+  prenom: string;
+  pseudo: string;
+  created_at: string;
+}
+
+/**
+ * L'aperçu figé d'une publication citée.
+ *
+ * Un sous-ensemble volontairement borné : une carte de citation n'a pas
+ * besoin de transporter les compteurs de l'original, ni ses réactions.
+ * Lire moins, c'est aussi moins de charge pour une carte imbriquée.
+ */
+export interface QuotedPost {
+  id: string;
+  text: string;
+  created_at: string;
+  author: AuthorWithBadge | null;
+  has_code?: boolean;
+  code?: string;
+  lang?: string;
+  gif_url?: string;
+  gif_alt?: string;
+  media_url?: string;
+  media_type?: "" | "image" | "video";
+  link_url?: string;
+  link_title?: string;
+  link_description?: string;
+  link_image?: string;
+  link_site?: string;
+  quotes?: number;
+}
+
+/**
+ * `feed_at` est l'instant qui ordonne la carte dans le fil.
+ *
+ * Il vaut `created_at` pour une publication ordinaire, et l'instant du
+ * repost quand la carte vient d'un repost. Trier sur `created_at` ferait
+ * remonter un post ancien à sa date d'origine — donc invisible — et le
+ * curseur de pagination sauterait les cartes reprises.
+ */
+export type PostWithAuthor = Post & {
+  author: AuthorWithBadge | null;
+  reposted_by?: RepostAttribution | null;
+  /** Aperçu de la publication citée, quand il a été joint à la lecture. */
+  quoted?: QuotedPost | null;
+  feed_at?: string;
+};
 
 /**
  * L'auteur d'une carte, avec de quoi peindre son cachet.

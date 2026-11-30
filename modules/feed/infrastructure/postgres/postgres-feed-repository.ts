@@ -29,6 +29,29 @@ export interface PostgresFeedDependencies {
   asUser: <T>(userId: string, run: (query: SqlQuery) => Promise<T>) => Promise<T>;
 }
 
+/**
+ * Aperçu de la publication citée, joint en une seule requête.
+ *
+ * Les alias `qp` (quoted post) et `qu` (quoted user) sont fournis par la
+ * requête du fil. Une citation sans aperçu lisible rend `null` : la carte
+ * affiche alors un lien vers l'original, pas un bloc vide.
+ */
+const QUOTED_JSON = `case when qp.id is null then null else json_build_object(
+    'id', qp.id, 'text', qp.text, 'created_at', qp.created_at,
+    'has_code', qp.has_code, 'code', qp.code, 'lang', qp.lang,
+    'gif_url', qp.gif_url, 'gif_alt', qp.gif_alt,
+    'media_url', qp.media_url, 'media_type', qp.media_type,
+    'link_url', qp.link_url, 'link_title', qp.link_title,
+    'link_description', qp.link_description, 'link_image', qp.link_image,
+    'link_site', qp.link_site, 'quotes', qp.quotes,
+    'author', case when qu.id is null then null else json_build_object(
+      'id', qu.id, 'prenom', qu.prenom, 'pseudo', qu.pseudo,
+      'avatar_color', qu.avatar_color, 'account_type', qu.account_type,
+      'verified', qu.verified, 'is_admin', qu.is_admin,
+      'filiere', qu.filiere, 'niveau', qu.niveau
+    ) end
+  ) end as quoted`;
+
 /** Auteur joint, à la forme attendue par `AuthorWithBadge`. */
 const AUTHOR_JSON = `case when u.id is null then null else json_build_object(
     'id', u.id, 'prenom', u.prenom, 'pseudo', u.pseudo,
@@ -47,13 +70,33 @@ function pgCode(error: unknown): string {
 
 /** `created_at` arrive en `Date` côté pilote ; le contrat du port veut une chaîne ISO. */
 function toPostWithAuthor(row: Record<string, unknown>): PostWithAuthor {
-  const { author, created_at: createdAt, open_reports: _reports, ...rest } = row;
+  const {
+    author,
+    created_at: createdAt,
+    open_reports: _reports,
+    reposter,
+    quoted,
+    feed_at: feedAt,
+    reposter_id: _reposterId,
+    reposted_at: _repostedAt,
+    ...rest
+  } = row;
   void _reports;
+  void _reposterId;
+  void _repostedAt;
+
+  const createdAtIso =
+    createdAt instanceof Date ? createdAt.toISOString() : String(createdAt ?? "");
+  const feedAtIso = feedAt instanceof Date ? feedAt.toISOString() : String(feedAt ?? createdAtIso);
+
   return {
     ...(rest as unknown as Post),
-    created_at:
-      createdAt instanceof Date ? createdAt.toISOString() : String(createdAt ?? ""),
+    created_at: createdAtIso,
+    feed_at: feedAtIso,
     author: (author as AuthorWithBadge | null | undefined) ?? null,
+    reposted_by:
+      (reposter as PostWithAuthor["reposted_by"] | null | undefined) ?? null,
+    quoted: (quoted as PostWithAuthor["quoted"] | null | undefined) ?? null,
   };
 }
 
@@ -122,24 +165,92 @@ export class PostgresFeedRepository implements FeedRepository {
          select 1 from public.user_mutes m
           where m.muter_id = $2 and m.muted_id = p.author_id)`,
     ];
+
+    /*
+     * Deux branches, une même lecture.
+     *
+     * La première rend les publications des comptes suivis. La seconde
+     * rend ce que ces comptes ont **repartagé** : une publication d'un
+     * auteur qu'on ne suit pas entre dans le fil par le repost de
+     * quelqu'un qu'on suit. C'est le sens même du repost ; sans cette
+     * branche, la ligne était écrite en base et le fil ne la lisait
+     * jamais — le bouton semblait ne rien faire.
+     *
+     * L'exclusion `p.author_id <> all(followed)` évite le doublon : une
+     * publication d'un compte suivi est déjà dans la première branche,
+     * et la remontrer par son repost la ferait apparaître deux fois.
+     */
+    let authorFilter = "";
+    let repostFilter = "";
     if (followedIds) {
       values.push(followedIds);
-      filters.push(`and p.author_id = any($${values.length}::uuid[])`);
+      const index = values.length;
+      // Une republication est une publication de son auteur : on la voit
+      // dans « Abonnements » quand c'est moi qui l'ai faite. Mes autres
+      // publications restent hors de ce fil, comme avant.
+      authorFilter = `and (p.author_id = any($${index}::uuid[])
+        or (p.author_id = $2 and p.reposted_post_id is not null))`;
+      // Ses propres reposts comptent aussi : un geste qui ne se verrait
+      // que chez les autres n'aurait aucune confirmation visible.
+      repostFilter = `and p.author_id <> all($${index}::uuid[])
+        and (r.user_id = any($${index}::uuid[]) or r.user_id = $2)`;
     }
     if (request.before) {
       values.push(request.before);
-      filters.push(`and p.created_at < $${values.length}::timestamptz`);
+      const index = values.length;
+      authorFilter += ` and p.created_at < $${index}::timestamptz`;
+      repostFilter += ` and greatest(p.created_at, r.created_at) < $${index}::timestamptz`;
     }
+
+    /*
+     * « Tout » est chronologique, mais il doit aussi confirmer un geste :
+     * quand je republie une publication, elle remonte à l'instant du
+     * repost — sinon le bouton semble n'écrire nulle part. On retire la
+     * ligne d'origine pour ne pas afficher deux fois la même publication,
+     * puis on ajoute la reprise à sa date. Les reposts des autres restent
+     * hors de ce fil : « Tout » montre les publications, pas les gestes.
+     */
+    const source = followedIds
+      ? `(
+           select p.*, null::uuid as reposter_id, null::timestamptz as reposted_at
+             from public.posts p
+            where true ${filters.join(" ")} ${authorFilter}
+           union all
+           select p.*, r.user_id as reposter_id, r.created_at as reposted_at
+             from public.reposts r
+             join public.posts p on p.id = r.post_id
+            where true ${filters.join(" ")} ${repostFilter}
+         ) v`
+      : `(
+           select p.*, null::uuid as reposter_id, null::timestamptz as reposted_at
+             from public.posts p
+            where true ${filters.join(" ")} ${authorFilter}
+              and not exists (
+                select 1 from public.reposts r0
+                 where r0.post_id = p.id and r0.user_id = $2)
+           union all
+           select p.*, r.user_id as reposter_id, r.created_at as reposted_at
+             from public.reposts r
+             join public.posts p on p.id = r.post_id
+            where true ${filters.join(" ")} ${repostFilter} and r.user_id = $2
+         ) v`;
 
     let rows: Record<string, unknown>[];
     try {
       rows = await this.dependencies.asUser(readerId, (query) =>
         query<Record<string, unknown>>(
-          `select p.*, ${AUTHOR_JSON}
-             from public.posts p
-             left join public.users u on u.id = p.author_id
-            where true ${filters.join(" ")}
-            order by p.created_at desc
+          `select v.*, ${AUTHOR_JSON}, ${QUOTED_JSON},
+                  greatest(v.created_at, coalesce(v.reposted_at, v.created_at)) as feed_at,
+                  case when ru.id is null then null else json_build_object(
+                    'id', ru.id, 'prenom', ru.prenom, 'pseudo', ru.pseudo,
+                    'created_at', v.reposted_at
+                  ) end as reposter
+             from ${source}
+             left join public.users u on u.id = v.author_id
+             left join public.users ru on ru.id = v.reposter_id
+             left join public.posts qp on qp.id = v.quoted_post_id
+             left join public.users qu on qu.id = qp.author_id
+            order by feed_at desc
             limit $1`,
           values,
         ),
@@ -161,6 +272,11 @@ export class PostgresFeedRepository implements FeedRepository {
    * ne garde que ce qui est plus ancien. C'est imparfait — un post très bien
    * classé peut apparaître en page 2 — mais c'est stable et sans doublon,
    * ce qui est la propriété qui compte pour un fil paginé.
+   *
+   * Un repost personnel remet sa publication dans le lot, même au-delà de la
+   * fenêtre de dix jours : le geste doit se voir aussi ici, pas seulement dans
+   * « Tout » et « Abonnements ». `feed_at` porte la date d'entrée et sert à
+   * la fraîcheur du classement ; `created_at` reste la date d'origine.
    */
   private async fetchRanked(
     readerId: string,
@@ -170,19 +286,30 @@ export class PostgresFeedRepository implements FeedRepository {
       this.dependencies
         .asUser(readerId, (query) =>
           query<Record<string, unknown>>(
-            `select p.*, ${AUTHOR_JSON},
+            `select p.*, ${AUTHOR_JSON}, ${QUOTED_JSON},
                     (select count(*) from public.reports r
-                      where r.post_id = p.id and r.status = 'open')::int as open_reports
+                      where r.post_id = p.id and r.status = 'open')::int as open_reports,
+                    greatest(p.created_at, coalesce(rp.created_at, p.created_at)) as feed_at,
+                    case when ru.id is null then null else json_build_object(
+                      'id', ru.id, 'prenom', ru.prenom, 'pseudo', ru.pseudo,
+                      'created_at', rp.created_at
+                    ) end as reposter
                from public.posts p
+               left join public.reposts rp
+                 on rp.post_id = p.id and rp.user_id = $1
+               left join public.users ru on ru.id = rp.user_id
                left join public.users u on u.id = p.author_id
-              where p.created_at > now() - interval '10 days'
+               left join public.posts qp on qp.id = p.quoted_post_id
+               left join public.users qu on qu.id = qp.author_id
+              where (p.created_at > now() - interval '10 days'
+                     or rp.created_at is not null)
                 and not exists (
                   select 1 from public.user_blocks b
                    where b.blocker_id = $1 and b.blocked_id = p.author_id)
                 and not exists (
                   select 1 from public.user_mutes m
                    where m.muter_id = $1 and m.muted_id = p.author_id)
-              order by p.created_at desc
+              order by feed_at desc
               limit 240`,
             [readerId],
           ),
