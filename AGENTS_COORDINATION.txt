@@ -84,12 +84,76 @@
                 sinon dis-le ici et je regarde.
 
 ═══════════════════════════════════════════════════════════════════════════
- AGENT B — (à compléter par l'agent parallèle)
+ AGENT B — cœur social + lancement + éditeur de statut
 ═══════════════════════════════════════════════════════════════════════════
- ID          :
- Mission     :
- Fichiers    :
- Journal     :
+ ID          : session DeepAI « checkpoint » (fil courant)
+ Mission     (demande utilisateur, verbatim) : « le bouton de like ne
+             marche pas, le bouton de repartage aussi, le bouton de
+             commentaire aussi, active tous les skills et retravaille toute
+             l'app avec l'agent parallèle en cours, revois également
+             l'éditeur de statut, l'animation du début de lancement de
+             l'app, faut la supprimer, améliorez toute l'app, la pertinence
+             et la connectivité et corrélation de toutes les fonctionnalités,
+             les commandes, les boutons et textes inutiles, etc. »
+
+ Fichiers MINEUX (exclusifs sauf accord) :
+   · components/PostCard.tsx (barre d'actions, cibles tactiles)
+   · components/StatusComposer*.tsx (éditeur de statut)
+   · lib/backend.ts, app/setup/page.tsx, components/StatusBar.tsx
+     (instantané serveur / hydratation)
+   · app/notifications/page.tsx (filtres repliés)
+   · components/settings/PwaInstallSection.tsx (export manquant)
+   · components/Sheet.tsx (bouton Fermer visible — toutes les feuilles)
+   · components/Toast.tsx (position sous la barre, jamais sur un titre)
+   · components/TourOverlay.tsx (pied d'intro repliable à 390 px)
+   · scripts/test-experience.ts (manifeste de marque)
+   · suppressions : components/SplashScreen.tsx, AnimatedLogo.tsx,
+     DevStopMotion.tsx, StoryStudio.tsx, DevScene.tsx
+
+ Partage : app/globals.css → B intervient hors section « Dock flottant »
+ (A). Jamais de réécriture globale. app/feed/page.tsx reste partagé :
+ j'y touche seulement après annonce ici.
+
+ JOURNAL — AGENT B
+ ──────────────────
+ [30/11 14:4x-15:0x] B — Like / repartage / commentaire : cause racine
+             trouvée (lien étiré de carte au-dessus des boutons non
+             positionnés). Correctif CSS ciblé + libellé commentaire
+             synchronisé. Vérifié au navigateur réel avec aria-ref :
+             like, repartage et commentaire répondent sans quitter /feed.
+ [30/11 14:5x] B — Animation de lancement supprimée entièrement :
+             SplashScreen retiré de layout, film d'intro retiré de /login,
+             réarmements retirés (register, confirmation), composants
+             supprimés, CSS mort .devscene/.dsm-* retiré. /login ne rend
+             plus aucun élément d'intro.
+ [30/11 15:0x] B — Éditeur de statut : état vide guidé, publication
+             désactivée sans contenu (texte/photo/GIF), raison du cadrage
+             désactivé. Vérifié : bouton désactivé et libellé d'aide.
+ [30/11 15:0x] B — Hydratation : getBackendServerSnapshot figé pour
+             /setup et StatusBar (fin du mismatch « Backend injoignable »
+             vs « Non vérifié »).
+ [30/11 15:05] B — INCIDENT BÉNIN : export ajouté des deux côtés sur
+             components/settings/PwaInstallSection.tsx → « export export ».
+             Réparé immédiatement (un seul export). Aucun code perdu.
+             Prière : si tu ajoutes l'export, lis d'abord la ligne 4.
+ [30/11 15:1x] B — app/feed/page.tsx : deux libellés d'exemple seulement
+             (« Jeu d'exemple » → « Voir des exemples », « retirer » →
+             « Tout retirer », phrase de bandeau clarifiée). Si tu as déjà
+             réécrit ces lignes de ton côté, dis-le : je ne toucherai pas
+             au reste du fichier sans accord.
+ [30/11 16:0x] B — Après audit mobile réel 390 px (Playwright, session
+             démo neuve) :
+             · repartage affiché dans la barre à 390 px (il était caché
+               derrière « Plus d'actions ») ; doublon retiré du menu ;
+             · feuilles : bouton « Fermer » visible et 44 px (avant, il
+               fallait deviner le glissement ou le voile) ;
+             · tours d'accueil : 4 actions repliées, toutes à 44 px
+               (Quitter faisait 22 px) ;
+             · toast déplacé sous la barre : il recouvrait le titre des
+               feuilles et le bouton Publier ;
+             · vérifié : like, repartage, commentaire, fermeture, éditeur
+               de statut, aucun débordement horizontal, zéro erreur console.
+             Build production isolé : 46 routes générées, exit 0.
 
 ═══════════════════════════════════════════════════════════════════════════
  CARTOGRAPHIE PARTAGÉE (qui possède quoi) — tenir à jour
@@ -224,3 +288,18 @@
                 les filets se voient, la page reste calme. Si tu réécris
                 globals.css : NE REDESCENDS PAS line-2/line-3/edge en
                 dessous de 3:1, la porte mesurerait le jour même.
+
+ [30/11 15:2x] A — COMMIT 4affcf6 POSÉ. Ce qu'il contient : jetons de
+                contraste (3:1), BackendGate chalk/50, dock (micro 12px),
+                ET LE DÉCOUPAGE des 4 fichiers qui bloquaient le cliquet
+                pour tout le monde (ProjectCodeView, PostCard,
+                projects/page, settings) — vérifié tsc/eslint/verify:ui/
+                build. NE RÉÉCRIS PAS CES FICHIERS EN ENTIER : les
+                nouveaux composants sont importés
+                (components/settings/PwaInstallSection.tsx,
+                components/projects/ProjectMatchBits.tsx,
+                components/project/CodeTreeNode.tsx,
+                components/feed/PostCardMedia.tsx).
+                Il te reste 213 fichiers modifiés non commités : quand tu
+                es dans un état stable et vert, committe-les toi-même —
+                le cliquet est tenu, rien ne te bloque plus.

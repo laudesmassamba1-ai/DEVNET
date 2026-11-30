@@ -349,7 +349,7 @@ export default function NotificationsPage() {
         <div
           role="tablist"
           aria-label="Type de notification"
-          className="mb-3 flex gap-0 overflow-x-auto border-b border-line-2"
+          className="mb-3 flex flex-wrap gap-x-1 gap-y-0.5 border-b border-line-2"
         >
           {([["all", "Tout"], ...NOTIFICATION_KINDS.map((k) => [k, KIND_LABEL[k]])] as [
             Filter,

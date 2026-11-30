@@ -137,7 +137,7 @@ export function AdminAccounts({ selfId }: { selfId: string }) {
 
   const inputCls =
     "h-(--h-input) w-full rounded-(--radius-input) border border-line-3 " +
-    "bg-surface px-3.5 text-14 shadow-sh-1 transition-[transform,box-shadow] " +
+    "bg-surface px-3.5 text-15 shadow-sh-1 transition-[transform,box-shadow] " +
     "placeholder:text-chalk-4 focus:-translate-x-px focus:-translate-y-px " +
     "focus:shadow-[3px_3px_0_var(--color-signal)]";
 
@@ -145,7 +145,7 @@ export function AdminAccounts({ selfId }: { selfId: string }) {
     <div>
       {/* ── Ouverture de compte ─────────────────────────────────────── */}
       <section className="border-b border-line-1 py-5">
-        <h2 className="font-display text-[1.05rem] font-bold tracking-[-0.02em] text-chalk">
+        <h2 className="font-display text-17 font-bold tracking-[-0.02em] text-chalk">
           Ouvrir un compte
         </h2>
         <p className="mt-1 font-mono text-12 leading-relaxed text-chalk-4">
@@ -207,15 +207,18 @@ export function AdminAccounts({ selfId }: { selfId: string }) {
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="six caractères au moins"
+                aria-describedby="new-password-help"
                 className={`${inputCls} font-mono`}
               />
+              <span id="new-password-help" className="sr-only">
+                Six caractères au moins. Le générateur en produit un au hasard.
+              </span>
               <button
                 type="button"
                 onClick={() => setPassword(generatePassword())}
                 className="mo-press inline-flex h-(--h-input) shrink-0 items-center
                   gap-1.5 rounded-(--radius-input) border border-line-3 px-3
-                  font-mono text-12 font-bold uppercase tracking-[0.1em]
+                  font-mono text-12 font-bold uppercase tracking-[0.12em]
                   text-chalk-3 hover:text-chalk"
               >
                 <Icon name="refresh" size={12} />
@@ -274,7 +277,7 @@ export function AdminAccounts({ selfId }: { selfId: string }) {
             className="mo-press inline-flex min-h-(--h-tap) items-center gap-1.5
               rounded-(--radius-chip) border border-signal bg-signal/10 px-3.5
               font-mono text-12
-              font-bold uppercase tracking-[0.1em] text-signal disabled:opacity-40"
+              font-bold uppercase tracking-[0.12em] text-signal disabled:opacity-40"
           >
             <Icon name="plus" size={12} strokeWidth={2.4} />
             {creating ? "création…" : "créer le compte"}
@@ -297,7 +300,7 @@ export function AdminAccounts({ selfId }: { selfId: string }) {
       {/* ── Annuaire ────────────────────────────────────────────────── */}
       <section className="pt-5">
         <div className="flex items-end justify-between gap-3">
-          <h2 className="font-display text-[1.05rem] font-bold tracking-[-0.02em] text-chalk">
+          <h2 className="font-display text-17 font-bold tracking-[-0.02em] text-chalk">
             Comptes
           </h2>
           {page && (
@@ -326,7 +329,7 @@ export function AdminAccounts({ selfId }: { selfId: string }) {
               onClick={() => setSearch("")}
               className="mo-press inline-flex h-(--h-input) items-center gap-1.5
                 rounded-(--radius-input) border border-line-3 px-3 font-mono
-                text-12 font-bold uppercase tracking-[0.1em] text-chalk-3"
+                text-12 font-bold uppercase tracking-[0.12em] text-chalk-3"
             >
               <Icon name="close" size={12} />
               effacer
@@ -401,12 +404,7 @@ export function AdminAccounts({ selfId }: { selfId: string }) {
                       type="button"
                       disabled={busyId === a.id}
                       onClick={() => void toggleRole(a)}
-                      className={`mo-press inline-flex min-h-(--h-tap) items-center
-                        gap-1.5 rounded-(--radius-chip) border px-3 font-mono
-                        text-12 font-bold uppercase
-                        tracking-[0.1em] disabled:opacity-40 ${a.is_admin
-                          ? "border-danger bg-danger/8 text-danger"
-                          : "border-line-3 text-chalk-3 hover:border-signal hover:text-signal"}`}
+ className={`mo-press btn-action inline-flex min-h-(--h-tap) items-center gap-1.5 rounded-(--radius-chip) border px-3 disabled:opacity-40 ${a.is_admin ? "border-danger bg-danger/8 text-danger" : "border-line-3 text-chalk-3 hover:border-signal hover:text-signal"}`}
                     >
                       <Icon name={a.is_admin ? "lock" : "follow"} size={11} strokeWidth={2.4} />
                       {a.is_admin ? "retirer" : "nommer admin"}

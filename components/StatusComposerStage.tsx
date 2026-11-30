@@ -7,6 +7,7 @@
  * et le fichier publié ne peuvent pas diverger.
  */
 import type { PointerEventHandler, RefObject } from "react";
+import { Icon } from "@/components/Icon";
 import {
   INK_VARS,
   STAGE_H,
@@ -32,6 +33,8 @@ export type StageProps = {
   videoUrl: string | null;
   gifUrl: string | null;
   gifAlt: string;
+  /** Aucun média, aucun calque : la scène affiche son mode d'emploi. */
+  empty: boolean;
   stageWidth: number;
   /** Les calques ne reçoivent les gestes qu'en mode déplacement. */
   interactive: boolean;
@@ -50,7 +53,7 @@ export type StageProps = {
 export function StatusComposerStage(props: StageProps) {
   const {
     layers, filter, zoom, backgroundCss, imageUrl, videoUrl, gifUrl, gifAlt,
-    stageWidth, interactive, selectedId, editingId, textRef, stageRef,
+    empty, stageWidth, interactive, selectedId, editingId, textRef, stageRef,
     onTextChange, onTextDone, onPointerDown, onPointerMove, onPointerUp, drawing,
   } = props;
   const strokes = layers.filter((layer) => layer.kind === "stroke");
@@ -83,6 +86,19 @@ export function StatusComposerStage(props: StageProps) {
       ) : null}
       {videoUrl ? (
         <video src={videoUrl} className="absolute inset-0 h-full w-full object-cover" playsInline autoPlay loop muted />
+      ) : null}
+
+      {empty ? (
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2.5 px-8 text-center">
+          <Icon name="image" size={24} className="text-chalk-4" />
+          <p className="font-display text-15 font-semibold text-chalk">
+            Commence par un média ou un texte
+          </p>
+          <p className="text-12 leading-relaxed text-chalk-3">
+            Choisis une photo, un GIF, ou pose un mot. Le fond et les filtres
+            viennent après.
+          </p>
+        </div>
       ) : null}
 
       <svg

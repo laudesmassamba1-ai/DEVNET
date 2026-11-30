@@ -1,20 +1,20 @@
 /**
  * Point d'entrée unique des icônes.
  *
- * Le dépôt a longtemps eu deux familles : des dessins maison pour les
- * sections et une bibliothèque générique pour le reste. Deux traits, deux
- * poids, deux façons de dire la même chose. Il n'en reste qu'une : tous les
- * dessins vivent dans `components/icons/drawings.tsx` et sont rendus par
- * `SectionIcon`. Aucune dépendance d'icônes n'est importée ici.
+ * Une seule famille : Tabler Icons (MIT), servie par
+ * `components/icons/tabler.tsx` et rendue par `SectionIcon`. Aucun écran
+ * n'importe une icône directement, donc changer de bibliothèque ne demande
+ * qu'un fichier.
  *
  * `ICON_NAMES` reste la liste publique : les écrans, les réglages et les
- * Des noms sont enregistrés, pas des composants.
+ * bases de données enregistrent des noms, pas des composants.
  */
 import { SectionIcon } from "./SectionIcon";
 
 export const ICON_NAMES = [
-  "feed", "groups", "messages", "profile", "search", "notifications",
-  "settings", "help", "logout", "dots",
+  "feed", "home", "groups", "users", "messages", "profile", "search",
+  "notifications", "settings", "help", "logout", "dots", "activity",
+  "wrench", "shield", "folder", "file-text",
   "like", "heart", "comment", "reply", "share", "repost", "refresh", "bookmark", "follow", "send",
   "plus", "close", "check", "check-double", "edit", "trash", "copy", "link",
   "download", "image", "eye", "eye-off", "arrow-left",

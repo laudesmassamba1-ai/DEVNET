@@ -117,13 +117,13 @@ export function ContributionMap({
 
       <div className="mb-3 flex gap-4">
         <div>
-          <div className="tnum font-display text-[1.1rem] font-bold leading-none">
+          <div className="tnum font-display text-17 font-bold leading-none">
             {active}
           </div>
           <div className="label-micro mt-1 text-chalk-3">Jours actifs</div>
         </div>
         <div>
-          <div className="tnum font-display text-[1.1rem] font-bold leading-none">
+          <div className="tnum font-display text-17 font-bold leading-none">
             {longest}
           </div>
           <div className="label-micro mt-1 text-chalk-3">Plus longue série</div>

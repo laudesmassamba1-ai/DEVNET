@@ -57,6 +57,41 @@ export function frNumber(value: number, digits = 1): string {
   return (negligeable ? 0 : value).toFixed(digits).replace(".", ",");
 }
 
+/**
+ * Une date **absolue**, dans le format que le produit emploie déjà :
+ * « 3 oct. ».
+ *
+ * `toLocaleDateString("fr-FR")` sans options rendait « 31/12/2025 » — un
+ * format numérique, là où le fil, les commentaires et l'historique
+ * écrivent « 3 oct. ». Deux formats pour la même information obligent le
+ * lecteur à savoir lequel est récent.
+ *
+ * La règle, nulle part écrite avant : relatif en dessous de 24 h (voir
+ * `timeAgo`), absolu au-delà, et l'heure seulement le jour même.
+ */
+export function formatDate(
+  input: string | number | Date | null | undefined,
+): string {
+  if (input === null || input === undefined || input === "") return "—";
+  const d = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("fr", { day: "numeric", month: "short" });
+}
+
+/** La même chose, avec l'année — pour un document légal, un historique. */
+export function formatLongDate(
+  input: string | number | Date | null | undefined,
+): string {
+  if (input === null || input === undefined || input === "") return "—";
+  const d = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("fr", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
 export function clockTime(input: string | Date | null | undefined): string {
   if (!input) return "—";
   const d = typeof input === "string" ? new Date(input) : input;

@@ -246,9 +246,9 @@ export function AdminSanctions() {
               <button
                 type="submit"
                 disabled={busy !== null}
-                className="min-h-11 rounded-md border border-danger bg-danger/10 px-3 font-mono text-12 font-bold uppercase tracking-widest text-danger disabled:opacity-40"
+                className="btn-action min-h-11 rounded-md border border-danger bg-danger/10 px-3 text-danger disabled:opacity-40"
               >
-                sanctionner
+                Sanctionner
               </button>
             </form>
           </section>
@@ -361,9 +361,9 @@ export function AdminSanctions() {
                       name="decision"
                       value="overturned"
                       disabled={busy !== null}
-                      className="min-h-11 rounded-md border border-signal bg-signal/10 px-3 font-mono text-12 font-bold uppercase tracking-widest text-signal disabled:opacity-40"
+                      className="btn-action min-h-11 rounded-md border border-signal bg-signal/10 px-3 text-signal disabled:opacity-40"
                     >
-                      annuler la sanction
+                      Ànnuler la sanction
                     </button>
                     <button
                       type="submit"

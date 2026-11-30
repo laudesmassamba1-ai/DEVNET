@@ -60,14 +60,14 @@ function LevelCard({ stats }: { stats: ProgressStats }) {
           <div className="prompt-label mb-2 text-chalk-4">
             palier {level.level} / {LEVELS.length}
           </div>
-          <h2 className="font-display text-[1.6rem] font-bold leading-none
+          <h2 className="font-display text-26 font-bold leading-none
             tracking-[-0.02em]">
             {level.title}
           </h2>
         </div>
 
         <div className="shrink-0 text-right">
-          <div className="tnum font-display text-[2.1rem] font-bold leading-none text-level"
+          <div className="tnum font-display text-34 font-bold leading-none text-level"
           >
             {stats.xp}
           </div>
@@ -89,12 +89,8 @@ function LevelCard({ stats }: { stats: ProgressStats }) {
         </div>
         <div className="h-2.5 w-full border border-line-2/30 bg-void/10">
           <div
-            className="mo-grow h-full bg-gradient-to-r from-level to-ok transition-[width] duration-500"
-            style={{
-              width: `${pct}%`,
-              backgroundSize: "200% 100%",
-              animation: "bannerShift 3s ease-in-out infinite",
-            }}
+            className="mo-grow h-full bg-level transition-[width] duration-500"
+            style={{ width: `${pct}%` }}
           />
         </div>
       </div>
@@ -107,7 +103,7 @@ function LevelCard({ stats }: { stats: ProgressStats }) {
           ["Likes", stats.likes],
         ].map(([label, value]) => (
           <div key={label as string}>
-            <dd className="tnum font-display text-[1.15rem] font-bold leading-none">
+            <dd className="tnum font-display text-17 font-bold leading-none">
               {value as number}
             </dd>
             <dt className="label-micro mt-1 text-chalk/60">{label as string}</dt>
@@ -136,7 +132,7 @@ function StreakCard({ stats }: { stats: ProgressStats }) {
               fill={streak.current > 0 ? "currentColor" : "none"} />
           </span>
           <div>
-            <div className="tnum font-display text-[1.35rem] font-bold leading-none">
+            <div className="tnum font-display text-20 font-bold leading-none">
               {streak.current} jour{streak.current > 1 ? "s" : ""}
             </div>
             <div className="label-micro mt-1 text-chalk-3">Série en cours</div>
@@ -145,13 +141,13 @@ function StreakCard({ stats }: { stats: ProgressStats }) {
 
         <div className="flex gap-4">
           <div className="text-right">
-            <div className="tnum font-display text-[1.05rem] font-bold leading-none">
+            <div className="tnum font-display text-17 font-bold leading-none">
               {streak.best}
             </div>
             <div className="label-micro mt-1 text-chalk-3">Record</div>
           </div>
           <div className="text-right">
-            <div className="tnum font-display text-[1.05rem] font-bold leading-none
+            <div className="tnum font-display text-17 font-bold leading-none
               text-signal">
               {freezesLeft}
             </div>
@@ -265,9 +261,9 @@ function BadgeCard({ stats }: { stats: ProgressStats }) {
               {b.label}
             </span>
             {!b.earned && b.progress > 0 && (
-              <span className="h-[3px] w-full overflow-hidden rounded-full bg-line">
+              <span className="h-[3px] w-full overflow-hidden rounded-[var(--radius-pill)] bg-line">
                 <span
-                  className="block h-full rounded-full bg-signal"
+                  className="block h-full rounded-[var(--radius-pill)] bg-signal"
                   style={{ width: `${Math.round((b.progress / b.target) * 100)}%` }}
                 />
               </span>
@@ -279,7 +275,7 @@ function BadgeCard({ stats }: { stats: ProgressStats }) {
       {selected && (
         <div
           aria-live="polite"
-          className="mt-3 rounded-(--radius-card) border border-line-2 bg-surface-2 p-3 text-12 leading-snug text-chalk-3"
+          className="mt-3 rounded-(--radius-card) card-raised p-3 text-12 leading-snug text-chalk-2"
         >
           <div className="mb-1.5 flex items-center gap-1.5">
             <Icon name={selected.icon} size={12} strokeWidth={2}
@@ -433,14 +429,14 @@ function PerksCard({ stats }: { stats: ProgressStats }) {
     <section className="relative overflow-hidden rounded-(--radius-card) border border-signal/30 bg-surface-2 p-4 shadow-sh-2">
       <div className="relative mb-2 flex items-center justify-between">
         <h3 className="label text-chalk">Privilèges débloqués</h3>
-        <span className="rounded-full border border-signal/40 px-2 py-0.5 text-12 font-semibold uppercase tracking-[0.18em] text-signal">
+        <span className="rounded-[var(--radius-pill)] border border-signal/40 px-2 py-0.5 text-12 font-semibold uppercase tracking-[0.12em] text-signal">
           palier {level}
         </span>
       </div>
       <div className="relative grid gap-2 sm:grid-cols-2">
         {unlocked.map((p) => (
           <div key={p.id} className="flex items-start gap-2.5 rounded-(--radius-panel) border border-line-3 bg-surface p-2.5">
-            <div className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-full border border-signal/40 bg-signal/10 text-signal">
+            <div className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-[var(--radius-pill)] border border-signal/40 bg-signal/10 text-signal">
               <Icon name={asIconName(p.icon, "package")} size={14} />
             </div>
             <div className="min-w-0">
@@ -452,7 +448,7 @@ function PerksCard({ stats }: { stats: ProgressStats }) {
       </div>
       {next && (
         <div className="relative mt-2 flex items-center gap-2 rounded-(--radius-panel) border border-line-3 bg-surface p-2.5 opacity-80">
-          <div className="flex h-7 w-7 items-center justify-center rounded-full border border-line-3 bg-surface-3 text-chalk-3">
+          <div className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-pill)] border border-line-3 bg-surface-3 text-chalk-3">
             <Icon name={asIconName(next.icon, "target")} size={14} />
           </div>
           <div className="min-w-0">

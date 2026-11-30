@@ -243,7 +243,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
         <p className="label-micro text-signal-d">00 / SCORE</p>
         <h2
           id="profile-score-title"
-          className="mt-1 font-display text-[17px] font-bold"
+          className="mt-1 font-display text-17 font-bold"
         >
           Score &amp; niveau
         </h2>
@@ -254,13 +254,13 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
         <div className="mt-3 grid grid-cols-2 gap-2">
           <div className="rounded-(--radius-card) border border-line-2 bg-surface-2/80 p-2.5">
             <div className="label-micro text-chalk-4">Meilleur score</div>
-            <div className="tnum mt-1 font-display text-[1.1rem] font-bold leading-none text-chalk">
+            <div className="tnum mt-1 font-display text-17 font-bold leading-none text-chalk">
               {scores?.best ?? 0}
             </div>
           </div>
           <div className="rounded-(--radius-card) border border-line-2 bg-surface-2/80 p-2.5">
             <div className="label-micro text-chalk-4">Dépôts notés</div>
-            <div className="tnum mt-1 font-display text-[1.1rem] font-bold leading-none text-chalk">
+            <div className="tnum mt-1 font-display text-17 font-bold leading-none text-chalk">
               {scores?.count ?? 0}
             </div>
             <div className="mt-0.5 text-12 uppercase tracking-[0.08em] text-chalk-4">
@@ -284,7 +284,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
             <p className="label-micro text-signal-d">01 / DÉPÔTS</p>
-            <h2 id="profile-projects-title" className="mt-1 font-display text-[17px] font-bold">
+            <h2 id="profile-projects-title" className="mt-1 font-display text-17 font-bold">
               Projets
             </h2>
           </div>
@@ -335,7 +335,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
             <p className="label-micro text-signal-d">02 / ÉQUIPE</p>
-            <h2 id="profile-groups-title" className="mt-1 font-display text-[17px] font-bold">
+            <h2 id="profile-groups-title" className="mt-1 font-display text-17 font-bold">
               Groupes de travail
             </h2>
           </div>
@@ -385,7 +385,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
       <section aria-labelledby="profile-github-title" className="border-t border-line-2 pt-4">
         <div className="mb-3">
           <p className="label-micro text-signal-d">03 / IDENTITÉ DE CODE</p>
-          <h2 id="profile-github-title" className="mt-1 font-display text-[17px] font-bold">
+          <h2 id="profile-github-title" className="mt-1 font-display text-17 font-bold">
             GitHub
           </h2>
           <p className="mt-1 text-sm leading-[1.5] text-chalk-3">

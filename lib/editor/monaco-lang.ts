@@ -193,3 +193,172 @@ export const DEVNET_THEME = {
     "minimap.background": "#0A0E1A",
   },
 };
+
+/* ============================================================
+   Thème dérivé du thème actif
+
+   `DEVNET_THEME` ci-dessus reste le repli de première peinture, mais il
+   était figé sur une palette froide (#0A0E1A, #E9EDF8, #12182B) : les
+   cinq thèmes de l'app n'avaient aucun effet sur l'éditeur, et un écran
+   d'encre chaude se retrouvait percé d'un rectangle bleu nuit. Or le
+   système définit déjà `--color-code-*` **par thème** (globals.css :
+   défaut, light, savane, savane-clair, bleu-nuit). Monaco ne sait pas
+   lire une variable CSS — donc on la lit sur le DOM rendu et on
+   reconstruit le thème.
+   ============================================================ */
+
+/** Une couleur calculée (`#rgb`, `#rrggbb`, `rgb()`, `rgba()`, `oklab()`) en hex Monaco. */
+function toHex(value: string, fallback: string): string {
+  const v = (value || "").trim();
+  if (/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v)) {
+    if (v.length === 4) {
+      const r = v[1], g = v[2], b = v[3];
+      return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
+    }
+    return v.toUpperCase();
+  }
+  /* Les thèmes récents déclarent certaines teintes en `oklab(...)` : le
+     seul moyen fiable de le convertir reste le navigateur lui-même. */
+  if (typeof document !== "undefined") {
+    const probe = document.createElement("span");
+    probe.style.color = v || fallback;
+    probe.style.display = "none";
+    document.body?.appendChild(probe);
+    const resolved = getComputedStyle(probe).color;
+    probe.remove();
+    const m = resolved.match(/[\d.]+/g);
+    if (m && m.length >= 3) {
+      const [r, g, b] = m.slice(0, 3).map((x) => Math.round(Number(x)));
+      const a = m.length >= 4 ? Math.round(Number(m[3]) * 255) : 255;
+      const h = (n: number) => n.toString(16).padStart(2, "0");
+      return `#${h(r)}${h(g)}${h(b)}${a === 255 ? "" : h(a)}`.toUpperCase();
+    }
+  }
+  return fallback;
+}
+
+/** Les couleurs du thème actif, telles qu'elles sont réellement rendues. */
+export type CodePalette = ReturnType<typeof readCodePalette>;
+
+export function readCodePalette() {
+  const F = {
+    bg: "#191914",
+    plain: "#ECE9DF",
+    keyword: "#FFAD7E",
+    string: "#8FCB9E",
+    number: "#E6BC75",
+    function: "#E4C1A9",
+    type: "#E6BC75",
+    comment: "#9A978B",
+    punct: "#C9C4B8",
+    app: "#11110E",
+    surface: "#191914",
+    surface2: "#201F19",
+    line: "#2A2A23",
+    line2: "#35352D",
+    chalk2: "#C9C4B8",
+    chalk4: "#9A978B",
+    signal: "#FF7A45",
+    success: "#5FBF86",
+    danger: "#D95F5F",
+  };
+  if (typeof window === "undefined") return F;
+  const s = getComputedStyle(document.documentElement);
+  const g = (name: string, fallback: string) =>
+    toHex(s.getPropertyValue(name) || "", fallback);
+  return {
+    bg: g("--color-code-bg", F.bg),
+    plain: g("--color-code-plain", F.plain),
+    keyword: g("--color-code-keyword", F.keyword),
+    string: g("--color-code-string", F.string),
+    number: g("--color-code-number", F.number),
+    function: g("--color-code-function", F.function),
+    type: g("--color-code-type", F.type),
+    comment: g("--color-code-comment", F.comment),
+    punct: g("--color-code-punct", F.punct),
+    app: g("--color-bg", F.app),
+    surface: g("--color-surface", F.surface),
+    surface2: g("--color-surface-2", F.surface2),
+    line: g("--color-line", F.line),
+    line2: g("--color-line-2", F.line2),
+    chalk2: g("--color-chalk-2", F.chalk2),
+    chalk4: g("--color-chalk-4", F.chalk4),
+    signal: g("--color-signal", F.signal),
+    success: g("--color-success", F.success),
+    danger: g("--color-danger", F.danger),
+  };
+}
+
+/**
+ * Un thème Monaco construit à partir du thème de l'app. Une seule
+ * dérive est volontaire : le fond de l'éditeur prend `--color-code-bg`
+ * (une nuance plus creusée que la surface), pas `--color-bg`, sinon
+ * l'éditeur se confond avec la page et perd son statut de zone de travail.
+ */
+export function buildMonacoTheme(p: CodePalette) {
+  /* Une couleur de thème peut porter un alpha (oklab translucide) ; les
+     champs Monaco attendent du #RRGGBB ou #RRGGBBAA, jamais un nom. */
+  const solid = (h: string) => (h.length === 9 ? h.slice(0, 7) : h);
+  const mix = (h: string, aa: string) => `${solid(h)}${aa}`;
+  return {
+    base: p.bg > p.app ? ("vs" as const) : ("vs-dark" as const),
+    inherit: true,
+    rules: [
+      { token: "", foreground: solid(p.plain).slice(1) },
+      { token: "comment", foreground: solid(p.comment).slice(1), fontStyle: "italic" },
+      { token: "keyword", foreground: solid(p.keyword).slice(1) },
+      { token: "keyword.control", foreground: solid(p.keyword).slice(1) },
+      { token: "string", foreground: solid(p.string).slice(1) },
+      { token: "number", foreground: solid(p.number).slice(1) },
+      { token: "type", foreground: solid(p.type).slice(1) },
+      { token: "type.identifier", foreground: solid(p.type).slice(1) },
+      { token: "identifier", foreground: solid(p.plain).slice(1) },
+      { token: "function", foreground: solid(p.function).slice(1) },
+      { token: "delimiter", foreground: solid(p.punct).slice(1) },
+      { token: "operator", foreground: solid(p.punct).slice(1) },
+      { token: "tag", foreground: solid(p.keyword).slice(1) },
+      { token: "attribute.name", foreground: solid(p.type).slice(1) },
+      { token: "attribute.value", foreground: solid(p.string).slice(1) },
+      { token: "variable", foreground: solid(p.plain).slice(1) },
+      { token: "constant", foreground: solid(p.number).slice(1) },
+    ],
+    colors: {
+      "editor.background": p.bg,
+      "editor.foreground": p.plain,
+      "editorCursor.foreground": p.signal,
+      "editor.lineHighlightBackground": mix(p.surface2, "66"),
+      "editor.lineHighlightBorder": "#00000000",
+      "editor.selectionBackground": mix(p.signal, "33"),
+      "editor.inactiveSelectionBackground": mix(p.signal, "1F"),
+      "editor.selectionHighlightBackground": mix(p.signal, "14"),
+      "editorLineNumber.foreground": solid(p.chalk4),
+      "editorLineNumber.activeForeground": solid(p.signal),
+      "editorIndentGuide.background1": mix(p.line, "88"),
+      "editorIndentGuide.activeBackground1": solid(p.line2),
+      "editorBracketMatch.background": mix(p.signal, "22"),
+      "editorBracketMatch.border": solid(p.signal),
+      "editorBracketHighlight.foreground1": solid(p.keyword),
+      "editorBracketHighlight.foreground2": solid(p.string),
+      "editorBracketHighlight.foreground3": solid(p.function),
+      "editorBracketHighlight.unexpectedBracket.foreground": solid(p.danger),
+      "editorGutter.background": p.bg,
+      "editorGutter.modifiedBackground": solid(p.success),
+      "editorWidget.background": solid(p.surface),
+      "editorWidget.border": solid(p.line),
+      "editorSuggestWidget.background": solid(p.surface),
+      "editorSuggestWidget.selectedBackground": solid(p.surface2),
+      "editorSuggestWidget.highlightForeground": solid(p.signal),
+      "editorSuggestWidget.border": solid(p.line),
+      "editorHoverWidget.background": solid(p.surface),
+      "editorHoverWidget.border": solid(p.line),
+      "editorError.foreground": solid(p.danger),
+      "editorWarning.foreground": solid(p.number),
+      "editorInfo.foreground": solid(p.type),
+      "editorOverviewRuler.border": "#00000000",
+      "scrollbarSlider.background": mix(p.line2, "88"),
+      "scrollbarSlider.hoverBackground": mix(p.signal, "66"),
+      "scrollbarSlider.activeBackground": mix(p.signal, "99"),
+      "minimap.background": p.bg,
+    },
+  };
+}

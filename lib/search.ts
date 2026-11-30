@@ -1,4 +1,5 @@
 import { api } from "@/lib/api/client";
+import { withQuotedPosts } from "@/lib/quoted-posts";
 import type { PostWithAuthor, UserLite } from "@/lib/types";
 
 /**
@@ -138,7 +139,10 @@ export async function searchPosts(query: string): Promise<SearchResult<PostWithA
     return { data: [], error: error.message ?? FALLBACK_ERROR };
   }
 
-  return { data: (data as PostWithAuthor[]) ?? [], error: null };
+  return {
+    data: await withQuotedPosts((data as PostWithAuthor[]) ?? []),
+    error: null,
+  };
 }
 
 /** Les publications portant un hashtag. */
@@ -157,5 +161,8 @@ export async function postsByTag(tag: string): Promise<SearchResult<PostWithAuth
     return { data: [], error: error.message ?? FALLBACK_ERROR };
   }
 
-  return { data: (data as PostWithAuthor[]) ?? [], error: null };
+  return {
+    data: await withQuotedPosts((data as PostWithAuthor[]) ?? []),
+    error: null,
+  };
 }

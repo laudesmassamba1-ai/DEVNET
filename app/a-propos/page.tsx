@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { Metadata } from "next";
 import { PublicFooter } from "@/components/PublicFooter";
 
@@ -63,25 +64,50 @@ export default function AboutPage() {
         <h1 className="mo-soft mt-3 font-display text-4xl font-bold tracking-tight text-chalk">
           Les développeurs d’Afrique, réunis.
         </h1>
-        <p className="mt-4 text-sm leading-relaxed text-chalk-3">
+        <p className="mt-4 text-sm leading-relaxed text-chalk-2">
           DevNet rassemble étudiants et professionnels du numérique autour d’un
           même endroit : publier, apprendre, construire à plusieurs et montrer
           ce qu’on sait faire. Tout ce qu’on y écrit du code est exécutable et
           peut être relié à un vrai dépôt GitHub.
         </p>
 
+        {/*
+            La page d'entrée du produit n'avait aucun pixel d'image : six
+            cartes de texte sur ce que fait l'éditeur, le fil et la preuve,
+            sans jamais les montrer. Les deux captures existent dans
+            `public/screenshots` et n'étaient chargées nulle part. Une image
+            par argument vaut mieux qu'un paragraphe de plus — et ici elle
+            est réelle, pas illustrée.
+        */}
+        <figure className="mt-10">
+          {/* Capture locale statique : `next/image` sert les formats
+              modernes et la taille juste, sans service externe. */}
+          <Image
+            src="/screenshots/desktop.png"
+            width={1280}
+            height={720}
+            loading="eager"
+            className="h-auto w-full rounded-(--radius-card) border border-line-2 bg-surface"
+            alt="L’éditeur de DevNet ouvert sur un projet : arborescence des fichiers à gauche, code au centre, sortie de l’exécution sous l’éditeur."
+          />
+          <figcaption className="mt-2 text-13 text-chalk-3">
+            L’éditeur et la sortie de l’exécution, dans le même onglet. Le code
+            tourne dans le navigateur, pas chez nous.
+          </figcaption>
+        </figure>
+
         <section className="mt-10 grid gap-3 sm:grid-cols-2" aria-label="Fonctionnalités">
           {FEATURES.map((feature) => (
-            <div key={feature.title} className="rounded-(--radius-card) border border-line-2 bg-surface p-4">
+            <div key={feature.title} className="rounded-(--radius-card) card-flat p-3">
               <h2 className="font-display text-lg font-bold text-chalk">{feature.title}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-chalk-3">{feature.text}</p>
+              <p className="mt-2 text-sm leading-relaxed text-chalk-2">{feature.text}</p>
             </div>
           ))}
         </section>
 
         <section className="mt-10 border-t border-line-2 pt-6">
           <h2 className="font-display text-xl font-bold text-chalk">Étudiant ou professionnel</h2>
-          <p className="mt-2 text-sm leading-relaxed text-chalk-3">
+          <p className="mt-2 text-sm leading-relaxed text-chalk-2">
             Le type de compte n’est pas une étiquette mais une échelle de
             capacités. Un compte étudiant se crée en quelques secondes et peut
             publier, commenter et rejoindre des groupes. Un compte professionnel
@@ -90,9 +116,31 @@ export default function AboutPage() {
           </p>
         </section>
 
+        <figure className="mt-8 flex flex-col gap-3 border-t border-line-2 pt-6 sm:flex-row sm:items-start">
+          <Image
+            src="/screenshots/mobile.png"
+            width={780}
+            height={1687}
+            loading="lazy"
+            className="h-auto w-40 shrink-0 self-start rounded-(--radius-card) border border-line-2 bg-surface sm:w-48"
+            alt="Le fil de DevNet sur téléphone, une publication de code avec son bloc d’exécution et ses réponses."
+          />
+          <figcaption className="min-w-0 flex-1">
+            <span className="block font-display text-xl font-bold text-chalk">
+              Pensé pour le téléphone d’abord
+            </span>
+            <span className="mt-2 block text-sm leading-relaxed text-chalk-2">
+              La majorité des membres arrivent depuis un appareil mobile, souvent
+              avec une connexion limitée. Le fil, l’éditeur et la preuve tiennent
+              sur 390 px ; l’exécution fonctionne hors ligne, et les ressources
+              (délai, taille de sortie, nombre de fichiers) sont bornées.
+            </span>
+          </figcaption>
+        </figure>
+
         <section className="mt-8 border-t border-line-2 pt-6">
           <h2 className="font-display text-xl font-bold text-chalk">Le dépôt et l’exécution</h2>
-          <p className="mt-2 text-sm leading-relaxed text-chalk-3">
+          <p className="mt-2 text-sm leading-relaxed text-chalk-2">
             Chaque projet contient un dépôt qui suit le modèle d’objets de git :
             l’identité d’un fichier, d’un arbre ou d’un commit est le hachage de
             son contenu, exactement comme dans git. On y crée des branches, on
@@ -101,7 +149,7 @@ export default function AboutPage() {
             modifient le même fichier doivent le voir : rien n’est fusionné
             automatiquement.
           </p>
-          <p className="mt-3 text-sm leading-relaxed text-chalk-3">
+          <p className="mt-3 text-sm leading-relaxed text-chalk-2">
             Le code s’exécute <span className="text-chalk">dans ton navigateur</span>,
             jamais sur un serveur à nous : Python, JavaScript, TypeScript, C,
             C++, Ruby, PHP et SQL. Aucun code d’un membre ne tourne chez DevNet,
@@ -113,7 +161,7 @@ export default function AboutPage() {
 
         <section className="mt-8 border-t border-line-2 pt-6">
           <h2 className="font-display text-xl font-bold text-chalk">GitHub</h2>
-          <p className="mt-2 text-sm leading-relaxed text-chalk-3">
+          <p className="mt-2 text-sm leading-relaxed text-chalk-2">
             Un projet peut être relié à un dépôt GitHub avec ton propre compte :
             importe un dépôt existant, affiche ses fichiers et son historique,
             puis synchronise tes commits. La connexion est personnelle — personne
@@ -125,7 +173,7 @@ export default function AboutPage() {
 
         <section className="mt-8 border-t border-line-2 pt-6">
           <h2 className="font-display text-xl font-bold text-chalk">Le score</h2>
-          <p className="mt-2 text-sm leading-relaxed text-chalk-3">
+          <p className="mt-2 text-sm leading-relaxed text-chalk-2">
             Le score analyse le code (Halstead, McCabe, Campbell, Oman-Hagemeister) et ajoute
             15 % d’hygiène (README, licence, tests détectés, CI). Les tests ne sont pas exécutés.
             Ces indicateurs ne certifient ni les compétences ni la qualité du code.
@@ -134,7 +182,7 @@ export default function AboutPage() {
 
         <section className="mt-8 border-t border-line-2 pt-6">
           <h2 className="font-display text-xl font-bold text-chalk">Données et démonstration</h2>
-          <p className="mt-2 text-sm leading-relaxed text-chalk-3">
+          <p className="mt-2 text-sm leading-relaxed text-chalk-2">
             En démonstration, profils et contenus sont fictifs et stockés dans le navigateur.
             Ne publie jamais de secrets ni de données personnelles.
           </p>

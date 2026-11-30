@@ -48,7 +48,7 @@ export function ListSkeleton({
           >
             <div className="flex gap-3">
               {avatar && (
-                <Skeleton className="size-10 shrink-0 rounded-full" />
+                <Skeleton className="size-10 shrink-0 rounded-[var(--radius-pill)]" />
               )}
               <div className="min-w-0 flex-1 space-y-2">
                 <Skeleton className="h-3.5 w-1/3" />

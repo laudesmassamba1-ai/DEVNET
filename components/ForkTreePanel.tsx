@@ -96,7 +96,7 @@ export function ForkTreePanel({ projectId }: { projectId: string }) {
   if (!relation && children.length === 0) return null;
 
   return (
-    <section className="rounded-(--radius-card) border border-line-2 bg-surface-2 p-4">
+    <section className="rounded-(--radius-card) card-raised p-3">
       <h3 className="label mb-3 flex items-center gap-1.5 text-chalk-3">
         <Icon name="fork" size={12} strokeWidth={1.8} />
         Lignée du dépôt

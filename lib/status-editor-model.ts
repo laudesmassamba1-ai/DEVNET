@@ -267,7 +267,7 @@ export function textOf(layers: Layer[]): string {
     .join(" ");
 }
 
-/** Un statut publiable contient au moins un calque, ou un fond à montrer. */
+/** Un statut publiable contient au moins un calque visible : texte non vide, dessin ou sticker. */
 export function hasContent(layers: Layer[]): boolean {
   return layers.some((layer) => layer.kind !== "text" || layer.text.trim().length > 0);
 }

@@ -12,7 +12,7 @@ import { dispatchDirectMessagePush } from "@/lib/push/notify-message";
 import { dispatchActivityPush } from "@/lib/push/notify-activity";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { recordSecurityEvent, requestIp } from "@/lib/security/events";
-import { checkComment, checkDirectMessage, checkMentions } from "@/lib/trust-safety/incoming";
+import { checkComment, checkDirectMessage, checkMentions, mutualFollows } from "@/lib/trust-safety/incoming";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -133,6 +133,22 @@ async function handle(
     }
 
     /*
+     * Une conversation ne change pas de participants après coup.
+     * L'écran n'offre pas ce geste, et la RLS ne vérifie que
+     * l'appartenance : laisser réécrire `participants` permettrait
+     * d'ouvrir un fil avec quelqu'un qui n'a rien accepté.
+     */
+    if (callerId && method === "PATCH" && path[0] === "conversations" && body && typeof body === "object") {
+      const patch = (Array.isArray(body) ? body[0] : body) as Record<string, unknown>;
+      if ("participants" in patch) {
+        return NextResponse.json(
+          { code: "TRUST_REFUSED", message: "les participants ne se réécrivent pas", details: null, hint: null },
+          { status: 403, headers: NO_STORE },
+        );
+      }
+    }
+
+    /*
      * Les préférences du destinataire sont vérifiées avant l'écriture.
      *
      * Le contrôle est ici et non dans l'écran : un client tiers qui écrit
@@ -143,11 +159,43 @@ async function handle(
     if (callerId && method === "POST" && body && typeof body === "object") {
       const row = (Array.isArray(body) ? body[0] : body) as Record<string, unknown>;
       const text = typeof row.text === "string" ? row.text : "";
-      if (path[0] === "direct_messages" && typeof row.conversation_id === "string" && text) {
+      /*
+       * Une conversation privée ne se crée qu'entre amis. La vérification
+       * est ici, avant l'écriture, parce que la RLS ne connaît que
+       * `participants` : elle empêche d'ajouter un tiers, pas d'ouvrir un
+       * fil avec quelqu'un qui ne nous a jamais accepté.
+       */
+      if (path[0] === "conversations") {
+        const participants = Array.isArray(row.participants)
+          ? row.participants.filter((id): id is string => typeof id === "string")
+          : [];
+        const other = participants.find((id) => id !== callerId);
+        if (participants.length !== 2 || !participants.includes(callerId) || !other) {
+          return NextResponse.json(
+            { code: "TRUST_REFUSED", message: "conversation invalide", details: null, hint: null },
+            { status: 403, headers: NO_STORE },
+          );
+        }
+        if (!(await mutualFollows(callerId, other))) {
+          return NextResponse.json(
+            {
+              code: "TRUST_REFUSED",
+              message: "vous devez vous suivre mutuellement pour vous écrire",
+              details: null,
+              hint: null,
+            },
+            { status: 403, headers: NO_STORE },
+          );
+        }
+      }
+      if (path[0] === "direct_messages" && typeof row.conversation_id === "string") {
+        // Un message peut n'être qu'une pièce jointe : le contrôle de
+        // relation doit passer même sans texte. Un espace sert de texte
+        // neutre aux filtres de contenu, qui n'ont rien à juger ici.
         const decision = await checkDirectMessage({
           senderId: callerId,
           conversationId: row.conversation_id,
-          text,
+          text: text || " ",
         });
         if (!decision.allowed) {
           await recordSecurityEvent({

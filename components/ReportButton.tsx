@@ -85,10 +85,14 @@ export function ReportButton({
         onClick={() => setOpen(true)}
         aria-label={`Signaler ${targetLabel}`}
         title={`Signaler ${targetLabel}`}
-        className={className}
+        /* L'appelant passe la taille et la bordure ; la grammaire du
+           libellé d'action, elle, ne se négocie pas par prop — sinon
+           « Signaler » se retrouvait en monospace majuscule sur un profil
+           et en sans serif ailleurs. */
+        className={`btn-action ${className ?? ""}`}
       >
         <Icon name="flag" size={compact ? 14 : 12} />
-        {compact || "signaler"}
+        {compact || "Signaler"}
       </button>
 
       <Sheet open={open} onClose={() => setOpen(false)} title="Signaler">
@@ -158,7 +162,7 @@ export function ReportButton({
                 >
                   <span
                     aria-hidden="true"
-                    className={`grid size-4.5 shrink-0 place-items-center rounded-full
+                    className={`grid size-4.5 shrink-0 place-items-center rounded-[var(--radius-pill)]
                       border ${chosen ? "border-signal bg-signal text-void" : "border-line-3"}`}
                   >
                     {chosen && <Icon name="check" size={9} strokeWidth={3} />}
@@ -200,13 +204,10 @@ export function ReportButton({
             type="button"
             onClick={submit}
             disabled={!reason || busy}
-            className="mo-press mt-4 inline-flex h-(--h-tap) w-full items-center
-              justify-center gap-2 rounded-(--radius-input) border border-signal
-              bg-signal px-4 font-mono text-12 font-bold uppercase
-              tracking-[0.12em] text-void disabled:opacity-40"
+            className="btn-action mo-press mt-4 inline-flex h-(--h-tap) w-full items-center justify-center gap-2 rounded-(--radius-input) border border-signal bg-signal px-4 text-void disabled:opacity-40"
           >
             <Icon name="flag" size={14} strokeWidth={2} />
-            envoyer
+            Énvoyer
           </button>
         </div>
       </Sheet>

@@ -5,7 +5,7 @@ import {
 } from "react";
 import { Icon } from "./Icon";
 import { PendingStatus, usePendingVisible } from "./Pending";
-import { getBackend, subscribe } from "@/lib/backend";
+import { getBackend, getBackendServerSnapshot, subscribe } from "@/lib/backend";
 
 /**
  * Ligne d'état.
@@ -42,7 +42,7 @@ export function useStatus(): Status {
 
 export function StatusProvider({ children }: { children: React.ReactNode }) {
   const [clock, setClock] = useState("");
-  const backend = useSyncExternalStore(subscribe, getBackend, getBackend);
+  const backend = useSyncExternalStore(subscribe, getBackend, getBackendServerSnapshot);
 
   useEffect(() => {
     const tick = () =>
@@ -89,7 +89,7 @@ export function StatusBar({ path }: { path?: string }) {
 
         {demo ? (
           <span className="label-micro ml-auto flex shrink-0 items-center gap-1
-            rounded-full bg-signal px-2 py-px text-void">
+            rounded-[var(--radius-pill)] bg-signal px-2 py-px text-void">
             <Icon name="bolt" size={9} strokeWidth={2.4} />
             démo
           </span>

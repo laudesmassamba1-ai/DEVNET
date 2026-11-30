@@ -5,10 +5,16 @@ import { Icon } from "@/components/Icon";
 import { Sheet } from "@/components/Sheet";
 import { useToast } from "@/components/Toast";
 
-/** Applications disponibles pour partager. Ajouter une ligne = ajouter un
- *  bouton dans la liste. Chaque cible a son URI dédiée : le partage
- *  mène **toujours** dans l'application choisie, jamais dans la feuille
- *  système — c'est le but du choix. */
+/**
+ * Applications disponibles pour partager. Ajouter une ligne = ajouter un
+ * bouton dans la liste. Chaque cible a son URI dédiée : le partage
+ * mène **toujours** dans l'application choisie, jamais dans la feuille
+ * système — c'est le but du choix.
+ *
+ * Le partage natif n'est pas dans cette liste : il n'existe pas partout,
+ * et sa présence est décidée au montage (`canShareNatively`). Un bouton
+ * qui échoue à l'ouverture vaut moins que pas de bouton du tout.
+ */
 const APPS = [
   { id: "copy", label: "Copier le lien", icon: "copy", href: "" },
   { id: "whatsapp", label: "WhatsApp", icon: "send", href: "https://wa.me/?text=" },
@@ -22,21 +28,39 @@ const APPS = [
 
 export type ShareAppId = (typeof APPS)[number]["id"];
 
-function extensionFor(url: string): string {
-  return (
-    url.endsWith(".pdf") ? "pdf" :
-    url.includes(".zip") ? "zip" :
-    url.endsWith(".png") ? "png" :
-    url.endsWith(".jpg") ? "jpg" :
-    url.endsWith(".jpeg") ? "jpeg" :
-    url.endsWith(".gif") ? "gif" :
-    url.includes(".mp4") ? "mp4" :
-    url.includes(".webm") ? "webm" :
-    url.includes(".js") ? "js" :
-    url.includes(".ts") ? "ts" :
-    url.includes(".css") ? "css" :
-    "bin"
-  );
+/**
+ * Copie qui fonctionne aussi là où `navigator.clipboard` n'existe pas.
+ *
+ * L'API presse-papiers est absente hors HTTPS, dans une iframe non
+ * autorisée, ou sur un vieux WebView : c'est exactement le cas d'un lien
+ * partagé depuis un téléphone en réseau local. Le repli sélectionne un
+ * champ invisible et copie — le geste doit aboutir, pas seulement
+ * annoncer qu'il est possible.
+ */
+async function copyValue(value: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch {
+    // On tombe dans le repli.
+  }
+
+  try {
+    const area = document.createElement("textarea");
+    area.value = value;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.left = "-9999px";
+    document.body.appendChild(area);
+    area.select();
+    const copied = document.execCommand("copy");
+    document.body.removeChild(area);
+    return copied;
+  } catch {
+    return false;
+  }
 }
 
 interface ShareSheetProps {
@@ -44,40 +68,49 @@ interface ShareSheetProps {
   onClose: () => void;
   url: string;
   title: string;
+  /** Texte de la publication, pour « copier le texte ». */
+  text?: string;
 }
 
-export function ShareSheet({ open, onClose, url, title }: ShareSheetProps) {
+export function ShareSheet({ open, onClose, url, title, text }: ShareSheetProps) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
 
-  /** On ne peut pas télécharger le lien directement, on désactive l'option
-   *  download pour l'instant. */
-  const handleDownload = async (filename: string) => {
+  // Capacité lue à l'initialisation, jamais réécrite : `navigator.share`
+  // ne change pas pendant la vie de l'onglet. La feuille est fermée au
+  // premier rendu, donc ce choix ne produit aucun écart d'hydratation
+  // visible.
+  const [canShareNatively] = useState(
+    () => typeof navigator !== "undefined" && typeof navigator.share === "function",
+  );
+
+  async function shareNatively() {
+    setBusy(true);
     try {
-      const res = await fetch(url, { mode: "cors" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const blob = await res.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = blobUrl;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(blobUrl);
-      toast("Téléchargé", "ok");
-    } catch {
-      toast("Échec du téléchargement", "err");
+      await navigator.share({ title: title.slice(0, 120), text: title, url });
+      toast("Partage ouvert", "ok");
+      onClose();
+    } catch (error) {
+      // Annuler la feuille système n'est pas une panne : on ne dit rien.
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        toast("Partage indisponible", "err");
+      }
+    } finally {
+      setBusy(false);
     }
-    onClose();
-  };
+  }
+
+  async function copy(value: string, message: string) {
+    const copied = await copyValue(value);
+    toast(copied ? message : "Copie impossible — sélectionne le lien à la main", copied ? "ok" : "err");
+    if (copied) onClose();
+  }
 
   async function shareViaApp(appId: string) {
     setBusy(true);
     try {
       if (appId === "copy") {
-        await navigator.clipboard.writeText(url);
-        toast("Lien copié", "ok");
+        await copy(url, "Lien copié");
         return;
       }
 
@@ -87,21 +120,22 @@ export function ShareSheet({ open, onClose, url, title }: ShareSheetProps) {
       // L'URI construit un message **porteur** : X reçoit le texte et le
       // lien, WhatsApp un « texte + lien » prêts à envoyer, l'e-mail un
       // sujet et un corps. Un lien nu serait un geste sans contexte.
-      const text = encodeURIComponent(title);
+      const encodedTitle = encodeURIComponent(title);
       const link = encodeURIComponent(url);
       const full =
         app.id === "whatsapp"
           ? `https://wa.me/?text=${encodeURIComponent(`${title} — ${url}`)}`
           : app.id === "telegram"
-            ? `https://t.me/share/url?url=${link}&text=${text}`
+            ? `https://t.me/share/url?url=${link}&text=${encodedTitle}`
             : app.id === "x"
-              ? `https://twitter.com/intent/tweet?text=${text}&url=${link}`
+              ? `https://twitter.com/intent/tweet?text=${encodedTitle}&url=${link}`
               : app.id === "email"
-                ? `mailto:?subject=${text}&body=${link}`
+                ? `mailto:?subject=${encodedTitle}&body=${link}`
                 : `${app.href}${link}`;
 
       window.open(full, "_blank", "noopener,noreferrer");
       toast(`Ouvert ${app.label}`, "ok");
+      onClose();
     } catch {
       toast("Partage abandonné", "err");
     } finally {
@@ -112,6 +146,21 @@ export function ShareSheet({ open, onClose, url, title }: ShareSheetProps) {
   return (
     <Sheet open={open} onClose={onClose} title="Partager">
       <div className="px-(--gutter) pb-2">
+        {canShareNatively ? (
+          <button
+            type="button"
+            onClick={shareNatively}
+            disabled={busy}
+            className="mb-2 flex min-h-(--h-tap) w-full items-center justify-center gap-2
+              rounded-(--radius-input) border border-signal bg-signal px-4
+              font-mono text-12 font-bold text-void transition-opacity
+              hover:opacity-90 disabled:opacity-50"
+          >
+            <Icon name="share" size={14} strokeWidth={2.2} />
+            Partage natif
+          </button>
+        ) : null}
+
         <div className="flex flex-col gap-1.5" role="listbox" aria-label="Applications pour partager">
           {APPS.map((app) => (
             <button
@@ -138,21 +187,34 @@ export function ShareSheet({ open, onClose, url, title }: ShareSheetProps) {
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={() =>
-            handleDownload(`devnet-${Date.now()}.${extensionFor(url)}`)
-          }
-          disabled={busy}
-          className="mo-press mt-3 inline-flex h-(--h-tap) w-full items-center
-            justify-center gap-2 rounded-(--radius-input) border border-line-2
-            bg-surface px-4 font-mono text-12 font-bold text-chalk-2
-            transition-colors hover:border-line-3 hover:text-chalk
-            disabled:opacity-40"
+        {/* Deux gestes de plus, et pas un téléchargement : la page d'une
+            publication est du HTML, pas un fichier. L'ancien bouton
+            « Télécharger le post » récupérait cette page et la sauvait en
+            `.bin` — un fichier qui ne s'ouvre nulle part. */}
+        {text ? (
+          <button
+            type="button"
+            onClick={() => copy(text, "Texte copié")}
+            disabled={busy}
+            className="mt-3 inline-flex h-(--h-tap) w-full items-center justify-center gap-2
+              rounded-(--radius-input) border border-line-2 bg-surface px-4
+              font-mono text-12 font-bold text-chalk-2 transition-colors
+              hover:border-line-3 hover:text-chalk disabled:opacity-40"
+          >
+            <Icon name="copy" size={12} strokeWidth={2} />
+            Copier le texte
+          </button>
+        ) : null}
+
+        <a
+          href={url}
+          className="mt-2 inline-flex h-(--h-tap) w-full items-center justify-center gap-2
+            rounded-(--radius-input) border border-line-2 px-4 font-mono text-12
+            font-bold text-chalk-3 transition-colors hover:border-signal hover:text-signal"
         >
-          <Icon name="send" size={12} strokeWidth={2} />
-          Télécharger le post
-        </button>
+          <Icon name="file" size={12} strokeWidth={2} />
+          Ouvrir la publication
+        </a>
       </div>
     </Sheet>
   );

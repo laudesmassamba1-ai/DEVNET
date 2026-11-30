@@ -16,6 +16,13 @@ import {
   typePair,
   wordBeforeCaret,
 } from "../lib/editor/complete";
+import {
+  appendCommentMarker,
+  commentStyleForPath,
+  hasCommentMarker,
+  insertMentionPseudo,
+  removePreparedComment,
+} from "../lib/code-comments";
 
 let passed = 0;
 const failures: string[] = [];
@@ -96,6 +103,66 @@ function main() {
   check("retour arrière ne touche pas un contenu", noErase === null);
 
   check("un caractère non ouvrant est ignoré", typePair("x", 1, 1, "a") === null);
+
+  /* ── Les commentaires de mention ─────────────────────────────── */
+
+  check(
+    "Python commente en `#`",
+    commentStyleForPath("registre.py").open === "#",
+    commentStyleForPath("registre.py"),
+  );
+  check(
+    "TypeScript commente en `//`",
+    commentStyleForPath("src/app.ts").open === "//",
+    commentStyleForPath("src/app.ts"),
+  );
+  check(
+    "SQL commente en `--`",
+    commentStyleForPath("schema.sql").open === "--",
+    commentStyleForPath("schema.sql"),
+  );
+  check(
+    "HTML referme son commentaire",
+    commentStyleForPath("index.html").close === "-->",
+    commentStyleForPath("index.html"),
+  );
+  check(
+    "un commentaire vide suit le code",
+    appendCommentMarker("const x = 1", { open: "//" }) === "const x = 1 // ",
+    appendCommentMarker("const x = 1", { open: "//" }),
+  );
+  check(
+    "une ligne vide ne prend pas d’espace avant le symbole",
+    appendCommentMarker("", { open: "#" }) === "# ",
+    appendCommentMarker("", { open: "#" }),
+  );
+  check(
+    "un commentaire existant est reconnu",
+    hasCommentMarker("x = 1  # note", { open: "#" }),
+  );
+  check(
+    "le pseudo est inséré après le symbole",
+    insertMentionPseudo("x = 1 # ", "aminata_dev") === "x = 1 # @aminata_dev ",
+    insertMentionPseudo("x = 1 # ", "aminata_dev"),
+  );
+  check(
+    "le pseudo reste dans le commentaire HTML",
+    insertMentionPseudo("<div></div> <!--  --> ", "koffi", "-->") ===
+      "<div></div> <!-- @koffi --> ",
+    insertMentionPseudo("<div></div> <!--  --> ", "koffi", "-->"),
+  );
+  check(
+    "un commentaire préparé et vide est retiré",
+    removePreparedComment("const x = 1 // ", "const x = 1", { open: "//" }) ===
+      "const x = 1",
+    removePreparedComment("const x = 1 // ", "const x = 1", { open: "//" }),
+  );
+  check(
+    "un commentaire rempli est conservé",
+    removePreparedComment("const x = 1 // @koffi", "const x = 1", { open: "//" }) ===
+      "const x = 1 // @koffi",
+    removePreparedComment("const x = 1 // @koffi", "const x = 1", { open: "//" }),
+  );
 
   /* ── Rapport ──────────────────────────────────────────────────── */
 

@@ -13,6 +13,7 @@ import { useToast } from "@/components/Toast";
 import { CursorLayer } from "@/components/collab/CursorLayer";
 import { TeamChat } from "@/components/collab/TeamChat";
 import { useSession } from "@/hooks/useSession";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useCollab } from "@/lib/collab/useCollab";
 import { IDLE, runFile, type RunOutcome } from "@/lib/execution/runner";
 import { DEFAULT_BRANCH, branchErrorText, validateBranchName } from "@/lib/git/refs";
@@ -201,6 +202,12 @@ export default function IdePage() {
   // de discussion restent des états d'écran.
   const [scrollTop, setScrollTop] = useState(0);
   const [chatOpen, setChatOpen] = useState(false);
+  /* Sous `lg`, les deux colonnes latérales (260 + 300 px) ne tiennent pas
+     dans 360 ou 390 px : la zone de code était repoussée hors écran et le
+     programme se trouvait coupé au bord. Elles deviennent des volets que
+     l'on ouvre, et le code prend toute la largeur. */
+  const compactIde = !useMediaQuery("(min-width: 1024px)");
+  const [treeOpen, setTreeOpen] = useState(false);
   const { cursors, messages, sendCursor, sendChat } = useCollab({
     room: open ? `ide:${projectId}:${open}` : null,
     self: profile
@@ -317,6 +324,10 @@ export default function IdePage() {
     (path: string) => {
       setOpen(path);
       setOpenTabs((t) => (t.includes(path) ? t : [path, ...t].slice(0, 12)));
+      /* Sous `lg` l'arborescence est un volet posé sur le code : choisir un
+         fichier doit la refermer, sinon elle reste devant ce qu'on vient
+         d'ouvrir — le geste suivant serait un clic perdu. */
+      setTreeOpen(false);
     },
     [],
   );
@@ -598,6 +609,7 @@ export default function IdePage() {
       <AppShell path="~/ide" immersive>
         <EmptyState
           title="Projet introuvable"
+              surface="éditeur"
           action={
             <button
               type="button"
@@ -630,9 +642,9 @@ export default function IdePage() {
       path={`~/ide/${project.slug ?? project.id}`}
       immersive
     >
-      <div className="flex h-full flex-col">
+      <div className="flex h-full min-w-0 flex-col">
         {/* ── Barre d’onglets ── */}
-        <div className="flex h-9.5 items-center gap-1 border-b border-line-3 bg-surface-2/60 px-2">
+        <div className="flex h-9.5 items-center gap-1 overflow-x-auto border-b border-line-3 bg-surface-2/60 px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {openTabs.length === 0 && (
             <span className="px-2 font-mono text-12 text-chalk-4">
               Aucun fichier ouvert
@@ -658,7 +670,7 @@ export default function IdePage() {
                 >
                   {changed && (
                     <span
-                      className="size-1.5 shrink-0 rounded-full bg-signal"
+                      className="size-1.5 shrink-0 rounded-[var(--radius-pill)] bg-signal"
                       title="Modifications non enregistrées"
                     />
                   )}
@@ -668,7 +680,7 @@ export default function IdePage() {
                   type="button"
                   aria-label={`Fermer ${p}`}
                   onClick={() => closeTab(p)}
-                  className="ml-1.5 flex size-4 shrink-0 items-center justify-center rounded-full text-chalk-4 hover:bg-surface-2 hover:text-chalk"
+                  className="ml-1.5 flex size-4 shrink-0 items-center justify-center rounded-[var(--radius-pill)] text-chalk-4 hover:bg-surface-2 hover:text-chalk"
                 >
                   <Icon name="close" size={9} />
                 </button>
@@ -677,9 +689,18 @@ export default function IdePage() {
           })}
         </div>
 
-        <div className="flex min-h-0 flex-1">
+        <div className="relative flex min-h-0 min-w-0 flex-1">
           {/* ── Arborescence ── */}
-          <aside className="flex w-65 shrink-0 flex-col border-r border-line-3 bg-surface-2/40">
+          <aside
+            className={`${
+              compactIde
+                ? /* Sous `lg` : volet posé sur le code, pas colonne à côté. */
+                  "absolute inset-y-0 left-0 z-30 w-[min(17rem,82vw)] shadow-[6px_0_24px_rgba(0,0,0,0.45)]"
+                : "relative flex w-65 shrink-0"
+            } flex-col border-r border-line-3 bg-surface-2/40 ${
+              compactIde && !treeOpen ? "hidden" : ""
+            }`}
+          >
             <div className="flex items-center justify-between border-b border-line-3 px-2.5 py-2">
               <span className="label-micro text-chalk-3">Fichiers</span>
               <span className="flex items-center gap-1.5">
@@ -707,10 +728,10 @@ export default function IdePage() {
                   <button
                     type="button"
                     onClick={() => setCreatingFile(true)}
-                    className="mo-press mt-3 inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border border-signal px-3 font-mono text-12 font-bold uppercase tracking-[0.12em] text-signal"
+                    className="mo-press mt-3 inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border border-signal px-3 btn-action text-signal"
                   >
                     <Icon name="plus" size={11} strokeWidth={2} />
-                    créer un fichier
+                    Çréer un fichier
                   </button>
                 </div>
               )}
@@ -729,7 +750,17 @@ export default function IdePage() {
           </aside>
 
           {/* ── Éditeur + sortie ── */}
-          <main className="flex min-h-0 flex-1 flex-col">
+          {/* Un seul `main` par document : celui de la coquille. Cette
+              colonne-ci est une région de mise en page (éditeur + sortie),
+              pas le contenu principal du document — deux `main` imbriqués
+              font disparaître le repère sur lequel un lecteur d'écran
+              s'appuie pour sauter au contenu. `role="region"` avec un nom
+              conserve une ancre annoncable, sans voler son rôle à la coquille. */}
+          <div
+            role="region"
+            aria-label="Éditeur et sortie"
+            className="flex min-h-0 min-w-0 flex-1 flex-col"
+          >
             {/* ── Actions haut ── */}
             <div className="flex flex-wrap items-center gap-2 border-b border-line-3 bg-surface-2/40 px-2.5 py-2">
               <div className="flex items-center gap-1.5">
@@ -766,10 +797,26 @@ export default function IdePage() {
               </div>
 
               <div className="ml-auto flex items-center gap-1.5">
+                {compactIde && (
+                  <button
+                    type="button"
+                    onClick={() => setTreeOpen((v) => !v)}
+                    aria-expanded={treeOpen}
+                    aria-label="Afficher l'arborescence des fichiers"
+                    className={`mo-press inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border px-2.5 btn-action
+                      ${treeOpen ? "border-signal text-signal" : "border-line-3 text-chalk-3 hover:border-signal hover:text-signal"}`}
+                  >
+                    <Icon name="file" size={11} />
+                    fichiers
+                    <span className="tnum text-12 text-chalk-4">
+                      {(files ?? []).length}
+                    </span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setChatOpen((v) => !v)}
-                  className={`mo-press inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border px-2.5 font-mono text-12 font-bold uppercase tracking-[0.12em]
+                  className={`mo-press inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border px-2.5 btn-action
                     ${chatOpen ? "border-signal text-signal" : "border-line-3 text-chalk-3 hover:border-signal hover:text-signal"}`}
                 >
                   <Icon name="messages" size={11} />
@@ -782,56 +829,56 @@ export default function IdePage() {
                   type="button"
                   onClick={exportDevcontainer}
                   title="Exporter devcontainer.json"
-                  className="mo-press inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border border-line-3 px-2.5 font-mono text-12 font-bold uppercase tracking-[0.12em] text-chalk-3 hover:border-signal hover:text-signal"
+                  className="btn-action mo-press inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border border-line-3 px-2.5 text-chalk-3 hover:border-signal hover:text-signal"
                 >
                   <Icon name="code" size={11} />
-                  devcontainer
+                  Devcontainer
                 </button>
                 <button
                   type="button"
                   onClick={stopExec}
                   disabled={outcome.status !== "running" && outcome.status !== "loading"}
-                  className="mo-press inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border border-line-3 px-2.5 font-mono text-12 font-bold uppercase tracking-[0.12em] text-chalk-3 hover:border-warn hover:text-warn disabled:opacity-40"
+                  className="btn-action mo-press inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border border-line-3 px-2.5 text-chalk-3 hover:border-warn hover:text-warn disabled:opacity-40"
                 >
                   <Icon name="stop" size={11} strokeWidth={2.2} />
-                  arrêter
+                  Àrrêter
                 </button>
                 <button
                   type="button"
                   onClick={execute}
                   disabled={!current || busy}
-                  className="mo-press inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border border-line-3 px-2.5 font-mono text-12 font-bold uppercase tracking-[0.12em] text-chalk-3 hover:border-signal hover:text-signal disabled:opacity-40"
+                  className="btn-action mo-press inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border border-line-3 px-2.5 text-chalk-3 hover:border-signal hover:text-signal disabled:opacity-40"
                 >
                   <Icon name="bolt" size={11} strokeWidth={2} />
-                  exécuter
+                  Éxécuter
                 </button>
                 <button
                   type="button"
                   onClick={persist}
                   disabled={busy || !dirty}
-                  className="mo-press inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border border-line-3 px-2.5 font-mono text-12 font-bold uppercase tracking-[0.12em] text-chalk-3 hover:border-signal hover:text-signal disabled:opacity-40"
+                  className="btn-action mo-press inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border border-line-3 px-2.5 text-chalk-3 hover:border-signal hover:text-signal disabled:opacity-40"
                 >
                   <Icon name="check" size={11} strokeWidth={2} />
-                  écrire
+                  Écrire
                 </button>
                 <button
                   type="button"
                   onClick={() => setDeletingFile(current?.path ?? null)}
                   disabled={!current || busy}
                   title="Supprimer le fichier ouvert"
-                  className="mo-press inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border border-line-3 px-2.5 font-mono text-12 font-bold uppercase tracking-[0.12em] text-chalk-3 hover:border-danger hover:text-danger disabled:opacity-40"
+                  className="mo-press inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border border-line-3 px-2.5 btn-action text-chalk-3 hover:border-danger hover:text-danger disabled:opacity-40"
                 >
                   <Icon name="trash" size={11} strokeWidth={2} />
-                  effacer
+                  Éffacer
                 </button>
                 <button
                   type="button"
                   onClick={() => setCommitting(true)}
                   disabled={busy}
-                  className="mo-press inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border border-line-3 px-2.5 font-mono text-12 font-bold uppercase tracking-[0.12em] text-chalk-3 hover:border-signal hover:text-signal disabled:opacity-40"
+                  className="mo-press inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border border-line-3 px-2.5 btn-action text-chalk-3 hover:border-signal hover:text-signal disabled:opacity-40"
                 >
                   <Icon name="plus" size={11} strokeWidth={2} />
-                  commit
+                  Çommit
                 </button>
               </div>
             </div>
@@ -869,11 +916,17 @@ export default function IdePage() {
             <div className="border-t border-line-3 bg-surface-2/40 px-2.5 py-2">
               <RunOutput outcome={outcome} />
             </div>
-          </main>
+          </div>
 
           {/* ── Fil d'équipe ── */}
           {chatOpen && (
-            <aside className="flex w-75 shrink-0 flex-col border-l border-line-3 bg-surface-2/40">
+            <aside
+              className={`${
+                compactIde
+                  ? "absolute inset-y-0 right-0 z-30 w-[min(19rem,88vw)] shadow-[-6px_0_24px_rgba(0,0,0,0.45)]"
+                  : "relative flex w-75 shrink-0"
+              } flex-col border-l border-line-3 bg-surface-2/40`}
+            >
               <TeamChat messages={messages} onSend={sendChat} />
             </aside>
           )}
@@ -887,7 +940,7 @@ export default function IdePage() {
         title="Nouvelle branche"
       >
         <div className="space-y-4 p-4">
-          <p className="text-sm leading-relaxed text-chalk-3">
+          <p className="text-sm leading-relaxed text-chalk-2">
             Créer depuis <span className="font-mono text-chalk-2">{branch}</span>
           </p>
           <div className="space-y-2">
@@ -927,7 +980,7 @@ export default function IdePage() {
         title="Nouveau fichier"
       >
         <div className="space-y-4 p-4">
-          <p className="text-sm leading-relaxed text-chalk-3">
+          <p className="text-sm leading-relaxed text-chalk-2">
             Créé sur la branche{" "}
             <span className="font-mono text-chalk-2">{branch}</span>
           </p>
@@ -976,7 +1029,7 @@ export default function IdePage() {
         title="Supprimer le fichier"
       >
         <div className="space-y-4 p-4">
-          <p className="text-sm leading-relaxed text-chalk-3">
+          <p className="text-sm leading-relaxed text-chalk-2">
             Confirmer la suppression de{" "}
             <span className="font-mono text-danger">{deletingFile}</span> sur
             la branche <span className="font-mono text-chalk-2">{branch}</span>.
@@ -1012,7 +1065,7 @@ export default function IdePage() {
         title="Supprimer la branche"
       >
         <div className="space-y-4 p-4">
-          <p className="text-sm leading-relaxed text-chalk-3">
+          <p className="text-sm leading-relaxed text-chalk-2">
             Confirmer la suppression de <span className="font-mono text-danger">{dropping}</span>
           </p>
           <div className="flex justify-end gap-2">
@@ -1041,7 +1094,7 @@ export default function IdePage() {
         title="Enregistrer (commit)"
       >
         <div className="space-y-4 p-4">
-          <p className="text-sm leading-relaxed text-chalk-3">
+          <p className="text-sm leading-relaxed text-chalk-2">
             Branche <span className="font-mono text-chalk-2">{branch}</span>
           </p>
           <div className="space-y-2">

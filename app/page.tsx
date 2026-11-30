@@ -5,18 +5,11 @@ import { useRouter } from "next/navigation";
 import { useSession } from "@/hooks/useSession";
 
 /**
- * Pivot du lancement.
+ * Pivot de l'accueil.
  *
- * `/` n'a plus son propre écran : la scène de lancement (le logo qui se
- * construit en cel shading) est portée par le layout
- * (`components/SplashScreen`) et reste affichée pendant que la
- * redirection déroule dessous — donc la construction ne se joue qu'une
- * fois par chargement réel, au lieu de deux écrans qui se chevauchaient
- * (l'ancienne version empilait un second splash plein écran par-dessus
- * celui du layout).
- *
- * La redirection attend le verdict de la session (connecté → /feed,
- * sinon → /login) ; le splash couvre ce temps et se dissout ensuite.
+ * Aucun écran de lancement : la racine attend seulement le verdict de
+ * session, puis redirige (connecté → /feed, sinon → /login). Le rendu
+ * est volontairement vide, sans animation ni logo intermédiaire.
  */
 export default function AccueilPage() {
   const router = useRouter();

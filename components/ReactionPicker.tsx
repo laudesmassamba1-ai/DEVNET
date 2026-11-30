@@ -125,7 +125,7 @@ export function ReactionPicker({
                   setOpen(false);
                 }}
                 className={`mo-press flex size-7.5 items-center justify-center
-                  rounded-full text-[17px] leading-none
+                  rounded-[var(--radius-pill)] text-17 leading-none
                   transition-[background-color,transform,box-shadow] duration-(--d-fast)
                   hover:scale-115 hover:-translate-y-0.5
                   ${chosen

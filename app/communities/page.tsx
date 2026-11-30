@@ -130,7 +130,7 @@ export default function CommunitiesPage() {
           value={query} onChange={(e) => setQuery(e.target.value)}
           placeholder="Rechercher une communauté…"
           className="mb-4 h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface
-            px-3.5 text-14 shadow-sh-1 placeholder:text-chalk-4
+            px-3.5 text-15 shadow-sh-1 placeholder:text-chalk-4
             focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
         />
 
@@ -162,21 +162,21 @@ export default function CommunitiesPage() {
           <input value={name} onChange={(e) => setName(e.target.value)}
             placeholder="ex: Rust & systèmes"
             className="h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5
-              text-14 shadow-sh-1 placeholder:text-chalk-4" />
+              text-15 shadow-sh-1 placeholder:text-chalk-4" />
         </Field>
 
         <Field label="Description">
           <textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={2}
             placeholder="À quoi sert cette communauté ?"
             className="w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
-              text-14 shadow-sh-1 placeholder:text-chalk-4" />
+              text-15 shadow-sh-1 placeholder:text-chalk-4" />
         </Field>
 
         <Field label="Règlement intérieur">
           <textarea value={rules} onChange={(e) => setRules(e.target.value)} rows={3}
             placeholder="Une règle par ligne. Affiché en tête du fil."
             className="w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
-              text-14 shadow-sh-1 placeholder:text-chalk-4" />
+              text-15 shadow-sh-1 placeholder:text-chalk-4" />
         </Field>
 
         <Field label="Visibilité">
@@ -233,7 +233,7 @@ export default function CommunitiesPage() {
 
 function SectionLabel({ children, top }: { children: React.ReactNode; top?: boolean }) {
   return (
-    <div className={`mb-2.5 flex items-center gap-2.5 text-12 font-bold uppercase tracking-[0.16em]
+    <div className={`mb-2.5 flex items-center gap-2.5 text-12 font-bold uppercase tracking-[0.12em]
       ${top ? "pt-4" : "pt-2"}`}>
       {children}
       <span className="h-0.5 flex-1 bg-surface/85" />
@@ -254,7 +254,7 @@ function CommunityRow({ c, joined, onJoin }: {
           <Icon name={asIconName(c.icon, "globe")} size={18} strokeWidth={1.7} />
         </span>
         <span className="absolute -right-1 -bottom-1 flex size-4.5 items-center justify-center
-          rounded-full border border-line-2 bg-signal text-12 font-extrabold text-void">
+          rounded-[var(--radius-pill)] border border-line-2 bg-signal text-12 font-extrabold text-void">
           {(c.member_count || 0) > 9 ? "9+" : Math.max(1, c.member_count || 1)}
         </span>
       </span>
@@ -262,7 +262,7 @@ function CommunityRow({ c, joined, onJoin }: {
         <div className="flex items-center gap-2">
           <span className="truncate font-bold">{c.name}</span>
           <span className="shrink-0 rounded-(--radius-chip) border border-line-3 px-1.5 py-0.5
-            text-12 font-bold uppercase tracking-[0.1em] text-chalk-3">
+            text-12 font-bold uppercase tracking-[0.12em] text-chalk-3">
             {VISIBILITY_LABEL[c.visibility]}
           </span>
         </div>

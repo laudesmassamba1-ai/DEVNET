@@ -212,13 +212,13 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-[18px] font-extrabold text-chalk">{community.name}</h1>
+                <h1 className="text-17 font-extrabold text-chalk">{community.name}</h1>
                 <span className="rounded-(--radius-chip) border border-line-3 px-2 py-0.5
-                  text-12 font-bold uppercase tracking-[0.1em] text-chalk-3">
+                  text-12 font-bold uppercase tracking-[0.12em] text-chalk-3">
                   {VISIBILITY_LABEL[community.visibility]}
                 </span>
               </div>
-              <p className="mt-1 text-13 leading-relaxed text-chalk-3">
+              <p className="mt-1 text-13 leading-relaxed text-chalk-2">
                 {community.description || "Pas encore de description."}
               </p>
               <p className="mt-1 font-mono text-12 text-chalk-4">
@@ -257,7 +257,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
               écran à part — c'est ce qu'on lit avant de publier. */}
           {community.rules.trim() && (
             <div className="mt-4 rounded-(--radius-input) border border-line-2 bg-surface-2 px-3.5 py-3">
-              <p className="mb-1.5 text-12 font-bold uppercase tracking-[0.16em] text-chalk-3">
+              <p className="mb-1.5 text-12 font-bold uppercase tracking-[0.12em] text-chalk-3">
                 Règlement
               </p>
               <p className="whitespace-pre-line text-sm leading-relaxed text-chalk-2">
@@ -275,7 +275,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
               value={draft} onChange={(e) => setDraft(e.target.value)}
               rows={2} placeholder={`Publier dans ${community.name}…`}
               className="mb-2 w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
-                text-14 leading-[1.6] shadow-sh-1 placeholder:text-chalk-4
+                text-15 leading-[1.6] shadow-sh-1 placeholder:text-chalk-4
                 focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
             />
             <div className="flex justify-end">
@@ -335,7 +335,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
             <input value={invite} aria-label="Inviter par pseudo" onChange={(e) => setInvite(e.target.value)}
               placeholder="Inviter par pseudo (@…)"
               className="h-(--h-input) flex-1 rounded-(--radius-input) border border-line-3 bg-surface
-                px-3.5 text-14 shadow-sh-1 placeholder:text-chalk-4" />
+                px-3.5 text-15 shadow-sh-1 placeholder:text-chalk-4" />
             <button type="button" onClick={addInvite}
               className="mo-press rounded-(--radius-input) border border-line-3 bg-signal px-4
                 text-sm font-bold text-void shadow-sh-1">
@@ -399,7 +399,7 @@ function MemberRow({ m, staff, meId, onChangeRole, onRemove }: {
 }) {
   const isMe = m.user_id === meId;
   return (
-    <div className="mb-2 flex items-center gap-2.5 rounded-(--radius-input) border border-line bg-surface-2
+    <div className="mb-2 flex items-center gap-2.5 rounded-(--radius-input) card-flat-2
       px-2.5 py-2">
       <Avatar name={m.user?.prenom ?? "?"} color={m.user?.avatar_color} />
       <div className="min-w-0 flex-1">
@@ -500,19 +500,19 @@ function SettingsSheet({ community, open, onClose, onSaved, onDeleted }: {
       <Field label="Nom">
         <input value={name} onChange={(e) => setName(e.target.value)}
           className="h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface
-            px-3.5 text-14 shadow-sh-1" />
+            px-3.5 text-15 shadow-sh-1" />
       </Field>
 
       <Field label="Description">
         <textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={2}
           className="w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
-            text-14 shadow-sh-1 " />
+            text-15 shadow-sh-1 " />
       </Field>
 
       <Field label="Règlement intérieur">
         <textarea value={rules} onChange={(e) => setRules(e.target.value)} rows={4}
           className="w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
-            text-14 shadow-sh-1 " />
+            text-15 shadow-sh-1 " />
       </Field>
 
       <Field label="Visibilité">
@@ -551,7 +551,7 @@ function SettingsSheet({ community, open, onClose, onSaved, onDeleted }: {
       </button>
 
       <div className="rounded-(--radius-input) border border-danger/40 p-3.5">
-        <p className="text-12 font-bold uppercase tracking-[0.16em] text-danger">Zone sensible</p>
+        <p className="text-12 font-bold uppercase tracking-[0.12em] text-danger">Zone sensible</p>
         <p className="mt-1 text-12 text-chalk-3">
           Supprimer la communauté ferme le fil. Les publications survivent,
           détachées de tout rayon.

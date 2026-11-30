@@ -32,7 +32,7 @@ export default function GlobalError({
           <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-chalk">
             DevNet n&apos;a pas pu démarrer.
           </h1>
-          <p className="mt-3 text-sm leading-relaxed text-chalk-3">
+          <p className="mt-3 text-sm leading-relaxed text-chalk-2">
             Une erreur est survenue avant même l&apos;affichage de la page.
             Réessayez ; si cela persiste, revenez plus tard.
           </p>

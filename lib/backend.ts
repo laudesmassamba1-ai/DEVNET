@@ -43,6 +43,27 @@ export function getBackend(): BackendProbe {
   return state;
 }
 
+/**
+ * Instantané serveur, volontairement figé.
+ *
+ * Le module vit aussi côté client : une sonde lancée avant l'hydratation
+ * peut déjà avoir écrit « offline » dans `state`. Si le rendu serveur et
+ * le premier rendu client lisaient tous deux cette variable, React verrait
+ * deux textes différents et jetterait l'arbre (« Backend injoignable » vs
+ * « Non vérifié »). L'instantané serveur est donc une constante neutre ;
+ * l'état réel arrive juste après l'hydratation, par l'abonnement.
+ */
+const SERVER_SNAPSHOT: BackendProbe = Object.freeze({
+  state: "unknown",
+  url: null,
+  reason: null,
+  checkedAt: null,
+});
+
+export function getBackendServerSnapshot(): BackendProbe {
+  return SERVER_SNAPSHOT;
+}
+
 function set(next: Partial<BackendProbe>): BackendProbe {
   state = { ...state, ...next };
   emit();

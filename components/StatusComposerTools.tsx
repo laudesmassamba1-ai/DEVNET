@@ -251,6 +251,7 @@ export function StatusComposerFooter(props: FooterProps) {
           icon="crop"
           active={props.zoom > 0}
           disabled={!props.isPhoto}
+          title={props.isPhoto ? undefined : "Ajoute une photo pour recadrer"}
           onClick={props.onZoom}
         />
       </div>

@@ -81,14 +81,14 @@ export function CursorLayer({
           <div key={cursor.userId}>
             {selection && (
               <span
-                className="absolute block rounded-[2px]"
+                className="absolute block rounded-[var(--radius-chip)]"
                 style={{ ...selection, backgroundColor: color, opacity: 0.22 }}
               />
             )}
 
             {/* Le caret : une barre verticale de la hauteur d'une ligne. */}
             <span
-              className="absolute block w-0.5 rounded-full"
+              className="absolute block w-0.5 rounded-[var(--radius-pill)]"
               style={{ top, left, height: lineHeight, backgroundColor: color }}
             />
 

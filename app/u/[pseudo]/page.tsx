@@ -14,6 +14,7 @@ import { ProjectCard } from "@/components/ProjectCard";
 import { ProofPanel } from "@/components/ProofPanel";
 import { PostOwnerTools } from "@/components/PostOwnerTools";
 import { FollowButton } from "@/components/FollowButton";
+import { FriendActionButton } from "@/components/FriendActionButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { badgeFor } from "@/lib/verification";
 import { ReportButton } from "@/components/ReportButton";
@@ -263,6 +264,7 @@ export default function PublicProfilePage({
       <AppShell path={`~/u/${pseudo}`}>
         <EmptyState
           title="Profil introuvable"
+              surface="profil"
           hint={`Aucun compte : « ${pseudo} ».`}
         />
       </AppShell>
@@ -280,7 +282,7 @@ export default function PublicProfilePage({
 
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-1.5">
-              <span className="font-display text-[1.35rem] font-bold tracking-[-0.02em] text-chalk">
+              <span className="font-display text-20 font-bold tracking-[-0.02em] text-chalk">
                 {user?.prenom ?? "…"}
               </span>
               {user?.verified && (
@@ -408,19 +410,12 @@ export default function PublicProfilePage({
               }}
             />
 
-            <button
-              type="button"
-              onClick={openConversation}
-              aria-label={`Écrire à ${user.prenom}`}
-              className="inline-flex h-(--h-tap) items-center justify-center gap-1.5
-                rounded-(--radius-input) border border-line-3 bg-surface
-                px-3.5 font-mono text-12 font-bold tracking-[0.12em]
-                uppercase transition-[border-color,color]
-                duration-(--d-fast) hover:border-signal hover:text-signal"
-            >
-              <Icon name="messages" size={14} />
-              écrire
-            </button>
+            <FriendActionButton
+              me={profile?.id ?? null}
+              targetId={user.id}
+              targetPseudo={user.pseudo}
+              onMessage={openConversation}
+            />
 
             {/* Signaler un compte est un geste plus grave que signaler un
                 post : il n'est donc pas dans la rangée des actions
@@ -433,8 +428,7 @@ export default function PublicProfilePage({
                 targetLabel="ce compte"
                 targetAuthorId={user.id}
                 className="inline-flex items-center gap-1.5 rounded-(--radius-chip)
-                  border-(--bw-thin) border-line px-2 py-1 font-mono text-12
-                  uppercase tracking-[0.1em] text-chalk-4
+                  border-(--bw-thin) border-line px-2 py-1 btn-action text-chalk-4
                   transition-[color,border-color] duration-(--d-fast)
                   hover:border-danger hover:text-danger"
               />
@@ -535,7 +529,7 @@ export default function PublicProfilePage({
                     )
                   }
                   className="mo-press inline-flex items-baseline gap-1.5 py-[2px]
-                    font-mono text-12 uppercase tracking-[0.1em] text-chalk-4
+                    font-mono text-12 uppercase tracking-[0.12em] text-chalk-4
                     transition-colors duration-(--d-fast) hover:text-signal"
                 >
                   <span className="tnum text-15 font-bold text-chalk">{count}</span>
@@ -635,6 +629,7 @@ export default function PublicProfilePage({
             {projects?.length === 0 && (
               <EmptyState
                 title="Aucun projet"
+              surface="profil"
                 hint={isMe ? undefined : "Pas de dépôt public."}
                 action={
                   isMe ? (
@@ -721,7 +716,7 @@ export default function PublicProfilePage({
                             </span>
                             {repo.description && (
                               <span className="mt-0.5 line-clamp-2 block text-12
-                                leading-snug text-chalk-3">
+                                leading-snug text-chalk-2">
                                 {repo.description}
                               </span>
                             )}

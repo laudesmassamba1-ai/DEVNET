@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "skills": {
+    "anti-slop-writing": {
+      "source": "adewale/anti-slop-writing",
+      "commit": "262db2d1e387de148a17bff9b39f3144915b0acb",
+      "sourceType": "github",
+      "skillPath": "skills/anti-slop-writing/SKILL.md",
+      "computedHash": "51f8b7c22b0c27dc754bfc48e79b791afde7a04c68aa40fed30f8099a3cf7373"
+    },
+    "design-review": {
+      "source": "craftwork.design",
+      "sourceUrl": "https://craftwork.design/skills/design-review",
+      "sourceType": "well-known",
+      "computedHash": "dfc1155a7eb74fbadc4def3d004dc4c03de330412b2dd76981cadb9636cc1431",
+      "wellKnownDigest": "sha256:19beca25fe1c5e9f4c0b580eb68ad48182adbd48f4057af5b9fb87ec1806eb23"
+    },
+    "motion-design": {
+      "source": "ArnavPuri/designskills",
+      "commit": "c7873015add8571ca95043febad0d9e6c97ee5c6",
+      "sourceType": "github",
+      "skillPath": "skills/motion-design/SKILL.md",
+      "computedHash": "3f28bf9597a379f8683616f82bc30c5d0d019366d0eea4631454c273d1006a97"
+    },
+    "no-ai-slop": {
+      "source": "claudiusararu/unslop-ui-skill",
+      "commit": "f954aaf0d21c47d66bfc318b1aab904cf650c109",
+      "sourceType": "github",
+      "skillPath": ".claude/skills/no-ai-slop/SKILL.md",
+      "computedHash": "e468926940e0bff137e11233620c36a3b8e409ade3dfc3739f1ad6009cca276f"
+    }
+  }
+}

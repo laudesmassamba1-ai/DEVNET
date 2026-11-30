@@ -69,7 +69,7 @@ export function MaintenanceGate({ children }: { children: React.ReactNode }) {
       <h1 className="max-w-prose font-display text-display-l font-semibold tracking-tight">
         {state.message || "DevNet revient dans un instant."}
       </h1>
-      <p className="max-w-prose text-13 leading-relaxed text-chalk-3">
+      <p className="max-w-prose text-13 leading-relaxed text-chalk-2">
         Tes données sont intactes. La lecture reprend dès la réouverture.
       </p>
       <div className="mt-2 flex flex-wrap items-center justify-center gap-3">

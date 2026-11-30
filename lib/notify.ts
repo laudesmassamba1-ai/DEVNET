@@ -91,6 +91,7 @@ export function notificationKey(n: {
   comment_id?: string | null;
   conversation_id?: string | null;
   sanction_id?: string | null;
+  code_mention_id?: string | null;
 }): string {
   return [
     n.recipient_id,
@@ -100,6 +101,7 @@ export function notificationKey(n: {
     n.comment_id ?? "",
     n.conversation_id ?? "",
     n.sanction_id ?? "",
+    n.code_mention_id ?? "",
   ].join("|");
 }
 
@@ -120,7 +122,13 @@ export function groupKey(n: DisplayNotification): string {
         ? (n.sanction_id ?? "")
         : n.kind === "follow"
           ? ""
-          : (n.post_id ?? "");
+          : n.kind === "mention"
+            // Une mention de code n'a pas de publication. Sans cette
+            // branche, toutes les mentions de code d'une même personne
+            // seraient repliées en une seule ligne, et leurs messages
+            // distincts disparaîtraient derrière le plus récent.
+            ? (n.post_id ?? n.code_mention_id ?? "")
+            : (n.post_id ?? "");
   return `${n.kind}|${n.actor_id ?? ""}|${target}`;
 }
 

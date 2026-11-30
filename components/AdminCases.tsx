@@ -218,7 +218,7 @@ export function AdminCases() {
               ] as [string, number][]
             ).map(([label, value]) => (
               <div key={label} className="rounded-md border border-line-2 bg-surface-2 px-3 py-2">
-                <dt className="font-mono text-11 uppercase tracking-widest text-chalk-4">{label}</dt>
+                <dt className="font-mono text-12 uppercase tracking-widest text-chalk-4">{label}</dt>
                 <dd className="mt-0.5 font-display text-xl font-semibold text-chalk">{value}</dd>
               </div>
             ))}
@@ -235,14 +235,14 @@ export function AdminCases() {
                 return (
                   <div key={category} className="flex items-baseline justify-between gap-2 border-b border-line-2 pb-1.5">
                     <dt className="text-12 text-chalk-2">{category}</dt>
-                    <dd className="font-mono text-11 uppercase tracking-widest text-chalk-4">
+                    <dd className="font-mono text-12 uppercase tracking-widest text-chalk-4">
                       {value.severity ?? "—"} · {value.auto ?? "—"}
                     </dd>
                   </div>
                 );
               })}
             </dl>
-            <p className="mt-3 font-mono text-11 text-chalk-4">
+            <p className="mt-3 font-mono text-12 text-chalk-4">
               seuils : {String((overview.policy.thresholds as { hold_at?: unknown }).hold_at ?? "—")}
               {" · "}suppression auto : non
               {" · "}bannissement auto : non
@@ -254,7 +254,7 @@ export function AdminCases() {
           <div className="mt-4 overflow-x-auto border-y border-line-2">
             <table className="w-full text-left text-12">
               <caption className="sr-only">Exécutions récentes par moteur</caption>
-              <thead className="font-mono text-11 uppercase tracking-widest text-chalk-4">
+              <thead className="font-mono text-12 uppercase tracking-widest text-chalk-4">
                 <tr>
                   <th className="py-2 pr-3">moteur</th>
                   <th className="py-2 pr-3">exécutions</th>
@@ -328,7 +328,7 @@ export function AdminCases() {
                   </span>
                   <span className="flex items-center gap-2">
                     <span
-                      className={`font-mono text-11 uppercase tracking-widest ${
+                      className={`font-mono text-12 uppercase tracking-widest ${
                         item.priority === "urgent" || item.priority === "high"
                           ? "text-danger"
                           : "text-chalk-4"
@@ -360,7 +360,7 @@ export function AdminCases() {
             </button>
           </div>
 
-          <p className="mt-2 text-13 leading-relaxed text-chalk-3">
+          <p className="mt-2 text-13 leading-relaxed text-chalk-2">
             {detail.summary || "Aucun résumé."} · politique {detail.policy_version} ·{" "}
             {detail.assigned_pseudo ? `assigné à ${detail.assigned_pseudo}` : "non assigné"}
           </p>
@@ -387,7 +387,7 @@ export function AdminCases() {
           <div className="mt-4 overflow-x-auto border-y border-line-2">
             <table className="w-full text-left text-12">
               <caption className="sr-only">Constats du dossier</caption>
-              <thead className="font-mono text-11 uppercase tracking-widest text-chalk-4">
+              <thead className="font-mono text-12 uppercase tracking-widest text-chalk-4">
                 <tr>
                   <th className="py-2 pr-3">moteur</th>
                   <th className="py-2 pr-3">catégorie</th>
@@ -500,9 +500,9 @@ export function AdminCases() {
               <button
                 type="submit"
                 disabled={busy !== null}
-                className="min-h-11 rounded-md border border-danger bg-danger/10 px-3 font-mono text-12 font-bold uppercase tracking-widest text-danger disabled:opacity-40"
+                className="btn-action min-h-11 rounded-md border border-danger bg-danger/10 px-3 text-danger disabled:opacity-40"
               >
-                enregistrer la décision
+                Énregistrer la décision
               </button>
             </div>
           </form>
@@ -545,7 +545,7 @@ export function AdminCases() {
             </pre>
           )}
 
-          <ol className="mt-3 space-y-1 font-mono text-11 text-chalk-4">
+          <ol className="mt-3 space-y-1 font-mono text-12 text-chalk-4">
             {detail.events.map((event) => (
               <li key={event.id}>
                 {new Date(event.created_at).toLocaleString("fr-FR")} · {event.event}

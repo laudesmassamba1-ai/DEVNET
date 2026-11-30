@@ -208,7 +208,7 @@ export default function GroupsPage() {
           value={query} onChange={(e) => setQuery(e.target.value)}
           placeholder="Rechercher un groupe…"
           className="mb-4 h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface
-            px-3.5 text-14 shadow-sh-1 placeholder:text-chalk-4
+            px-3.5 text-15 shadow-sh-1 placeholder:text-chalk-4
             focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
         />
 
@@ -221,7 +221,7 @@ export default function GroupsPage() {
         {mine.length > 0 && (
           <>
             <div className="mb-2.5 flex items-center gap-2.5 pt-2 text-12 font-bold
-              uppercase tracking-[0.16em]">
+              uppercase tracking-[0.12em]">
               Mes groupes
               <span className="h-0.5 flex-1 bg-surface/85" />
             </div>
@@ -234,7 +234,7 @@ export default function GroupsPage() {
         {others.length > 0 && (
           <>
             <div className="mb-2.5 flex items-center gap-2.5 pt-4 text-12 font-bold
-              uppercase tracking-[0.16em]">
+              uppercase tracking-[0.12em]">
               Découvrir
               <span className="h-0.5 flex-1 bg-surface/85" />
             </div>
@@ -253,7 +253,7 @@ export default function GroupsPage() {
           <input value={name} aria-label="Nom du groupe" onChange={(e) => setName(e.target.value)}
             placeholder="ex: Algo & Structures L2"
             className="h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5
-              text-14 shadow-sh-1 placeholder:text-chalk-4" />
+              text-15 shadow-sh-1 placeholder:text-chalk-4" />
         </div>
 
         <div className="mb-4">
@@ -263,7 +263,7 @@ export default function GroupsPage() {
           <textarea value={desc} aria-label="Description du groupe" onChange={(e) => setDesc(e.target.value)} rows={2}
             placeholder="À quoi sert ce groupe ?"
             className="w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
-              text-14 shadow-sh-1 placeholder:text-chalk-4" />
+              text-15 shadow-sh-1 placeholder:text-chalk-4" />
         </div>
 
         <div className="mb-4">
@@ -272,7 +272,7 @@ export default function GroupsPage() {
           </label>
           <select value={category} aria-label="Catégorie du groupe" onChange={(e) => setCategory(e.target.value)}
             className="h-(--h-input) w-full cursor-pointer rounded-(--radius-input) border border-line-3
-              bg-surface px-3.5 text-14 shadow-sh-1">
+              bg-surface px-3.5 text-15 shadow-sh-1">
             {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
           </select>
         </div>
@@ -329,16 +329,15 @@ function GroupRow({ g, joined, onJoin }: {
           plusieurs personnes, sans avoir à charger leurs avatars. */}
       <span className="relative size-10.5 shrink-0">
         <span className="flex size-8.5 items-center justify-center rounded-(--radius-input)
-          border border-line-3 bg-surface-2 text-signal-d">
+          border border-line-3 bg-surface-2 text-chalk-2">
           <Icon name={asIconName(g.emoji, "groups")} size={18} strokeWidth={1.7} />
         </span>
-        <span className="absolute -right-1 -bottom-1 flex size-4.5 items-center justify-center
-          rounded-full border border-line-2 bg-signal text-12 font-extrabold text-void">
+        <span className="absolute -right-1 -bottom-1 flex size-4.5 items-center justify-center rounded-[var(--radius-pill)] border border-line-3 bg-surface text-12 font-extrabold text-chalk-2">
           {count > 9 ? "9+" : count}
         </span>
       </span>
       <div className="min-w-0 flex-1">
-        <div className="text-14 font-bold">{g.name}</div>
+        <div className="text-15 font-bold">{g.name}</div>
         {g.description ? (
           <div className="mt-0.5 truncate text-12 text-chalk-3">{g.description}</div>
         ) : null}

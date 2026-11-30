@@ -257,7 +257,7 @@ export function BottomNav({ isAdmin }: { isAdmin: boolean }) {
                 onClick={() => setMoreOpen(false)}
                 aria-current={active ? "page" : undefined}
                 className={`flex min-h-(--h-tap) items-center gap-3
-                  rounded-(--radius-input) px-3 text-14
+                  rounded-(--radius-input) px-3 text-15
                   ${active ? "bg-surface-2 text-signal" : "text-chalk-2 hover:bg-surface-2"}`}
               >
                 <SectionIcon name={link.icon} size={18} />
@@ -272,7 +272,7 @@ export function BottomNav({ isAdmin }: { isAdmin: boolean }) {
               onClick={() => setMoreOpen(false)}
               aria-current={pathname.startsWith("/admin") ? "page" : undefined}
               className={`flex min-h-(--h-tap) items-center gap-3
-                rounded-(--radius-input) px-3 text-14
+                rounded-(--radius-input) px-3 text-15
                 ${pathname.startsWith("/admin")
                   ? "bg-surface-2 text-signal"
                   : "text-chalk-2 hover:bg-surface-2"}`}
@@ -288,7 +288,7 @@ export function BottomNav({ isAdmin }: { isAdmin: boolean }) {
               href={link.href}
               onClick={() => setMoreOpen(false)}
               className="flex min-h-(--h-tap) items-center gap-3
-                rounded-(--radius-input) px-3 text-14 text-chalk-3
+                rounded-(--radius-input) px-3 text-15 text-chalk-3
                 hover:bg-surface-2"
             >
               {link.label}
@@ -327,9 +327,16 @@ export function Sidebar({
   const pending = usePendingVisible();
 
   return (
-    <aside
+    <nav
       data-tour="nav-main"
       data-shell="side"
+      /* Une `<aside>` sans nom accessible devient un repère « complementary »
+         générique — et dès qu'une page ajoute un rail de contexte, la page a
+         deux repères identiques. C'est ici un vrai élément `nav` : un
+         `role="navigation"` posé sur une `<aside>` serait un rôle non
+         autorisé, et axe le signale. Nommer le repère le rend utilisable
+         comme destination directe. */
+      aria-label="Navigation des sections"
       className="sticky top-[var(--h-banner,0px)] hidden h-[calc(100dvh-var(--h-banner,0px))]
         w-59 shrink-0 flex-col rounded-(--radius-card) border-r-(--bw-heavy) border-edge
         glass shell:flex"
@@ -338,7 +345,7 @@ export function Sidebar({
       <div className="flex h-[calc(var(--h-topbar)-var(--h-safe-top))] shrink-0 items-center gap-2.5
         border-b-(--bw-thin) border-line px-4">
         <Logo size={26} className="mo-pop" key={path} />
-        <span className="font-display text-[1.15rem] font-bold
+        <span className="font-display text-17 font-bold
           tracking-[-0.02em] leading-none text-chalk">
           DevNet<span className="text-signal">.</span>
         </span>
@@ -349,7 +356,7 @@ export function Sidebar({
             aria-label="Replier la navigation"
             title="Replier la navigation"
             className="mo-press ml-auto flex size-(--h-action) shrink-0 items-center
-              justify-center rounded-full border-(--bw-thin) border-line-2/40 text-chalk-4
+              justify-center rounded-[var(--radius-pill)] border-(--bw-thin) border-line-2/40 text-chalk-4
               transition-colors hover:border-signal hover:bg-signal hover:text-void"
           >
             <Icon name="chevron-left" size={14} />
@@ -369,7 +376,7 @@ export function Sidebar({
                   href={l.href}
                   prefetch={false}
                   aria-current={active ? "page" : undefined}
-                  className={`glass-pill relative mx-2 flex items-center gap-2.5 rounded-full
+                  className={`glass-pill relative mx-2 flex items-center gap-2.5 rounded-[var(--radius-pill)]
                     px-3.5 py-2.5 text-13
                     transition-[color,background-color] duration-(--d-fast)
                     ease-(--ease-continuous)
@@ -463,26 +470,40 @@ export function Sidebar({
         </ul>
       </div>
 
+      {/* Le pied de la barre était un flux de liens monospace qui, à
+          240 px de large, se repliait en trois lignes inégales : « CGU »
+          tout seul, « Confidentialité » coupé en deux. Une liste verticale
+          à une entrée par ligne, avec la même grille icône + libellé que
+          le menu principal au-dessus — le pied devient une continuation du
+          menu, pas un paragraphe de mentions. */}
       <nav
         aria-label="Informations"
-        className="flex shrink-0 flex-wrap gap-x-3 gap-y-1 border-t-(--bw-thin)
-          border-line px-4 py-2 font-mono text-12 text-chalk-4"
+        className="shrink-0 border-t-(--bw-thin) border-line py-1.5"
       >
-        <Link
-          href="/settings"
-          prefetch={false}
-          className="inline-flex items-center gap-1 hover:text-chalk-2"
-        >
-          <Icon name="settings" size={9} strokeWidth={1.8} />
-          Paramètres
-        </Link>
-        {/* Ces pages publiques sont précachées en HTML par le service worker.
-            Un lien document les rouvre hors-ligne sans payer un payload RSC. */}
-        <a href="/aide" className="hover:text-chalk-2">Aide</a>
-        <a href="/a-propos" className="hover:text-chalk-2">À propos</a>
-        <a href="/confidentialite" className="hover:text-chalk-2">Confidentialité</a>
-        <a href="/cgu" className="hover:text-chalk-2">CGU</a>
-        <a href="/setup" className="hover:text-chalk-2">Diagnostic</a>
+        <ul className="flex flex-col">
+          {([
+            { href: "/settings", label: "Paramètres", icon: "settings" },
+            { href: "/aide", label: "Aide", icon: "help" },
+            { href: "/a-propos", label: "À propos", icon: "info" },
+            { href: "/confidentialite", label: "Confidentialité", icon: "lock" },
+            { href: "/cgu", label: "Conditions d'utilisation", icon: "file" },
+            { href: "/setup", label: "Diagnostic", icon: "terminal" },
+          ] as const).map((l) => (
+            <li key={l.href}>
+              {/* Ces pages publiques sont précachées en HTML par le service
+                  worker : un `<a>` simple les rouvre hors-ligne sans payer
+                  un payload RSC. */}
+              <a
+                href={l.href}
+                className="flex min-h-8 items-center gap-2 px-4 font-mono text-12
+                  text-chalk-4 transition-colors duration-(--d-fast) hover:text-chalk-2"
+              >
+                <Icon name={l.icon} size={11} strokeWidth={1.8} className="shrink-0" />
+                <span className="truncate">{l.label}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
       </nav>
 
       {/* Ligne d'état : sur grand écran elle rejoint le pied du panneau,
@@ -496,10 +517,17 @@ export function Sidebar({
         )}
         <div className="mt-1.5 flex items-center gap-2">
           {demo ? (
-            <span className="label-micro flex items-center gap-1 rounded-full bg-signal
-              px-1.5 py-px text-void">
-              <Icon name="bolt" size={9} strokeWidth={2.4} />
-              démo
+            /* « démo » est un état du produit, pas une action : il n'a
+               jamais été cliquable, mais sa pastille orange pleine lui en
+               donnait l'air, au point de se confondre avec les badges de
+               non-lus. Une puce et un libellé éteint disent la même chose
+               sans emprunter la grammaire de l'action. */
+            <span className="label-micro flex items-center gap-1.5 text-chalk-3">
+              <span
+                aria-hidden="true"
+                className="block size-[5px] rounded-[var(--radius-pill)] bg-signal"
+              />
+              démonstration
             </span>
           ) : pending ? (
             /* Le réseau travaille : le mini-logo suit le vrai temps des
@@ -515,6 +543,6 @@ export function Sidebar({
         </div>
 
       </div>
-    </aside>
+    </nav>
   );
 }

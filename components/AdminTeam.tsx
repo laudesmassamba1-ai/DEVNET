@@ -8,6 +8,7 @@ import { Stagger } from "@/components/Motion";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { fetchAccounts, type AdminAccount } from "@/lib/admin-accounts";
 import { VERIFY_OFFICIAL } from "@/lib/verification";
+import { formatDate } from "@/lib/utils";
 
 /**
  * L'équipe d'administration — `/admin/team`.
@@ -66,7 +67,7 @@ export function AdminTeam() {
   return (
     <section className="px-(--gutter) py-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-[18px] font-semibold tracking-[-0.02em]">
+        <h2 className="font-display text-17 font-semibold tracking-[-0.02em]">
           Équipe d’administration
         </h2>
         {admins !== null && (
@@ -76,7 +77,7 @@ export function AdminTeam() {
         )}
       </div>
 
-      <p className="mt-2 max-w-prose text-13 leading-relaxed text-chalk-3">
+      <p className="mt-2 max-w-prose text-13 leading-relaxed text-chalk-2">
         Le modèle ne connaît aujourd’hui qu’un seul rôle,{" "}
         <code className="text-chalk-2">is_admin</code>. Les rôles granulaires
         (sécurité, analyste, approbation à deux) n’existent pas encore : cette
@@ -149,7 +150,7 @@ export function AdminTeam() {
               <p className="mt-0.5 font-mono text-12 text-chalk-4">
                 {account.account_type === "professional" ? "professionnel" : "étudiant"}
                 {" · membre depuis "}
-                {new Date(account.created_at).toLocaleDateString("fr-FR")}
+                {formatDate(account.created_at)}
               </p>
             </div>
 

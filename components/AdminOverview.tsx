@@ -73,7 +73,7 @@ function MetricBlock({
   return (
     <div className="min-w-0 border-l border-line-2 pl-3 first:border-l-0 first:pl-0">
       <dt className="text-12 text-chalk-4">{label}</dt>
-      <dd className="mt-1 font-mono text-[22px] font-semibold tabular-nums text-chalk">
+      <dd className="mt-1 font-mono text-20 font-semibold tabular-nums text-chalk">
         {metric.value === null ? "—" : metric.value.toLocaleString("fr-FR")}
       </dd>
       {metric.error && <p className="mt-1 text-12 text-warn">{metric.error}</p>}
@@ -198,15 +198,6 @@ export function AdminOverview() {
   }, [profile?.is_admin]);
 
   if (!profile?.is_admin) return null;
-  const shortcuts = [
-    ["Comptes", "/admin", "profile"],
-    ["Signalements", "/admin/content", "flag"],
-    ["Sécurité", "/admin/security", "lock"],
-    ["Audit", "/admin/audit", "file"],
-    ["Système", "/admin/data", "server"],
-    ["Radar", "/admin/radar", "target"],
-    ["Paramètres", "/admin/settings", "settings"],
-  ] as const satisfies readonly [string, string, IconName][];
 
   return (
     <section className="border-b border-line-2" aria-labelledby="admin-overview-title">
@@ -215,7 +206,7 @@ export function AdminOverview() {
           <p className="font-mono text-12 text-chalk-4">TABLEAU DE BORD</p>
           <h2
             id="admin-overview-title"
-            className="mt-1 font-display text-[22px] font-semibold tracking-[-0.03em] text-chalk"
+            className="mt-1 font-display text-20 font-semibold tracking-[-0.03em] text-chalk"
           >
             Activité du réseau
           </h2>
@@ -284,19 +275,6 @@ export function AdminOverview() {
         </>
       ) : null}
 
-      <nav aria-label="Raccourcis admin" className="flex flex-wrap gap-2 px-(--gutter) pb-5">
-        {shortcuts.map(([label, href, icon]) => (
-          <Link
-            key={href}
-            href={href}
-            className="inline-flex min-h-(--h-tap) items-center gap-2 border border-line-2
-              px-3 text-12 text-chalk-3 transition-colors hover:border-signal hover:text-signal"
-          >
-            <Icon name={icon} size={14} />
-            {label}
-          </Link>
-        ))}
-      </nav>
     </section>
   );
 }

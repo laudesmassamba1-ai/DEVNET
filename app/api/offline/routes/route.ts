@@ -24,7 +24,16 @@ type Row = { path?: string; id?: string; pseudo?: string };
 export async function GET(): Promise<NextResponse> {
   const userId = await currentUserId();
   if (!userId) {
-    return NextResponse.json({ paths: [] }, { status: 401, headers: NO_STORE });
+    /* Une liste de préchauffage vide n'est pas un refus d'authentifier :
+     * c'est la réponse exacte à « quelles pages précacher pour moi ? »
+     * quand aucune page n'est réservée. Rendre 401 ici peuplait la console
+     * d'une erreur sur chaque navigation — et, à force d'être toujours là,
+     * elle ne signalait plus rien. Le client n'a rien à rejouer : il n'a
+     * rien à préchauffer.
+     *
+     * Ce n'est pas un élargissement d'accès : la route ne renvoie que des
+     * chemins, et le cas anonyme ne reçoit rien du tout. */
+    return NextResponse.json({ paths: [] }, { status: 200, headers: NO_STORE });
   }
 
   try {

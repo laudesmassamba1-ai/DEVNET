@@ -126,7 +126,7 @@ export function AdminDependencies() {
 
       <section className="px-(--gutter) py-5">
         <h2 className="font-display text-display-m font-semibold">Ports et adaptateurs</h2>
-        <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+        <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
           Un port est un contrat ; un adaptateur est une façon de le tenir.
           Plusieurs existent pour le même port, et un seul tourne.
         </p>
@@ -141,7 +141,7 @@ export function AdminDependencies() {
               <p className="mt-1 font-mono text-12 text-signal">
                 {adapter.selected ?? "aucun adaptateur actif"}
               </p>
-              <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+              <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
                 {adapter.note}
               </p>
               <ul className="mt-2 flex flex-wrap gap-1.5">
@@ -167,13 +167,13 @@ export function AdminDependencies() {
           Adaptateurs orphelins
         </h2>
         {data.orphans.length === 0 ? (
-          <p className="mt-2 max-w-prose text-13 leading-relaxed text-chalk-3">
+          <p className="mt-2 max-w-prose text-13 leading-relaxed text-chalk-2">
             Aucun. Chaque implémentation présente dans le dépôt est choisie
             dans au moins une configuration.
           </p>
         ) : (
           <>
-            <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+            <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
               Présents dans le dépôt, jamais instanciés. Soit du code mort, soit
               une bascule prévue mais jamais câblée.
             </p>
@@ -192,7 +192,7 @@ export function AdminDependencies() {
 
       <section className="px-(--gutter) py-5">
         <h2 className="font-display text-display-m font-semibold">Services externes</h2>
-        <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+        <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
           Configuration seulement : cette page ne sonde aucun service. Un
           registre qui appellerait Google et GitHub à chaque ouverture serait
           lent, et mentirait en cas de panne réseau.

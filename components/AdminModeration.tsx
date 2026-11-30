@@ -241,11 +241,10 @@ export function AdminModeration() {
                           "Signal confirmé",
                         )
                       }
-                      className="min-h-11 rounded-md border border-danger
-                        bg-danger/8 px-3 font-mono text-12 font-bold uppercase tracking-widest
-                        text-danger disabled:opacity-40"
+                      className="btn-action min-h-11 rounded-md border border-danger
+                        bg-danger/8 px-3 text-danger disabled:opacity-40"
                     >
-                      confirmer
+                      Confirmer
                     </button>
                     <button
                       type="button"
@@ -257,10 +256,10 @@ export function AdminModeration() {
                           "Signal écarté",
                         )
                       }
-                      className="min-h-11 rounded-md border border-line-3
-                        px-3 font-mono text-12 text-chalk-3 disabled:opacity-40"
+                      className="btn-action min-h-11 rounded-md border border-line-3
+                        px-3 text-chalk-3 disabled:opacity-40"
                     >
-                      écarter
+                      Écarter
                     </button>
                     {typeof flag.details?.phash === "string" && flag.details.phash.length > 0 && (
                       <button
@@ -296,7 +295,7 @@ export function AdminModeration() {
           <h3 id="moderation-media" className="font-display text-15 font-semibold">
             Médias bloqués
           </h3>
-          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
             Une empreinte perceptuelle reconnaît une image recadrée ou réencodée.
             Le renvoi d&apos;un média banni est refusé avant stockage.
           </p>
@@ -337,11 +336,9 @@ export function AdminModeration() {
             <button
               type="submit"
               disabled={busy !== null}
-              className="min-h-11 rounded-md border border-line-3
-                px-3 font-mono text-12 font-bold uppercase tracking-widest text-chalk-2
-                disabled:opacity-40"
+              className="btn-action min-h-11 rounded-md border border-line-3 px-3 text-chalk-2 disabled:opacity-40"
             >
-              bannir
+              Bannir
             </button>
           </form>
 
@@ -382,7 +379,7 @@ export function AdminModeration() {
           <h3 id="moderation-domains" className="font-display text-15 font-semibold">
             Domaines bloqués
           </h3>
-          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
             Le moteur de liens ne visite jamais une URL. Il compare le domaine à
             cette liste, tenue par des décisions humaines. Un domaine bloqué
             retient la publication ; un lien seulement suspect ouvre un dossier.
@@ -438,9 +435,9 @@ export function AdminModeration() {
             <button
               type="submit"
               disabled={busy !== null}
-              className="min-h-11 rounded-md border border-line-3 px-3 font-mono text-12 font-bold uppercase tracking-widest text-chalk-2 disabled:opacity-40"
+              className="btn-action min-h-11 rounded-md border border-line-3 px-3 text-chalk-2 disabled:opacity-40"
             >
-              bloquer
+              Bloquer
             </button>
           </form>
           {data.domains.length === 0 ? (
@@ -481,7 +478,7 @@ export function AdminModeration() {
           <h3 id="moderation-terms" className="font-display text-15 font-semibold">
             Termes administrables
           </h3>
-          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
             La liste de base est dans le code, versionnée et testée. Ici, on
             ajoute ce qui est propre à la communauté, sans redéployer.
           </p>
@@ -540,12 +537,10 @@ export function AdminModeration() {
             <button
               type="submit"
               disabled={busy !== null || term.trim().length < 2}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-md
-                border border-signal bg-signal/10 px-3 font-mono text-12 font-bold
-                uppercase tracking-widest text-signal disabled:opacity-40"
+              className="btn-action inline-flex min-h-11 items-center gap-1.5 rounded-md border border-signal bg-signal/10 px-3 text-signal disabled:opacity-40"
             >
               <Icon name="check" size={12} strokeWidth={2.4} />
-              ajouter
+              Àjouter
             </button>
           </form>
 

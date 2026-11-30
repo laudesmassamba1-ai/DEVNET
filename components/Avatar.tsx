@@ -9,7 +9,7 @@ import type { AvatarColor } from "@/lib/types";
 const SIZE = {
   sm: "size-8.5 text-13",
   md: "size-10.5 text-15",
-  lg: "size-18 text-[26px] border-(--bw-heavy)",
+  lg: "size-18 text-26 border-(--bw-heavy)",
 } as const;
 
 export function Avatar({
@@ -82,37 +82,53 @@ export function EmptyState({
   hint,
   icon,
   action,
+  surface,
 }: {
   title: string;
   hint?: string;
   icon?: React.ReactNode;
   action?: React.ReactNode;
+  /**
+   * De quoi cette surface est vide. Le bandeau du haut le porte, le corps
+   * porte le titre : sans `surface`, le bandeau se retire plutôt que de
+   * répéter la même ligne deux fois.
+   */
+  surface?: string;
 }) {
   return (
     <div className="mo-scale mx-3 my-4 rounded-(--radius-card) border border-dashed border-line-2 bg-surface/50"
       role="status">
+      {surface && (
       <div className="flex items-center gap-2 border-b border-dashed border-line-2 px-4 py-2">
         <Icon name="terminal" size={11} className="text-signal" />
-        <span className="label-micro text-chalk-4">buffer vide</span>
+        {/* Le bandeau disait « buffer vide » sur chacun des 47 états vides
+            du produit. C'est le nom d'une structure de données, pas une
+            information pour l'utilisateur — et répété partout, il ne
+            qualifiait plus rien. Il dit désormais de quoi cette surface
+            est vide, ce que le titre, lui, ne porte pas. */}
+        <span className="label-micro text-chalk-4">{surface}</span>
       </div>
+      )}
 
       <div className="flex flex-col items-center gap-3 px-7 py-8 text-center">
-        {/* L'icône respire : un état vide silencieux se lit comme une
-            panne ; la respiration discrète dit « la surface est prête,
-            il ne s'est encore rien passé ici ». `prefers-reduced-motion`
-            la coupe — l'information vit aussi dans le texte. */}
-        <div className="mo-breathe flex size-11.5 items-center justify-center rounded-(--radius-input) border
+        <div className="flex size-11.5 items-center justify-center rounded-(--radius-input) border
           border-line-2 bg-surface-2 text-chalk-3">
           {icon ?? (
-            <span className="font-mono text-[1.1rem] font-bold leading-none text-signal"
+            <span className="font-mono text-17 font-bold leading-none text-signal"
               aria-hidden="true">❯_</span>
           )}
         </div>
 
-        <h3 className="font-mono text-[0.95rem] font-bold uppercase
+        {/* Un état vide n'est pas une section du document : c'est un
+            message d'état. Rendu en `h3`, il créait un saut de niveau
+            (h1 → h3) dès qu'il apparaissait seul sur une page, et un
+            lecteur d'écran annonçait « Réservé à l'administration » comme
+            titre de section alors qu'il n'y a rien à survoler ensuite.
+            Le style visuel reste identique : seule la sémantique change. */}
+        <p className="font-mono text-15 font-bold uppercase
           tracking-[0.14em] text-chalk">
           {title}
-        </h3>
+        </p>
 
         {hint && (
           <p className="max-w-[300px] break-words font-mono text-12

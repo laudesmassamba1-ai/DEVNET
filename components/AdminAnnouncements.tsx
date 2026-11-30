@@ -207,7 +207,7 @@ export function AdminAnnouncements() {
         {rows === null ? (
           <p className="mt-3 text-13 text-chalk-4">Chargement…</p>
         ) : rows.length === 0 ? (
-          <p className="mt-3 max-w-prose text-13 leading-relaxed text-chalk-3">
+          <p className="mt-3 max-w-prose text-13 leading-relaxed text-chalk-2">
             Aucune annonce publiée. Les comptes n’ont donc rien reçu de
             l’administration à ce jour.
           </p>
@@ -229,7 +229,7 @@ export function AdminAnnouncements() {
                     )}
                   </div>
                   <p className="mt-1 font-display text-base font-semibold">{row.title}</p>
-                  <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+                  <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
                     {row.body}
                   </p>
                   {isLive ? (

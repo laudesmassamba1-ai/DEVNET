@@ -53,6 +53,7 @@ export function Setting({
   onClick,
   active = false,
   disabled = false,
+  title,
 }: {
   label: string;
   hint: string;
@@ -60,6 +61,7 @@ export function Setting({
   onClick: () => void;
   active?: boolean;
   disabled?: boolean;
+  title?: string;
 }) {
   return (
     <button
@@ -68,6 +70,7 @@ export function Setting({
       disabled={disabled}
       aria-pressed={active}
       aria-label={`${hint} — ${label}`}
+      title={title}
       className={`flex min-h-(--h-tap) flex-1 items-center justify-center gap-1.5
         rounded-(--radius-chip) border px-2 text-12 font-semibold
         transition-colors min-w-0 disabled:opacity-35
@@ -98,12 +101,12 @@ export function Swatch({
       aria-pressed={selected}
       aria-label={`Couleur ${label}`}
       title={label}
-      className={`flex min-h-(--h-tap) min-w-(--h-tap) items-center justify-center rounded-full
+      className={`flex min-h-(--h-tap) min-w-(--h-tap) items-center justify-center rounded-[var(--radius-pill)]
         ${selected ? "ring-2 ring-signal ring-offset-2 ring-offset-surface" : ""}`}
     >
       <span
         aria-hidden="true"
-        className="block h-6 w-6 rounded-full border border-line-3"
+        className="block h-6 w-6 rounded-[var(--radius-pill)] border border-line-3"
         style={{ background: `var(${cssVar})` }}
       />
     </button>

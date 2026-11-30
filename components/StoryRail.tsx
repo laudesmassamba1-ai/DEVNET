@@ -119,31 +119,27 @@ export function StoryRail({
             >
               <span
                 className={`relative flex size-13.5 items-center justify-center
-                  rounded-full p-[2px] transition-transform group-hover:-translate-y-0.5
+                  rounded-[var(--radius-pill)] p-[2px] transition-transform group-hover:-translate-y-0.5
                   ${mine ? "" : "border-[1.5px] border-dashed border-line-3 bg-surface"}`}
               >
                 {mine && (
                   <span
                     aria-hidden
-                    className="absolute inset-0 rounded-full"
-                    style={{
-                      background: "var(--story-ring-gradient)",
-                      WebkitMask: "radial-gradient(circle, transparent 62%, black 63%)",
-                      mask: "radial-gradient(circle, transparent 62%, black 63%)",
-                    }}
+                    className="absolute inset-0 rounded-[var(--radius-pill)] border-2"
+                    style={{ borderColor: "var(--story-ring-gradient)" }}
                   />
                 )}
                 {/* L'initiale est décorative : le nom est juste en dessous.
                     Lue deux fois, elle s'entendrait « K vous ». */}
                 <span
                   aria-hidden="true"
-                  className="flex size-full items-center justify-center rounded-full bg-page"
+                  className="flex size-full items-center justify-center rounded-[var(--radius-pill)] bg-page"
                 >
                   <Avatar
                     name={mine?.author?.prenom ?? "moi"}
                     color={mine?.author?.avatar_color ?? "av-lime"}
                     src={mine?.author?.avatar_url}
-                    className="size-9.5 border-0 text-14"
+                    className="size-9.5 border-0 text-15"
                   />
                 </span>
               </span>
@@ -170,10 +166,10 @@ export function StoryRail({
                 aria-label="Publier une nouvelle story"
                 title="Publier une nouvelle story"
                 className="absolute top-[25px] -right-[13px] flex size-11 items-center
-                  justify-center rounded-full"
+                  justify-center rounded-[var(--radius-pill)]"
               >
                 <span
-                  className="flex size-5.5 items-center justify-center rounded-full
+                  className="flex size-5.5 items-center justify-center rounded-[var(--radius-pill)]
                     border-[1.5px] border-void bg-signal text-void
                     transition-transform active:scale-95"
                   style={{ boxShadow: "var(--shadow-sh-1)" }}
@@ -203,7 +199,7 @@ export function StoryRail({
                     appel à l'action. */}
                 <span
                   className={`relative flex size-13.5 items-center justify-center
-                    rounded-full p-[2px] transition-transform
+                    rounded-[var(--radius-pill)] p-[2px] transition-transform
                     duration-(--d-fast) ease-(--ease-spring)
                     group-hover:-translate-y-0.5 group-hover:scale-105 ${
                       unseen ? "" : "border-[1.5px] border-line-3"
@@ -216,23 +212,19 @@ export function StoryRail({
                   {unseen && (
                     <span
                       aria-hidden
-                      className="absolute inset-0 rounded-full"
-                      style={{
-                        background: "var(--story-ring-gradient)",
-                        WebkitMask: "radial-gradient(circle, transparent 62%, black 63%)",
-                        mask: "radial-gradient(circle, transparent 62%, black 63%)",
-                      }}
+                      className="absolute inset-0 rounded-[var(--radius-pill)] border-2"
+                      style={{ borderColor: "var(--story-ring-gradient)" }}
                     />
                   )}
                   <span
                     aria-hidden="true"
-                    className="flex size-full items-center justify-center rounded-full bg-page"
+                    className="flex size-full items-center justify-center rounded-[var(--radius-pill)] bg-page"
                   >
                     <Avatar
                       name={g.author?.prenom}
                       color={g.author?.avatar_color}
                       src={g.author?.avatar_url}
-                      className="size-9.5 border-0 text-14"
+                      className="size-9.5 border-0 text-15"
                     />
                   </span>
                 </span>

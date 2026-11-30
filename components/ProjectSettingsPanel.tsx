@@ -82,7 +82,7 @@ const EMOJI_CHOICES = [
 
 const inputCls =
   "h-(--h-input) w-full rounded-(--radius-input) border border-line-3 " +
-  "bg-surface px-3.5 text-14 shadow-sh-1 placeholder:text-chalk-4";
+  "bg-surface px-3.5 text-15 shadow-sh-1 placeholder:text-chalk-4";
 const labelCls = "label mb-1.5 block text-chalk";
 
 export function ProjectSettingsPanel({ project, me, canAdmin, onChanged, onDeleted }: Props) {
@@ -208,8 +208,8 @@ export function ProjectSettingsPanel({ project, me, canAdmin, onChanged, onDelet
   return (
     <div className="pb-8">
       {/* ── Identité du projet ── */}
-      <section className="mb-5 border border-line-2 bg-surface p-4">
-        <h2 className="mb-3 flex items-center gap-2 font-display text-[1.05rem] font-bold text-chalk">
+      <section className="mb-5 card-flat p-3">
+        <h2 className="mb-3 flex items-center gap-2 font-display text-17 font-bold text-chalk">
           <Icon name="edit" size={14} className="text-signal" />
           Identité
         </h2>
@@ -251,7 +251,7 @@ export function ProjectSettingsPanel({ project, me, canAdmin, onChanged, onDelet
             rows={3}
             placeholder="En une phrase, ce que fait le projet."
             className="w-full rounded-(--radius-input) border border-line-3 bg-surface
-              px-3.5 py-3 text-14 shadow-sh-1 placeholder:text-chalk-4"
+              px-3.5 py-3 text-15 shadow-sh-1 placeholder:text-chalk-4"
           />
         </div>
 
@@ -321,7 +321,7 @@ export function ProjectSettingsPanel({ project, me, canAdmin, onChanged, onDelet
                 }`}
             >
               <span
-                className={`absolute top-0.5 size-5 rounded-full bg-chalk transition-all
+                className={`absolute top-0.5 size-5 rounded-[var(--radius-pill)] bg-chalk transition-all
                   ${seeking ? "left-[22px]" : "left-0.5"}`}
               />
             </button>
@@ -391,8 +391,8 @@ export function ProjectSettingsPanel({ project, me, canAdmin, onChanged, onDelet
       </section>
 
       {/* ── Équipe ── */}
-      <section className="mb-5 border border-line-2 bg-surface p-4">
-        <h2 className="mb-3 flex items-center gap-2 font-display text-[1.05rem] font-bold text-chalk">
+      <section className="mb-5 card-flat p-3">
+        <h2 className="mb-3 flex items-center gap-2 font-display text-17 font-bold text-chalk">
           <Icon name="groups" size={14} className="text-signal" />
           Équipe
         </h2>
@@ -512,11 +512,11 @@ export function ProjectSettingsPanel({ project, me, canAdmin, onChanged, onDelet
       {/* ── Zone dangereuse : réservée au créateur ── */}
       {isCreator && (
         <section className="border border-danger/50 bg-surface p-4">
-          <h2 className="mb-1.5 flex items-center gap-2 font-display text-[1.05rem] font-bold text-danger">
+          <h2 className="mb-1.5 flex items-center gap-2 font-display text-17 font-bold text-danger">
             <Icon name="flag" size={14} />
             Supprimer le projet
           </h2>
-          <p className="mb-3 text-sm leading-relaxed text-chalk-3">
+          <p className="mb-3 text-sm leading-relaxed text-chalk-2">
             Le dépôt, ses commits, ses issues et ses tâches disparaissent. C&apos;est
             définitif : il n&apos;y a pas de corbeille.
           </p>

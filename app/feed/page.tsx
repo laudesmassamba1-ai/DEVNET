@@ -1068,7 +1068,7 @@ export default function FeedPage() {
           >
             <Icon name="package" size={14} strokeWidth={1.8} className="shrink-0 text-chalk-4" />
             <p className="label-micro min-w-0 flex-1 leading-[1.5] text-chalk-4">
-              Jeu d&apos;exemple. Ne compte pas dans le score.
+              Publications d&apos;exemple, pour découvrir. Elles ne comptent pas dans ta progression.
             </p>
             <button
               type="button" onClick={unseed} disabled={seeding}
@@ -1076,7 +1076,7 @@ export default function FeedPage() {
                 text-chalk-3 transition-colors hover:border-danger hover:text-danger
                 disabled:opacity-40"
             >
-              retirer
+              Tout retirer
             </button>
           </Motion>
         )}
@@ -1200,7 +1200,7 @@ export default function FeedPage() {
                     <span aria-hidden={seeding || undefined}>
                       {seeding ? <Spinner /> : null}
                     </span>
-                    {seeding ? null : "Jeu d'exemple"}
+                    {seeding ? null : "Voir des exemples"}
                   </button>
                 </div>
               }

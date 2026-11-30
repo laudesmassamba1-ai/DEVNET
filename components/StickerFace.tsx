@@ -43,7 +43,7 @@ export function StickerFace({
         width={size}
         height={size}
         loading="lazy"
-        className="rounded-[26%] object-cover"
+        className="rounded-[var(--radius-blob)] object-cover"
       />
     );
   }
@@ -52,7 +52,7 @@ export function StickerFace({
       aria-hidden={alt ? undefined : true}
       role={alt ? "img" : undefined}
       aria-label={alt || undefined}
-      className="inline-flex items-center justify-center rounded-[26%]"
+      className="inline-flex items-center justify-center rounded-[var(--radius-blob)]"
       style={{
         width: fg && bg ? size : undefined,
         height: fg && bg ? size : undefined,

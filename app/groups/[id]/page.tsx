@@ -725,6 +725,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
             {channels !== null && ordered.length === 0 && (
               <EmptyState
                 title="Aucun canal dans ce groupe"
+              surface="canal"
                 action={
                   <PrimaryButton icon="plus" onClick={() => setOpenNew(true)}>
                     Créer un canal
@@ -931,7 +932,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
             onChange={(e) => setNewName(e.target.value)}
             placeholder="développement"
             className="h-(--h-input) w-full rounded-(--radius-input) border
-              border-line-3 bg-surface px-3.5 text-14 shadow-sh-1
+              border-line-3 bg-surface px-3.5 text-15 shadow-sh-1
               placeholder:text-chalk-4 focus:shadow-[3px_3px_0_var(--color-signal)]"
           />
           {/* Aperçu du slug : le nom affiché et le nom tapé diffèrent, et
@@ -956,7 +957,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
             onChange={(e) => setNewTopic(e.target.value)}
             placeholder="À quoi sert ce canal ?"
             className="h-(--h-input) w-full rounded-(--radius-input) border
-              border-line-3 bg-surface px-3.5 text-14 shadow-sh-1
+              border-line-3 bg-surface px-3.5 text-15 shadow-sh-1
               placeholder:text-chalk-4 focus:shadow-[3px_3px_0_var(--color-signal)]"
           />
         </div>
@@ -994,7 +995,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
               return (
                 <li
                   key={m.user_id}
-                  className="flex items-center gap-2.5 border border-line bg-surface-2 px-2.5 py-2"
+                  className="flex items-center gap-2.5 card-flat-2 px-2.5 py-2"
                 >
                   <Avatar
                     name={m.user?.prenom ?? "?"}
@@ -1043,7 +1044,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                         )
                       }
                       className="mo-press shrink-0 rounded-(--radius-chip) border border-line-3
-                        px-2 py-1 font-mono text-12 font-bold uppercase tracking-[0.1em]
+                        px-2 py-1 font-mono text-12 font-bold uppercase tracking-[0.12em]
                         text-chalk-2 transition-colors hover:border-signal hover:text-signal
                         disabled:opacity-40"
                     >

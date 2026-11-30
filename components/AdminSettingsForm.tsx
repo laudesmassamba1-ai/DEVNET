@@ -152,7 +152,7 @@ export function AdminSettingsForm() {
             <h2 id="admin-maint-title" className="font-display text-display-m font-semibold">
               Mode maintenance
             </h2>
-            <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+            <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
               Ferme l’application à tous les comptes sauf les administrateurs.
               Les données ne sont pas touchées : la lecture reprend telle quelle
               à la réouverture.
@@ -198,7 +198,7 @@ export function AdminSettingsForm() {
         <h2 id="admin-signup-title" className="font-display text-display-m font-semibold">
           Inscriptions
         </h2>
-        <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+        <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
           Fermer les inscriptions ne ferme pas la lecture : les comptes
           existants continuent de se connecter et de consulter le réseau.
         </p>

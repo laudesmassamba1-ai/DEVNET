@@ -106,7 +106,7 @@ export function GifPicker({
           <p className="text-13 font-semibold text-chalk">
             {configured ? "La recherche de GIF est indisponible" : "Recherche de GIF non configurée"}
           </p>
-          <p className="mt-1 text-sm leading-relaxed text-chalk-3">
+          <p className="mt-1 text-sm leading-relaxed text-chalk-2">
             {configured
               ? message
               : "Aucune clé de recherche (Tenor/Giphy) n'est définie. Tu peux quand même coller l'adresse d'un GIF hébergé sur Tenor ou Giphy ci-dessous."}
@@ -124,8 +124,7 @@ export function GifPicker({
               type="button"
               onClick={pickDirect}
               disabled={!isAllowedGifUrl(directUrl.trim())}
-              className="h-10 shrink-0 rounded-(--radius-input) border border-signal bg-signal
-                px-3 font-mono text-12 font-bold uppercase tracking-wide text-void disabled:opacity-40"
+              className="btn-action h-10 shrink-0 rounded-(--radius-input) border border-signal bg-signal px-3 tracking-wide text-void disabled:opacity-40"
             >
               Utiliser
             </button>
@@ -193,8 +192,7 @@ export function GifPicker({
             type="button"
             onClick={pickDirect}
             disabled={!isAllowedGifUrl(directUrl.trim())}
-            className="h-10 shrink-0 rounded-(--radius-input) border border-signal bg-signal
-              px-3 font-mono text-12 font-bold uppercase tracking-wide text-void disabled:opacity-40"
+            className="btn-action h-10 shrink-0 rounded-(--radius-input) border border-signal bg-signal px-3 tracking-wide text-void disabled:opacity-40"
           >
             Utiliser
           </button>

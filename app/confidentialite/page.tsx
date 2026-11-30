@@ -80,7 +80,7 @@ export default function PrivacyPage() {
           {SECTIONS.map((section) => (
             <section key={section.title}>
               <h2 className="font-display text-lg font-bold text-chalk">{section.title}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-chalk-3">{section.text}</p>
+              <p className="mt-2 text-sm leading-relaxed text-chalk-2">{section.text}</p>
             </section>
           ))}
         </div>

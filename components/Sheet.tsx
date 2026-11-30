@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { Icon } from "./Icon";
 
 /**
  * Bottom sheet — apparaît par glissement, se ferme au swipe vers le bas.
@@ -32,6 +33,7 @@ export function Sheet({
   onClose,
   title,
   children,
+  footer,
   size = "default",
   stacked = false,
 }: {
@@ -39,6 +41,15 @@ export function Sheet({
   onClose: () => void;
   title: string;
   children: React.ReactNode;
+  /**
+   * Barre d'action fixe, hors de la zone qui défile.
+   *
+   * Un compositeur qui grandit (carte d'article, code, photo) repoussait
+   * « Publier » sous le bord de l'écran : l'action existait, mais il
+   * fallait deviner qu'un défilement la cachait. Avec un pied, le corps
+   * défile et l'action reste à sa place.
+   */
+  footer?: React.ReactNode;
   /**
    * Ouvre la feuille **au-dessus d'une autre surface plein écran**.
    *
@@ -109,6 +120,30 @@ export function Sheet({
   // pages — celles qui rendent une feuille ouverte au premier rendu.
   if (typeof document === "undefined" || !monte) return null;
 
+  const body = (
+    <>
+      <div className="mx-auto my-[13px] h-[5px] w-11 rounded-[var(--radius-pill)] bg-chalk-2 opacity-40" />
+      <div className="mb-[1.15rem] flex items-start justify-between gap-3">
+        <h2 className="font-display text-20 font-bold tracking-[-0.02em]">
+          {title}
+        </h2>
+        {/* Une feuille se ferme au glissement, au voile ou à Échap. Ces
+            trois gestes ne se devinent pas : sans bouton visible, un
+            lecteur d'écran ou une main peu sûre reste coincé dedans. */}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={`Fermer ${title}`}
+          className="-mr-2 -mt-2 inline-flex size-(--h-tap) shrink-0 items-center justify-center
+            rounded-(--radius-chip) text-chalk-3 transition-colors hover:bg-surface-2 hover:text-chalk"
+        >
+          <Icon name="close" size={16} />
+        </button>
+      </div>
+      {children}
+    </>
+  );
+
   return createPortal(
     <div
       className={`overlay-veil fixed inset-0 flex items-end justify-center ${
@@ -134,15 +169,26 @@ export function Sheet({
               ? "none"
               : "transform var(--d-slow) var(--ease-spring)",
           }}
-          className="sheet-glass depth-panel max-h-[92vh] w-full overflow-y-auto
+          className={`sheet-glass depth-panel max-h-[92vh] w-full
             rounded-t-[calc(var(--radius-card)+8px)] border border-b-0 border-edge
-            px-[1.3rem] pb-10 shadow-(--shadow-sh-1)"
+            px-[1.3rem] shadow-(--shadow-sh-1) ${
+              footer
+                ? "flex flex-col overflow-hidden pb-0"
+                : "overflow-y-auto pb-10"
+            }`}
         >
-          <div className="mx-auto my-[13px] h-[5px] w-11 rounded-full bg-chalk-2 opacity-40" />
-          <h2 className="mb-[1.15rem] font-display text-[1.3rem] font-bold tracking-[-0.02em]">
-            {title}
-          </h2>
-          {children}
+          {footer ? (
+            <>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                {body}
+              </div>
+              <div className="shrink-0 border-t border-line/70 bg-surface pb-4 pt-3">
+                {footer}
+              </div>
+            </>
+          ) : (
+            body
+          )}
         </div>
       </div>
     </div>,

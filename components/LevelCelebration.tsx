@@ -122,7 +122,7 @@ export function LevelCelebration({ xp }: { xp?: number }) {
         {/* Le cachet éclate une fois (`mo-burst`, one-shot) : c'est le
             seul « plaisir » du contrat d'expérience, dépensé ici. */}
         <div
-          className="mo-burst flex size-16 items-center justify-center rounded-full"
+          className="mo-burst flex size-16 items-center justify-center rounded-[var(--radius-pill)]"
           style={{
             background: "var(--story-ring-gradient)",
             boxShadow: "var(--shadow-sh-2)",

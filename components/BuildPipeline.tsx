@@ -37,7 +37,7 @@ export function BuildPipeline() {
       {/* Chrome de terminal : une barre de titre sobre, pas une
           fenêtre macétique. */}
       <div className="flex items-center gap-2 border-b border-line-2 px-3 py-1.5">
-        <span className="size-1.5 rounded-full bg-line-3" aria-hidden />
+        <span className="size-1.5 rounded-[var(--radius-pill)] bg-line-3" aria-hidden />
         <span className="label-micro text-chalk-4">devnet — publication</span>
       </div>
 

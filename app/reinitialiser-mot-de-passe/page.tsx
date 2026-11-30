@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, usingDemoData } from "@/lib/api/client";
 import { Logo } from "@/components/Logo";
+import { PasswordField } from "@/components/PasswordField";
 
 const inputCls =
-  "h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 text-14 " +
+  "h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 text-15 " +
   "shadow-sh-1 transition-[transform,box-shadow] placeholder:text-chalk-4 " +
   "focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]";
 
@@ -149,7 +150,6 @@ export default function ResetPasswordPage() {
 
   return (
     <main className="mo-rise relative flex min-h-dvh flex-col items-center justify-start overflow-hidden px-6 pt-14 pb-10">
-      <span className="mo-breathe absolute -top-[70px] -right-[70px] size-50 rounded-full bg-ok opacity-12" />
       <div className="relative z-1 w-full max-w-[400px]">
         <div className="mb-5 text-center">
           <Logo size={54} className="mx-auto rounded-(--radius-card) border border-line-3" />
@@ -158,13 +158,13 @@ export default function ResetPasswordPage() {
         <h1 className="text-center font-display text-2xl font-bold tracking-tight text-chalk">
           Choisir un nouveau mot de passe
         </h1>
-        <p className="mt-2 text-center text-sm leading-relaxed text-chalk-3">
+        <p className="mt-2 text-center text-sm leading-relaxed text-chalk-2">
           Saisis et confirme ton nouveau mot de passe. Après validation, tu pourras te
           connecter avec celui-ci.
         </p>
 
         {checking && (
-          <div className="mt-7 rounded-(--radius-card) border border-line-2 bg-surface p-5 text-center">
+          <div className="mt-7 rounded-(--radius-card) card-flat p-4 text-center">
             <p className="text-sm text-chalk-3">Vérification du lien…</p>
           </div>
         )}
@@ -172,7 +172,7 @@ export default function ResetPasswordPage() {
         {invalid && !checking && !done && (
           <div className="mt-7 rounded-(--radius-card) border border-warn/60 bg-surface p-5 text-center">
             <p className="font-display text-15 font-bold text-chalk">Lien invalide ou expiré.</p>
-            <p className="mt-2 text-sm leading-relaxed text-chalk-3">
+            <p className="mt-2 text-sm leading-relaxed text-chalk-2">
               Le lien de réinitialisation n’est plus valide. Demande un nouveau lien pour
               continuer.
             </p>
@@ -188,7 +188,7 @@ export default function ResetPasswordPage() {
         {!checking && !invalid && done && (
           <div className="mt-7 rounded-(--radius-card) border border-ok/50 bg-surface p-5 text-center">
             <p className="font-display text-15 font-bold text-chalk">Mot de passe mis à jour.</p>
-            <p className="mt-2 text-sm leading-relaxed text-chalk-3">
+            <p className="mt-2 text-sm leading-relaxed text-chalk-2">
               Tu peux désormais te connecter avec ton nouveau mot de passe.
             </p>
             {usingDemoData() && (
@@ -208,30 +208,14 @@ export default function ResetPasswordPage() {
 
         {!checking && !invalid && !done && (
           <form onSubmit={submit} className="mt-7 space-y-3">
-            <label className="block">
-              <span className="label mb-1.5 block text-chalk-3">Nouveau mot de passe</span>
-              <input
-                type="password"
-                autoComplete="new-password"
-                required
-                value={pw}
-                onChange={(e) => setPw(e.target.value)}
-                placeholder="6 caractères minimum"
-                className={inputCls}
-              />
-            </label>
-            <label className="block">
-              <span className="label mb-1.5 block text-chalk-3">Confirmer le mot de passe</span>
-              <input
-                type="password"
-                autoComplete="new-password"
-                required
-                value={pw2}
-                onChange={(e) => setPw2(e.target.value)}
-                placeholder="••••••••"
-                className={inputCls}
-              />
-            </label>
+            <PasswordField label="Nouveau mot de passe" value={pw} onChange={setPw} />
+            <PasswordField
+              label="Confirmer le mot de passe"
+              value={pw2}
+              onChange={setPw2}
+              showCriteria={false}
+              hint="Le même mot de passe, une seconde fois."
+            />
             {error && <p className="text-xs text-warn">{error}</p>}
             <button
               type="submit"

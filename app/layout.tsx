@@ -9,7 +9,6 @@ import { OfflineBanner } from "@/components/OfflineBanner";
 import { PwaManager } from "@/components/PwaManager";
 import { RouteWarmup } from "@/components/RouteWarmup";
 import { SessionProvider } from "@/hooks/useSession";
-import { SplashScreen } from "@/components/SplashScreen";
 import { ThemeApplier } from "@/components/ThemeApplier";
 import { ToastProvider } from "@/components/Toast";
 import { TourProvider } from "@/components/TourProvider";
@@ -21,7 +20,7 @@ import {
   PWA_SPLASHES,
   PWA_THEME_COLOR,
 } from "@/lib/pwa";
-import { LIQUID_GLASS_KEY, MOTION_LEVEL_KEY, REDUCED_MOTION_KEY } from "@/lib/ui-preferences";
+import { MOTION_LEVEL_KEY, REDUCED_MOTION_KEY } from "@/lib/ui-preferences";
 import "./globals.css";
 
 /**
@@ -181,7 +180,7 @@ export default function RootLayout({
           `ThemeApplier` resynchronise ensuite avec la valeur en base.
         */}
         <Script id="devnet-theme" strategy="beforeInteractive">
-          {`try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});var k=${JSON.stringify(THEMES.map((entry) => entry.id))};document.documentElement.dataset.theme=k.indexOf(t)>-1?t:${JSON.stringify(DEFAULT_THEME)};if(localStorage.getItem(${JSON.stringify(LIQUID_GLASS_KEY)})==="true"){document.documentElement.dataset.liquid="true";}var m=localStorage.getItem(${JSON.stringify(REDUCED_MOTION_KEY)})==="true";document.documentElement.dataset.reduceMotion=m?"true":"false";if(!m){var l=localStorage.getItem(${JSON.stringify(MOTION_LEVEL_KEY)});document.documentElement.dataset.motionLevel=(l==="sobre"||l==="essentiel")?l:"standard";}}catch(e){}`}
+          {`try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});var k=${JSON.stringify(THEMES.map((entry) => entry.id))};document.documentElement.dataset.theme=k.indexOf(t)>-1?t:${JSON.stringify(DEFAULT_THEME)};var m=localStorage.getItem(${JSON.stringify(REDUCED_MOTION_KEY)})==="true";document.documentElement.dataset.reduceMotion=m?"true":"false";if(!m){var l=localStorage.getItem(${JSON.stringify(MOTION_LEVEL_KEY)});document.documentElement.dataset.motionLevel=(l==="sobre"||l==="essentiel")?l:"standard";}}catch(e){}`}
         </Script>
         {/*
           `beforeinstallprompt` part **avant** l'hydratation : le navigateur
@@ -194,7 +193,6 @@ export default function RootLayout({
         <Script id="devnet-install-prompt" strategy="beforeInteractive">
           {`window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__devnetInstallPrompt=e;window.dispatchEvent(new Event("devnet:install-available"));});`}
         </Script>
-        <SplashScreen />
         <ToastProvider>
           <SessionProvider>
             <ThemeApplier />

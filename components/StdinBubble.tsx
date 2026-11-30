@@ -61,16 +61,6 @@ export function StdinBubble({
         sm:inset-x-auto sm:right-5 sm:justify-end lg:bottom-5"
     >
       <div className="pointer-events-auto relative w-full max-w-[360px]">
-        {/* La respiration : un halo olive qui va et vient derrière la
-            bulle — l'équivalent de la sonde en direct. La surface
-            *appelle* au lieu d'attendre. Hors du DOM lisible
-            (`aria-hidden`) et hors du flux. */}
-        <span
-          aria-hidden="true"
-          className="mo-breathe pointer-events-none absolute -inset-1.5
-            rounded-[calc(var(--radius-card)+6px)] bg-signal/25 blur-lg"
-        />
-
         <Motion
           role="scale"
           className="relative w-full rounded-(--radius-card) border-2
@@ -89,11 +79,9 @@ export function StdinBubble({
             <p className="font-mono text-12 font-bold uppercase tracking-[0.12em] text-chalk">
               Le programme attend une saisie
             </p>
-            {/* Un point qui pulse : le même signal que la sortie en
-                cours. Il dit « c'est bien toi, maintenant ». */}
             <span
               aria-hidden="true"
-              className="mo-pulse size-1.5 shrink-0 rounded-full bg-signal"
+              className="size-1.5 shrink-0 rounded-[var(--radius-pill)] bg-signal"
             />
             <button
               type="button"
@@ -106,7 +94,7 @@ export function StdinBubble({
             </button>
           </div>
 
-          <p className="mb-2 font-mono text-12 leading-snug text-chalk-3">
+          <p className="mb-2 font-mono text-12 leading-snug text-chalk-2">
             Il lit l&apos;entrée standard (<code>input()</code>, <code>gets</code>,
             <code>scanf</code>…). Donnez une valeur par ligne — Entrée pour lancer.
           </p>
@@ -152,7 +140,7 @@ export function StdinBubble({
               Exécuter
               <span
                 aria-hidden="true"
-                className="ml-0.5 rounded-[4px] border border-void/25 px-1
+                className="ml-0.5 rounded-[var(--radius-chip)] border border-void/25 px-1
                   font-mono text-12 leading-[1.4] text-void/70"
               >
                 ⏎

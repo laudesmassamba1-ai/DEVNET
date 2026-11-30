@@ -86,7 +86,7 @@ export function RunOutput({ outcome }: { outcome: RunOutcome }) {
             <Spinner />
           ) : (
             <span
-              className={`flex size-4 items-center justify-center rounded-full ${tone.chip}`}
+              className={`flex size-4 items-center justify-center rounded-[var(--radius-pill)] ${tone.chip}`}
             >
               <Icon name={tone.icon} size={11} strokeWidth={2.6} />
             </span>
@@ -101,7 +101,7 @@ export function RunOutput({ outcome }: { outcome: RunOutcome }) {
           </span>
 
           {busy && (
-            <span className="mo-pulse size-1.5 rounded-full bg-signal" aria-hidden="true" />
+            <span className="mo-pulse size-1.5 rounded-[var(--radius-pill)] bg-signal" aria-hidden="true" />
           )}
 
           <span className="ml-auto flex items-center gap-1.5">

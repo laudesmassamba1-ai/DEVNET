@@ -111,7 +111,7 @@ export function AdminCompliance() {
           )}
         </div>
 
-        <p className="mt-2 max-w-prose text-13 leading-relaxed text-chalk-3">
+        <p className="mt-2 max-w-prose text-13 leading-relaxed text-chalk-2">
           Cette file enregistre et suit les demandes. Elle ne déclenche pas
           l’export ni la suppression : ces gestes se font par{" "}
           <code className="text-chalk-2">pg_dump</code> et par la procédure de
@@ -128,7 +128,7 @@ export function AdminCompliance() {
         {rows === null ? (
           <p className="mt-3 text-13 text-chalk-4">Chargement…</p>
         ) : rows.length === 0 ? (
-          <p className="mt-3 max-w-prose text-13 leading-relaxed text-chalk-3">
+          <p className="mt-3 max-w-prose text-13 leading-relaxed text-chalk-2">
             Aucune demande. Les comptes n’ont pas encore exercé leur droit —
             ou ne savent pas qu’ils peuvent le faire, ce qui est un autre
             problème.
@@ -149,7 +149,7 @@ export function AdminCompliance() {
                   {row.user_pseudo ?? row.user_id}
                 </p>
                 {row.note && (
-                  <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+                  <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
                     « {row.note} »
                   </p>
                 )}

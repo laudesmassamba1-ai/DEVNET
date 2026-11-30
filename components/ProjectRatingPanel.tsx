@@ -117,7 +117,7 @@ export function ProjectRatingPanel({
   const note = rating?.votes ? rating.stars.toFixed(1) : "—";
 
   return (
-    <section className="rounded-(--radius-card) border border-line-2 bg-surface-2 p-4">
+    <section className="rounded-(--radius-card) card-raised p-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="flex min-w-0 items-center gap-2">
           <Icon name="star" size={14} className="shrink-0 text-signal" />

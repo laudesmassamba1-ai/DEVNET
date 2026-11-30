@@ -1,4 +1,5 @@
 import { api } from "@/lib/api/client";
+import { withQuotedPosts } from "@/lib/quoted-posts";
 import { hashBlob, NULL_SHA } from "@/lib/git/objects";
 import {
   ancestorsOf,
@@ -1414,7 +1415,7 @@ export async function fetchPostsForProject(projectId: string): Promise<PostWithA
     .in("id", ids)
     .order("created_at", { ascending: false });
 
-  return (posts as PostWithAuthor[]) ?? [];
+  return withQuotedPosts((posts as PostWithAuthor[]) ?? []);
 }
 
 /** `slug` d'un nom de projet : URL, dossier, et nom lisible. */

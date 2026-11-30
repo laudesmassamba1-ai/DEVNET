@@ -8,9 +8,7 @@ import { GitHubMark, GoogleMark } from "@/components/BrandIcons";
 import { Icon } from "@/components/Icon";
 import { Avatar, Spinner } from "@/components/Avatar";
 import { Motion, cascade } from "@/components/Motion";
-import { AnimatedLogo } from "@/components/AnimatedLogo";
-import { DevIntroVeil, INTRO_MS } from "@/components/DevStopMotion";
-import { rearmSplash } from "@/components/SplashScreen";
+import { Logo } from "@/components/Logo";
 import { api } from "@/lib/api/client";
 import { authErrorMessage } from "@/lib/utils";
 import { useSession } from "@/hooks/useSession";
@@ -35,7 +33,7 @@ export default function Login() {
     <Suspense
       fallback={
         <main className="relative isolate flex min-h-dvh items-center justify-center px-5">
-          <AnimatedLogo size={48} wordmark={false} />
+          <Logo size={48} />
         </main>
       }
     >
@@ -45,55 +43,6 @@ export default function Login() {
 }
 
 function LoginForm() {
-  // Le FILM joue une fois par session, AVANT la page : le voile couvre
-  // l'écran, le générique tourne, puis il se dissout et la connexion
-  // apparaît. Sous mouvement réduit, pas de film — la page directe.
-  const [intro, setIntro] = useState<"playing" | "exit" | "done">("playing");
-
-  useEffect(() => {
-    let cancelTimer: (() => void) | undefined;
-    // La décision passe par un temps différé : sessionStorage et la
-    // requête média ne sont lisibles que côté client — et un setState
-    // synchrone dans l'effet déclencherait un rendu en cascade.
-    const decide = () => {
-      const reduced =
-        typeof window.matchMedia === "function" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      let seen = false;
-      try {
-        seen = sessionStorage.getItem("devnet:intro") === "1";
-      } catch {
-        seen = false;
-      }
-      if (reduced || seen) {
-        setIntro("done");
-        return;
-      }
-      const timer = setTimeout(() => {
-        try {
-          sessionStorage.setItem("devnet:intro", "1");
-        } catch {
-          /* stockage indisponible : le générique rejouera — assumé */
-        }
-        setIntro("exit");
-      }, INTRO_MS);
-      cancelTimer = () => clearTimeout(timer);
-    };
-    const id = setTimeout(decide, 0);
-    return () => {
-      clearTimeout(id);
-      cancelTimer?.();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (intro !== "exit") return;
-    const t = setTimeout(() => setIntro("done"), 300);
-    return () => clearTimeout(t);
-  }, [intro]);
-
-  const introVisible = intro !== "done";
-
   const { session, loading } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -147,9 +96,6 @@ function LoginForm() {
           // afficher le bon profil dès le rendu suivant.
           sessionStorage.setItem("devnet.demo.pick", pick.id);
         }
-        // La session vient de s'ouvrir : l'écran de lancement se rejoue
-        // au prochain chargement complet (voir `rearmSplash`).
-        rearmSplash();
         router.replace(destination());
         return true;
       } finally {
@@ -210,26 +156,11 @@ function LoginForm() {
   return (
     <main className="relative isolate flex min-h-dvh flex-col items-center justify-center
       overflow-hidden px-5 py-10">
-      {introVisible ? (
-        <div className={`film-intro ${intro === "exit" ? "dsm-exit" : ""}`}>
-          <DevIntroVeil onDone={() => {
-            try {
-              sessionStorage.setItem("devnet:intro", "1");
-            } catch {
-              /* stockage indisponible : le générique rejouera — assumé */
-            }
-            setIntro("exit");
-          }} />
-        </div>
-      ) : null}
       <div className="relative z-1 w-full max-w-[440px]">
         <Motion role="fade" className="mb-6 flex items-center justify-center gap-3">
-          {/* La marque animée est la version courte de son splash : le
-              logo se construit, puis se pose. Sous mouvement réduit, il
-              tombe sur sa cellule finale — même image, sans frémissement. */}
-          <AnimatedLogo size={48} wordmark={false} className="shrink-0" />
+          <Logo size={48} className="shrink-0" />
           <div>
-            <h1 className="font-display text-[1.65rem] font-bold leading-none
+            <h1 className="font-display text-26 font-bold leading-none
               tracking-[-0.05em] text-chalk">
               DevNet<span className="text-signal">.</span>
             </h1>
@@ -239,21 +170,13 @@ function LoginForm() {
           </div>
         </Motion>
 
-        {/* Le scénario en stop motion : l'INTERFACE est la vedette —
-            composer, publier, l'aide arrive, la réaction se pose.
-            Gestes découpés en steps(), une prise DOM rejouable qui se
-            joue dans tout navigateur sans politique d'autoplay. */}
-        <Motion role="fade" delay={200} className="mb-6">
-          {/* le générique couvre déjà la page : ici, rien à rejouer */}
-        </Motion>
-
         <Motion
           role="rise"
           delay={80}
           className="rounded-(--radius-card) border border-edge bg-surface
             p-6 sm:p-8"
         >
-          <h2 className="font-display text-[1.5rem] font-bold tracking-[-0.035em] text-chalk">
+          <h2 className="font-display text-26 font-bold tracking-[-0.035em] text-chalk">
             {isDemo ? "Démonstration" : "Connexion"}
           </h2>
           <p className="mt-1 mb-5 text-13 text-chalk-3">
@@ -300,7 +223,7 @@ function LoginForm() {
                 <div className="flex items-center gap-2.5">
                   <Avatar name={demoPick.prenom} color={demoPick.avatar_color} size="md" />
                   <div>
-                    <p className="font-display text-14 font-bold text-chalk">
+                    <p className="font-display text-15 font-bold text-chalk">
                       @{demoPick.pseudo}
                     </p>
                     <p className="label-micro text-chalk-4">
@@ -458,7 +381,7 @@ function LoginForm() {
                 aria-invalid={message ? true : undefined}
                 aria-describedby={message ? "login-error" : undefined}
                 className="h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5
-                  text-14
+                  text-15
                   transition-[transform,box-shadow] duration-(--d-base) ease-(--ease-spring)
                   placeholder:text-chalk-4 focus-visible:ring-2 focus-visible:ring-signal/70
                   focus-visible:ring-offset-2 focus-visible:ring-offset-page"
@@ -482,7 +405,7 @@ function LoginForm() {
                   aria-invalid={message ? true : undefined}
                   aria-describedby={message ? "login-error" : undefined}
                   className="h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface
-                    px-3.5 pr-12 text-14
+                    px-3.5 pr-12 text-15
                     transition-[transform,box-shadow] duration-(--d-base) ease-(--ease-spring)
                     placeholder:text-chalk-4 focus-visible:ring-2 focus-visible:ring-signal/70
                     focus-visible:ring-offset-2 focus-visible:ring-offset-page"

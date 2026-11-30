@@ -74,7 +74,7 @@ export default async function AdminSectionPage({
               ? "Partiel"
               : "À instrumenter"}
         </p>
-        <h1 className="mt-1 font-display text-[22px] font-semibold tracking-[-0.03em]">
+        <h1 className="mt-1 font-display text-20 font-semibold tracking-[-0.03em]">
           {moduleInfo.label}
         </h1>
       </header>
@@ -90,7 +90,7 @@ export default async function AdminSectionPage({
           <h2 className="font-display text-base font-semibold">
             Données non disponibles
           </h2>
-          <p className="mt-2 max-w-prose text-13 leading-relaxed text-chalk-3">
+          <p className="mt-2 max-w-prose text-13 leading-relaxed text-chalk-2">
             {moduleInfo.reason}
           </p>
           <p className="mt-3 text-12 text-chalk-4">

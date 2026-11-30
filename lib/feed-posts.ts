@@ -16,7 +16,10 @@ export function mergePosts(
 ): PostWithAuthor[] {
   const byId = new Map((prev ?? []).map((p) => [p.id, p]));
   for (const p of incoming) if (!byId.has(p.id)) byId.set(p.id, p);
-  return [...byId.values()].sort((a, b) =>
-    a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0,
-  );
+  // `feed_at` porte l'instant de lecture : la date du repost quand la
+  // carte vient d'un repost, la date de publication sinon. Trier sur
+  // `created_at` replacerait une reprise au fond du fil, à la date de
+  // l'article — et le post qu'on vient de republier semblerait disparaître.
+  const at = (post: PostWithAuthor): string => post.feed_at ?? post.created_at;
+  return [...byId.values()].sort((a, b) => (at(a) < at(b) ? 1 : at(a) > at(b) ? -1 : 0));
 }

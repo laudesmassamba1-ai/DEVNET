@@ -153,7 +153,7 @@ export default function GithubRepoPage() {
                 href="/github"
                 className="h-(--h-input) rounded-(--radius-chip) border
                   border-line-3 bg-surface px-4 font-mono text-12 font-bold
-                  tracking-[0.1em] text-chalk uppercase shadow-sh-1"
+                  tracking-[0.12em] text-chalk uppercase shadow-sh-1"
               >
                 Retour
               </Link>
@@ -175,7 +175,7 @@ export default function GithubRepoPage() {
           disabled={busy || !profile || !detail}
           className="h-(--h-input) rounded-(--radius-chip) border
             border-signal bg-signal px-3.5 font-mono text-12 font-bold
-            tracking-[0.1em] text-void uppercase shadow-sh-1 disabled:opacity-40"
+            tracking-[0.12em] text-void uppercase shadow-sh-1 disabled:opacity-40"
         >
           {busy ? "Import…" : "Importer"}
         </button>
@@ -193,7 +193,7 @@ export default function GithubRepoPage() {
                 size={12}
                 className="text-chalk-4"
               />
-              <h2 className="truncate font-mono text-14 font-bold text-chalk">
+              <h2 className="truncate font-mono text-15 font-bold text-chalk">
                 {detail.full_name}
               </h2>
             </div>

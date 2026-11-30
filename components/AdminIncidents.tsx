@@ -211,7 +211,7 @@ export function AdminIncidents() {
         {rows === null ? (
           <p className="mt-3 text-13 text-chalk-4">Chargement…</p>
         ) : rows.length === 0 ? (
-          <p className="mt-3 max-w-prose text-13 leading-relaxed text-chalk-3">
+          <p className="mt-3 max-w-prose text-13 leading-relaxed text-chalk-2">
             Aucun incident enregistré. C’est une bonne nouvelle, et ce n’est
             pas une preuve : le registre ne contient que ce qu’on y met.
           </p>
@@ -229,7 +229,7 @@ export function AdminIncidents() {
                 </div>
                 <p className="mt-1 font-display text-base font-semibold">{row.title}</p>
                 {row.body && (
-                  <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+                  <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
                     {row.body}
                   </p>
                 )}

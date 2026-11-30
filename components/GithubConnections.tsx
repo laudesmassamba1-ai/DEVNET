@@ -78,7 +78,7 @@ export function ConnectionsSection({ me }: { me: string }) {
   return (
     <section className="rounded-(--radius-card) border border-line-2/60 bg-surface p-4">
       <h3 className="prompt-label mb-2 text-chalk-2">Autres connexions</h3>
-      <p className="mb-3 max-w-[62ch] text-sm leading-relaxed text-chalk-3">
+      <p className="mb-3 max-w-[62ch] text-sm leading-relaxed text-chalk-2">
         Un tunnel VS Code, une API à prévenir. Le secret de chaque destination
         vit au coffre : on n&apos;en garde ici que le nom.
       </p>
@@ -152,7 +152,7 @@ export function ConnectionsSection({ me }: { me: string }) {
                 </div>
               ) : (
                 <div className="flex flex-col gap-2">
-                  <p className="text-sm leading-snug text-chalk-3">{p.hint}</p>
+                  <p className="text-sm leading-snug text-chalk-2">{p.hint}</p>
                   <input
                     aria-label="Identifiant de la preuve"
                     value={draft.login}
@@ -187,7 +187,7 @@ export function ConnectionsSection({ me }: { me: string }) {
                       disabled={busyId === p.id || !canConnect}
                       className="h-(--h-input) shrink-0 rounded-(--radius-chip) border
                         border-signal bg-signal px-4 font-mono text-sm font-bold
-                        tracking-[0.1em] text-void uppercase shadow-sh-1 disabled:opacity-40"
+                        tracking-[0.12em] text-void uppercase shadow-sh-1 disabled:opacity-40"
                     >
                       Connecter
                     </button>

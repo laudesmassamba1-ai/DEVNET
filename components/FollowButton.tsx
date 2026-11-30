@@ -150,10 +150,12 @@ export function FollowButton({
         disabled={busy}
         aria-pressed={following}
         aria-label={
-          following ? `Ne plus suivre ${targetPseudo}` : `Suivre ${targetPseudo}`
+          following
+            ? `suivi — ne plus suivre ${targetPseudo}`
+            : `suivre ${targetPseudo}`
         }
         className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-(--radius-input)
-          border px-2.5 font-mono text-12 font-bold uppercase tracking-[0.1em]
+          btn-action border px-2.5
           transition-[background-color,color,border-color] duration-(--d-fast)
           disabled:opacity-50
           ${following
@@ -161,7 +163,7 @@ export function FollowButton({
             : "border-signal bg-signal text-void"}`}
       >
         <Icon name={following ? "check" : "follow"} size={12} strokeWidth={2} />
-        {following ? "suivi" : "suivre"}
+        {following ? "Suivi" : "Suivre"}
       </button>
     );
   }
@@ -176,11 +178,18 @@ export function FollowButton({
       // lecteur d'écran annonce « suivi, bouton » sans savoir de qui,
       // alors que la page peut en contenir plusieurs.
       aria-label={
-        following ? `Ne plus suivre ${targetPseudo}` : `Suivre ${targetPseudo}`
+        /* WCAG 2.5.3 « libellé (nom) accessible » : le nom calculé doit
+           contenir le texte réellement visible. « Ne plus suivre » ne
+           contenait pas « suivi » — une commande vocale du type
+           « clique Suivi » manquait sa cible. Le nom commence par le texte
+           visible, puis ajoute ce que l'écran ne dit pas : de qui il s'agit. */
+        following
+          ? `suivi — ne plus suivre ${targetPseudo}`
+          : `suivre ${targetPseudo}`
       }
       className={`inline-flex h-(--h-tap) flex-1 items-center justify-center
         gap-1.5 rounded-(--radius-input) border font-mono text-12
-        font-bold tracking-[0.12em] uppercase
+        btn-action
         transition-[background-color,color,border-color,transform]
         duration-(--d-fast) active:translate-y-px disabled:opacity-50
         ${following
@@ -188,7 +197,7 @@ export function FollowButton({
           : "border-signal bg-signal text-void shadow-(--shadow-action) hover:border-signal hover:shadow-(--shadow-lift-2)"}`}
     >
       <Icon name={following ? "check" : "follow"} size={14} strokeWidth={2} />
-      {following ? "suivi" : "suivre"}
+      {following ? "Suivi" : "Suivre"}
     </button>
   );
 }

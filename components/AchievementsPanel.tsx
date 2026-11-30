@@ -66,7 +66,7 @@ export function AchievementsPanel({ counters }: { counters: AchievementCounters 
       {selected && (
         <div
           aria-live="polite"
-          className="mt-3 rounded-(--radius-card) border border-line-2 bg-surface-2 p-3 text-12 leading-snug text-chalk-3"
+          className="mt-3 rounded-(--radius-card) card-raised p-3 text-12 leading-snug text-chalk-2"
         >
           <div className="mb-1.5 flex items-center gap-1.5">
             <Icon name={selected.icon} size={12} strokeWidth={2} className="text-signal" />
@@ -114,7 +114,7 @@ export function AchievementsPanel({ counters }: { counters: AchievementCounters 
       )}
 
       {next && (
-        <p className="mt-3 border-t border-line-2 pt-2.5 text-12 leading-snug text-chalk-3">
+        <p className="mt-3 border-t border-line-2 pt-2.5 text-12 leading-snug text-chalk-2">
           <span className="font-bold text-signal">Prochain :</span>{" "}
           {next.label} — {Math.round(next.progress * 100)} % vers le palier suivant.
         </p>
@@ -182,7 +182,7 @@ function AchievementRow({
         </span>
       </div>
       {pct < 100 && (
-        <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-line">
+        <div className="mt-1.5 h-1 overflow-hidden rounded-[var(--radius-pill)] bg-line">
           <div className="mo-grow h-full bg-signal/60" style={{ width: `${pct}%` }} />
         </div>
       )}

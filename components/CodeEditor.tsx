@@ -49,6 +49,8 @@ export function CodeEditor({
   onChange,
   onSave,
   onRun,
+  onCursorLine,
+  onMentionStart,
   readOnly = false,
   rows = 18,
 }: {
@@ -59,6 +61,10 @@ export function CodeEditor({
   onSave?: () => void;
   /** Appelé par Ctrl/Cmd+Entrée — le raccourci annoncé sous le bouton. */
   onRun?: () => void;
+  /** La ligne du curseur, pour les mentions de code (éditeur de secours). */
+  onCursorLine?: (line: number) => void;
+  /** Une mention est demandée au clavier (`@` en fin de ligne). */
+  onMentionStart?: (line: number) => void;
   readOnly?: boolean;
   rows?: number;
 }) {
@@ -141,6 +147,7 @@ export function CodeEditor({
     const el = area.current;
     if (!el || readOnly) return;
     const caret = el.selectionStart;
+    onCursorLine?.((el.value.slice(0, caret).match(/\n/g) ?? []).length + 1);
     if (caret !== el.selectionEnd) {
       setSuggest(null);
       return;
@@ -152,7 +159,7 @@ export function CodeEditor({
     }
     const point = caretPoint(el, caret);
     setSuggest({ ...found, index: 0, left: point.left, top: point.top });
-  }, [caretPoint, language, readOnly]);
+  }, [caretPoint, language, onCursorLine, readOnly]);
 
   /** Applique le mot choisi à la place du préfixe en cours. */
   const accept = useCallback(
@@ -230,6 +237,29 @@ export function CodeEditor({
       }
 
       if (readOnly) return;
+
+      // `@` en fin de ligne : on laisse le parent préparer le commentaire
+      // et ouvrir la bulle. On n’insère pas le caractère, sinon il reste
+      // orphelin si la personne se ravise.
+      if (event.key === "@" && selectionStart === selectionEnd) {
+        const lineStart = text.lastIndexOf("\n", selectionStart - 1) + 1;
+        const lineBreak = text.indexOf("\n", selectionStart);
+        const lineEnd = lineBreak === -1 ? text.length : lineBreak;
+        const after = text.slice(selectionStart, lineEnd);
+        if (after.trim().length === 0) {
+          const before = text.slice(lineStart, selectionStart);
+          const inComment =
+            before.includes("//") || before.includes("#") ||
+            before.includes("--") || before.includes("<!--");
+          const quotes = before.match(/(^|[^\\])["'`]/g)?.length ?? 0;
+          if (inComment || quotes % 2 === 0) {
+            event.preventDefault();
+            setSuggest(null);
+            onMentionStart?.(text.slice(0, selectionStart).split("\n").length);
+            return;
+          }
+        }
+      }
 
       // Entrée : nouvelle ligne indentée comme la précédente.
       if (event.key === "Enter") {
@@ -334,7 +364,7 @@ export function CodeEditor({
         el.setSelectionRange(caretStart, caretEnd);
       });
     },
-    [accept, onChange, onSave, onRun, readOnly, suggest],
+    [accept, onChange, onMentionStart, onSave, onRun, readOnly, suggest],
   );
 
   /**

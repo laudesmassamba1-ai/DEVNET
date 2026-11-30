@@ -190,7 +190,7 @@ export async function fetchUnreadSummary(me: string): Promise<UnreadSummary> {
   const { data } = await api
     .from("notifications")
     .select(
-      "id, recipient_id, actor_id, kind, post_id, comment_id, conversation_id, sanction_id, created_at, read_at",
+      "id, recipient_id, actor_id, kind, post_id, comment_id, conversation_id, sanction_id, code_mention_id, mention_message, project_id, code_path, code_line, created_at, read_at",
     )
     .eq("recipient_id", me)
     .is("read_at", null)
@@ -366,7 +366,17 @@ export function notificationHref(group: NotificationGroup): string {
 
   switch (group.kind) {
     case "like":
+      return n.post_id ? `/post/${n.post_id}` : "/feed";
     case "mention":
+      // Une mention de code mène au dépôt, à la ligne citée. Une mention
+      // de publication garde son lien vers la publication.
+      if (n.code_mention_id && n.project_id) {
+        const query = new URLSearchParams();
+        if (n.code_path) query.set("file", n.code_path);
+        if (n.code_line) query.set("line", String(n.code_line));
+        const suffix = query.toString();
+        return `/projects/${n.project_id}${suffix ? `?${suffix}` : ""}`;
+      }
       return n.post_id ? `/post/${n.post_id}` : "/feed";
     case "message":
       return "/messages";

@@ -33,6 +33,8 @@ export type RankablePost = {
   id: string;
   author_id?: string | null;
   created_at?: string | null;
+  /** Date d'entrée dans le fil : celle du repost quand il y en a un. */
+  feed_at?: string | null;
   likes?: number | null;
   comments?: number | null;
   reposts?: number | null;
@@ -131,7 +133,7 @@ export function scorePost(
     + Math.log1p(number(post.comments)) * 1.6
     + Math.log1p(number(post.reposts)) * 1.9;
 
-  const age = ageHours(post.created_at, now);
+  const age = ageHours(post.feed_at ?? post.created_at, now);
   const freshness = 4 * Math.exp(-age / FRESHNESS_HOURS);
 
   let quality = 0;

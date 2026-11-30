@@ -73,7 +73,7 @@ profils et les posts partagés.
 | `/communities` | Membre | Partielle | Recherche et création (nom, description, règlement, visibilité, icône). Pas de catégories. |
 | `/communities/[slug]` | Membre, staff de communauté | Partielle | En-tête, adhésion/départ, publications, membres, rôles, règlement, réglages staff, ajout par pseudo. Pas de file de modération ni de validation des publications. |
 | `/projects` | Membre | Partielle | Galerie, filtres langage/étape/rôle, compatibilité, création, candidature. Pas de tri/tendances ni d'import GitHub depuis cette page. |
-| `/projects/[id]` | Membre ; réglages admin projet | Partielle | Onglets Code, Issues, Demandes, Tâches, Candidatures, Doc, Score, GitHub, Réglages. Pas de licence, webhooks, transfert, archivage, branche par défaut, recherche dans le code. |
+| `/projects/[id]` | Membre ; réglages admin projet | Partielle | Onglets Code (édition, exécution, mentions de code avec bulle et notification), Issues, Demandes, Tâches, Candidatures, Doc, Score, GitHub, Réglages. Pas de licence, webhooks, transfert, archivage, branche par défaut, recherche dans le code. |
 | `/github` | Membre | Partielle | Connexion OAuth, liste des dépôts, import. Pas de déconnexion ni de gestion des portées. |
 | `/github/[owner]/[repo]` | Membre | Partielle | Lecture des fichiers, commits, branches d'un dépôt importé. Pas d'issues/PR GitHub, pas d'écriture. |
 | `/ide/[project]` | Membre | Partielle | Monaco chargé à la demande, exécution, collaboration, commandes d'extension F1. Éditeur lourd ; expérience mobile et budget réseau à mesurer. |

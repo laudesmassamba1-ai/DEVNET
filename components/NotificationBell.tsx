@@ -198,7 +198,7 @@ export function NotificationBell() {
       {unread > 0 && (
         <span
           key={popKey}
-          className={`tnum absolute -top-1 -right-0.5 flex min-w-5 rounded-full
+          className={`tnum absolute -top-1 -right-0.5 flex min-w-5 rounded-[var(--radius-pill)]
             items-center justify-center border px-1 font-mono text-12
             leading-3.75 font-bold ${popKey > 0 ? "mo-pop" : ""}
 ${here ? "border-surface bg-signal text-void shadow-(--shadow-action)"

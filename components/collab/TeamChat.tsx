@@ -89,7 +89,7 @@ export function TeamChat({
                 <span
                   aria-hidden="true"
                   className={`mt-0.5 flex size-5 shrink-0 items-center justify-center
-                    rounded-full border font-display text-12 font-bold
+                    rounded-[var(--radius-pill)] border font-display text-12 font-bold
                     ${avatarClass(message.color)}`}
                 >
                   {initials(name)}

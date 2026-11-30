@@ -1,6 +1,6 @@
 import { api } from "@/lib/api/client";
+import { withQuotedPosts } from "@/lib/quoted-posts";
 import type { Bookmark, PostWithAuthor } from "@/lib/types";
-import { cachedQuery } from "@/lib/queryCache";
 import {
   enqueueOfflineBookmark,
   isRetryableOfflineError,
@@ -136,9 +136,8 @@ export async function fetchBookmarks(
   // lecture se lit dans l'ordre où on a choisi de garder les choses, et
   // non dans celui où elles ont été publiées. Un post vieux qu'on
   // vient de retrouver doit remonter.
-  const parDate = new Map(
-    ((posts as PostWithAuthor[] | null) ?? []).map((p) => [p.id, p]),
-  );
+  const lire = await withQuotedPosts((posts as PostWithAuthor[] | null) ?? []);
+  const parDate = new Map(lire.map((p) => [p.id, p]));
 
   return {
     rows: rows
@@ -158,17 +157,4 @@ export async function fetchBookmarkCount(postId: string): Promise<number> {
     .eq("post_id", postId);
 
   return count ?? 0;
-}
-
-/* ── Versions en cache ──────────────────────────────────────────── */
-
-/** Version en cache de `fetchBookmarkedPostIds` (TTL 30s). */
-export async function fetchBookmarkedPostIdsCached(
-  me: string,
-  postIds: string[],
-): Promise<string[]> {
-  if (postIds.length === 0 || !me) return [];
-  return cachedQuery("bookmarkedPostIds", [me, postIds.sort()], () =>
-    fetchBookmarkedPostIds(me, postIds),
-  );
 }

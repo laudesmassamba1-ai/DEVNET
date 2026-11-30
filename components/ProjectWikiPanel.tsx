@@ -276,7 +276,7 @@ export function ProjectWikiPanel({ projectId }: Props) {
               rows={16}
               spellCheck={false}
               placeholder={"# Démarrage\n\nComment lancer le projet…"}
-              className="mb-3 w-full resize-y border border-line-2 bg-surface-2 p-3
+              className="mb-3 w-full resize-y card-raised p-3
                 font-mono text-sm leading-relaxed text-chalk outline
                 focus:border-signal"
             />
@@ -309,7 +309,7 @@ export function ProjectWikiPanel({ projectId }: Props) {
           <Motion role="fade" key={open.id}>
             <div className="mb-3 flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="truncate font-display text-[1.15rem] font-bold text-chalk">
+                <h3 className="truncate font-display text-17 font-bold text-chalk">
                   {open.title}
                 </h3>
                 <p className="mt-0.5 font-mono text-12 text-chalk-4">
@@ -409,10 +409,10 @@ function Document({ body }: { body: string }) {
                 key={i}
                 className={
                   block.level === 1
-                    ? "font-display text-[1.3rem] font-bold tracking-[-0.01em] text-chalk"
+                    ? "font-display text-20 font-bold tracking-[-0.01em] text-chalk"
                     : block.level === 2
-                      ? "font-display text-[1.08rem] font-bold text-chalk"
-                      : "font-mono text-[0.9rem] font-bold tracking-[0.04em] text-chalk-2 uppercase"
+                      ? "font-display text-17 font-bold text-chalk"
+                      : "font-mono text-15 font-bold tracking-[0.04em] text-chalk-2 uppercase"
                 }
               >
                 {block.text}

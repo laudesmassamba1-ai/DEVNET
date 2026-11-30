@@ -7,6 +7,7 @@ import { Stagger } from "@/components/Motion";
 import { useToast } from "@/components/Toast";
 import { REASONS, STATUS_LABEL, TARGET_LABEL } from "@/lib/reports";
 import type { ReportReason, ReportStatus, ReportTarget } from "@/lib/types";
+import { formatDate } from "@/lib/utils";
 
 type AdminReport = {
   id: string;
@@ -139,10 +140,10 @@ export function AdminReports() {
     <section className="px-(--gutter) py-5" aria-labelledby="admin-reports-title">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="admin-reports-title" className="font-display text-[18px] font-semibold">
+          <h2 id="admin-reports-title" className="font-display text-17 font-semibold">
             Signalements du réseau
           </h2>
-          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
             Toutes les cibles, tous les auteurs. Le signalant reste anonyme.
           </p>
         </div>
@@ -219,17 +220,17 @@ export function AdminReports() {
                   </p>
                 )}
                 {row.details && (
-                  <p className="mt-1.5 text-12 leading-relaxed text-chalk-3">
+                  <p className="mt-1.5 text-12 leading-relaxed text-chalk-2">
                     Motif : {row.details}
                   </p>
                 )}
 
                 <p className="mt-1.5 font-mono text-12 text-chalk-4">
                   signalé par @{row.reporter_pseudo} ·{" "}
-                  {new Date(row.created_at).toLocaleDateString("fr-FR")}
+                  {formatDate(row.created_at)}
                   {row.target_user_pseudo ? ` · cible @${row.target_user_pseudo}` : ""}
                   {row.resolved_at
-                    ? ` · classé le ${new Date(row.resolved_at).toLocaleDateString("fr-FR")}`
+                    ? ` · classé le ${formatDate(row.resolved_at)}`
                     : ""}
                 </p>
 
@@ -240,12 +241,10 @@ export function AdminReports() {
                       disabled={busyId === row.id}
                       onClick={() => void classify(row, "resolved")}
                       className="mo-press inline-flex min-h-(--h-tap) flex-1 items-center justify-center
-                        gap-1.5 rounded-(--radius-chip) border border-ok bg-ok/10
-                        font-mono text-12 font-bold uppercase tracking-[0.1em] text-ok
-                        disabled:opacity-40"
+                        gap-1.5 rounded-(--radius-chip) border border-ok bg-ok/10 text-ok disabled:opacity-40"
                     >
                       <Icon name="check" size={12} strokeWidth={2.4} />
-                      traiter
+                      Traiter
                     </button>
                     <button
                       type="button"
@@ -253,11 +252,11 @@ export function AdminReports() {
                       onClick={() => void classify(row, "dismissed")}
                       className="mo-press inline-flex min-h-(--h-tap) flex-1 items-center justify-center
                         gap-1.5 rounded-(--radius-chip) border border-line-3
-                        font-mono text-12 font-bold uppercase tracking-[0.1em] text-chalk-3
+                        btn-action text-chalk-3
                         disabled:opacity-40"
                     >
                       <Icon name="close" size={12} strokeWidth={2.4} />
-                      écarter
+                      Écarter
                     </button>
                     {row.target_type !== "user" && row.target_id && (
                       <button

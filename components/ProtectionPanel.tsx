@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Loading } from "@/components/Avatar";
 import { SafetySettingsForm } from "@/components/SafetySettingsForm";
 import { useToast } from "@/components/Toast";
+import { formatDate } from "@/lib/utils";
 
 /**
  * Protection du compte : ce que je bloque, ce que je mets en sourdine, et
@@ -130,7 +131,7 @@ export function ProtectionPanel() {
     <div className="divide-y divide-line-2">
       <section className="px-4 py-5">
         <h2 className="font-display text-display-m font-semibold">Protection</h2>
-        <p className="mt-2 max-w-prose text-13 leading-relaxed text-chalk-3">
+        <p className="mt-2 max-w-prose text-13 leading-relaxed text-chalk-2">
           Bloquer coupe les interactions croisées ; mettre en sourdine masque les
           publications sans notifier la personne. Une sanction se conteste ici,
           une seule fois à la fois.
@@ -211,11 +212,11 @@ export function ProtectionPanel() {
                     {LABEL[appeal.sanction_kind] ?? appeal.sanction_kind} · {appeal.status}
                   </span>
                   <span className="font-mono text-12 text-chalk-4">
-                    {new Date(appeal.created_at).toLocaleDateString("fr-FR")}
+                    {formatDate(appeal.created_at)}
                   </span>
                 </div>
                 {appeal.decision_note && (
-                  <p className="mt-1 text-12 leading-relaxed text-chalk-3">
+                  <p className="mt-1 text-12 leading-relaxed text-chalk-2">
                     {appeal.decision_note}
                   </p>
                 )}
@@ -242,7 +243,7 @@ export function ProtectionPanel() {
                     </span>
                     <span className="font-mono text-12 text-chalk-4">
                       {sanction.ends_at
-                        ? `jusqu'au ${new Date(sanction.ends_at).toLocaleDateString("fr-FR")}`
+                        ? `jusqu'au ${formatDate(sanction.ends_at)}`
                         : "sans fin"}
                     </span>
                   </div>
@@ -274,9 +275,9 @@ export function ProtectionPanel() {
                           <button
                             type="submit"
                             disabled={busy !== null || message.trim().length < 10}
-                            className="min-h-11 rounded-md border border-signal bg-signal/10 px-3 font-mono text-12 font-bold uppercase tracking-widest text-signal disabled:opacity-40"
+                            className="btn-action min-h-11 rounded-md border border-signal bg-signal/10 px-3 text-signal disabled:opacity-40"
                           >
-                            envoyer
+                            Énvoyer
                           </button>
                         </form>
                       ) : (

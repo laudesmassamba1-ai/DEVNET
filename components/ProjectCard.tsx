@@ -72,7 +72,7 @@ export function ProjectCard({
           </span>
 
           {project.description && (
-            <span className="mt-0.5 line-clamp-2 block text-sm leading-snug text-chalk-3">
+            <span className="mt-0.5 line-clamp-2 block text-sm leading-snug text-chalk-2">
               {project.description}
             </span>
           )}
@@ -114,8 +114,7 @@ export function ProjectCard({
               <span
                 title="Note du dépôt"
                 className="tnum inline-flex items-center gap-1 rounded-(--radius-chip)
-                  border-(--bw-thin) border-signal/60 bg-signal/10 px-1.5
-                  font-bold text-signal"
+                  border-(--bw-thin) border-line-3 bg-surface-2 px-1.5 font-bold text-chalk"
               >
                 <Icon name="target" size={11} />
                 {score}

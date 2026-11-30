@@ -124,10 +124,10 @@ export function AdminSecurity() {
     <section className="px-4 py-5" aria-labelledby="admin-security-title">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="admin-security-title" className="font-display text-[18px] font-semibold">
+          <h2 id="admin-security-title" className="font-display text-17 font-semibold">
             Sessions et identifiants
           </h2>
-          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
             Les empreintes de jetons ne sont jamais lues ni affichées.
           </p>
         </div>
@@ -278,7 +278,7 @@ export function AdminSecurity() {
           )}
 
           <h3 className="mt-6 font-display text-15 font-semibold">Signaux de sécurité</h3>
-          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
             Tentatives de connexion, blocages et actions sensibles. Les adresses
             ne sont jamais stockées en clair : seule une empreinte sert à corréler.
           </p>

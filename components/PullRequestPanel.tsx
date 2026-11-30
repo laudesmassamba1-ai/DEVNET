@@ -314,7 +314,7 @@ export function PullRequestPanel({
           aria-label="Description de la demande"
           placeholder="pourquoi, et comment vérifier"
           rows={4}
-          className="mb-4 w-full border border-line-2 bg-surface-2 p-3
+          className="mb-4 w-full card-raised p-3
             text-13 leading-relaxed text-chalk focus:border-signal"
         />
 

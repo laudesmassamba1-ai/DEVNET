@@ -116,7 +116,7 @@ export default function HelpPage() {
         <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-chalk">
           Aide
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-chalk-3">
+        <p className="mt-3 text-sm leading-relaxed text-chalk-2">
           Les questions les plus courantes, et où trouver le reste. Si ta question
           n’est pas ici, écris-nous.
         </p>
@@ -127,9 +127,9 @@ export default function HelpPage() {
               <h2 className="font-display text-xl font-bold text-chalk">{group.theme}</h2>
               <div className="mt-3 space-y-4">
                 {group.items.map((item) => (
-                  <div key={item.q} className="rounded-(--radius-card) border border-line-2 bg-surface p-4">
+                  <div key={item.q} className="rounded-(--radius-card) card-flat p-3">
                     <h3 className="font-display text-15 font-bold text-chalk">{item.q}</h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-chalk-3">{item.a}</p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-chalk-2">{item.a}</p>
                   </div>
                 ))}
               </div>
@@ -139,7 +139,7 @@ export default function HelpPage() {
 
         <section className="mt-10 border-t border-line-2 pt-6">
           <h2 className="font-display text-xl font-bold text-chalk">Nous contacter</h2>
-          <p className="mt-2 text-sm leading-relaxed text-chalk-3">
+          <p className="mt-2 text-sm leading-relaxed text-chalk-2">
             Pour toute question, un bug ou une demande sur tes données :{" "}
             <a href="mailto:kichub404@gmail.com" className="text-signal underline">kichub404@gmail.com</a>.
           </p>

@@ -26,14 +26,14 @@ export function StoryStickerFace({
         width={size}
         height={size}
         loading="lazy"
-        className="rounded-[26%] object-cover"
+        className="rounded-[var(--radius-blob)] object-cover"
       />
     );
   }
   return (
     <span
       aria-hidden
-      className="inline-flex items-center justify-center rounded-[26%]"
+      className="inline-flex items-center justify-center rounded-[var(--radius-blob)]"
       style={{
         width: fg && bg ? size : undefined,
         height: fg && bg ? size : undefined,

@@ -19,6 +19,7 @@ import {
 } from "@/lib/verification-data";
 import { VERIFY_OFFICIAL, verificationErrorMessage } from "@/lib/verification";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { formatDate } from "@/lib/utils";
 
 /**
  * L'administration — `/admin`.
@@ -123,9 +124,9 @@ export default function AdminPage() {
         className="border-b-(--bw-heavy) border-line-2 px-(--gutter) py-4"
       >
         <div className="flex items-center gap-2">
-          <h1 className="font-display text-[1.35rem] font-bold tracking-[-0.02em] text-chalk">
+          <h2 className="font-display text-20 font-bold tracking-[-0.02em] text-chalk">
             Administration
-          </h1>
+          </h2>
           <VerifiedBadge tier={VERIFY_OFFICIAL} size="inline" />
         </div>
 
@@ -253,7 +254,7 @@ export default function AdminPage() {
 
                   <p className="mt-1.5 font-mono text-12 text-chalk-4">
                     membre depuis{" "}
-                    {new Date(r.created_at).toLocaleDateString("fr-FR")}
+                    {formatDate(r.created_at)}
                   </p>
                 </div>
               </div>
@@ -265,7 +266,7 @@ export default function AdminPage() {
                   disabled={busyId === r.id}
                   className="mo-press inline-flex min-h-(--h-tap) flex-1 items-center justify-center
                     gap-1.5 rounded-(--radius-chip) border border-ok bg-ok/10
-                    font-mono text-12 font-bold uppercase tracking-[0.1em]
+                    font-mono text-12 font-bold uppercase tracking-[0.12em]
                     text-ok disabled:opacity-40"
                 >
                   <Icon name="check" size={12} strokeWidth={2.4} />
@@ -278,7 +279,7 @@ export default function AdminPage() {
                   disabled={busyId === r.id}
                   className="mo-press inline-flex min-h-(--h-tap) flex-1 items-center justify-center
                     gap-1.5 rounded-(--radius-chip) border border-line-3
-                    font-mono text-12 font-bold uppercase tracking-[0.1em]
+                    font-mono text-12 font-bold uppercase tracking-[0.12em]
                     text-chalk-3 disabled:opacity-40"
                 >
                   <Icon name="close" size={12} strokeWidth={2.4} />
@@ -297,7 +298,7 @@ export default function AdminPage() {
                     disabled={busyId === r.id}
                     className="mo-press inline-flex min-h-(--h-tap) items-center justify-center
                       gap-1.5 rounded-(--radius-chip) border border-danger bg-danger/8
-                      font-mono text-12 font-bold uppercase tracking-[0.1em]
+                      font-mono text-12 font-bold uppercase tracking-[0.12em]
                       text-danger disabled:opacity-40"
                   >
                     <Icon name="lock" size={12} strokeWidth={2.4} />

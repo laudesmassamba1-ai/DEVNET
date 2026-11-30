@@ -61,7 +61,7 @@ export function ProofPanel({
   if (proofs.length === 0) {
     return (
       <div className="rounded-(--radius-card) border border-line-3 bg-surface-2 p-4">
-        <p className="text-sm leading-snug text-chalk-3 outline">
+        <p className="text-sm leading-snug text-chalk-2 outline">
           Aucune preuve pour l&apos;instant. Une preuve n&apos;est pas une
           déclaration : elle apparaît quand un commit est écrit, un snippet
           exécuté et publié, une correction acceptée, une tâche terminée, ou
@@ -91,7 +91,7 @@ export function ProofPanel({
           <div className="min-w-0">
             <div className="prompt-label mb-2 text-chalk-4">réputation prouvée</div>
             <div className="flex items-baseline gap-2">
-              <span className="tnum font-display text-[2.4rem] font-bold leading-none text-signal">
+              <span className="tnum font-display text-34 font-bold leading-none text-signal">
                 {derived.total}
               </span>
               <span className="label-micro text-chalk-4">points de preuve</span>
@@ -104,7 +104,7 @@ export function ProofPanel({
           </div>
 
           <div className="shrink-0 text-right">
-            <div className="tnum font-display text-[1.5rem] font-bold leading-none text-chalk">
+            <div className="tnum font-display text-26 font-bold leading-none text-chalk">
               {derived.streak}
             </div>
             <div className="label-micro mt-1 text-chalk-4">
@@ -119,13 +119,10 @@ export function ProofPanel({
             type="button"
             onClick={replay}
             disabled={replaying}
-            className="mo-press inline-flex h-(--h-tap) items-center gap-2
-              rounded-(--radius-chip) border border-signal bg-signal px-3
-              font-mono text-12 font-bold uppercase tracking-[0.12em]
-              text-void disabled:opacity-50"
+            className="btn-action mo-press inline-flex h-(--h-tap) items-center gap-2 rounded-(--radius-chip) border border-signal bg-signal px-3 text-void disabled:opacity-50"
           >
             <Icon name="check-double" size={12} strokeWidth={2} />
-            {replaying ? "vérification…" : "rejouer les preuves"}
+            {replaying ? "Vérification…" : "Rejouer les preuves"}
           </button>
 
           {report && (
@@ -154,11 +151,11 @@ export function ProofPanel({
       </section>
 
       {/* ── Par nature ── */}
-      <section className="rounded-(--radius-card) border border-line-2 bg-surface-2 p-4">
-        <h3 className="label mb-3 flex items-center gap-1.5 text-chalk-3">
+      <section className="rounded-(--radius-card) card-raised p-3">
+        <h2 className="label mb-3 flex items-center gap-1.5 text-chalk-3">
           <Icon name="layers" size={12} strokeWidth={1.8} />
           comment la réputation s&apos;est construite
-        </h3>
+        </h2>
 
         <ul className="space-y-2.5">
           {derived.kinds.map(({ kind, count }) => {
@@ -194,11 +191,11 @@ export function ProofPanel({
       <LanguageCard proofs={derived.list} />
 
       {/* ── Les dernières ── */}
-      <section className="rounded-(--radius-card) border border-line-2 bg-surface-2 p-4">
-        <h3 className="label mb-3 flex items-center gap-1.5 text-chalk-3">
+      <section className="rounded-(--radius-card) card-raised p-3">
+        <h2 className="label mb-3 flex items-center gap-1.5 text-chalk-3">
           <Icon name="command" size={12} strokeWidth={1.8} />
           dernières preuves
-        </h3>
+        </h2>
         <ul className="space-y-2">
           {derived.latest.map((p) => {
             const spec = PROOF_KINDS[p.kind];
@@ -240,11 +237,11 @@ function LanguageCard({ proofs }: { proofs: Proof[] }) {
   const max = Math.max(...languages.map((l) => l.weight), 1);
 
   return (
-    <section className="rounded-(--radius-card) border border-line-2 bg-surface-2 p-4">
-      <h3 className="label mb-3 flex items-center gap-1.5 text-chalk-3">
+    <section className="rounded-(--radius-card) card-raised p-3">
+      <h2 className="label mb-3 flex items-center gap-1.5 text-chalk-3">
         <Icon name="code" size={12} strokeWidth={1.8} />
         réputation par langage
-      </h3>
+      </h2>
 
       <ul className="space-y-2.5">
         {languages.map((l) => (

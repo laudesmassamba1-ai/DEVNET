@@ -112,7 +112,7 @@ export function OfflineBanner() {
         border-b border-line-2 bg-surface-2 px-3 py-1.5 text-center text-12
         font-medium text-chalk-3"
     >
-      <span aria-hidden="true" className="inline-block size-1.5 rounded-full bg-danger" />
+      <span aria-hidden="true" className="inline-block size-1.5 rounded-[var(--radius-pill)] bg-danger" />
       <span>{message}</span>
       {writes > 0 && (
         <span className="font-mono text-chalk-4">({writes})</span>

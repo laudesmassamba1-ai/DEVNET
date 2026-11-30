@@ -23,10 +23,10 @@ export function AdminSettingsPanel() {
             <Icon name="settings" size={18} />
           </span>
           <div>
-            <h2 id="admin-config-title" className="font-display text-[18px] font-semibold">
+            <h2 id="admin-config-title" className="font-display text-17 font-semibold">
               Paramètres déployés
             </h2>
-            <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+            <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
               Les règles de progression sont définies dans le code et testées.
               Elles ne peuvent pas être modifiées depuis cette console.
             </p>

@@ -308,7 +308,7 @@ export function AdminData() {
           </div>
         </div>
 
-        <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+        <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
           La bascule automatique sert la secours dès que la base active ne répond
           plus. Le retour, lui, se décide : revenir abandonne les écritures faites
           sur la secours pendant l&apos;incident.
@@ -443,7 +443,7 @@ export function AdminData() {
           <p className="font-display text-base font-semibold">
             {BACKUP_LABEL[data.backups.verdict]}
           </p>
-          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
             {data.backups.detail}
           </p>
         </div>
@@ -466,7 +466,7 @@ export function AdminData() {
           <h2 id="admin-data-storage" className="font-display text-display-m font-semibold">
             Stockage des fichiers
           </h2>
-          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
             Un média vit sur R2, sur Vercel Blob, ou dans PostgreSQL quand aucun
             stockage objet n&apos;est configuré. Ces chemins n&apos;ont ni le même
             coût ni la même vitesse.
@@ -498,7 +498,7 @@ export function AdminData() {
                     {provider.bytes !== null ? ` · ${formatBytes(provider.bytes)}` : ""}
                     {provider.truncated ? " · minimum" : ""}
                   </p>
-                  <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+                  <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
                     {provider.detail}
                   </p>
                 </li>
@@ -557,7 +557,7 @@ export function AdminData() {
         )}
 
         {data.tableCount.empty > 0 && (
-          <p className="mt-3 max-w-prose text-13 leading-relaxed text-chalk-3">
+          <p className="mt-3 max-w-prose text-13 leading-relaxed text-chalk-2">
             {data.tableCount.empty} table{data.tableCount.empty > 1 ? "s" : ""} sur{" "}
             {data.tableCount.total} ne contien{data.tableCount.empty > 1 ? "nent" : "t"} aucune
             ligne. Ce sont des écrans qui existent sans contenu : à remplir, ou à
@@ -625,7 +625,7 @@ function DatabaseSwitchPanel({
           ? "Revenir sur la base primaire"
           : "Basculer sur la base de secours"}
       </p>
-      <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+      <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
         {target === "primary"
           ? "La primaire répond de nouveau ? Le retour ne copie aucune écriture : "
             + "tout ce qui a été publié sur la secours pendant l'incident restera dessus. "

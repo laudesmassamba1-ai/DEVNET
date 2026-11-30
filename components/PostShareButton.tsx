@@ -49,6 +49,7 @@ export function PostShareButton({
         onClose={() => setOpen(false)}
         url={url}
         title={title}
+        text={title}
       />
     </>
   );

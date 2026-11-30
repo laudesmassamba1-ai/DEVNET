@@ -96,10 +96,10 @@ export function AdminAudit() {
     <section className="px-4 py-5" aria-labelledby="admin-audit-title">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="admin-audit-title" className="font-display text-[18px] font-semibold">
+          <h2 id="admin-audit-title" className="font-display text-17 font-semibold">
             Journal d’audit
           </h2>
-          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
             Rôles, vérifications, modération et bascules. Chaque ligne porte le
             hachage de la précédente : une réécriture casse la chaîne.
           </p>
@@ -138,7 +138,7 @@ export function AdminAudit() {
                 : `Chaîne d'audit rompue à la ligne ${chain.brokenAt ?? "inconnue"}`}
           </p>
           {!chain.ok && (
-            <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+            <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
               {chain.detail
                 ?? "La vérification n'a pas pu aboutir. Ce n'est pas un feu vert."}
             </p>

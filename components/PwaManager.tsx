@@ -516,9 +516,9 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
               width={56}
               height={56}
               unoptimized
-              className="size-14 rounded-[14px] border border-line-2"
+              className="size-14 rounded-[var(--radius-card)] border border-line-2"
             />
-            <p className="text-sm leading-relaxed text-chalk-3">
+            <p className="text-sm leading-relaxed text-chalk-2">
               DevNet s&apos;ajoute à l&apos;écran d&apos;accueil, sans passer par l&apos;App Store.
             </p>
           </div>
@@ -543,7 +543,7 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
             ].map((step, index) => (
               <li key={step.title} className="flex gap-3">
                 <span
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full
+                  className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-pill)]
                     border border-line-3 bg-surface font-mono text-xs font-bold text-signal"
                 >
                   {index + 1}
@@ -553,7 +553,7 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
                     <Icon name={step.icon} size={14} strokeWidth={2} />
                     {step.title}
                   </p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-chalk-3">{step.body}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-chalk-2">{step.body}</p>
                 </div>
               </li>
             ))}
@@ -601,13 +601,13 @@ function PwaBanner({
     >
       <div className="pointer-events-auto flex items-start gap-3 rounded-(--radius-card) border
         border-edge bg-surface-2 p-3.5 text-chalk shadow-(--shadow-sh-1)">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-pill)]
           bg-signal/15 text-signal">
           <Icon name={icon} size={18} strokeWidth={2} />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold leading-snug text-chalk">{title}</p>
-          <p className="mt-1 text-xs leading-relaxed text-chalk-3">{description}</p>
+          <p className="mt-1 text-xs leading-relaxed text-chalk-2">{description}</p>
           {(action || secondary) && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {action && (

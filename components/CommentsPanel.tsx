@@ -145,9 +145,8 @@ function CommentRow({
           type="button"
           onClick={() => onReply(comment)}
           disabled={!me || busy}
-          className="mt-1.5 inline-flex min-h-8 items-center gap-1.5
-            font-mono text-12 font-bold tracking-[0.08em] text-chalk-3
-            uppercase transition-colors hover:text-signal disabled:opacity-40"
+          className="btn-action mt-1.5 inline-flex min-h-8 items-center gap-1.5
+            text-chalk-3 transition-colors hover:text-signal disabled:opacity-40"
         >
           <Icon name="command" size={11} strokeWidth={2} />
           Répondre
@@ -197,6 +196,7 @@ export function CommentsPanel({
   me,
   canModerate,
   variant = "sheet",
+  anchorId,
 }: {
   postId: string | null;
   open: boolean;
@@ -213,7 +213,9 @@ export function CommentsPanel({
    * conversation décale le fil au lieu de l'écraser. `sheet` garde la
    * feuille du bas, seule tenable sur un écran de téléphone.
    */
-  variant?: "sheet" | "docked";
+  variant?: "sheet" | "docked" | "inline";
+  /** Ancre du rendu `inline`, pour qu'un bouton « commenter » y descende. */
+  anchorId?: string;
 }) {
   const [comments, setComments] = useState<CommentWithAuthor[] | null>(null);
   /** Commentaire en cours de retrait — garde son animation de sortie. */
@@ -498,7 +500,7 @@ export function CommentsPanel({
               type="button"
               onClick={() => setAttachment(null)}
               aria-label="Retirer la pièce jointe"
-              className="flex size-8 shrink-0 items-center justify-center rounded-full
+              className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-pill)]
                 text-chalk-4 transition-colors hover:text-danger"
             >
               <Icon name="close" size={12} strokeWidth={2.2} />
@@ -540,11 +542,7 @@ export function CommentsPanel({
             type="submit"
             disabled={!me || busy || !canSendMessage(text, attachment ?? undefined)}
             aria-label="Publier le commentaire"
-            className="h-10.5 shrink-0 rounded-(--radius-chip) border
-              border-signal bg-signal px-3.5 font-mono text-12 font-bold
-              tracking-[0.1em] text-void uppercase
-              transition-[transform,opacity] duration-(--d-fast)
-              active:translate-y-px disabled:opacity-35"
+            className="btn-action h-10.5 shrink-0 rounded-(--radius-chip) border border-signal bg-signal px-3.5 text-void transition-[transform,opacity] duration-(--d-fast) active:translate-y-px disabled:opacity-35"
           >
             <Icon name="send" size={14} />
           </button>
@@ -560,6 +558,31 @@ export function CommentsPanel({
       )}
     </>
   );
+
+  if (variant === "inline") {
+    /* Écran de détail d'une publication : le fil fait partie de la page,
+       il n'est pas une surcouche qu'on ouvre. En `sheet`, la page arrivait
+       avec 900 px de haut, une publication et rien dessous — l'écran le
+       plus creux du produit, et l'auteur d'un commentaire n'y voyait son
+       propre message qu'après un geste. */
+    return (
+      <section
+        id={anchorId}
+        aria-label="Commentaires"
+        className="mt-4 scroll-mt-(--h-topbar) border-t border-line-2 pt-4"
+      >
+        <h2 className="label-micro mb-3 text-chalk-3">
+          Commentaires
+          {comments !== null && (
+            <span className="tnum ml-2 text-chalk-4" aria-hidden="true">
+              {comments.length}
+            </span>
+          )}
+        </h2>
+        {body}
+      </section>
+    );
+  }
 
   if (variant === "docked") {
     if (!open || postId === null) return null;
@@ -578,7 +601,7 @@ export function CommentsPanel({
             type="button"
             onClick={onClose}
             aria-label="Fermer les commentaires"
-            className="flex size-8 items-center justify-center rounded-full text-chalk-4
+            className="flex size-8 items-center justify-center rounded-[var(--radius-pill)] text-chalk-4
               transition-colors hover:text-chalk"
           >
             <Icon name="close" size={14} />

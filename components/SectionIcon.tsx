@@ -1,18 +1,16 @@
 /**
- * Rendu d'une icône du jeu maison.
+ * Rendu d'une icône de l'application.
  *
- * Les dessins vivent tous dans `components/icons/drawings.tsx`. Ce composant
- * ne s'occupe que du contrat SVG : grille 24 × 24, trait 1,7 par défaut,
- * bouts ronds, `currentColor`, jamais de couleur en dur.
- *
- * Les noms de section gardent leur ancienne liste (`SectionIconName`) : les
- * barres de navigation et les surfaces qui importaient déjà ce composant
- * continuent de fonctionner sans changement d'API. `Icon` s'appuie sur le
- * même rendu, ce qui garantit qu'il n'existe plus qu'un seul trait dans
- * l'application.
+ * Les glyphes viennent de Tabler Icons et vivent dans
+ * `components/icons/tabler.tsx`. Ce composant ne s'occupe que du contrat
+ * commun : grille 24 × 24, trait fin, `currentColor`, jamais de couleur en
+ * dur. Les noms de section gardent leur ancienne liste
+ * (`SectionIconName`) : les barres de navigation et les surfaces qui
+ * importaient déjà ce composant continuent de fonctionner sans changement
+ * d'API.
  */
 import type { SVGProps } from "react";
-import { GLYPHS, type GlyphName } from "./icons/drawings";
+import { GLYPHS, type GlyphName } from "./icons/tabler";
 
 export type SectionIconName = GlyphName;
 
@@ -28,25 +26,18 @@ export function SectionIcon({
   size?: number;
   fill?: string;
 } & Omit<SVGProps<SVGSVGElement>, "name">) {
-  const drawing = GLYPHS[name];
-  if (!drawing) return null;
+  const Drawing = GLYPHS[name];
+  if (!Drawing) return null;
 
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
+    <Drawing
+      size={size}
+      stroke={strokeWidth}
       fill={fill}
-      stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
       className={className}
       {...rest}
-    >
-      {drawing}
-    </svg>
+    />
   );
 }

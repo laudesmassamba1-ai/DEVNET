@@ -686,9 +686,9 @@ export function StoryViewer({
       {/* Barres de progression : un segment par story de la série. */}
       <div className="story-film absolute inset-x-0 top-0 z-10 flex gap-1 p-3">
         {stories.map((story, i) => (
-          <span key={story.id} className="h-[3px] flex-1 overflow-hidden rounded-full bg-void/25">              <span
+          <span key={story.id} className="h-[3px] flex-1 overflow-hidden rounded-[var(--radius-pill)] bg-void/25">              <span
               key={`${story.id}-${index}-${paused}-${hidden}-${replyOpen}-${trayOpen}-${placing}-${viewersOpen}-${storyDurationMs}`}
-              className={`block h-full origin-left rounded-full bg-signal will-change-transform ${
+              className={`block h-full origin-left rounded-[var(--radius-pill)] bg-signal will-change-transform ${
                 i < index ? "scale-x-100" : i === index ? "animate-[storyBar_linear_forwards]" : "scale-x-0"
               }`}
               style={
@@ -890,12 +890,12 @@ export function StoryViewer({
                 <div
                   className="grid min-h-0 flex-1 place-items-center px-8 py-16"
                   style={{
-                    background: `linear-gradient(160deg, var(--story-bg-${storyTint(current.id)}-a), var(--story-bg-${storyTint(current.id)}-b))`,
+                    background: `var(--story-bg-${storyTint(current.id)}-a)`,
                   }}
                 >
                   <p
                     className="max-h-[70%] overflow-y-auto whitespace-pre-wrap text-center
-                      text-[24px] leading-[1.4] font-semibold text-chalk"
+                      text-26 leading-[1.4] font-semibold text-chalk"
                     style={{ textShadow: "var(--story-text-shadow)" }}
                   >
                     {current.caption || ""}
@@ -1032,7 +1032,7 @@ export function StoryViewer({
       {feedback ? (
         <p
           role={feedback.kind === "error" ? "alert" : "status"}
-          className={`absolute inset-x-0 bottom-24 mx-auto w-fit rounded-full px-3 py-1.5
+          className={`absolute inset-x-0 bottom-24 mx-auto w-fit rounded-[var(--radius-pill)] px-3 py-1.5
             label-micro ${feedback.kind === "error" ? "bg-danger text-void" : "bg-ok text-void"}`}
         >
           {feedback.text}
@@ -1040,7 +1040,7 @@ export function StoryViewer({
       ) : null}
 
       {state === "unavailable" && !feedback ? (
-        <p className="absolute inset-x-0 bottom-24 mx-auto w-fit rounded-full bg-void/70 px-3 py-1.5 label-micro text-chalk/70">
+        <p className="absolute inset-x-0 bottom-24 mx-auto w-fit rounded-[var(--radius-pill)] bg-void/70 px-3 py-1.5 label-micro text-chalk/70">
           Interactions indisponibles (mode démonstration)
         </p>
       ) : null}
@@ -1192,7 +1192,7 @@ export function StoryViewer({
                     onClick={() => setPlacing(sticker)}
                     aria-label={`Poser ${sticker.name}`}
                     className="flex h-11 items-center justify-center rounded-(--radius-chip)
-                      text-[22px] hover:bg-surface-2"
+                      text-20 hover:bg-surface-2"
                   >
                     <StoryStickerFace
                       kind={sticker.kind}
@@ -1221,7 +1221,7 @@ export function StoryViewer({
                     onClick={() => void react(emoji)}
                     aria-label={`Réagir avec ${emoji}`}
                     className="story-control flex size-11 items-center justify-center
-                      text-[20px] leading-none transition-transform active:scale-95"
+                      text-20 leading-none transition-transform active:scale-95"
                   >
                     {emoji}
                   </button>

@@ -23,17 +23,29 @@ const COLLAPSE_AFTER = 12;
  * Les longues publications restent courtes dans le fil : le lecteur choisit
  * d'ouvrir la suite. Les numéros restent alignés quand l'extrait est déplié.
  */
+/** Ce qui distingue deux blocs du même langage : son premier mot visible. */
+function firstLine(code: string): string {
+  const l = (code || "").split("\n").find((x) => x.trim().length > 0) || "";
+  return l.trim().replace(/\s+/g, " ").slice(0, 32);
+}
+
 export function CodeBlock({
   code,
   lang,
   variant = "paper",
   filename,
+  label,
   lineNumbers = true,
   maxHeight,
   copyable = true,
 }: {
   code: string;
   lang?: string | null;
+  /**
+   * Nom de la zone défilante, quand le langage et le fichier ne suffisent
+   * pas à la distinguer des autres blocs de la page.
+   */
+  label?: string;
   /** `paper` = encre sur papier · `terminal` = fond encre. */
   variant?: "paper" | "terminal";
   filename?: string;
@@ -138,7 +150,24 @@ export function CodeBlock({
         className="overflow-auto"
         tabIndex={0}
         role="region"
-        aria-label={lang ? `Code ${lang}` : "Code source"}
+        /* La zone défilante doit un nom UNIQUE : deux blocs `role="region"`
+           au même libellé ne sont plus deux endroits distincts pour un
+           lecteur d'écran, qui ne peut pas les nommer l'un par rapport à
+           l'autre. `filename` existe déjà comme prop — c'est exactement ce
+           qui différencie deux blocs de même langage. */
+        aria-label={
+          label
+            ? `${label} — code ${lang ?? "source"}`
+            : filename
+              ? `Code ${lang ?? "source"} — ${filename}`
+              : /* Sans nom de fichier ni libellé fourni par l'appelant, deux
+         blocs du même langage porteraient le même nom. Les extraits d'une
+         publication, eux, n'ont pas de fichier : on les distingue par leur
+         première ligne, qui est ce que l'utilisateur voit réellement. */
+              lang
+                ? `Code ${lang} — ${firstLine(code)}`
+                : `Code source — ${firstLine(code)}`
+        }
         style={maxHeight ? { maxHeight } : undefined}
       >
         <pre

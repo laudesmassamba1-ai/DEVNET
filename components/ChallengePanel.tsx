@@ -75,13 +75,13 @@ export function ChallengePanel({ challenges }: { challenges: Challenge[] }) {
                       {c.progress}/{c.target} · {c.xp} XP
                     </span>
                   </span>
-                  <span className="mt-0.5 block text-12 leading-snug text-chalk-3">
+                  <span className="mt-0.5 block text-12 leading-snug text-chalk-2">
                     {c.hint}
                   </span>
                 </span>
               </div>
               {!c.done && (
-                <div className="mt-2 h-1 overflow-hidden rounded-full bg-line">
+                <div className="mt-2 h-1 overflow-hidden rounded-[var(--radius-pill)] bg-line">
                   <div
                     className="mo-grow h-full bg-signal/70"
                     style={{ width: `${pct}%` }}

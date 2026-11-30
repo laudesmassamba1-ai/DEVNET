@@ -142,17 +142,17 @@ export default function StickerStudioPage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <section
           aria-labelledby="composer-title"
-          className="rounded-(--radius-card) border border-line-2 bg-surface p-4"
+          className="rounded-(--radius-card) card-flat p-3"
         >
           <h2 id="composer-title" className="label-micro text-chalk-3">
             Nouveau sticker
           </h2>
 
           <div className="mt-4 flex items-center gap-4">
-            <div className="flex size-20 items-center justify-center rounded-[26%] border border-line-2 bg-void">
+            <div className="flex size-20 items-center justify-center rounded-[var(--radius-blob)] border border-line-2 bg-void">
               {dataUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={dataUrl} alt="" width={72} height={72} className="rounded-[26%] object-cover" />
+                <img src={dataUrl} alt="" width={72} height={72} className="rounded-[var(--radius-blob)] object-cover" />
               ) : (
                 <SectionIcon name="sticker" size={26} className="text-chalk-4" />
               )}

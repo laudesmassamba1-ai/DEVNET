@@ -264,7 +264,7 @@ export function TourOverlay({
           </span>
 
           <p className="label-micro mb-2 text-signal-d">{slide.eyebrow}</p>
-          <h2 className="font-display text-[1.4rem] font-bold leading-tight tracking-[-0.02em] text-chalk">
+          <h2 className="font-display text-20 font-bold leading-tight tracking-[-0.02em] text-chalk">
             {slide.title}
           </h2>
           <p className="mt-2.5 text-13 leading-[1.65] text-chalk-2">{slide.body}</p>
@@ -272,7 +272,7 @@ export function TourOverlay({
           {slide.points && (
             <ul className="mt-4 flex flex-col gap-2">
               {slide.points.map((pt) => (
-                <li key={pt} className="flex items-start gap-2 text-13 leading-snug text-chalk-3">
+                <li key={pt} className="flex items-start gap-2 text-13 leading-snug text-chalk-2">
                   <span className="mt-[3px] text-signal">
                     <Icon name="check" size={12} strokeWidth={2.4} />
                   </span>
@@ -282,56 +282,63 @@ export function TourOverlay({
             </ul>
           )}
 
-          <div className="mt-6 flex items-center gap-2.5">
+          {/* Les quatre actions ne tiennent pas sur une ligne à 390 px.
+              On laisse le groupe se replier, et chaque cible garde 44 px :
+              « Quitter » n'avait que 22 px de haut, donc difficile à viser. */}
+          <div className="mt-6 flex flex-wrap items-center gap-2.5">
             <div className="flex items-center gap-1.5">
               {INTRO_SLIDES.map((s, i) => (
                 <span
                   key={s.title}
-                  className={`size-1.5 rounded-full transition-colors duration-(--d-fast)
+                  className={`size-1.5 rounded-[var(--radius-pill)] transition-colors duration-(--d-fast)
                     ${i === slideIndex ? "bg-signal" : "bg-chalk-4/40"}`}
                 />
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={onClose}
-              className="ml-auto rounded-(--radius-input) border border-transparent px-3
-                text-sm font-bold text-chalk-3 transition-colors hover:text-chalk"
-            >
-              Quitter
-            </button>
-
-            <button
-              type="button"
-              onClick={onSkipIntro}
-              className="rounded-(--radius-input) border border-transparent px-3
-                text-sm font-bold text-chalk-3 transition-colors hover:text-chalk"
-            >
-              Passer l&apos;intro
-            </button>
-
-            {slideIndex > 0 && (
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
               <button
                 type="button"
-                onClick={onPrev}
-                className="mo-press rounded-(--radius-input) border border-line-3 px-4
-                  text-sm font-bold text-chalk transition-colors hover:border-signal hover:text-signal"
+                onClick={onClose}
+                className="inline-flex min-h-(--h-tap) items-center justify-center rounded-(--radius-input)
+                  border border-transparent px-3 text-sm font-bold text-chalk-3 transition-colors hover:text-chalk"
               >
-                Précédent
+                Quitter
               </button>
-            )}
 
-            <button
-              type="button"
-              ref={primaryRef}
-              onClick={onNext}
-              className="mo-press flex h-(--h-tap) items-center gap-2 rounded-(--radius-input)
-                border border-signal bg-signal px-4 text-sm font-bold text-void shadow-sh-2"
-            >
-              {last ? "Commencer la visite" : "Suivant"}
-              <Icon name="chevron-right" size={12} strokeWidth={2.4} />
-            </button>
+              <button
+                type="button"
+                onClick={onSkipIntro}
+                className="inline-flex min-h-(--h-tap) items-center justify-center rounded-(--radius-input)
+                  border border-transparent px-3 text-sm font-bold text-chalk-3 transition-colors hover:text-chalk"
+              >
+                Passer l&apos;intro
+              </button>
+
+              {slideIndex > 0 && (
+                <button
+                  type="button"
+                  onClick={onPrev}
+                  className="mo-press inline-flex min-h-(--h-tap) items-center justify-center rounded-(--radius-input)
+                    border border-line-3 px-4 text-sm font-bold text-chalk transition-colors
+                    hover:border-signal hover:text-signal"
+                >
+                  Précédent
+                </button>
+              )}
+
+              <button
+                type="button"
+                ref={primaryRef}
+                onClick={onNext}
+                className="mo-press inline-flex min-h-(--h-tap) items-center justify-center gap-2
+                  rounded-(--radius-input) border border-signal bg-signal px-4 text-sm font-bold
+                  text-void shadow-sh-2"
+              >
+                {last ? "Commencer la visite" : "Suivant"}
+                <Icon name="chevron-right" size={12} strokeWidth={2.4} />
+              </button>
+            </div>
           </div>
         </div>
       </div>,
@@ -397,7 +404,7 @@ export function TourOverlay({
           </div>
 
           <div
-            className="mb-3 h-[3px] overflow-hidden rounded-full bg-chalk-4/25"
+            className="mb-3 h-[3px] overflow-hidden rounded-[var(--radius-pill)] bg-chalk-4/25"
             role="progressbar"
             aria-valuemin={1}
             aria-valuemax={total}
@@ -405,7 +412,7 @@ export function TourOverlay({
             aria-label="Progression de la visite"
           >
             <div
-              className="h-full rounded-full bg-signal transition-[width] duration-(--d-slow) ease-out"
+              className="h-full rounded-[var(--radius-pill)] bg-signal transition-[width] duration-(--d-slow) ease-out"
               style={{ width: `${((stopIndex + 1) / total) * 100}%` }}
             />
           </div>

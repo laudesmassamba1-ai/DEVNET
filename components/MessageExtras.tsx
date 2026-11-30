@@ -56,7 +56,7 @@ function ReactionButton({ emoji, onPick }: { emoji: string; onPick: () => void }
       onClick={onPick}
       aria-label={`Réagir ${emoji}`}
       className="mo-press flex size-7.5 items-center justify-center rounded-(--radius-chip)
-        text-[17px] leading-none transition-colors hover:bg-surface-2"
+        text-17 leading-none transition-colors hover:bg-surface-2"
     >
       <span aria-hidden>{emoji}</span>
     </button>
@@ -121,7 +121,7 @@ export function MessageExtras({
                     : "border-line-2 bg-surface text-chalk-2 hover:border-chalk-3"
                 }`}
             >
-              <span aria-hidden="true" className="text-14 leading-none">
+              <span aria-hidden="true" className="text-15 leading-none">
                 {r.emoji}
               </span>
               <span className="tnum font-mono text-12">{r.count}</span>

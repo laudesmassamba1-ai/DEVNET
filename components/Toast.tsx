@@ -60,7 +60,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 top-4 z-[9999] flex flex-col items-center gap-2">
+      {/* Sous la barre supérieure, jamais sur elle : un toast qui
+          recouvre le titre d'une feuille ou le bouton « Publier » force
+          à attendre trois secondes pour lire ce qu'on fait. */}
+      <div className="pointer-events-none fixed inset-x-0 top-[calc(var(--h-topbar)+0.75rem)] z-[9999] flex flex-col items-center gap-2">
         {items.map((t) => (
           <div
             key={t.id}

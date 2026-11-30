@@ -40,10 +40,10 @@ défaut. **Backend** : `existe`, `partiel`, `absent`, `statique`.
 
 | ID | Surface | Statut | Prio | Backend | Rôles | Constat / manque principal |
 |---|---|---|---|---|---|---|
-| B1 | Accueil / fil | partielle | P0 | existe | Membre | Fil paginé, densité, stories texte, composeur, réactions, commentaires, signets, partage, signalement. Pas de médias, sondage, visibilité, programme, CW ni aperçu complet. |
+| B1 | Accueil / fil | partielle | P0 | existe | Membre | Fil paginé, densité, stories texte, composeur, réactions, commentaires, citations, signets, partage, signalement. Pas de sondage, visibilité, programme, CW ni aperçu complet. |
 | B2 | Portées du fil | partielle | P0 | existe | Membre | Tout / Abonnements / Communautés. Pas de « Pour toi » algorithmique, « Par langage » ni « Ma ville ». |
 | B3 | Actualisation et nouveaux posts | partielle | P1 | existe | Membre | Temps réel Supabase et « Charger plus ». Pas de tirer-pour-rafraîchir ni compteur « nouveaux posts ». |
-| B4 | Compositeur | partielle | P0 | existe | Membre | Texte, bloc de code, langage, rattachement projet, brouillon local, GIF, photo/vidéo et atelier visuel. Pas de mentions, hashtags, aperçu global ni récupération après perte réseau. |
+| B4 | Compositeur | partielle | P0 | existe | Membre | Texte, bloc de code, langage, rattachement projet, brouillon local, GIF, photo, article (aperçu Open Graph : titre, description, image, domaine) et atelier visuel. Pas de mentions, hashtags, aperçu global ni récupération après perte réseau. |
 | B5 | Images et pièces jointes du post | partielle | P1 | existe | Membre | Photo/vidéo : stockage `media_files`, validation MIME/taille, lecture `/api/media/<chemin>`, aperçu et atelier de composition. Parcours ouvert → export PNG → préchargement du média → `Échap` vérifié sous Playwright. Pas encore de modération ni de transcodage image. |
 | B6 | Sondage | absente | P2 | absent | Membre | Aucun modèle, vote ni résultat. |
 | B7 | Visibilité du post | absente | P1 | absent | Membre | Pas de public / abonnés / groupe / privé ; le modèle de confidentialité n'existe pas. |
@@ -51,9 +51,9 @@ défaut. **Backend** : `existe`, `partiel`, `absent`, `statique`.
 | B9 | Publication programmée | absente | P2 | absent | Membre | Aucun planificateur ni file d'envoi. |
 | B10 | Avertissement de contenu | absente | P2 | absent | Membre | Pas de CW, pas de floutage. |
 | B11 | Aperçu avant envoi | partielle | P1 | existe | Membre | Aperçu du bloc de code seulement ; pas d'aperçu de la carte finale. |
-| B12 | Carte de post et actions | partielle | P0 | existe | Membre | Réactions, commenter, repost, signet, partage, signaler, supprimer, modifier. Pas de citer, masquer, bloquer, historique des modifications. |
-| B13 | Republier / citer | partielle | P1 | partiel | Membre | Repost simple ; pas de citation avec commentaire. |
-| B14 | Partage | partielle | P1 | existe | Membre | Lien, WhatsApp, Telegram, X, LinkedIn, Reddit, email. Pas de partage en message interne, ni intégration, ni QR. |
+| B12 | Carte de post et actions | partielle | P0 | existe | Membre | Réactions, commenter, repost, citer avec commentaire, signet, partage, signaler, supprimer, modifier. Pas de masquer, bloquer, historique des modifications. |
+| B13 | Republier / citer | partielle | P1 | existe | Membre | Repost simple relu par le fil « Abonnements » (publication d'un auteur non suivi reprise par un compte suivi), avec attribution « a republié » et curseur sur l'instant du repost. Citation avec commentaire : nouvelle publication (`quoted_post_id`) portant un texte obligatoire, aperçu compact de l'original joint en une lecture et compteur `quotes` tenu par déclencheur. Pas de citation d'un contenu supprimé (l'aperçu se détache, le commentaire reste). |
+| B14 | Partage | partielle | P1 | existe | Membre | Lien, partage natif (Web Share), WhatsApp, Telegram, X, LinkedIn, Reddit, email, copie du texte et ouverture de la publication. L'ancien « Télécharger le post » (une page HTML sauvée en `.bin`) est retiré. Pas de partage en message interne, ni intégration, ni QR. |
 | B15 | Détail d'un post et réponses | partielle | P0 | existe | Membre | Réponses imbriquées à l'affichage, données à la racine. Pas de tri, permalien de commentaire ni historique. |
 | B16 | Explorer | partielle | P1 | existe | Membre | Quatre sections (posts de la semaine, preuves, ateliers, cercles). Pas de personnes, défis, catégories ni tendances par langage. |
 | B17 | Page hashtag / sujet | partielle | P1 | existe | Membre | Recherche `?tag=` vers les posts. Pas de route `/tag/[tag]` ni de page sujet. |
@@ -128,7 +128,7 @@ défaut. **Backend** : `existe`, `partiel`, `absent`, `statique`.
 | G1 | Galerie de projets | partielle | P0 | existe | Membre | Filtres langage/étape/rôle, compatibilité, candidature. Pas de tri ni de tendances. |
 | G2 | Créer / importer un projet | complète | P0 | existe | Membre | Création et import GitHub avec historique tronqué. |
 | G3 | Page projet | partielle | P0 | existe | Membre | Neuf onglets réels (code, issues, demandes, tâches, candidatures, doc, score, GitHub, réglages). Manque licence et recherche dans le code. |
-| G4 | Explorateur et éditeur | complète | P0 | existe | Membre | Arborescence, brouillon, sauvegarde, commits, exécution, Monaco à la demande. |
+| G4 | Explorateur et éditeur | complète | P0 | existe | Membre | Arborescence, brouillon, sauvegarde, commits, exécution, Monaco à la demande, mentions de code avec bulle et notification. |
 | G5 | Commits, branches et diffs | complète | P0 | existe | Membre | Historique, branches, différences par révision. |
 | G6 | Issues | complète | P0 | existe | Membre | Création, commentaires, fermeture/réouverture, compteur d'onglet. |
 | G7 | Revues / pull requests | complète | P0 | existe | Membre | Création, diff, verdict de fusion, fusion confirmée. |

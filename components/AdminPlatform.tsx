@@ -175,7 +175,7 @@ export function AdminPlatform() {
           </div>
         </div>
 
-        <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+        <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
           Aucun de ces jobs n&apos;écrit de journal. Leur état est donc déduit de
           leur <em>effet mesurable</em>, pas d&apos;un voyant. Quand rien ne permet
           de conclure, c&apos;est écrit « non concluant ».
@@ -192,7 +192,7 @@ export function AdminPlatform() {
                   {VERDICT_LABEL[job.verdict]}
                 </span>
               </div>
-              <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+              <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
                 {job.purpose}
               </p>
               <p className="mt-1 font-mono text-12 text-chalk-4">
@@ -270,7 +270,7 @@ export function AdminPlatform() {
             </div>
           </dl>
           {data.stories.expired > 0 && data.stories.oldestExpiredAt && (
-            <p className="mt-2 max-w-prose text-13 leading-relaxed text-chalk-3">
+            <p className="mt-2 max-w-prose text-13 leading-relaxed text-chalk-2">
               La plus ancienne a expiré le {formatDate(data.stories.oldestExpiredAt)}.
               Ces lignes restent en base jusqu&apos;au prochain passage de la purge.
             </p>
@@ -281,7 +281,7 @@ export function AdminPlatform() {
       {data.limits && (
         <section className="px-(--gutter) py-5">
           <h2 className="font-display text-display-m font-semibold">Limites du serveur</h2>
-          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
             Lues sur le serveur, pas dans le dépôt : Neon et Systalink
             n&apos;annoncent pas les mêmes plafonds.
           </p>
@@ -313,7 +313,7 @@ export function AdminPlatform() {
 
       <section className="px-(--gutter) py-5">
         <h2 className="font-display text-display-m font-semibold">Secrets de tâches</h2>
-        <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+        <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
           Sans ces secrets, les routes de tâches refusent de s&apos;exécuter —
           c&apos;est voulu : une route qui supprime des données ne doit jamais
           être publique.

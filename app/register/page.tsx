@@ -7,7 +7,6 @@ import { Logo } from "@/components/Logo";
 import { Icon } from "@/components/Icon";
 import { Spinner } from "@/components/Avatar";
 import { Motion } from "@/components/Motion";
-import { rearmSplash } from "@/components/SplashScreen";
 import { api } from "@/lib/api/client";
 import { useSession } from "@/hooks/useSession";
 import { AVATARS, FILIERES, LANGAGES, NIVEAUX, type AccountType } from "@/lib/types";
@@ -64,7 +63,7 @@ export default function Register() {
 
     if (pw !== pw2) return setError("Les mots de passe ne correspondent pas.");
     if (pw.length < 6) return setError("Mot de passe trop court (6 caractères minimum).");
-    if (!acceptedTerms) return setError("Acceptez les CGU pour créer votre compte.");
+    if (!acceptedTerms) return setError("Accepte les CGU pour créer ton compte.");
 
     setBusy(true);
     const cleanPseudo = pseudo.toLowerCase().replace(/[^a-z0-9_]/g, "");
@@ -115,15 +114,12 @@ export default function Register() {
 
     const { data: sess } = await api.auth.getSession();
     if (sess.session) {
-      // La session vient de s'ouvrir : l'écran de lancement se rejoue
-      // au prochain chargement complet (voir `rearmSplash`).
-      rearmSplash();
       router.replace("/feed");
-    } else setError("Compte créé. Vérifiez votre email pour confirmer.");
+    } else setError("Compte créé. Vérifie ton email pour confirmer.");
   }
 
   const inputCls =
-    "h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 text-14 " +
+    "h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 text-15 " +
     "outline transition-[transform,box-shadow] placeholder:text-chalk-4 " +
     "focus-visible:ring-2 focus-visible:ring-signal/70 focus-visible:ring-offset-2 focus-visible:ring-offset-page";
 
@@ -134,7 +130,7 @@ export default function Register() {
         <Motion role="fade" className="mb-6 flex items-center justify-center gap-3">
           <Logo size={46} className="shrink-0" />
           <div>
-            <h1 className="font-display text-[1.65rem] font-bold leading-none
+            <h1 className="font-display text-26 font-bold leading-none
               tracking-[-0.05em] text-chalk">
               DevNet<span className="text-signal">.</span>
             </h1>
@@ -152,7 +148,7 @@ export default function Register() {
           aria-valuemin={1} aria-valuemax={2} aria-valuenow={step}
           aria-label="Progression de l'inscription">
           {[0, 1].map((i) => (
-            <span key={i} className="h-full flex-1 overflow-hidden rounded-full border
+            <span key={i} className="h-full flex-1 overflow-hidden rounded-[var(--radius-pill)] border
               border-line-3 bg-surface-3">
               <span
                 className="block h-full origin-left bg-signal transition-transform
@@ -187,7 +183,7 @@ export default function Register() {
             className="rounded-(--radius-card) border border-edge bg-surface
               p-5 sm:p-7"
           >
-            <h2 className="mb-1 font-display text-[1.5rem] font-bold tracking-[-0.03em]">
+            <h2 className="mb-1 font-display text-26 font-bold tracking-[-0.03em]">
               Informations
             </h2>
             {/* Les deux types de compte s'ouvrent comme deux volets
@@ -289,7 +285,7 @@ export default function Register() {
             className="rounded-(--radius-card) border border-edge glass-strong
               p-5 shadow-sh-3 sm:p-7"
           >
-            <h2 className="mb-1 font-display text-[1.5rem] font-bold tracking-[-0.03em]">
+            <h2 className="mb-1 font-display text-26 font-bold tracking-[-0.03em]">
               Profil technique
             </h2>
             {/* Les langages sont des pavés, pas des cases à cocher : chacun
@@ -321,10 +317,24 @@ export default function Register() {
               <label htmlFor="pw" className="label mb-1.5 block text-chalk">Mot de passe</label>
               <Motion role="rise" delay={420} as="div">
                 <input id="pw" type="password" autoComplete="new-password" value={pw}
-                  onChange={(e) => setPw(e.target.value)} placeholder="Minimum 6 caractères"
+                  onChange={(e) => setPw(e.target.value)}
                   aria-invalid={error ? true : undefined}
-                  aria-describedby={error ? "register-error" : undefined}
+                  aria-describedby="pw-rules"
                   className={inputCls} />
+                {/* La règle vit sous le champ, pas dans son espace
+                    réservé : celui-ci se vide au premier caractère tapé,
+                    c'est-à-dire au moment précis où l'on voudrait la lire. */}
+                <span id="pw-rules" className="mt-1.5 block font-mono text-12">
+                  <span
+                    className="inline-flex items-center gap-1.5"
+                    style={{
+                      color: pw.length >= 6 ? "var(--color-ok)" : "var(--color-chalk-4)",
+                    }}
+                  >
+                    <Icon name={pw.length >= 6 ? "check" : "close"} size={9} strokeWidth={2.4} />
+                    6 caractères
+                  </span>
+                </span>
               </Motion>
             </div>
 
@@ -339,7 +349,7 @@ export default function Register() {
               </Motion>
             </div>
 
-            <label className="mb-4 flex items-start gap-2.5 text-12 leading-relaxed text-chalk-3">
+            <label className="mb-4 flex items-start gap-2.5 text-12 leading-relaxed text-chalk-2">
               <input
                 type="checkbox"
                 checked={acceptedTerms}

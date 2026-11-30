@@ -32,7 +32,7 @@ export default function Error({
           <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-chalk">
             Quelque chose a cassé.
           </h1>
-          <p className="mt-3 text-sm leading-relaxed text-chalk-3">
+          <p className="mt-3 text-sm leading-relaxed text-chalk-2">
             Une erreur inattendue a interrompu l’affichage de cette page. Tu peux
             réessayer ; si cela persiste, reviens plus tard.
           </p>

@@ -88,7 +88,7 @@ export default function TermsPage() {
           {TERMS.map((term) => (
             <section key={term.title}>
               <h2 className="font-display text-lg font-bold text-chalk">{term.title}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-chalk-3">{term.text}</p>
+              <p className="mt-2 text-sm leading-relaxed text-chalk-2">{term.text}</p>
             </section>
           ))}
         </div>

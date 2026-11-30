@@ -5,8 +5,9 @@
  *
  * Ce que ce test prouve, et que le test de contrat ne peut pas prouver :
  * le SQL réel passe sur le schéma réel, la RLS s'applique sans identité like
- * une session absente, le like est idempotent grâce à la clé primaire, et le
- * curseur `created_at` respecte l'ordre.
+ * une session absente, le like est idempotent grâce à la clé primaire, le
+ * curseur `created_at` respecte l'ordre, et un repost fait réellement entrer
+ * dans « Abonnements » la publication d'un auteur qu'on ne suit pas.
  *
  * Il **écrit** : il refuse donc toute cible distante. Les lignes semées sont
  * supprimées dans `finally`, y compris en cas d'échec.
@@ -37,7 +38,7 @@ function check(name: string, condition: boolean, detail?: unknown): void {
   failures.push(`${name}${detail === undefined ? "" : ` → ${JSON.stringify(detail)}`}`);
 }
 
-async function seed(client: Client): Promise<{ newest: string; oldest: string }> {
+async function seed(client: Client): Promise<{ newest: string; oldest: string; soloPost: string }> {
   for (const [id, label] of [
     [users.reader, "reader"],
     [users.author, "author"],
@@ -57,11 +58,15 @@ async function seed(client: Client): Promise<{ newest: string; oldest: string }>
   // distinct du fil « tout » est nécessaire pour prouver le filtre.
   const oldest = randomUUID();
   const newest = randomUUID();
+  // Une publication d'un compte que le lecteur **ne suit pas** : c'est
+  // elle qui doit entrer dans le fil par un repost, et par rien d'autre.
+  const soloPost = randomUUID();
   await client.query(
     `insert into public.posts (id, author_id, text, created_at)
      values ($1, $2, $3, now() - interval '3 minutes'),
             ($4, $2, $5, now() - interval '1 minute'),
-            ($6, $7, $8, now() - interval '2 minutes')`,
+            ($6, $7, $8, now() - interval '2 minutes'),
+            ($9, $10, $11, now() - interval '4 minutes')`,
     [
       oldest,
       users.author,
@@ -71,6 +76,9 @@ async function seed(client: Client): Promise<{ newest: string; oldest: string }>
       randomUUID(),
       users.reader,
       `probe-feed-lecteur-${users.reader.slice(0, 8)}`,
+      soloPost,
+      users.solo,
+      `probe-feed-solo-${soloPost.slice(0, 8)}`,
     ],
   );
 
@@ -80,7 +88,7 @@ async function seed(client: Client): Promise<{ newest: string; oldest: string }>
     users.author,
   ]);
 
-  return { newest, oldest };
+  return { newest, oldest, soloPost };
 }
 
 async function cleanup(client: Client): Promise<void> {
@@ -113,7 +121,7 @@ async function main(): Promise<void> {
   });
 
   try {
-    const { newest } = await seed(client);
+    const { newest, soloPost } = await seed(client);
 
     // 1. Sans identité, la RLS ne rend rien — pas une erreur.
     const anonymous = await repository.fetchPage({
@@ -260,7 +268,143 @@ async function main(): Promise<void> {
     const noIds = await hydrationRepository.fetchHydration(users.reader, []);
     check("hydratation : sans identifiant, état neutre", noIds.repostedPostIds.length === 0);
 
-    // 8. La RLS refuse un like au nom d'un autre : la clé est `auth.uid()`.
+    /*
+     * 8. Repost : la publication d'un auteur non suivi entre dans
+     * « Abonnements » par le repost, avec son attribution, et une
+     * publication déjà visible n'est pas dupliquée. C'est le défaut
+     * d'origine : la ligne existait, aucune requête de fil ne la lisait.
+     */
+    const repostedAt = new Date(Date.now() - 30_000).toISOString();
+    await client.query(
+      "insert into public.reposts (post_id, user_id, created_at) values ($1, $2, $3)",
+      [soloPost, users.reader, repostedAt],
+    );
+
+    const withRepost = await repository.fetchPage({
+      scope: "followed",
+      readerId: users.reader,
+      before: null,
+      pageSize: 10,
+    });
+    const surfaced = withRepost.rows.find((row) => row.id === soloPost);
+    check(
+      "repost : la publication d'un auteur non suivi entre dans le fil",
+      surfaced !== undefined,
+      withRepost.rows.map((row) => row.id),
+    );
+    check(
+      "repost : l'attribution nomme le reposteur",
+      surfaced?.reposted_by?.id === users.reader,
+      surfaced?.reposted_by,
+    );
+    check(
+      "repost : feed_at porte l'instant du repost",
+      surfaced?.feed_at === repostedAt,
+      { feed_at: surfaced?.feed_at, repostedAt },
+    );
+    check(
+      "repost : la carte reprise est en tête",
+      withRepost.rows[0]?.id === soloPost,
+      withRepost.rows[0]?.id,
+    );
+
+    // Reposter une publication dont l'auteur est déjà suivi ne doit pas
+    // la faire apparaître deux fois : elle est déjà dans la branche
+    // « auteur » du fil. Le repost de `newest` a été posé à l'étape 7
+    // (hydratation) — on relit donc le fil sans réinsérer, ce qui
+    // prouve la déduplication sans violer la clé primaire.
+    const noDuplicate = await repository.fetchPage({
+      scope: "followed",
+      readerId: users.reader,
+      before: null,
+      pageSize: 10,
+    });
+    check(
+      "repost : pas de doublon pour un auteur déjà suivi",
+      noDuplicate.rows.filter((row) => row.id === newest).length === 1,
+      noDuplicate.rows.filter((row) => row.id === newest).length,
+    );
+    check(
+      "repost : aucune ligne répétée dans la page",
+      new Set(noDuplicate.rows.map((row) => row.id)).size === noDuplicate.rows.length,
+    );
+
+    /*
+     * 9. Citation : une nouvelle publication qui référence l'originale.
+     * Le fil doit rendre l'aperçu et l'auteur de l'original en une seule
+     * requête, et le compteur doit suivre les insertions et suppressions.
+     */
+    const quoteId = randomUUID();
+    const quoteText = `probe-quote-${quoteId.slice(0, 8)}`;
+    await client.query(
+      `insert into public.posts (id, author_id, text, quoted_post_id, created_at)
+       values ($1, $2, $3, $4, now())`,
+      [quoteId, users.reader, quoteText, newest],
+    );
+
+    const quoteCount = await client.query<{ quotes: number }>(
+      "select quotes from public.posts where id = $1",
+      [newest],
+    );
+    check(
+      "citation : le compteur de l'original est incrémenté",
+      quoteCount.rows[0]?.quotes === 1,
+      quoteCount.rows[0]?.quotes,
+    );
+
+    const withQuote = await repository.fetchPage({
+      scope: "all",
+      readerId: users.reader,
+      before: null,
+      pageSize: 10,
+    });
+    const quoteRow = withQuote.rows.find((row) => row.id === quoteId);
+    check("citation : lue dans le fil", quoteRow !== undefined);
+    check(
+      "citation : l'aperçu de l'original est joint",
+      quoteRow?.quoted?.id === newest,
+      quoteRow?.quoted?.id,
+    );
+    check(
+      "citation : l'auteur de l'original est joint",
+      quoteRow?.quoted?.author?.id === users.author,
+      quoteRow?.quoted?.author,
+    );
+    check(
+      "citation : la carte porte son propre texte",
+      quoteRow?.text === quoteText,
+      quoteRow?.text,
+    );
+
+    let selfQuoteError: { code?: string } | null = null;
+    try {
+      const selfId = randomUUID();
+      await client.query(
+        "insert into public.posts (id, author_id, text, quoted_post_id) values ($1, $2, $3, $1)",
+        [selfId, users.reader, "probe-self-quote"],
+      );
+    } catch (error: unknown) {
+      selfQuoteError = error as { code?: string };
+    }
+    check("citation : l'auto-citation est refusée", selfQuoteError !== null);
+    check(
+      "citation : refus par une contrainte de vérification",
+      selfQuoteError?.code === "23514",
+      selfQuoteError?.code,
+    );
+
+    await client.query("delete from public.posts where id = $1", [quoteId]);
+    const quotesAfterDelete = await client.query<{ quotes: number }>(
+      "select quotes from public.posts where id = $1",
+      [newest],
+    );
+    check(
+      "citation : supprimer la citation décrémente le compteur",
+      quotesAfterDelete.rows[0]?.quotes === 0,
+      quotesAfterDelete.rows[0]?.quotes,
+    );
+
+    // 10. La RLS refuse un like au nom d'un autre : la clé est `auth.uid()`.
     await assert.rejects(
       () => repository.addLike(newest, users.solo).then(async () => {
         const forged = await client.query<{ n: string }>(

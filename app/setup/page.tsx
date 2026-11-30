@@ -5,7 +5,7 @@ import { useState, useSyncExternalStore } from "react";
 import { Logo } from "@/components/Logo";
 import { OfflineCachePanel } from "@/components/OfflineCachePanel";
 import {
-  getBackend, probeBackend, subscribe, type BackendProbe,
+  getBackend, getBackendServerSnapshot, probeBackend, subscribe, type BackendProbe,
 } from "@/lib/backend";
 import { resetStore } from "@/lib/demo/store";
 
@@ -27,7 +27,7 @@ const STEPS: { title: string; body: string; code?: string }[] = [
 ];
 
 export default function SetupPage() {
-  const backend = useSyncExternalStore(subscribe, getBackend, getBackend);
+  const backend = useSyncExternalStore(subscribe, getBackend, getBackendServerSnapshot);
   const [busy, setBusy] = useState(false);
   const [resetDone, setResetDone] = useState(false);
 
@@ -45,11 +45,16 @@ export default function SetupPage() {
   const offline = backend.state === "offline";
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[520px] px-(--gutter) py-8">
+    /* Page hors coquille : c'est un écran de diagnostic, appelé quand
+       l'application ne marche pas — elle ne peut donc pas dépendre de la
+       barre ni des repères qui s'effondrent avec le backend. Elle porte
+       néanmoins les repères d'un document : un `main` unique, et des
+       `section` nommées plutôt que dix régions sans étiquette. */
+    <main className="mx-auto min-h-dvh max-w-[520px] px-(--gutter) py-8">
       <header className="mb-7 flex items-center gap-3">
         <Logo size={38} className="rounded-(--radius-card) ring-2 ring-signal" />
         <div>
-          <h1 className="font-display text-[1.6rem] font-bold tracking-[-0.03em]">
+          <h1 className="font-display text-26 font-bold tracking-[-0.03em]">
             État du backend
           </h1>
           <p className="label text-chalk-3">
@@ -60,13 +65,13 @@ export default function SetupPage() {
 
       <div
         className={`mb-6 rounded-(--radius-card) border border-line-3 p-4 shadow-sh-2 ${
-          offline ? "bg-danger text-chalk" : "bg-ok text-chalk"
+          offline ? "bg-danger text-void" : "bg-ok text-void"
         }`}
       >
-        <p className="mb-1 text-12 font-bold uppercase tracking-[0.16em] opacity-70">
+        <p className="mb-1 text-12 font-bold uppercase tracking-[0.12em] opacity-80">
           {backend.state === "checking" ? "Vérification en cours" : "Statut"}
         </p>
-        <p className="font-display text-[1.35rem] font-bold tracking-[-0.02em]">
+        <p className="font-display text-20 font-bold tracking-[-0.02em]">
           {backend.state === "offline"
             ? "Backend injoignable"
             : backend.state === "online"
@@ -76,10 +81,10 @@ export default function SetupPage() {
                 : "Non vérifié"}
         </p>
         {backend.reason && (
-          <p className="mt-2 text-sm leading-[1.5] opacity-90">{backend.reason}</p>
+          <p className="mt-2 text-sm leading-[1.5]">{backend.reason}</p>
         )}
         {backend.url && (
-          <p className="mt-2 font-mono text-12 opacity-75">{backend.url}</p>
+          <p className="mt-2 font-mono text-12 opacity-80">{backend.url}</p>
         )}
       </div>
 
@@ -94,7 +99,7 @@ export default function SetupPage() {
             <button
               type="button" onClick={retry} disabled={busy}
               className="mo-press h-10 rounded-(--radius-input) border border-line-3 bg-signal px-4
-                text-sm font-bold text-chalk shadow-sh-1 disabled:opacity-40"
+                text-sm font-bold text-void shadow-sh-1 disabled:opacity-40"
             >
               {busy ? "Vérification…" : "Réessayer maintenant"}
             </button>
@@ -114,7 +119,7 @@ export default function SetupPage() {
 
       <OfflineCachePanel />
 
-      <h2 className="mb-3 text-12 font-bold uppercase tracking-[0.16em] text-chalk">
+      <h2 className="mb-3 text-12 font-bold uppercase tracking-[0.12em] text-chalk">
         Reconnecter un backend
       </h2>
 
@@ -159,7 +164,7 @@ export default function SetupPage() {
           Connexion
         </Link>
       </div>
-    </div>
+    </main>
   );
 }
 

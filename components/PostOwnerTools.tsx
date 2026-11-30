@@ -56,20 +56,16 @@ export function PostOwnerTools({
           <button
             type="button"
             onClick={cancelDelete}
-            className="rounded-(--radius-chip) border border-line-3 px-2.5 py-1.5
-              font-mono text-12 font-bold uppercase tracking-[0.12em] text-chalk-3
-              transition-colors duration-(--d-fast) hover:text-chalk"
+            className="btn-action rounded-(--radius-chip) border border-line-3 px-2.5 py-1.5 text-chalk-3 transition-colors duration-(--d-fast) hover:text-chalk"
           >
-            annuler
+            Ànnuler
           </button>
           <button
             type="button"
             onClick={confirmDelete}
-            className="rounded-(--radius-chip) border border-danger bg-danger
-              px-2.5 py-1.5 font-mono text-12 font-bold uppercase tracking-[0.12em]
-              text-void transition-transform duration-(--d-fast) active:translate-y-px"
+            className="btn-action rounded-(--radius-chip) border border-danger bg-danger px-2.5 py-1.5 text-void transition-transform duration-(--d-fast) active:translate-y-px"
           >
-            supprimer
+            Supprimer
           </button>
         </div>
       )}
@@ -87,7 +83,7 @@ export function PostOwnerTools({
           rows={5}
           placeholder="Le texte du post…"
           className="mb-3 w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
-            text-14 leading-[1.6] shadow-sh-1
+            text-15 leading-[1.6] shadow-sh-1
             transition-[transform,box-shadow] placeholder:text-chalk-4
             focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
         />

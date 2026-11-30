@@ -8,6 +8,7 @@ import type {
   PolicyCategoryRule,
   TrustSeverity,
 } from "@/lib/trust-safety/policy";
+import { formatDate } from "@/lib/utils";
 
 /**
  * Éditeur de politique.
@@ -206,7 +207,7 @@ export function AdminPolicy() {
           </h2>
           <span className="font-mono text-12 text-chalk-4">{activeVersion || "aucune"}</span>
         </div>
-        <p className="mt-2 max-w-prose text-13 leading-relaxed text-chalk-3">
+        <p className="mt-2 max-w-prose text-13 leading-relaxed text-chalk-2">
           Une décision machine peut refuser une publication ou ouvrir un dossier.
           Elle ne supprime jamais un contenu et ne bannit jamais un compte :
           <strong className="text-chalk"> autoRemove et autoBan restent faux</strong>,
@@ -222,7 +223,7 @@ export function AdminPolicy() {
                 setDraft({ ...draft, version: event.target.value.slice(0, 40) })
               }
               placeholder="2026.11.2"
-              className="mt-1 min-h-11 w-full rounded-md border border-line-2 bg-surface px-3 text-14 text-chalk"
+              className="mt-1 min-h-11 w-full rounded-md border border-line-2 bg-surface px-3 text-15 text-chalk"
             />
           </label>
           <label className="block">
@@ -234,7 +235,7 @@ export function AdminPolicy() {
               step={0.01}
               value={draft.thresholds.holdAt}
               onChange={(event) => setThreshold("holdAt", Number(event.target.value))}
-              className="mt-1 min-h-11 w-full rounded-md border border-line-2 bg-surface px-3 text-14 text-chalk"
+              className="mt-1 min-h-11 w-full rounded-md border border-line-2 bg-surface px-3 text-15 text-chalk"
             />
           </label>
           <label className="block">
@@ -246,7 +247,7 @@ export function AdminPolicy() {
               step={0.01}
               value={draft.thresholds.reviewAt}
               onChange={(event) => setThreshold("reviewAt", Number(event.target.value))}
-              className="mt-1 min-h-11 w-full rounded-md border border-line-2 bg-surface px-3 text-14 text-chalk"
+              className="mt-1 min-h-11 w-full rounded-md border border-line-2 bg-surface px-3 text-15 text-chalk"
             />
           </label>
           <label className="block">
@@ -258,7 +259,7 @@ export function AdminPolicy() {
               step={1}
               value={draft.thresholds.escalateReports}
               onChange={(event) => setThreshold("escalateReports", Number(event.target.value))}
-              className="mt-1 min-h-11 w-full rounded-md border border-line-2 bg-surface px-3 text-14 text-chalk"
+              className="mt-1 min-h-11 w-full rounded-md border border-line-2 bg-surface px-3 text-15 text-chalk"
             />
           </label>
           <label className="block sm:col-span-2">
@@ -267,7 +268,7 @@ export function AdminPolicy() {
               value={notes}
               onChange={(event) => setNotes(event.target.value.slice(0, 4_000))}
               placeholder="Pourquoi ce changement"
-              className="mt-1 min-h-11 w-full rounded-md border border-line-2 bg-surface px-3 text-14 text-chalk"
+              className="mt-1 min-h-11 w-full rounded-md border border-line-2 bg-surface px-3 text-15 text-chalk"
             />
           </label>
         </div>
@@ -359,10 +360,10 @@ export function AdminPolicy() {
                   {row.version}
                   {row.active && <span className="ml-2 text-signal">active</span>}
                 </p>
-                {row.notes && <p className="mt-1 text-13 leading-relaxed text-chalk-3">{row.notes}</p>}
+                {row.notes && <p className="mt-1 text-13 leading-relaxed text-chalk-2">{row.notes}</p>}
               </div>
               <p className="font-mono text-12 text-chalk-4">
-                {new Date(row.activated_at ?? row.created_at).toLocaleDateString("fr-FR")}
+                {formatDate(row.activated_at ?? row.created_at)}
               </p>
             </li>
           ))}

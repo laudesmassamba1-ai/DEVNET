@@ -87,10 +87,10 @@ export function AdminSystem() {
     <section className="px-(--gutter) py-5" aria-labelledby="admin-system-title">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="admin-system-title" className="font-display text-[18px] font-semibold">
+          <h2 id="admin-system-title" className="font-display text-17 font-semibold">
             État de la plateforme
           </h2>
-          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
             Mesures lues à l’instant, sans valeur de démonstration.
           </p>
         </div>
@@ -151,7 +151,7 @@ export function AdminSystem() {
             ] as const).map(([label, key]) => (
               <div key={key}>
                 <dt className="text-12 text-chalk-4">{label}</dt>
-                <dd className="mt-1 font-mono text-[20px] font-semibold tabular-nums text-chalk">
+                <dd className="mt-1 font-mono text-20 font-semibold tabular-nums text-chalk">
                   {(data.counts[key] ?? 0).toLocaleString("fr-FR")}
                 </dd>
               </div>

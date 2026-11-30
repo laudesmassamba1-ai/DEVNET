@@ -124,7 +124,7 @@ export function ScorePanel({
   if (files.length === 0) {
     return (
       <div className="rounded-(--radius-card) border border-line-3 bg-surface-2 p-4">
-        <p className="text-sm leading-snug text-chalk-3">
+        <p className="text-sm leading-snug text-chalk-2">
           Aucun fichier à noter.
         </p>
       </div>
@@ -195,7 +195,7 @@ function BigScore({
         {caption}
       </div>
       <div className="flex items-end gap-2">
-        <span className={`tnum font-display text-[2.2rem] font-bold leading-none ${toneText(grade.tone)}`}>
+        <span className={`tnum font-display text-34 font-bold leading-none ${toneText(grade.tone)}`}>
           {score}
         </span>
         <span className="label-micro pb-1 text-chalk-4">/ {SCORE_MAX}</span>
@@ -334,7 +334,7 @@ function ScoreHistoryCard({ projectId, branch }: { projectId?: string; branch?: 
   });
 
   return (
-    <section className="rounded-(--radius-card) border border-line-2 bg-surface-2 p-4">
+    <section className="rounded-(--radius-card) card-raised p-3">
       <h3 className="label mb-3 flex items-center justify-between text-chalk-3">
         <span className="flex items-center gap-1.5">
           <Icon name="chart" size={12} strokeWidth={1.8} />
@@ -349,7 +349,7 @@ function ScoreHistoryCard({ projectId, branch }: { projectId?: string; branch?: 
       </h3>
 
       {current?.failed && (
-        <p className="text-12 leading-snug text-chalk-3">
+        <p className="text-12 leading-snug text-chalk-2">
           L&apos;historique n&apos;a pas pu être lu. La note ci-dessous reste valable :
           elle ne dépend que des fichiers enregistrés.
         </p>
@@ -365,7 +365,7 @@ function ScoreHistoryCard({ projectId, branch }: { projectId?: string; branch?: 
       {current && !current.failed && <CoverageWarning coverage={coverage} />}
 
       {current && !current.failed && points.length < 2 && (
-        <p className="mt-3 text-12 leading-snug text-chalk-3">
+        <p className="mt-3 text-12 leading-snug text-chalk-2">
           Une révision enregistrée : une courbe a besoin d&apos;au moins deux points pour
           dire quelque chose.
         </p>
@@ -416,14 +416,14 @@ function CoverageWarning({ coverage }: { coverage: HistoryCoverage }) {
         </p>
 
         {coverage.missing > 0 && (
-          <p className="text-12 leading-snug text-chalk-3">
+          <p className="text-12 leading-snug text-chalk-2">
             {coverage.missing} révision(s) de la période n&apos;ont pas d&apos;instantané :
             elles sont absentes du tracé, et une absence n&apos;est pas un zéro.
           </p>
         )}
 
         {coverage.untraced > 0 && (
-          <p className="text-12 leading-snug text-chalk-3">
+          <p className="text-12 leading-snug text-chalk-2">
             la courbe ne remonte qu&apos;aux {window} révision(s) les plus récentes :{" "}
             {coverage.untraced} révision(s) plus ancienne(s) ne sont pas lues.
           </p>
@@ -572,7 +572,7 @@ function DimensionsCard({ repo }: { repo: RepoScore }) {
   });
 
   return (
-    <section className="rounded-(--radius-card) border border-line-2 bg-surface-2 p-4">
+    <section className="rounded-(--radius-card) card-raised p-3">
       <h3 className="label mb-3 flex items-center gap-1.5 text-chalk-3">
         <Icon name="chart" size={12} strokeWidth={1.8} />
         dimensions
@@ -627,7 +627,7 @@ function DimensionsCard({ repo }: { repo: RepoScore }) {
 
 function HygieneCard({ repo }: { repo: RepoScore }) {
   return (
-    <section className="rounded-(--radius-card) border border-line-2 bg-surface-2 p-4">
+    <section className="rounded-(--radius-card) card-raised p-3">
       <h3 className="label mb-3 flex items-center justify-between text-chalk-3">
         <span className="flex items-center gap-1.5">
           <Icon name="package" size={12} strokeWidth={1.8} />
@@ -719,7 +719,7 @@ function HotspotsCard({ repo, onOpenFile }: { repo: RepoScore; onOpenFile?: (pat
   if (repo.hotspots.length === 0) return null;
 
   return (
-    <section className="rounded-(--radius-card) border border-line-2 bg-surface-2 p-4">
+    <section className="rounded-(--radius-card) card-raised p-3">
       <h3 className="label mb-3 flex items-center gap-1.5 text-chalk-3">
         <Icon name="flag" size={12} strokeWidth={1.8} />
         à corriger en priorité
@@ -785,7 +785,7 @@ function DistributionCard({ repo }: { repo: RepoScore }) {
   const flat = geo.max <= geo.min;
 
   return (
-    <section className="rounded-(--radius-card) border border-line-2 bg-surface-2 p-4">
+    <section className="rounded-(--radius-card) card-raised p-3">
       <h3 className="label mb-3 flex items-center justify-between gap-2 text-chalk-3">
         <span className="flex items-center gap-1.5">
           <Icon name="chart" size={12} strokeWidth={1.8} />
@@ -897,7 +897,7 @@ function CurrentFileCard({
   }, [file]);
 
   return (
-    <section className="rounded-(--radius-card) border border-line-2 bg-surface-2 p-4">
+    <section className="rounded-(--radius-card) card-raised p-3">
       <h3 className="label mb-3 flex items-center justify-between gap-2 text-chalk-3">
         <span className="flex items-center gap-1.5">
           <Icon name="file" size={12} strokeWidth={1.8} />
@@ -910,7 +910,7 @@ function CurrentFileCard({
 
       <p className="mb-2 truncate font-mono text-12 text-chalk-4">{path}</p>
 
-      <p className="mb-3 font-mono text-12 leading-snug text-chalk-3">
+      <p className="mb-3 font-mono text-12 leading-snug text-chalk-2">
         {file.metrics.sloc} lignes de code · {file.metrics.functions.length} fonction
         {file.metrics.functions.length > 1 ? "s" : ""} · complexité {file.metrics.cyclomatic}
         {file.metrics.maintainability !== null && (
@@ -952,7 +952,7 @@ function CurrentFileCard({
 
 function MethodCard({ repo }: { repo: RepoScore }) {
   return (
-    <section className="rounded-(--radius-card) border border-line-2 bg-surface-2 p-4">
+    <section className="rounded-(--radius-card) card-raised p-3">
       <h3 className="label mb-3 flex items-center gap-1.5 text-chalk-3">
         <Icon name="info" size={12} strokeWidth={1.8} />
         mesures
@@ -971,7 +971,7 @@ function MethodCard({ repo }: { repo: RepoScore }) {
           ["Analyse", repo.metrics.confidence === "lexer" ? "lexicale" : "heuristique"],
         ].map(([label, value]) => (
           <div key={label as string}>
-            <dd className="tnum font-display text-[1rem] font-bold leading-none text-chalk-2">
+            <dd className="tnum font-display text-15 font-bold leading-none text-chalk-2">
               {value as number | string}
             </dd>
             <dt className="label-micro mt-1 text-chalk-4">{label as string}</dt>

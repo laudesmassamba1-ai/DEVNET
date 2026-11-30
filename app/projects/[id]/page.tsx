@@ -144,6 +144,11 @@ export default function ProjectPage() {
    */
   const branchReady = useRef(false);
 
+  /** Ligne citée par une notification de code (`?file=…&line=…`). */
+  const [focusLine, setFocusLine] = useState<number | null>(null);
+  /** Le lien profond ne s'applique qu'au premier chargement du dépôt. */
+  const deepLinkDone = useRef(false);
+
   /**
    * La dernière valeur de `branch` et de `open`, lues par l'écoute du
    * temps réel.
@@ -318,6 +323,26 @@ const [openPulls, setOpenPulls] = useState(0);
       if (current && nextFiles.some((f) => f.path === current)) return current;
       return firstOpenable(buildTree(nextFiles.map((f) => f.path)));
     });
+
+    // Une notification de mention de code pointe vers un fichier et une
+    // ligne. On n'ouvre ce fichier qu'une fois : un changement de branche
+    // ne doit pas ramener l'écran sur le lien d'origine.
+    if (!deepLinkDone.current) {
+      deepLinkDone.current = true;
+      const params = new URLSearchParams(window.location.search);
+      const wanted = params.get("file");
+      const requestedLine = Number(params.get("line"));
+      if (wanted && nextFiles.some((f) => f.path === wanted)) {
+        setOpen(wanted);
+        setDraft(null);
+        setRun(IDLE);
+        setFocusLine(
+          Number.isFinite(requestedLine) && requestedLine > 0
+            ? Math.floor(requestedLine)
+            : null,
+        );
+      }
+    }
   }, [id, branch]);
 
   useEffect(() => {
@@ -712,14 +737,17 @@ const [openPulls, setOpenPulls] = useState(0);
     abortController?.abort();
   }
 
-  async function persist() {
+  async function persist(
+    contentOverride?: string,
+    options?: { quiet?: boolean },
+  ) {
     if (!current || !profile) return;
 
     setBusy(true);
     const { error, diverged } = await saveRepoFile({
       projectId: id,
       path: current.path,
-      content,
+      content: contentOverride ?? content,
       userId: profile.id,
       branch,
       // Ce qu'on avait lu. Si le dépôt a bougé entre-temps, l'écriture
@@ -740,7 +768,7 @@ const [openPulls, setOpenPulls] = useState(0);
     setDraft(null);
     setRemote(null);
     await load();
-    toast("Fichier enregistré");
+    if (!options?.quiet) toast("Fichier enregistré");
   }
 
   /**
@@ -888,6 +916,7 @@ async function showDiff(sha: string) {
       <AppShell path="~/projets">
         <EmptyState
           title="Projet introuvable"
+              surface="projet"
           action={
             <button
               type="button"
@@ -969,7 +998,7 @@ async function showDiff(sha: string) {
             <Motion role="slide" delay={0}>
               <header className={`border-b border-line-2 ${view === "code" ? "mb-2 pb-2" : "mb-3 pb-3"}`}>
                 <div className="flex items-start gap-3">
-                  {view !== "code" && (
+                  {view !== "code" ? (
                     <>
                       <span
                         aria-hidden="true"
@@ -979,11 +1008,36 @@ async function showDiff(sha: string) {
                         <Icon name={asIconName(project.emoji, "layers")} size={20} strokeWidth={1.7} />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <h1 className="font-display text-[1.3rem] font-bold tracking-[-0.02em] text-chalk">
+                        <h1 className="font-display text-20 font-bold tracking-[-0.02em] text-chalk">
                           {project.name}
                         </h1>
                         {project.description && (
-                          <p className="mt-0.5 text-sm leading-snug text-chalk-3">
+                          <p className="mt-0.5 text-sm leading-snug text-chalk-2">
+                            {project.description}
+                          </p>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="flex size-9 shrink-0 items-center justify-center
+                          rounded-(--radius-chip) border border-signal/30 bg-signal/8 text-signal"
+                      >
+                        <Icon name={asIconName(project.emoji, "layers")} size={16} strokeWidth={1.7} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <h1 className="truncate font-display text-15 font-bold tracking-[-0.02em] text-chalk">
+                            {project.name}
+                          </h1>
+                          <span className="label-micro shrink-0 rounded-(--radius-chip) border border-signal/35 px-1.5 py-0.5 text-signal">
+                            dépôt
+                          </span>
+                        </div>
+                        {project.description && (
+                          <p className="mt-0.5 truncate text-12 leading-snug text-chalk-3">
                             {project.description}
                           </p>
                         )}
@@ -1068,7 +1122,7 @@ async function showDiff(sha: string) {
             <div
               role="tablist"
               aria-label="Vue du dépôt"
-              className={`${view === "code" ? "mb-2" : "mb-3"} flex gap-0 overflow-x-auto border-b border-line-2`}
+              className={`${view === "code" ? "mb-2" : "mb-3"} flex gap-0 overflow-x-auto border-b border-line-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
             >
               {([
                 ["code", "Code"],
@@ -1186,6 +1240,9 @@ async function showDiff(sha: string) {
 
             {view === "code" && (
               <ProjectCodeView
+                projectId={project.id}
+                authorId={profile?.id ?? ""}
+                focusLine={focusLine}
                 files={files}
                 open={open}
                 openFile={openFile}

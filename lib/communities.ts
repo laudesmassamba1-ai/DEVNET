@@ -1,4 +1,5 @@
 import { api } from "@/lib/api/client";
+import { withQuotedPosts } from "@/lib/quoted-posts";
 import { AUTHOR_COLUMNS } from "@/lib/social";
 import { slugify, uniqueSlug } from "@/lib/groups/channels";
 import type {
@@ -267,7 +268,7 @@ export async function fetchCommunityPosts(
     .order("created_at", { ascending: false })
     .limit(limit);
 
-  return (data as CommunityPost[] | null) ?? [];
+  return withQuotedPosts((data as CommunityPost[] | null) ?? []);
 }
 
 /**
@@ -287,6 +288,6 @@ export async function fetchCommunityFeed(limit = 30): Promise<CommunityPost[]> {
     .order("created_at", { ascending: false })
     .limit(limit);
 
-  const rows = (data as CommunityPost[] | null) ?? [];
+  const rows = await withQuotedPosts((data as CommunityPost[] | null) ?? []);
   return rows.filter((r) => r.community?.visibility !== "private");
 }

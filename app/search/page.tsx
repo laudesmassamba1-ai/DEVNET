@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { AppShell, IconButton } from "@/components/AppShell";
+import { ContextRail, RailRow, RailSection } from "@/components/ContextRail";
 import { Avatar, EmptyState, Loading, PrimaryButton } from "@/components/Avatar";
 import { CommentsPanel } from "@/components/CommentsPanel";
 import { Icon } from "@/components/Icon";
@@ -213,6 +214,27 @@ function SearchScreen() {
     <AppShell
       title="Recherche"
       path="~/recherche"
+      rail={
+        <ContextRail ariaLabel="Aide à la recherche">
+          <RailSection
+            title="Ce que tu trouves ici"
+            onlyIf={query.trim().length > 0 || tag.length > 0}
+          >
+            <RailRow label="développeurs" value={people.length} hideWhenZero />
+            <RailRow label="publications" value={posts?.length ?? 0} hideWhenZero />
+          </RailSection>
+          <RailSection title="Écrire la requête">
+            {/* La recherche n'a qu'un seul champ : le rail explique la
+                syntaxe au lieu de dédoubler la saisie. */}
+            <p className="font-mono text-12 leading-relaxed text-chalk-4">
+              Un nom, un pseudo, ou un mot de la bio. Le dièse seul dans
+              l&apos;onglet Publications filtre sur le tag
+              {' '}
+              <span className="text-chalk-2">#{tag || "…"}</span>.
+            </p>
+          </RailSection>
+        </ContextRail>
+      }
       action={<IconButton label="Profil" name="profile" onClick={() => router.push("/profile")} />}
     >
       <div className="px-(--gutter) pt-3">
@@ -226,7 +248,6 @@ function SearchScreen() {
           <div className="relative mb-3">              <span
               aria-hidden="true"
               className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-signal"
-              style={{ textShadow: "var(--glow-signal)" }}
             >
               $
             </span>
@@ -242,7 +263,7 @@ function SearchScreen() {
               data-tour="search-input"
               ref={focusOnMount}
               className="h-(--h-tap) w-full rounded-(--radius-input) border
-                border-line-3 bg-surface pr-10 pl-8 text-14 shadow-sh-1
+                border-line-3 bg-surface pr-10 pl-8 text-15 shadow-sh-1
                 transition-[transform,box-shadow] duration-(--d-base)
                 ease-(--ease-spring) placeholder:text-chalk-4
                 focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
@@ -325,10 +346,17 @@ function SearchScreen() {
         )}
 
         {tab === "people" && !peopleBusy && !peopleError && term === "" && (
-          <EmptyState
-            icon={<Icon name="search" size={20} strokeWidth={1.5} />}
-            title="Cherche quelqu'un"
-            hint="Tape un pseudo ou un prénom pour trouver un compte."
+          /* Un écran de recherche qui s'ouvre sur « tape quelque chose »
+             n'est pas un écran de recherche : c'est un champ vide. Ici la
+             page montre ce qu'elle sait déjà — les comptes actifs, les tags
+             de la semaine — et le visiteur clique au lieu de taper. Un état
+             vide doit rester une exception, pas l'écran d'entrée. */
+          <SearchDefaults
+            tags={tags ?? []}
+            onTag={(t) => {
+              setTag(t);
+              setQuery("");
+            }}
           />
         )}
 
@@ -382,10 +410,12 @@ function SearchScreen() {
         )}
 
         {tab === "posts" && !postsBusy && !postsError && term === "" && !tag && (
-          <EmptyState
-            icon={<Icon name="feed" size={20} strokeWidth={1.5} />}
-            title="Cherche une publication"
-            hint="Tape un mot, un extrait de code ou un #hashtag."
+          <SearchDefaults
+            tags={tags ?? []}
+            onTag={(t) => {
+              setTag(t);
+              setQuery("");
+            }}
           />
         )}
 
@@ -435,10 +465,10 @@ function SearchScreen() {
                   <button
                     type="button"
                     onClick={() => openTag(t.tag)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-line-2 px-3 py-2 font-mono text-12
+                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-line-2 px-3 py-2 font-mono text-12
                       text-chalk-2 transition-colors duration-(--d-fast)
                       hover:border-signal hover:text-signal hover:shadow-(--shadow-sh-1)"
-                      style={{ background: "linear-gradient(135deg, var(--color-surface) 0%, var(--color-surface-2) 100%)" }}
+                      style={{ background: "var(--color-surface)" }}
                   >
                     <Icon name="hash" size={11} className="text-signal" />
                     {t.tag}
@@ -471,6 +501,74 @@ function SearchScreen() {
  * quand le backend la donne, et on propose de rejouer la requête. Sans
  * ce message, une panne se lisait comme « personne ne correspond ».
  */
+/**
+ * Ce que la recherche propose avant qu'on ait tapé.
+ *
+ * Les tags actifs de la semaine existent déjà — ils alimentent l'onglet
+ * « Tags ». Les montrer ici transforme un champ vide en point d'entrée :
+ * un clic vaut mieux qu'une requête à inventer.
+ */
+function SearchDefaults({
+  tags,
+  onTag,
+}: {
+  tags: { tag: string; count: number }[];
+  onTag: (tag: string) => void;
+}) {
+  const top = tags.slice(0, 8);
+
+  return (
+    <div className="px-(--gutter) py-4">
+      <section>
+        <h2 className="label-micro mb-2 text-chalk-3">Tags actifs</h2>
+        {top.length === 0 ? (
+          <p className="font-mono text-12 text-chalk-4">
+            Aucun tag publié cette semaine.
+          </p>
+        ) : (
+          <ul className="flex flex-wrap gap-1.5">
+            {top.map((t) => (
+              <li key={t.tag}>
+                <button
+                  type="button"
+                  onClick={() => onTag(t.tag)}
+                  className="inline-flex min-h-(--h-tap) items-center gap-1.5
+                    rounded-(--radius-chip) border border-line-3 bg-surface-2
+                    px-2.5 font-mono text-12 text-chalk-2 transition-colors
+                    duration-(--d-fast) hover:border-signal hover:text-signal"
+                >
+                  #{t.tag}
+                  <span className="tnum text-chalk-4">{t.count}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="mt-6 border-t border-line-2 pt-4">
+        <h2 className="label-micro mb-2 text-chalk-3">
+          Comment écrire la requête
+        </h2>
+        <ul className="grid gap-1.5 font-mono text-12 text-chalk-3">
+          {[
+            ["aminata", "un pseudo ou un prénom"],
+            ["#python", "toutes les publications d’un tag"],
+            ["from sklearn", "un extrait de code"],
+          ].map(([q, d]) => (
+            <li key={q} className="flex flex-wrap items-baseline gap-2">
+              <code className="rounded-(--radius-chip) border border-line-3 bg-surface px-1.5 text-chalk">
+                {q}
+              </code>
+              <span>{d}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
 function SearchError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <EmptyState

@@ -15,7 +15,7 @@ export default function NotFound() {
           <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-chalk">
             Cette page n’existe pas.
           </h1>
-          <p className="mt-3 text-sm leading-relaxed text-chalk-3">
+          <p className="mt-3 text-sm leading-relaxed text-chalk-2">
             Le lien est peut-être ancien, ou la ressource a été supprimée. Rien
             d’inquiétant : le reste de DevNet est toujours là.
           </p>

@@ -65,6 +65,26 @@ async function follows(followerId: string, followeeId: string): Promise<boolean>
   }
 }
 
+/** Vrai si les deux personnes se suivent — la condition d'une amitié. */
+export async function mutualFollows(a: string, b: string): Promise<boolean> {
+  if (!a || !b || a === b) return false;
+  try {
+    const result = await getPostgresPool().query(
+      `select 1
+         from public.follows f1
+         join public.follows f2
+           on f2.follower_id = f1.followee_id
+          and f2.followee_id = f1.follower_id
+        where f1.follower_id = $1 and f1.followee_id = $2
+        limit 1`,
+      [a, b],
+    );
+    return result.rows.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 async function audienceAllows(
   audience: Audience,
   senderId: string,
@@ -140,6 +160,18 @@ export async function checkDirectMessage(input: {
     [input.conversationId, input.senderId],
   );
   for (const recipient of recipients.rows) {
+    /*
+     * La messagerie privée est réservée aux amis : les deux personnes
+     * doivent se suivre. C'est une règle de relation, pas une
+     * préférence de destinataire — elle passe donc avant les réglages
+     * `who_can_message`, et le refus reste générique.
+     */
+    if (!(await mutualFollows(input.senderId, recipient.user_id))) {
+      return {
+        allowed: false,
+        reason: "vous devez vous suivre mutuellement pour vous écrire",
+      };
+    }
     const decision = await checkRecipient(
       recipient.user_id,
       input.senderId,

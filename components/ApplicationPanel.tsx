@@ -144,7 +144,7 @@ export function ApplicationPanel({ projectId, meId, canDecide }: Props) {
                   <Avatar name={a.prenom || a.pseudo} color={a.avatar_color} />
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-baseline gap-x-2">
-                      <span className="font-display text-14 font-bold text-chalk">
+                      <span className="font-display text-15 font-bold text-chalk">
                         {a.prenom || a.pseudo}
                       </span>
                       <span className="font-mono text-12 text-chalk-4">@{a.pseudo}</span>

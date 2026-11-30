@@ -114,7 +114,7 @@ export function ChatComposer({
           aria-label="Envoyer comme code"
           title="Envoyer comme code"
           className={`mo-press flex size-(--h-input) shrink-0 items-center
-            justify-center rounded-full border transition-colors
+            justify-center rounded-[var(--radius-pill)] border transition-colors
             ${
               code
                 ? "border-signal bg-signal text-void"
@@ -131,7 +131,7 @@ export function ChatComposer({
         disabled={sending || disabled || value.trim().length === 0}
         aria-label="Envoyer"
         className="mo-press flex size-(--h-input) shrink-0 items-center
-          justify-center rounded-full border border-signal
+          justify-center rounded-[var(--radius-pill)] border border-signal
           bg-signal text-void shadow-(--shadow-action) disabled:opacity-40"
       >
         <Icon name="send" size={18} strokeWidth={2} />

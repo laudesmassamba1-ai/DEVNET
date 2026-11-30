@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { OFFLINE_DATA_TTL_LABEL, OFFLINE_DATA_TTL_MS } from "@/lib/pwa";
+import { formatDate } from "@/lib/utils";
 
 /**
  * Gestion visible du cache hors-ligne.
@@ -144,7 +145,7 @@ export function OfflineCachePanel() {
       </div>
 
       {!supported && !loading && (
-        <p className="mt-2 text-12 leading-relaxed text-chalk-3">
+        <p className="mt-2 text-12 leading-relaxed text-chalk-2">
           Ce navigateur ne fournit pas d&apos;API de cache. Le mode hors-ligne
           complet n&apos;est donc pas disponible ici.
         </p>
@@ -152,7 +153,7 @@ export function OfflineCachePanel() {
 
       {supported && (
         <>
-          <p className="mt-1 text-12 leading-relaxed text-chalk-3">
+          <p className="mt-1 text-12 leading-relaxed text-chalk-2">
             {formatBytes(info.usage)} utilisés sur {formatBytes(info.quota)}
             {" · "}
             <strong className="text-chalk">{entries}</strong> entrée{entries === 1 ? "" : "s"}
@@ -175,8 +176,8 @@ export function OfflineCachePanel() {
                 <span className="shrink-0 text-right text-chalk-4">
                   {cache.entries} · {cache.kind}
                   {cache.expiresAt && (
-                    <span className="block font-mono text-11">
-                      jusqu&apos;au {new Date(cache.expiresAt).toLocaleDateString("fr-FR")}
+                    <span className="block font-mono text-12">
+                      jusqu&apos;au {formatDate(cache.expiresAt)}
                     </span>
                   )}
                 </span>

@@ -42,14 +42,19 @@ export function AdminConsoleNav({ active }: { active: AdminModuleKey }) {
           value={activeHref}
           onChange={(event) => router.push(event.target.value)}
           className="min-h-(--h-tap) w-full rounded-(--radius-input)
-            border border-line-2 bg-surface px-3 text-14 text-chalk
+            border border-line-2 bg-surface px-3 text-15 text-chalk
             focus-visible:outline-2 focus-visible:outline-offset-2
             focus-visible:outline-signal"
         >
           {ADMIN_MODULES.map((module) => (
             <option key={module.key} value={module.href}>
-              {module.priority} · {module.label}
-              {adminModuleStatus(module) === "partiel" ? " · partiel" : ""}
+              {/* Le nom d'abord. « P0 · Radar » en tête faisait du niveau
+                  de priorité interne le libellé principal : un· administrateur
+                  qui cherche « Sécurité » balayait dix lignes de P0/P1. La
+                  priorité repasse en indicateur secondaire. */}
+              {module.label}
+              {adminModuleStatus(module) === "partiel" ? " — incomplet" : ""}
+              {` (${module.priority})`}
             </option>
           ))}
         </select>

@@ -5,15 +5,19 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from "re
 import type { EditorProps, OnMount } from "@monaco-editor/react";
 
 import { CodeEditor } from "@/components/CodeEditor";
+import { Icon } from "@/components/Icon";
 import { LoadingLogo } from "./LoadingLogo";
 import { useToast } from "@/components/Toast";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 import {
   DEVNET_THEME,
   DEVNET_THEME_NAME,
+  buildMonacoTheme,
   hasIntelliSense,
   monacoLanguage,
+  readCodePalette,
 } from "@/lib/editor/monaco-lang";
+import { THEME_EVENT } from "@/lib/theme";
 
 /**
  * L'éditeur Monaco — le moteur de VSCode dans DevNet.
@@ -95,6 +99,33 @@ export interface MonacoCodeEditorProps {
    * figé pendant qu'on fait défiler le code.
    */
   onScrollChange?: (scrollTop: number) => void;
+  /**
+   * Où se trouve le curseur, en coordonnées d’écran.
+   *
+   * La bulle de mention s’ancre au-dessus de la ligne qu’elle concerne.
+   * On mesure ici, parce que Monaco est le seul à connaître la position
+   * exacte d’une ligne dans son viewport ; le parent, lui, ne voit qu’un
+   * cadre de hauteur fixe.
+   */
+  onCaretAnchor?: (anchor: {
+    top: number;
+    left: number;
+    height: number;
+    line: number;
+  }) => void;
+  /**
+   * Une mention vient d’être demandée au clavier (`@` en fin de ligne).
+   *
+   * L’éditeur ne modifie **pas** le texte : il prévient le parent, qui
+   * prépare le commentaire et ouvre la bulle. Un éditeur qui écrirait
+   * lui-même un `@` puis perdrait le focus laisserait un caractère orphelin.
+   */
+  onMentionStart?: (line: number) => void;
+  /**
+   * Ligne à révéler à l’ouverture, pour un lien de notification
+   * (`?line=42`). Le curseur s’y place sans voler le défilement.
+   */
+  focusLine?: number | null;
   readOnly?: boolean;
   /** Hauteur du cadre, en pixels. Monaco ne suit pas le contenu tout seul. */
   height?: number;
@@ -121,6 +152,44 @@ export interface MonacoCodeEditorProps {
  */
 const MONACO_CDN_DEADLINE_MS = 6_000;
 
+/* En dessous, la minimap redite le corps : elle ne sert plus à se repérer
+   dans un document, elle est une colonne vide de 85 px. 24 lignes ≈ deux
+   écrans de défilement — le seuil où une vue d'ensemble devient utile. */
+const MINIMAP_MIN_LINES = 24;
+
+/**
+ * Le curseur est-il dans une chaîne ?
+ *
+ * Heuristique volontairement courte : on compte les guillemets non
+ * échappés. Elle ne prétend pas lire tous les langages ; elle évite le
+ * cas courant — `const mail = "a@` — sans transformer l’éditeur en
+ * analyseur syntaxique pour un seul raccourci.
+ */
+function insideString(text: string): boolean {
+  let quote: string | null = null;
+  for (let index = 0; index < text.length; index++) {
+    const character = text[index];
+    if (quote && character === "\\") {
+      index++;
+      continue;
+    }
+    if (quote) {
+      if (character === quote) quote = null;
+      continue;
+    }
+    if (character === '"' || character === "'" || character === "`") quote = character;
+  }
+  return quote !== null;
+}
+
+/** Nombre de lignes du contenu, sans matérialiser le texte. */
+function lineCount(text: string): number {
+  if (!text) return 0;
+  let n = 1;
+  for (let i = 0; i < text.length; i++) if (text.charCodeAt(i) === 10) n++;
+  return n;
+}
+
 export function MonacoCodeEditor({
   path,
   value,
@@ -129,6 +198,9 @@ export function MonacoCodeEditor({
   onRun,
   onSelectionChange,
   onScrollChange,
+  onCaretAnchor,
+  onMentionStart,
+  focusLine = null,
   readOnly = false,
   height = 460,
   fill = false,
@@ -180,12 +252,20 @@ export function MonacoCodeEditor({
   const runRef = useRef(onRun);
   const selectionRef = useRef(onSelectionChange);
   const scrollRef = useRef(onScrollChange);
+  const anchorRef = useRef(onCaretAnchor);
+  const mentionRef = useRef(onMentionStart);
+  const readOnlyRef = useRef(readOnly);
+  useEffect(() => {
+    readOnlyRef.current = readOnly;
+  }, [readOnly]);
   useEffect(() => {
     saveRef.current = onSave;
     runRef.current = onRun;
     selectionRef.current = onSelectionChange;
     scrollRef.current = onScrollChange;
-  }, [onSave, onRun, onSelectionChange, onScrollChange]);
+    anchorRef.current = onCaretAnchor;
+    mentionRef.current = onMentionStart;
+  }, [onCaretAnchor, onMentionStart, onSave, onRun, onSelectionChange, onScrollChange]);
 
   // On interroge le chargeur pour **savoir** si Monaco arrivera. Le
   // composant seul ne dit rien en cas d'échec réseau : il reste sur son
@@ -220,12 +300,127 @@ export function MonacoCodeEditor({
     };
   }, []);
 
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor || !focusLine) return;
+    const model = editor.getModel();
+    if (!model) return;
+    const line = Math.min(Math.max(1, focusLine), model.getLineCount());
+    editor.revealLineInCenter(line);
+    editor.setPosition({ lineNumber: line, column: 1 });
+  }, [focusLine, path]);
+
   const beforeMount = useCallback((monaco: Parameters<NonNullable<EditorProps["beforeMount"]>>[0]) => {
-    monaco.editor.defineTheme(DEVNET_THEME_NAME, DEVNET_THEME);
+    /* Le thème est construit depuis les variables CSS réellement rendues,
+       pas depuis la table figée : les cinq thèmes de l'app doivent
+       atteindre l'éditeur. `DEVNET_THEME` ne reste que si la lecture DOM
+       échoue (première peinture, environnement sans CSS). */
+    let theme: Parameters<typeof monaco.editor.defineTheme>[1] = DEVNET_THEME;
+    try {
+      theme = buildMonacoTheme(readCodePalette());
+    } catch {
+      theme = DEVNET_THEME;
+    }
+    monaco.editor.defineTheme(DEVNET_THEME_NAME, theme);
+  }, []);
+
+  /* Changer de thème sans recharger l'éditeur : on relit les jetons et on
+     redéfinit. Sans ce branchement, le thème ne s'appliquait qu'au montage
+     suivant — c'est-à-dire jamais pour l'onglet ouvert. */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const apply = () => {
+      const monaco = (window as unknown as { monaco?: typeof import("monaco-editor") }).monaco;
+      if (!monaco?.editor) return;
+      try {
+        monaco.editor.defineTheme(DEVNET_THEME_NAME, buildMonacoTheme(readCodePalette()));
+        monaco.editor.setTheme(DEVNET_THEME_NAME);
+      } catch {
+        /* Monaco pas encore chargé : `beforeMount` prend la relai. */
+      }
+    };
+    /* Deux sources, parce que le thème peut changer par l'app (événement)
+       ou par un autre onglet / le bouton de réglage (attribut DOM). */
+    window.addEventListener(THEME_EVENT, apply);
+    const obs = new MutationObserver(apply);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => {
+      window.removeEventListener(THEME_EVENT, apply);
+      obs.disconnect();
+    };
   }, []);
 
   const onMount = useCallback<OnMount>((editor, monaco) => {
     editorRef.current = editor;
+
+    /* ── L’ancre de la bulle de mention ──
+       On publie la position écran du curseur à chaque déplacement et à
+       chaque défilement. Le parent peut ainsi poser la bulle juste sous
+       la ligne concernée, au lieu de la reléguer en bas de l’écran. */
+    const emitAnchor = () => {
+      if (!anchorRef.current) return;
+      const position = editor.getPosition();
+      const node = editor.getDomNode();
+      if (!position || !node) return;
+      const point = editor.getScrolledVisiblePosition(position);
+      if (!point) return;
+      const rect = node.getBoundingClientRect();
+      anchorRef.current({
+        top: rect.top + point.top,
+        left: rect.left + point.left,
+        height: point.height,
+        line: position.lineNumber,
+      });
+    };
+
+    /* ── `@` : le geste de mention ──
+       On n’insère pas le caractère ici. Le parent ajoute le commentaire
+       du langage (`//`, `#`, `--`…) et ouvre la bulle ; écrire `@` puis
+       perdre le focus laisserait un caractère sans destinataire. On ne
+       l’intercepte qu’en fin de ligne et hors chaîne, pour ne pas voler
+       un `@` d’adresse e-mail ou un décorateur. */
+    const mentionSub = editor.onKeyDown((event) => {
+      if (readOnlyRef.current) return;
+      const native = event.browserEvent;
+      if (native.key !== "@" || native.ctrlKey || native.metaKey || native.altKey) return;
+      const position = editor.getPosition();
+      const model = editor.getModel();
+      if (!position || !model) return;
+      const lineText = model.getLineContent(position.lineNumber);
+      const before = lineText.slice(0, position.column - 1);
+      const after = lineText.slice(position.column - 1);
+      if (after.trim().length > 0) return;
+      if (!before.includes("//") && !before.includes("#") && !before.includes("--") &&
+          !before.includes("<!--") && insideString(before)) return;
+      native.preventDefault();
+      native.stopPropagation();
+      // La page peut avoir défilé sans que Monaco le sache : on remesure
+      // avant d’ouvrir, pour que la bulle ne se pose pas sur l’ancienne
+      // position du curseur.
+      emitAnchor();
+      // On ouvre à la frame suivante : le `keypress` du `@` est alors
+      // déjà passé, et le focus qui part dans la bulle ne peut plus y
+      // écrire le caractère d’ouverture.
+      const line = position.lineNumber;
+      requestAnimationFrame(() => mentionRef.current?.(line));
+    });
+
+    const anchorCursorSub = editor.onDidChangeCursorPosition(emitAnchor);
+    const anchorScrollSub = editor.onDidScrollChange(emitAnchor);
+    // Le rouleau du parent (la colonne de page) déplace l’éditeur sans
+    // émettre d’événement Monaco. En capture, on entend tous les ancêtres.
+    window.addEventListener("scroll", emitAnchor, true);
+    window.addEventListener("resize", emitAnchor);
+    const anchorFrame = requestAnimationFrame(emitAnchor);
+    editor.onDidDispose(() => {
+      mentionSub.dispose();
+      anchorCursorSub.dispose();
+      anchorScrollSub.dispose();
+      window.removeEventListener("scroll", emitAnchor, true);
+      window.removeEventListener("resize", emitAnchor);
+      cancelAnimationFrame(anchorFrame);
+    });
+
     // Les deux raccourcis annoncés par l'interface. Monaco a déjà `Ctrl+F`,
     // `Ctrl+/`, `F1`, etc. ; on n'ajoute que ce qui est propre à DevNet.
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
@@ -317,7 +512,14 @@ export function MonacoCodeEditor({
           onChange={onChange}
           onSave={onSave}
           onRun={onRun}
+          onMentionStart={onMentionStart}
           readOnly={readOnly}
+          onCursorLine={(line) =>
+            onSelectionChange?.({
+              anchor: { line, column: 1 },
+              head: { line, column: 1 },
+            })
+          }
         />
       </div>
     );
@@ -372,7 +574,16 @@ export function MonacoCodeEditor({
           tabSize: 2,
           insertSpaces: true,
           // VSCode : pliage, minimap, aides visuelles, curseur fluide.
-          minimap: { enabled: minimap && desktop, renderCharacters: false, maxColumn: 90 },
+          /* La minimap se montre quand elle dit quelque chose. Sur un
+             fichier de neuf lignes, elle occupait 85 px d'une colonne de
+             912 pour répéter ce que le corps affiche déjà — un bloc vide
+             qui, à l'écran, passait pour un fragment cassé flottant hors
+             de l'éditeur. Elle revient dès qu'un vrai défilement existe. */
+          minimap: {
+            enabled: minimap && desktop && lineCount(value) >= MINIMAP_MIN_LINES,
+            renderCharacters: false,
+            maxColumn: 90,
+          },
           folding: true,
           foldingHighlight: true,
           showFoldingControls: "mouseover",
@@ -406,6 +617,8 @@ export function MonacoCodeEditor({
           // Un éditeur lisible sur téléphone : les barres restent fines et
           // la minimap se coupe (elle volerait un tiers de l'écran).
           overviewRulerBorder: false,
+          overviewRulerLanes: 0,
+          hideCursorInOverviewRuler: true,
           contextmenu: true,
         }}
       />
@@ -413,8 +626,20 @@ export function MonacoCodeEditor({
 
       <div className="flex shrink-0 items-center gap-2 border-t border-line-3/70 bg-surface-3/40 px-2.5 py-1">
         <span className="label-micro text-chalk-4 tnum">{language}</span>
+        <span aria-hidden="true" className="text-chalk-4/50">·</span>
+        <span className="label-micro text-chalk-4 tnum">
+          {lineCount(value)} {lineCount(value) > 1 ? "lignes" : "ligne"}
+        </span>
         {hasIntelliSense(path) && (
           <span className="sr-only">Analyse du langage activée</span>
+        )}
+        {onMentionStart && !readOnly && (
+          <span className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden text-11 text-chalk-4 sm:text-12">
+            <Icon name="comment" size={11} strokeWidth={1.9} className="hidden sm:block" />
+            <span className="truncate">
+              Tape <kbd className="rounded-(--radius-chip) border border-line-3 px-1 font-mono text-11 text-chalk-3">@</kbd> pour mentionner
+            </span>
+          </span>
         )}
         {/* Copier/Coller explicitement, pour le téléphone : Monaco y n'a ni
             menu fiable ni raccourci clavier, la seule façon de coller y est

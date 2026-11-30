@@ -325,7 +325,7 @@ export function GithubPanel({
 
         {connection === null ? (
           <>
-            <p className="mb-3 max-w-[62ch] text-sm leading-relaxed text-chalk-3">
+            <p className="mb-3 max-w-[62ch] text-sm leading-relaxed text-chalk-2">
               Copie vers GitHub ; DevNet reste la source. Jeton propre à votre compte.
             </p>
             <div className="flex flex-wrap items-end gap-2">
@@ -349,7 +349,7 @@ export function GithubPanel({
                 disabled={busy || !login.trim()}
                 className="h-(--h-input) rounded-(--radius-chip) border
                   border-signal bg-signal px-4 font-mono text-12 font-bold
-                  tracking-[0.1em] text-void uppercase shadow-sh-1
+                  btn-action text-void shadow-sh-1
                   disabled:opacity-40"
               >
                 Connecter
@@ -378,7 +378,7 @@ export function GithubPanel({
                 toast("GitHub déconnecté");
               }}
               className="font-mono text-sm font-bold tracking-[0.08em]
-                text-chalk-3 uppercase transition-colors hover:text-danger"
+                btn-action text-chalk-3 transition-colors hover:text-danger"
             >
               Déconnecter
             </button>
@@ -395,7 +395,7 @@ export function GithubPanel({
             <Loading label="Lecture du lien" />
           ) : link === null ? (
             <>
-              <p className="mb-3 max-w-[62ch] text-sm leading-relaxed text-chalk-3">
+              <p className="mb-3 max-w-[62ch] text-sm leading-relaxed text-chalk-2">
                 URL GitHub ou <span className="font-mono">propriétaire/dépôt</span>.
               </p>
               <RepoPicker
@@ -426,7 +426,7 @@ export function GithubPanel({
                     disabled={busy || !parsed?.ok}
                     className="h-(--h-input) rounded-(--radius-chip) border
                       border-signal bg-signal px-4 font-mono text-12 font-bold
-                      tracking-[0.1em] text-void uppercase shadow-sh-1
+                      btn-action text-void shadow-sh-1
                       disabled:opacity-40"
                   >
                     Lier
@@ -546,7 +546,7 @@ function LinkedView({
           <div className="font-mono text-sm font-bold text-signal">
             {ACTION_TEXT[plan.action] ?? plan.action}
           </div>
-          <div className="mt-0.5 text-sm leading-snug text-chalk-3">{plan.reason}</div>
+          <div className="mt-0.5 text-sm leading-snug text-chalk-2">{plan.reason}</div>
           {headSha && (
             <div className="tnum mt-1 font-mono text-sm text-chalk-4">
               tête locale · {headSha.slice(0, 7)}
@@ -565,7 +565,7 @@ function LinkedView({
       {liveEnabled(link.sync_mode) && (
         <div className="border border-line-2 bg-surface-2 px-3 py-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`size-1.5 rounded-full ${liveTone(live?.status)}`} />
+            <span className={`size-1.5 rounded-[var(--radius-pill)] ${liveTone(live?.status)}`} />
             <span className="font-mono text-sm font-bold text-chalk">
               Synchro live
             </span>
@@ -580,7 +580,7 @@ function LinkedView({
           </div>
 
           {live?.message && (
-            <p className="mt-1 text-sm leading-snug text-chalk-3">{live.message}</p>
+            <p className="mt-1 text-sm leading-snug text-chalk-2">{live.message}</p>
           )}
 
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -636,10 +636,7 @@ function LinkedView({
           type="button"
           onClick={onPush}
           disabled={busy || !canPush}
-          className="h-(--h-action) rounded-(--radius-chip) border
-            border-signal bg-signal px-3 font-mono text-sm font-bold
-            tracking-[0.08em] text-void uppercase shadow-sh-1
-            disabled:opacity-40"
+          className="btn-action h-(--h-action) rounded-(--radius-chip) border border-signal bg-signal px-3 text-sm tracking-[0.08em] text-void shadow-sh-1 disabled:opacity-40"
         >
           Pousser vers GitHub
         </button>
@@ -647,10 +644,7 @@ function LinkedView({
           type="button"
           onClick={onMarkSynced}
           disabled={busy || !headSha}
-          className="h-(--h-action) rounded-(--radius-chip) border
-            border-line-2 px-3 font-mono text-sm font-bold tracking-[0.08em]
-            text-chalk-3 uppercase transition-colors hover:border-signal hover:text-signal
-            disabled:opacity-40"
+          className="btn-action h-(--h-action) rounded-(--radius-chip) border border-line-2 px-3 text-sm tracking-[0.08em] text-chalk-3 transition-colors hover:border-signal hover:text-signal disabled:opacity-40"
         >
           Enregistrer la synchro
         </button>
@@ -658,10 +652,7 @@ function LinkedView({
           type="button"
           onClick={onUnlink}
           disabled={busy}
-          className="h-(--h-action) rounded-(--radius-chip) border
-            border-line-2 px-3 font-mono text-sm font-bold tracking-[0.08em]
-            text-chalk-4 uppercase transition-colors hover:border-danger hover:text-danger
-            disabled:opacity-40"
+          className="btn-action h-(--h-action) rounded-(--radius-chip) border border-line-2 px-3 text-sm tracking-[0.08em] text-chalk-4 transition-colors hover:border-danger hover:text-danger disabled:opacity-40"
         >
           Délier
         </button>
@@ -699,7 +690,7 @@ function RepoPicker({
 
   if (error === "no-token" || error === "unconfigured") {
     return (
-      <p className="mb-3 max-w-[62ch] text-12 leading-relaxed text-chalk-3">
+      <p className="mb-3 max-w-[62ch] text-12 leading-relaxed text-chalk-2">
         Connecte ton compte GitHub dans{" "}
         <a
           href="/profile?tab=work"

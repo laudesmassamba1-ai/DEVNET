@@ -175,9 +175,9 @@ export function SafetySettingsForm() {
         <button
           type="submit"
           disabled={busy}
-          className="min-h-11 rounded-md border border-signal bg-signal/10 px-3 font-mono text-12 font-bold uppercase tracking-widest text-signal disabled:opacity-40"
+          className="btn-action min-h-11 rounded-md border border-signal bg-signal/10 px-3 text-signal disabled:opacity-40"
         >
-          enregistrer
+          Énregistrer
         </button>
       </form>
     </section>

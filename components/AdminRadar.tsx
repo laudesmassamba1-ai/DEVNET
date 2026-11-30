@@ -331,7 +331,7 @@ export function AdminRadar() {
                           : "info"}
                     </span>
                   </div>
-                  <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+                  <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
                     {finding.detail}
                   </p>
                   <p className="mt-1 font-mono text-12 text-chalk-4">contrôle : {finding.check}</p>

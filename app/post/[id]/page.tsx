@@ -48,10 +48,12 @@ export default function PostPage() {
   const [liked, setLiked] = useState(false);
   const [reaction, setReactionState] = useState<string | null>(null);
   const [reposted, setReposted] = useState(false);
-  const [commentsFor, setCommentsFor] = useState<string | null>(null);
   const [project, setProject] = useState<Project | null>(null);
 
   const id = params.id;
+  /* Le bouton « commenter » de la carte ne peut plus ouvrir un fil déjà
+     visible : il y descend. Un id DOM suffit, pas d'état React. */
+  const threadId = `thread-${id}`;
   const postActions = usePostActions({
     meId: profile?.id,
     onDeleted: () => router.push("/feed"),
@@ -206,8 +208,13 @@ export default function PostPage() {
                 onReact={onReact}
                 reposted={reposted}
                 onRepost={onRepost}
+                onQuoted={() => void load()}
                 onToggleLike={onToggleLike}
-                onOpenComments={setCommentsFor}
+                onOpenComments={() =>
+                  document
+                    .getElementById(threadId)
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                }
                 onOpenProfile={(pseudo) => router.push(`/u/${pseudo}`)}
                 project={project ? { id: project.id, name: project.name, emoji: project.emoji, default_branch: project.default_branch } : null}
                 onOpenProject={(projectId) => router.push(`/projects/${projectId}`)}
@@ -218,12 +225,18 @@ export default function PostPage() {
 
             <PostOwnerTools actions={postActions} />
 
+            {/* Le fil est rendu en flux : sur l'écran de détail d'une
+                publication, les commentaires sont le contenu, pas une
+                surcouche. `postId` reste piloté par le bouton « commenter »
+                de la carte pour remonter au bon message. */}
             <CommentsPanel
-              postId={commentsFor}
-              open={commentsFor !== null}
-              onClose={() => setCommentsFor(null)}
+              postId={post.id}
+              open
+              onClose={() => {}}
               me={profile?.id ?? null}
               canModerate={post.author_id === profile?.id}
+              variant="inline"
+              anchorId={threadId}
             />
           </>
         )}

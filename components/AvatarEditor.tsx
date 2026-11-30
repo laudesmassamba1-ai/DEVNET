@@ -170,7 +170,7 @@ export function AvatarEditor({
       >
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
-            <h2 id="avatar-editor-title" className="font-display text-[18px] font-bold">
+            <h2 id="avatar-editor-title" className="font-display text-17 font-bold">
               Photo de profil
             </h2>
             <p className="mt-0.5 text-12 text-chalk-4">
@@ -181,13 +181,13 @@ export function AvatarEditor({
             type="button"
             onClick={onCancel}
             aria-label="Fermer l’éditeur"
-            className="grid size-(--h-tap) place-items-center rounded-full border border-line-2 text-chalk-3 hover:text-chalk"
+            className="grid size-(--h-tap) place-items-center rounded-[var(--radius-pill)] border border-line-2 text-chalk-3 hover:text-chalk"
           >
             <Icon name="close" size={16} />
           </button>
         </div>
 
-        <div className="mb-3 flex items-center gap-3 rounded-(--radius-input) border border-line-2 bg-surface-2 p-3">
+        <div className="mb-3 flex items-center gap-3 rounded-(--radius-input) card-raised p-3">
           <Avatar name={name} size="md" src={image ? undefined : currentUrl} />
           <label className="inline-flex min-h-(--h-tap) cursor-pointer items-center gap-2 rounded-(--radius-input) border border-line-3 px-3 text-12 font-semibold text-chalk-2 hover:border-signal hover:text-signal">
             <Icon name="image" size={14} />
@@ -227,7 +227,7 @@ export function AvatarEditor({
           />
           {!image && (
             <div className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center">
-              <p className="text-13 leading-relaxed text-chalk-3">
+              <p className="text-13 leading-relaxed text-chalk-2">
                 Choisis une image pour la recadrer en carré.
               </p>
             </div>

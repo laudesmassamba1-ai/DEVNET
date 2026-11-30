@@ -195,7 +195,7 @@ export function TaskBoard({
               <h3 className="label flex items-center gap-2 text-chalk-3">
                 <span
                   aria-hidden="true"
-                  className="size-1.5 rounded-full bg-signal"
+                  className="size-1.5 rounded-[var(--radius-pill)] bg-signal"
                   style={{ opacity: col.id === "done" ? 0.4 : 1 }}
                 />
                 {col.label}
@@ -256,7 +256,7 @@ export function TaskBoard({
                           onClick={() => void remove(task)}
                           aria-label={`Supprimer la tâche ${task.title}`}
                           className="-mr-1 -mt-1 flex size-6 shrink-0 items-center justify-center
-                            rounded-full text-chalk-4 opacity-0 transition-opacity
+                            rounded-[var(--radius-pill)] text-chalk-4 opacity-0 transition-opacity
                             hover:text-danger focus-visible:opacity-100 group-hover:opacity-100"
                         >
                           <Icon name="close" size={11} strokeWidth={2.2} />
@@ -264,7 +264,7 @@ export function TaskBoard({
                       </div>
 
               {task.body && (
-                <p className="mt-1 text-12 leading-snug text-chalk-3">{task.body}</p>
+                <p className="mt-1 text-12 leading-snug text-chalk-2">{task.body}</p>
               )}
 
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -306,7 +306,7 @@ export function TaskBoard({
                   onClick={() => void move(task, step(task, -1))}
                   disabled={task.status === "todo"}
                   aria-label="Reculer d'une colonne"
-                  className="flex size-7 items-center justify-center rounded-full border
+                  className="flex size-7 items-center justify-center rounded-[var(--radius-pill)] border
                     border-line-2 text-chalk-3 transition-colors
                     hover:border-signal hover:text-signal disabled:opacity-25
                     disabled:hover:border-line-2 disabled:hover:text-chalk-3"
@@ -319,7 +319,7 @@ export function TaskBoard({
                   onClick={() => void move(task, step(task, 1))}
                   disabled={task.status === "done"}
                   aria-label="Avancer d'une colonne"
-                  className="flex size-7 items-center justify-center rounded-full border
+                  className="flex size-7 items-center justify-center rounded-[var(--radius-pill)] border
                     border-line-2 text-chalk-3 transition-colors
                     hover:border-signal hover:text-signal disabled:opacity-25
                     disabled:hover:border-line-2 disabled:hover:text-chalk-3"

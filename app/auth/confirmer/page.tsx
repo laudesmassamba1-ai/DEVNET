@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, usingDemoData } from "@/lib/api/client";
 import { Logo } from "@/components/Logo";
-import { rearmSplash } from "@/components/SplashScreen";
 
 export default function ConfirmEmailPage() {
   const [checking, setChecking] = useState(true);
@@ -48,9 +47,6 @@ export default function ConfirmEmailPage() {
           }
           setOk(true);
           setChecking(false);
-          // Session ouverte par le lien : la scène d'ouverture se rejoue
-          // au prochain chargement complet (voir `rearmSplash`).
-          rearmSplash();
           return;
         }
 
@@ -59,8 +55,6 @@ export default function ConfirmEmailPage() {
             await api.auth.verifyOtp({ token_hash: tokenHash, type: type as "email" });
             setOk(true);
             setChecking(false);
-            // Session ouverte par le lien : voir le cas `code`.
-            rearmSplash();
             return;
           } catch {
             setInvalid(true);
@@ -90,7 +84,6 @@ export default function ConfirmEmailPage() {
 
   return (
     <main className="mo-rise relative flex min-h-dvh flex-col items-center justify-start overflow-hidden px-6 pt-14 pb-10">
-      <span className="mo-breathe absolute -top-[70px] -right-[70px] size-50 rounded-full bg-ok opacity-12" />
       <div className="relative z-1 w-full max-w-[400px]">
         <div className="mb-5 text-center">
           <Logo size={54} className="mx-auto rounded-(--radius-card) border border-line-3" />
@@ -99,12 +92,12 @@ export default function ConfirmEmailPage() {
         <h1 className="text-center font-display text-2xl font-bold tracking-tight text-chalk">
           Confirmation de l’adresse email
         </h1>
-        <p className="mt-2 text-center text-sm leading-relaxed text-chalk-3">
+        <p className="mt-2 text-center text-sm leading-relaxed text-chalk-2">
           On vérifie ton lien de confirmation…
         </p>
 
         {checking && (
-          <div className="mt-7 rounded-(--radius-card) border border-line-2 bg-surface p-5 text-center">
+          <div className="mt-7 rounded-(--radius-card) card-flat p-4 text-center">
             <p className="text-sm text-chalk-3">Vérification du lien…</p>
           </div>
         )}
@@ -112,7 +105,7 @@ export default function ConfirmEmailPage() {
         {invalid && !checking && (
           <div className="mt-7 rounded-(--radius-card) border border-warn/60 bg-surface p-5 text-center">
             <p className="font-display text-15 font-bold text-chalk">Lien invalide ou expiré.</p>
-            <p className="mt-2 text-sm leading-relaxed text-chalk-3">
+            <p className="mt-2 text-sm leading-relaxed text-chalk-2">
               Le lien de confirmation a expiré ou est déjà utilisé. Tu peux te reconnecter
               pour demander un nouveau renvoi.
             </p>
@@ -128,7 +121,7 @@ export default function ConfirmEmailPage() {
         {ok && !checking && (
           <div className="mt-7 rounded-(--radius-card) border border-ok/50 bg-surface p-5 text-center">
             <p className="font-display text-15 font-bold text-chalk">Email confirmé.</p>
-            <p className="mt-2 text-sm leading-relaxed text-chalk-3">
+            <p className="mt-2 text-sm leading-relaxed text-chalk-2">
               Ton adresse email est vérifiée. Tu peux accéder à ton espace.
             </p>
             {usingDemoData() && (

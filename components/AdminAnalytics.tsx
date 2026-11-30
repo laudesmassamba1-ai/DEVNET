@@ -169,7 +169,7 @@ export function AdminAnalytics() {
             {data.caveats.map((caveat) => (
               <li
                 key={caveat}
-                className="border-l-2 border-line-3 pl-3 text-13 leading-relaxed text-chalk-3"
+                className="border-l-2 border-line-3 pl-3 text-13 leading-relaxed text-chalk-2"
               >
                 {caveat}
               </li>
@@ -213,7 +213,7 @@ export function AdminAnalytics() {
           <h2 id="admin-analytics-retention" className="font-display text-display-m font-semibold">
             Rétention par cohorte
           </h2>
-          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+          <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
             Part des comptes inscrits un jour donné qui reviennent agir le
             lendemain (J+1) et sept jours après (J+7). L&apos;activité retenue
             est une session, une publication ou un commentaire — pas seulement
@@ -248,7 +248,7 @@ export function AdminAnalytics() {
 
       <section className="px-(--gutter) py-5">
         <h2 className="font-display text-display-m font-semibold">Fraîcheur</h2>
-        <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-3">
+        <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
           La date du dernier événement dit si la plateforme vit ou si elle
           affiche un passé. Un total élevé avec un dernier événement ancien
           est un cimetière, pas une communauté.
