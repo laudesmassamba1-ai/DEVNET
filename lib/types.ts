@@ -114,8 +114,6 @@ export interface User {
   pays: string;
   /** Liens externes (migration 026). Absent des anciens profils. */
   links?: ProfileLink[];
-  /** Thème de l'interface (migration 029). */
-  theme?: string;
   account_type: AccountType;
   verified: boolean;
   /**
