@@ -101,6 +101,14 @@ async function hydrateFeed(
   return { likedPostIds, repostedPostIds, reactions, bookmarkedPostIds };
 }
 
+const COMPOSER_TOOL =
+  "inline-flex min-h-(--h-tap) cursor-pointer items-center gap-1.5 " +
+  "rounded-(--radius-chip) border border-line-3 px-3 text-13 font-medium " +
+  "text-chalk-3 transition-colors duration-(--d-fast) " +
+  "hover:border-signal hover:text-signal";
+
+const COMPOSER_TOOL_ON = "border-signal bg-signal/10 text-signal";
+
 export default function FeedPage() {
   const { profile } = useSession();
 
@@ -719,41 +727,23 @@ export default function FeedPage() {
   async function publish() {
     if (!profile) return;
     const body = text.trim();
-    // L'adresse saisie dans le panneau compte même si l'aperçu a échoué :
-    // c'est elle qu'on publie « telle quelle ». Sans cette lecture,
-    // l'écran promettait une publication que le bouton refusait.
+    // L'adresse du panneau compte même si l'aperçu a échoué : c'est un
+    // choix explicite. Une adresse simplement écrite dans le texte, elle,
+    // reste un lien cliquable et ne devient jamais une carte.
     const typedUrl = normalizeUrl(linkInput) ?? firstUrl(linkInput);
-    // Un GIF, une photo ou un article peuvent tenir lieu de texte :
-    // partager un lien est un geste complet, pas un commentaire vide.
     if (!body && !gif && !media && !link && !typedUrl) {
-      return toast("Écris quelque chose ou choisis un GIF, une photo ou un article", "err");
+      return toast("Écris quelque chose ou choisis un GIF, une photo ou un lien", "err");
     }
     if (mediaBusy) return toast("Le média est encore en cours d'envoi", "err");
     if (media?.kind === "video") return toast("Le fil accepte les photos, pas les vidéos.", "err");
 
     // Une adresse dans le texte reste un lien cliquable : elle ne déclenche
-    // aucun aperçu. Une carte d'article ne vient que du panneau « Partager
-    // un article », que l'utilisateur ouvre lui-même. Sans cette règle,
-    // chaque lien collé se transformait en carte à l'insu de l'auteur.
-    // Verrouillé avant l'aperçu : sans cela, un double clic pendant la
-    // lecture du site publierait deux fois la même chose.
+    // aucun aperçu. Le bloc de lien ne vient que du panneau « Aperçu d'un
+    // lien », que l'utilisateur ouvre lui-même. Sans cette règle, chaque
+    // lien collé se transformait en carte à l'insu de l'auteur.
     setBusy(true);
 
-    let article = link;
-    if (!article) {
-      const detected = typedUrl;
-      if (detected) {
-        setLinkBusy(true);
-        const { preview } = await fetchLinkPreview(detected);
-        setLinkBusy(false);
-        if (preview) article = preview;
-        else if (typedUrl) {
-          // Échec d'aperçu : on publie le lien nu plutôt que de bloquer.
-          // La carte montre le domaine, seule information vérifiable.
-          article = linkOnlyPreview(typedUrl);
-        }
-      }
-    }
+    const article = link ?? (typedUrl ? linkOnlyPreview(typedUrl) : null);
 
     // On relit la ligne insérée : il faut son identifiant pour la
     // rattacher à un projet. Une publication sans projet reste possible —
@@ -778,8 +768,8 @@ export default function FeedPage() {
         // sa propre transformation (redimension, format MP4 pour vidéo).
         media_url: media?.url ?? "",
         media_type: media?.kind ?? "",
-        // L'article partagé (migration 082). Cinq champs recopiés : le
-        // fil ne contacte jamais un site tiers en affichant une carte.
+        // Le lien partagé (migration 082). Cinq champs recopiés : le fil
+        // ne contacte jamais un site tiers en affichant un aperçu.
         link_url: article?.url ?? "",
         link_title: article?.title ?? "",
         link_description: article?.description ?? "",
@@ -1019,7 +1009,7 @@ export default function FeedPage() {
         <div className="mx-auto flex w-full min-w-0 max-w-[1000px] items-start justify-center gap-6 overflow-x-clip">
         <div className="w-full min-w-0 max-w-[720px] shrink-0 sm:max-w-[620px]">
         <div className="mb-3 flex min-h-11 items-center justify-between gap-3">
-          <h1 className="font-display text-20 font-semibold tracking-[-0.03em]">
+          <h1 className="font-display text-2xl font-semibold tracking-[-0.03em]">
             Fil
           </h1>
           <div className="flex items-center gap-2">
@@ -1037,8 +1027,8 @@ export default function FeedPage() {
                   type="button"
                   aria-pressed={density === value}
                   onClick={() => setDensity(value)}
-                  className={`min-h-(--h-tap) rounded-(--radius-chip) px-2.5 text-12
-                    transition-colors duration-(--d-fast)
+                  className={`min-h-(--h-tap) rounded-(--radius-chip) px-3 text-13
+                    font-medium transition-colors duration-(--d-fast)
                     ${density === value
                       ? "bg-surface-3 text-chalk"
                       : "text-chalk-3 hover:text-chalk"}`}
@@ -1057,7 +1047,7 @@ export default function FeedPage() {
                 border border-signal bg-signal px-3 text-void hover:opacity-90"
             >
               <Icon name="edit" size={16} />
-              <span className="hidden text-12 font-semibold sm:inline">
+              <span className="hidden text-13 font-semibold sm:inline">
                 Publier
               </span>
             </button>
@@ -1130,7 +1120,7 @@ export default function FeedPage() {
               items[next].focus();
               setScopeAndReset(order[next] as FeedScope | "communities");
             }}
-            className="mb-3 -mx-4 flex gap-0 overflow-x-auto border-b border-line-2 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="mb-3 -mx-4 flex items-center justify-between gap-0 overflow-x-auto border-b border-line-2 px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {([
               ["all", "Tout"],
@@ -1145,12 +1135,11 @@ export default function FeedPage() {
                 aria-selected={scope === value}
                 tabIndex={scope === value ? 0 : -1}
                 onClick={() => setScopeAndReset(value)}
-                className={`-mb-0.5 flex min-h-(--h-tap) shrink-0 items-center whitespace-nowrap tab-underline px-3.5 py-2 font-mono text-12
-                  font-bold uppercase tracking-[0.12em] transition-colors
-                  duration-(--d-fast)
+                className={`-mb-px flex min-h-(--h-tap) shrink-0 items-center whitespace-nowrap tab-underline px-2 py-2 text-13
+                  font-medium transition-colors duration-(--d-fast) sm:px-3.5 sm:text-14
                   ${scope === value
-                    ? "text-signal"
-                    : "text-chalk-4 hover:text-chalk-2"}`}
+                    ? "text-chalk"
+                    : "text-chalk-3 hover:text-chalk"}`}
               >
                 {label}
               </button>
@@ -1317,7 +1306,7 @@ export default function FeedPage() {
                 <button
                   type="button" onClick={publish} disabled={busy || mediaBusy}
                   className="mo-press flex h-(--h-tap) flex-1 items-center justify-center gap-2
-                    rounded-(--radius-input) border border-line-3 bg-signal text-13 font-bold
+                    rounded-(--radius-input) border border-line-3 bg-signal text-15 font-bold
                     text-void shadow-sh-2 disabled:opacity-40"
                 >
                   Publier
@@ -1340,32 +1329,45 @@ export default function FeedPage() {
             aria-label="Texte de la publication"
             placeholder="Partage une question, un extrait ou une avancée."
             className="w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
-              text-15 leading-[1.6] placeholder:text-chalk-4"
+              text-[16px] leading-[1.6] placeholder:text-chalk-4"
           />
           {mention.list}
         </div>
 
-        {/* Le GIF se choisit dans une feuille à part : la grille a besoin
-            de place, et le composeur doit rester lisible. L'atelier, lui,
-            ouvre l'éditeur de calques sur le média déjà joint. */}
+        {/* Une seule barre d'outils, des actions nommées et bornées :
+            photo, GIF, aperçu de lien, code. Pas de libellé en capitales
+            espacées ni d'icône orpheline — chaque outil se voit et se lit. */}
         <div className="mb-3 flex flex-wrap items-center gap-2">
+          <label className={COMPOSER_TOOL} title="Ajouter une photo">
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                // Reset : choisir deux fois le même fichier doit fonctionner.
+                event.target.value = "";
+                if (file) void attachMedia(file);
+              }}
+              className="sr-only"
+            />
+            <Icon name="image" size={14} strokeWidth={1.8} />
+            Photo
+          </label>
+
           <button
             type="button"
             onClick={() => setGifOpen(true)}
             aria-haspopup="dialog"
-            className="inline-flex min-h-(--h-tap) items-center gap-1.5
-              rounded-(--radius-chip) border border-line-3 px-3 font-mono
-              text-12 font-bold uppercase tracking-[0.08em] text-chalk-3
-              transition-colors duration-(--d-fast)
-              hover:border-signal hover:text-signal"
+            aria-expanded={gifOpen}
+            className={`${COMPOSER_TOOL} ${gif || gifOpen ? COMPOSER_TOOL_ON : ""}`}
           >
-            <Icon name="gif" size={16} />
-            {gif ? "Changer le GIF" : "Ajouter un GIF"}
+            <Icon name="gif" size={14} />
+            {gif ? "Changer le GIF" : "GIF"}
           </button>
 
-          {/* Partager un article : le lien devient une carte avec le
-              titre et l'image du site. L'aperçu se lit une fois, à la
-              composition — pas à chaque affichage du fil. */}
+          {/* Aperçu d'un lien : facultatif. Une adresse écrite dans le
+              texte reste un lien cliquable ; ce panneau ne sert qu'à
+              joindre un aperçu quand l'auteur le demande. */}
           <button
             type="button"
             onClick={() => {
@@ -1389,14 +1391,20 @@ export default function FeedPage() {
               }
             }}
             aria-expanded={linkOpen}
-            className="inline-flex min-h-(--h-tap) items-center gap-1.5
-              rounded-(--radius-chip) border border-line-3 px-3 font-mono
-              text-12 font-bold uppercase tracking-[0.08em] text-chalk-3
-              transition-colors duration-(--d-fast)
-              hover:border-signal hover:text-signal"
+            className={`${COMPOSER_TOOL} ${link || linkOpen ? COMPOSER_TOOL_ON : ""}`}
           >
-            <Icon name="link" size={16} />
-            {link ? "Changer l'article" : "Partager un article"}
+            <Icon name="link" size={14} />
+            {link ? "Changer le lien" : "Aperçu de lien"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsCode((value) => !value)}
+            aria-pressed={isCode}
+            className={`${COMPOSER_TOOL} ${isCode ? COMPOSER_TOOL_ON : ""}`}
+          >
+            <Icon name="code" size={14} />
+            Code
           </button>
         </div>
 
@@ -1407,7 +1415,7 @@ export default function FeedPage() {
               htmlFor="post-link-url"
               className="label-micro mb-1.5 block text-chalk-3"
             >
-              Adresse de l’article
+              Adresse du lien
             </label>
             <div className="flex gap-2">
               <input
@@ -1421,7 +1429,7 @@ export default function FeedPage() {
                   event.preventDefault();
                   void previewLink(linkInput);
                 }}
-                placeholder="https://exemple.dev/article"
+                placeholder="https://exemple.dev"
                 className="h-(--h-input) min-w-0 flex-1 rounded-(--radius-input)
                   border border-line-3 bg-surface px-3 font-mono text-13
                   placeholder:text-chalk-4"
@@ -1445,7 +1453,8 @@ export default function FeedPage() {
               </p>
             ) : (
               <p className="mt-2 text-12 leading-[1.5] text-chalk-4">
-                Le titre et l’image du site seront affichés avec ta publication.
+                Facultatif. Sans aperçu, l’adresse reste un lien cliquable
+                dans le texte.
               </p>
             )}
           </div>
@@ -1467,7 +1476,7 @@ export default function FeedPage() {
                 setLinkInput("");
                 setLinkOpen(false);
               }}
-              aria-label="Retirer l’article"
+              aria-label="Retirer l’aperçu du lien"
               className="absolute right-2 top-2 z-10 inline-flex size-11
                 items-center justify-center rounded-(--radius-pill)
                 border border-line-3 bg-void/80 text-chalk shadow-sh-1
@@ -1502,23 +1511,6 @@ export default function FeedPage() {
           </Motion>
         )}
 
-        {/* Sélecteur de photo — la vidéo est un geste de statut ou de message. */}
-        <label className="mb-3 flex cursor-pointer items-center gap-2" title="Ajouter une photo">
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              // Reset : choisir deux fois le même fichier doit fonctionner.
-              event.target.value = "";
-              if (file) void attachMedia(file);
-            }}
-            className="sr-only"
-          />
-          <Icon name="image" size={18} strokeWidth={1.8} />
-          {media && <span className="text-chalk-4">photo</span>}
-        </label>
-
         <GifPicker open={gifOpen} onClose={() => setGifOpen(false)} onPick={setGif} />
 
         {/* Bouton photo / vidéo */}
@@ -1551,15 +1543,6 @@ export default function FeedPage() {
             </div>
           </Motion>
         )}
-
-        <label className="mb-3 flex cursor-pointer items-center gap-2 text-sm text-chalk-3">
-          <input
-            type="checkbox" checked={isCode}
-            onChange={(e) => setIsCode(e.target.checked)}
-            className="size-3.5 accent-signal"
-          />
-          Ajouter un snippet de code
-        </label>
 
         {isCode && (
           <>
@@ -1607,8 +1590,8 @@ export default function FeedPage() {
             Rien ne s'affiche si le compte n'a aucun projet : on ne propose
             pas de lien vers une liste vide. */}
         <div className="mb-4">
-          <p className="prompt-label mb-2 text-chalk-2">
-            projet <span className="text-chalk-4">(facultatif)</span>
+          <p className="mb-2 text-13 font-semibold text-chalk-2">
+            Projet <span className="font-normal text-chalk-4">(facultatif)</span>
           </p>
           {myProjects.length === 0 ? (
             /*
@@ -1629,14 +1612,14 @@ export default function FeedPage() {
                 type="button"
                 onClick={() => setProjectId(null)}
                 aria-pressed={projectId === null}
-                className={`inline-flex items-center gap-1.5 rounded-(--radius-chip)
-                  border px-2.5 py-1.5 font-mono text-12 transition-colors
+                className={`inline-flex min-h-(--h-tap) items-center gap-1.5
+                  rounded-(--radius-chip) border px-3 text-13 transition-colors
                   duration-(--d-fast)
                   ${projectId === null
-                    ? "text-signal"
+                    ? "border-signal bg-signal/10 text-signal"
                     : "border-line-3 text-chalk-3 hover:text-chalk"}`}
               >
-                aucun
+                Aucun projet
               </button>
 
               {myProjects.map((pr) => (
@@ -1645,11 +1628,11 @@ export default function FeedPage() {
                   type="button"
                   onClick={() => setProjectId(pr.id)}
                   aria-pressed={projectId === pr.id}
-                  className={`inline-flex items-center gap-1.5 rounded-(--radius-chip)
-                    border px-2.5 py-1.5 font-mono text-12 transition-colors
+                  className={`inline-flex min-h-(--h-tap) items-center gap-1.5
+                    rounded-(--radius-chip) border px-3 text-13 transition-colors
                     duration-(--d-fast)
                     ${projectId === pr.id
-                      ? "text-signal"
+                      ? "border-signal bg-signal/10 text-signal"
                       : "border-line-3 text-chalk-3 hover:border-line-3 hover:text-chalk"}`}
                 >
                   <span aria-hidden="true" className="shrink-0 leading-none">

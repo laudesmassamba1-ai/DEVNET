@@ -42,7 +42,7 @@ hashtags tendance, pas d'appels vocaux, pas de promesse d'IA non branchée.
 | Stories | publication, média, audience, vues, réactions, réponses | `modules/stories`, `db/migrations/018`, `067`, `070` |
 | Trust & Safety | signalements, sanctions, recours, audit, console admin | `modules/moderation`, migrations `075` à `079`, `scripts/test-trust-safety-http.ts` |
 | Base de données | PostgreSQL 18.3, Neon en production, RLS | `db/migrations`, `docs/ops/failover.md` |
-| Interface | quatre thèmes, Liquid Glass, rail mobile, réglages | `app/globals.css`, `components/StatusComposer.tsx`, `components/StoryViewerLive.tsx` |
+| Interface | thème unique Encre, cartes de lecture, rail mobile, réglages | `app/globals.css`, `components/PostCard.tsx`, `components/StoryViewerLive.tsx` |
 | Notifications | in-app, email de réinitialisation, push Web si VAPID | `lib/push`, `app/api/push`, `scripts/test-push-notify.ts` |
 
 Le détail des migrations et de l'exploitation est dans

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CookieSettingsButton } from "./CookieConsent";
 
 export function PublicFooter() {
   return (
@@ -11,6 +12,7 @@ export function PublicFooter() {
         <Link href="/aide" className="inline-flex min-h-6 items-center hover:text-chalk-2 underline-sweep">Aide</Link>
         <Link href="/confidentialite" className="inline-flex min-h-6 items-center hover:text-chalk-2 underline-sweep">Confidentialité</Link>
         <Link href="/cgu" className="inline-flex min-h-6 items-center hover:text-chalk-2 underline-sweep">CGU</Link>
+        <CookieSettingsButton />
       </nav>
     </footer>
   );

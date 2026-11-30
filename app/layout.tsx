@@ -1,21 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope, Poppins, Space_Grotesk } from "next/font/google";
+import { Space_Grotesk } from "next/font/google";
 import localFont from "next/font/local";
 import Script from "next/script";
 import { BackendGate } from "@/components/BackendGate";
+import { CookieConsent } from "@/components/CookieConsent";
 import { EventPump } from "@/components/EventPump";
 import { MaintenanceGate } from "@/components/MaintenanceGate";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { PwaManager } from "@/components/PwaManager";
 import { RouteWarmup } from "@/components/RouteWarmup";
 import { SessionProvider } from "@/hooks/useSession";
-import { ThemeApplier } from "@/components/ThemeApplier";
 import { ToastProvider } from "@/components/Toast";
 import { TourProvider } from "@/components/TourProvider";
-import { DEFAULT_THEME, THEME_STORAGE_KEY, THEMES } from "@/lib/theme";
 import {
   PWA_ICONS,
-  PWA_LIGHT_THEME_COLOR,
   PWA_SHORT_NAME,
   PWA_SPLASHES,
   PWA_THEME_COLOR,
@@ -40,49 +38,12 @@ const instrumentSans = localFont({
   weight: "400 700",
 });
 
-/*
- * Les familles du thème Savane.
- *
- * Elles sont chargées une fois et exposées en variables : le thème
- * choisit laquelle parle (`--font-display`, `--font-sans`, `--font-mono`,
- * `--font-label`), les deux thèmes historiques gardent Instrument Sans.
- * next/font les auto-héberge, donc aucune requête vers Google au runtime.
- *
- * - **Inter** — le texte : dessin neutre, chiffres lisibles, très bon en
- *   petite taille sur iPhone.
- * - **Poppins** — les titres : géométrique, rond, une voix.
- * - **Space Grotesk** — les données : compteurs, pseudos, libellés.
- * - **Manrope** — les micro-libellés de section.
- */
-const inter = localFont({
-  src: "./fonts/Inter[opsz,wght].ttf",
-  display: "swap",
-  variable: "--font-inter",
-  weight: "100 900",
-  // Inter n'est utilisée que par le thème Savane : la précharger sur tous
-  // les thèmes gaspille une requête et déclenche l'avertissement Next.
-  preload: false,
-});
-
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  display: "swap",
-  variable: "--font-poppins",
-  preload: false,
-});
-
+/* La voix des titres. Une seule famille d'affichage, auto-hébergée par
+   next/font : aucune requête vers Google au runtime. */
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-grotesk",
-  preload: false,
-});
-
-const manrope = Manrope({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-manrope",
   preload: false,
 });
 
@@ -125,10 +86,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: PWA_LIGHT_THEME_COLOR },
-    { media: "(prefers-color-scheme: dark)", color: PWA_THEME_COLOR },
-  ],
+  themeColor: PWA_THEME_COLOR,
   width: "device-width",
   initialScale: 1,
   /* Le zoom reste permis : le blocage (`maximumScale`, `userScalable`)
@@ -155,9 +113,9 @@ export default function RootLayout({
       // dit à Next de ne pas l'appliquer pendant une navigation de route,
       // sinon la page défile visiblement vers le haut à chaque clic.
       data-scroll-behavior="smooth"
-      className={`${instrumentSans.variable} ${plexMono.variable} ${inter.variable} ${poppins.variable} ${spaceGrotesk.variable} ${manrope.variable}`}
-      // Le thème est posé sur `<html>` avant l'hydratation (script plus
-      // bas) : le serveur ne peut pas le connaître, on autorise l'écart.
+      className={`${instrumentSans.variable} ${plexMono.variable} ${spaceGrotesk.variable}`}
+      // Le thème est unique : le document n'a pas d'attribut à
+      // resynchroniser après l'hydratation.
       suppressHydrationWarning
     >
       <body className="antialiased">
@@ -174,13 +132,14 @@ export default function RootLayout({
           </>
         ) : null}
         {/*
-          Le thème doit être appliqué **avant** le premier rendu, sinon un
-          utilisateur en thème clair voit un flash ivoire. Ce script lit la
-          copie locale et pose `data-theme` sur `<html>` dès l'HTML initial ;
-          `ThemeApplier` resynchronise ensuite avec la valeur en base.
+          Le mouvement réduit doit être appliqué **avant** le premier rendu, sinon
+          un utilisateur qui demande l'arrêt du mouvement voit une première
+          animation. Ce script lit la copie locale et pose
+          `data-reduce-motion` sur `<html>` dès l'HTML initial ; le reste de
+          l'interface suit ensuite via les jetons CSS.
         */}
-        <Script id="devnet-theme" strategy="beforeInteractive">
-          {`try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});var k=${JSON.stringify(THEMES.map((entry) => entry.id))};document.documentElement.dataset.theme=k.indexOf(t)>-1?t:${JSON.stringify(DEFAULT_THEME)};var m=localStorage.getItem(${JSON.stringify(REDUCED_MOTION_KEY)})==="true";document.documentElement.dataset.reduceMotion=m?"true":"false";if(!m){var l=localStorage.getItem(${JSON.stringify(MOTION_LEVEL_KEY)});document.documentElement.dataset.motionLevel=(l==="sobre"||l==="essentiel")?l:"standard";}}catch(e){}`}
+        <Script id="devnet-motion" strategy="beforeInteractive">
+          {`var m=localStorage.getItem(${JSON.stringify(REDUCED_MOTION_KEY)})==="true";document.documentElement.dataset.reduceMotion=m?"true":"false";if(!m){var l=localStorage.getItem(${JSON.stringify(MOTION_LEVEL_KEY)});document.documentElement.dataset.motionLevel=(l==="sobre"||l==="essentiel")?l:"standard";}}catch(e){}`}
         </Script>
         {/*
           `beforeinstallprompt` part **avant** l'hydratation : le navigateur
@@ -195,7 +154,6 @@ export default function RootLayout({
         </Script>
         <ToastProvider>
           <SessionProvider>
-            <ThemeApplier />
             <PwaManager>
               <RouteWarmup />
               <TourProvider>
@@ -204,6 +162,7 @@ export default function RootLayout({
                   <BackendGate>{children}</BackendGate>
                 </MaintenanceGate>
                 <EventPump />
+                <CookieConsent />
               </TourProvider>
             </PwaManager>
           </SessionProvider>

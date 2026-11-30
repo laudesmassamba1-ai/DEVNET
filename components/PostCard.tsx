@@ -16,7 +16,7 @@ import { QuotedPostCard } from "./QuotedPostCard";
 import { Sheet } from "./Sheet";
 import { VerifiedBadge } from "./VerifiedBadge";
 import { badgeFor } from "@/lib/verification";
-import { clockTime, profileMeta, timeAgo } from "@/lib/utils";
+import { profileMeta, timeAgo } from "@/lib/utils";
 import { splitContent } from "@/lib/text";
 import { InlineExternalLink } from "@/components/InlineExternalLink";
 import type { PostWithAuthor } from "@/lib/types";
@@ -35,17 +35,12 @@ import type { PostWithAuthor } from "@/lib/types";
 /**
  * Carte de post.
  *
- * La métaphore : **une publication est un fichier**. Elle a une
- * gouttière de lignes à gauche, un en-tête qui donne l'auteur et
- * l'horodatage, et un corps. Le liseré d'accent remplace la barre
- * d'outils verticale de l'éditeur.
- *
- * La gouttière n'est pas décorative : elle donne à la carte une colonne
- * de repères stable. Le contenu est un flux, mais la structure doit être
- * stable — c'est ce qui permet à l'œil de parcourir le fil sans lire.
- *
- * La gouttière rappelle la marge d'un éditeur. Les séparateurs du fil
- * gardent les publications dans une seule colonne, sans empilement de cartes.
+ * Une publication se lit comme une page, pas comme un fichier :
+ * l'en-tête donne l'auteur et l'horodatage, le corps porte le texte et
+ * ses pièces jointes, la barre garde les gestes quotidiens. Les gestes
+ * rares (citer, enregistrer, signaler, modifier, supprimer) vivent dans
+ * la feuille ouverte depuis l'en-tête — jamais dans une gouttière
+ * décorative qui ne dit rien.
  */
 export function PostCard({
   post,
@@ -140,13 +135,12 @@ export function PostCard({
   );
 
   /**
-   * La feuille des gestes secondaires, sous 640 px seulement.
+   * La feuille des gestes secondaires.
    *
-   * Neuf boutons de 44 px ne tiennent pas sur une ligne de téléphone :
-   * la barre cassait en deux rangs, et « Partager » se retrouvait seul
-   * au centre du second. Les gestes rares — republier, enregistrer,
-   * signaler, modifier, supprimer — passent donc dans une feuille, et
-   * la barre tient sur un rang. Le bureau ne change pas.
+   * Sept boutons de 44 px ne tiennent pas sur la largeur d'un téléphone :
+   * la barre cassait en deux rangs, et le menu se retrouvait seul en
+   * dessous. Le déclencheur vit donc dans l'en-tête, à sa place
+   * habituelle, et la barre ne garde que les gestes quotidiens.
    */
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -178,68 +172,20 @@ export function PostCard({
      ajouté) : la disposition flex de `feed-post` reste intacte. */
   const { ref: cardRef, className: entranceClass } = useInView<HTMLElement>();
 
-  // L'heure absolue vit dans la marge, l'heure relative reste dans
-  // l'en-tête. Les deux ne disent pas la même chose : « il y a 8 min »
-  // situe la lecture, « 08:42 » date le contenu. La marge porte le
-  // repère fixe, l'en-tête le repère mouvant.
-  const posted = clockTime(post.created_at);
-
   return (
     <article
       ref={cardRef}
       /*
-        La carte porte une **surface** et non un simple filet : sur un écran
-        large, une suite de paragraphes séparés par des hairlines se lit
-        comme un document brut, pas comme un fil. La teinte reste très
-        basse (surface à 30 %) pour ne pas casser la métaphore du fichier
-        que la gouttière raconte ; le survol la relève d'un cran, sans
-        déplacer quoi que ce soit.
+        Une publication est une **carte de lecture**, pas une ligne de
+        terminal. Le fond légèrement plus clair que la page, un seul
+        filet et un rayon franc suffisent à la poser ; le survol ne
+        déplace rien, il éclaire à peine le bord.
       */
-      className={`${entranceClass} feed-post relative flex overflow-hidden border-b border-line-2
-        bg-surface/30 transition-[background-color,border-color,transform]
+      className={`${entranceClass} feed-post relative flex flex-col overflow-hidden
+        border border-line-2 bg-surface/80 transition-[background-color,border-color,box-shadow]
         duration-(--d-fast) ease-(--ease-spring)
-        hover:-translate-y-px hover:border-line-3 hover:bg-surface/60`}
+        hover:border-line-3 hover:bg-surface`}
     >
-      {/* Gouttière de lecture, distincte du texte et du code intégré. */}
-      <div
-        className="feed-post__gutter flex w-12 shrink-0 flex-col items-center
-          border-r border-line-2 py-4"
-      >
-        <Motion as="span" role="rotate">
-          <Icon name="file" size={12} className="text-chalk-4" />
-        </Motion>
-
-        {/* L'heure tient sur une ligne. Le « cadran » sur deux lignes
-            (15 / 48) était une intention de composition — aligner une
-            colonne de repères — mais à l'écran ce n'était plus une heure,
-            c'était une mise en page cassée : deux nombres sans séparateur,
-            que l'œil doit reconstituer. Une heure se lit en quatre
-            chiffres et un deux-points ; la gouttière a pris les 16 px
-            nécessaires, ce qui reste moins large qu'une colonne de date. */}
-        <Motion as="span" role="slide" className="mt-2 block">
-          <time
-            dateTime={post.created_at}
-            title={`Publié à ${posted}`}
-            className="tnum block whitespace-nowrap text-center font-mono text-12 leading-[1.5] text-chalk-4"
-          >
-            {posted}
-          </time>
-        </Motion>
-
-        {/* Le filet vertical ne s'étire qu'entre deux éléments : c'est
-            une liaison, pas un séparateur. */}
-        <Motion
-          role="slide"
-          className="mt-5 w-px flex-1"
-          style={{ transformOrigin: "top" }}
-        >
-          <span className="block h-full w-px bg-line" />
-        </Motion>
-
-        <Motion as="span" role="fade">
-          <Icon name="comment" size={11} className="text-chalk-4" />
-        </Motion>
-      </div>
       <div className="feed-post__content min-w-0 flex-1 px-4 py-4">
         {/* ── Attribution des reprises historiques ──
             Les lignes `reposts` antérieures à la migration 086 réaffichent
@@ -247,10 +193,10 @@ export function PostCard({
             sont des publications à part entière : elles ont leur propre
             carte et ne passent pas par ce badge. */}
         {post.reposted_by ? (
-          <div className="mb-2 flex items-center gap-1.5 font-mono text-12 text-ok">
+          <div className="mb-3 flex items-center gap-1.5 text-12 font-medium text-ok">
             <Icon name="repost" size={12} strokeWidth={2.2} />
             <span className="truncate">
-              <span className="font-bold">{post.reposted_by.prenom}</span>
+              <span className="font-semibold">{post.reposted_by.prenom}</span>
               {" "}a republié
             </span>
           </div>
@@ -268,7 +214,7 @@ export function PostCard({
         {/* ── En-tête ── */}
         <Motion
           role="rise"
-          className="mb-2 flex items-center gap-2.5"
+          className="mb-3 flex items-center gap-3"
         >
           <Avatar
             name={name}
@@ -277,7 +223,7 @@ export function PostCard({
             /* Un anneau, pas une lueur : le cachet se lit à son filet.
                Une ombre colorée autour de l'avatar faisait briller la
                personne vérifiée — le privilège devenait un reflet. */
-            className={author?.verified ? "ring-1 ring-level/50" : ""}
+            className={`size-10 text-15 ${author?.verified ? "ring-1 ring-level/50" : ""}`}
           />
           <div className="min-w-0 flex-1">
             {pseudo ? (
@@ -287,8 +233,8 @@ export function PostCard({
                 className="group/author -ml-0.5 flex min-h-(--h-tap) flex-col
                   justify-center py-1 text-left"
               >
-                <span className="inline-flex items-center gap-1.5 text-15
-                  font-semibold transition-colors group-hover/author:text-signal">
+                <span className="inline-flex items-center gap-1.5 text-[16px]
+                  font-semibold leading-tight transition-colors group-hover/author:text-signal">
                   {name}
                   {author?.verified && (
                     <VerifiedBadge
@@ -298,8 +244,8 @@ export function PostCard({
                   )}
                 </span>
                 <span
-                  className="ml-1.5 font-mono text-12 font-normal
-                    text-chalk-3 transition-colors group-hover/author:text-signal/70"
+                  className="text-13 font-normal text-chalk-3
+                    transition-colors group-hover/author:text-signal/80"
                 >
                   @{pseudo}
                 </span>
@@ -307,11 +253,27 @@ export function PostCard({
             ) : (
               <div className="text-13 font-semibold">{name}</div>
             )}
-            <div className="mt-1 font-mono text-12 text-chalk-4">
+            <div className="mt-1 text-13 text-chalk-4">
               {meta ? `${meta} · ` : ""}
               {timeAgo(post.created_at)}
             </div>
           </div>
+
+          {/* Le menu des gestes rares vit dans l'en-tête, comme partout
+              ailleurs : la barre d'actions reste une ligne de gestes
+              quotidiens, et le déclencheur ne tombe jamais seul sur un
+              second rang. */}
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Plus d'actions sur cette publication"
+            aria-haspopup="dialog"
+            className="relative z-10 -mr-2 inline-flex size-11 shrink-0
+              items-center justify-center rounded-(--radius-chip) text-chalk-4
+              transition-colors hover:bg-surface-2 hover:text-chalk"
+          >
+            <Icon name="dots" size={16} />
+          </button>
         </Motion>
 
         {/* ── Corps ──
@@ -329,8 +291,8 @@ export function PostCard({
             à recopier le pseudo. */}
         <Motion
           role="slide"
-          className="feed-post__text mb-2.5 text-15 leading-[1.6] break-words
-            whitespace-pre-wrap text-chalk-2"
+          className="feed-post__text mb-3 text-[16px] leading-[1.65] break-words
+            whitespace-pre-wrap text-chalk"
         >
           {splitContent(post.text).map((segment, i) =>
             segment.href ? (
@@ -389,10 +351,10 @@ export function PostCard({
           <button
             type="button"
             onClick={() => router.push(`/post/${post.quoted_post_id}`)}
-            className="mb-2.5 flex min-h-(--h-tap) w-full items-center gap-2
+            className="mb-3 flex min-h-(--h-tap) w-full items-center gap-2
               rounded-(--radius-input) border border-dashed border-line-2
-              px-3 font-mono text-12 text-chalk-4 transition-colors
-              hover:border-line-3 hover:text-chalk-2"
+              px-3 text-13 text-chalk-3 transition-colors
+              hover:border-line-3 hover:text-chalk"
           >
             <Icon name="reply" size={12} />
             Publication citée — voir l’original
@@ -475,7 +437,7 @@ export function PostCard({
               type="button"
               onClick={() => onOpenProject?.(project.id)}
               className="mb-2.5 inline-flex min-h-(--h-tap) items-center gap-1.5
-                rounded-(--radius-chip) border border-line-3 px-3 font-mono
+                rounded-(--radius-chip) border border-line-3 px-3
                 text-12 text-chalk-3 transition-colors duration-(--d-fast)
                 hover:border-signal hover:text-signal"
             >
@@ -497,7 +459,7 @@ export function PostCard({
         {/* ── Actions ── */}
         <Motion
           role="slide"
-          className="feed-post__actions mt-1 flex flex-wrap items-center gap-1.5 border-t border-line/70 pt-3"
+          className="feed-post__actions mt-1 flex flex-wrap items-center gap-0 border-t border-line/70 pt-2.5"
         >
           <button
             type="button"
@@ -509,8 +471,8 @@ export function PostCard({
             aria-label={`${liked ? "Ne plus aimer cette publication" : "Aimer cette publication"}, ${likes}`}
             className={`${ACTION} ${
               liked
-                ? "border-signal text-signal"
-                : "border-line text-chalk-3 hover:border-line-3 hover:bg-surface-2 hover:text-chalk"
+                ? "text-signal"
+                : "text-chalk-3 hover:bg-surface-2 hover:text-chalk"
             }`}
           >
             {/* Le cœur ne « remplit » pas : il se contracte puis revient.
@@ -524,6 +486,7 @@ export function PostCard({
                 strokeWidth={liked ? 1.7 : 1.9}
               />
             </Motion>
+            <span className="hidden sm:inline">J’aime</span>
             <span className="tnum">{likes}</span>
           </button>
 
@@ -543,9 +506,10 @@ export function PostCard({
                vocale « clique 7 » ne trouvait pas la cible. Le nombre ouvre
                désormais le nom, comme il ouvre l'écran. */
             aria-label={`${comments} commentaire${comments === 1 ? "" : "s"} — ouvrir le fil`}
-            className={`${ACTION} border-line text-chalk-3 hover:border-line-3 hover:bg-surface-2 hover:text-chalk`}
+            className={`${ACTION} text-chalk-3 hover:bg-surface-2 hover:text-chalk`}
           >
             <Icon name="comment" size={14} />
+            <span className="hidden sm:inline">Commenter</span>
             <span className="tnum">{comments}</span>
           </button>
 
@@ -558,15 +522,6 @@ export function PostCard({
             mine={reaction ?? null}
             onPick={(emoji) => onReact?.(post.id, emoji)}
           />
-
-          {/* Le total des réactions, quand il y en a. On n'affiche pas
-              un `0` : un chiffre à zéro sur une carte vide est du bruit,
-              et il n'apprend rien. */}
-          {post.reactions ? (
-            <span className="tnum font-mono text-12 text-chalk-4">
-              {post.reactions}
-            </span>
-          ) : null}
 
           {/* Repost : ni like, ni partage. Le like dit « j'ai vu », le
               partage dit « envoie-le à quelqu'un », le repost dit « il
@@ -584,41 +539,21 @@ export function PostCard({
             }${post.reposts ? `, ${post.reposts}` : ""}`}
             className={`${ACTION} ${
               reposted
-                ? "border-ok text-ok"
-                : "border-line text-chalk-3 hover:border-line-3 hover:bg-surface-2 hover:text-chalk"
+                ? "text-ok"
+                : "text-chalk-3 hover:bg-surface-2 hover:text-chalk"
             }`}
           >
             <Motion key={String(reposted)} role="rotate" as="span" delay={0}>
               <Icon name="repost" size={14} />
             </Motion>
+            <span className="hidden sm:inline">
+              {reposted ? "Republié" : "Republier"}
+            </span>
             {post.reposts ? <span className="tnum">{post.reposts}</span> : null}
           </button>
 
-          <div className="hidden sm:contents">
-          {/* Citer : le seul geste qui ajoute quelque chose à l'original.
-              Le repost le réaffiche, la citation en parle. D'où le nombre
-              de citations, distinct du nombre de reposts. */}
-          {meId ? (
-            <button
-              type="button"
-              onClick={() => setQuoteOpen(true)}
-              aria-label={`Citer cette publication${
-                post.quotes ? `, ${post.quotes} citations` : ""
-              }`}
-              title="Citer"
-              className={`${ACTION} border-line text-chalk-3 hover:border-line-3
-                hover:bg-surface-2 hover:text-chalk`}
-            >
-              <Icon name="reply" size={14} />
-              {post.quotes ? <span className="tnum">{post.quotes}</span> : null}
-            </button>
-          ) : null}
-
-          {/* Le signet est le seul des quatre gestes qui ne parle **pas**
-              aux autres : on garde une publication pour soi. D'où son
-              ton — l'ambre, qui est la couleur d'accent — et non le
-              rouge du like, qui signifierait « j'ai vu » et serait donc
-              faux. */}
+          {/* Le signet ne parle qu'à soi : son icône suffit dans la barre,
+              et il reste ainsi à portée sans ajouter un cinquième mot. */}
           <button
             type="button"
             onClick={() => onBookmark?.(post.id)}
@@ -631,8 +566,8 @@ export function PostCard({
             title={bookmarked ? "Retirer des signets" : "Enregistrer"}
             className={`${ACTION_ICON} ${
               bookmarked
-                ? "border-signal text-signal"
-                : "border-line text-chalk-4 hover:border-line-3 hover:text-chalk"
+                ? "text-signal"
+                : "text-chalk-4 hover:bg-surface-2 hover:text-chalk"
             }`}
           >
             <Motion key={String(bookmarked)} role="pop" as="span" delay={0}>
@@ -644,8 +579,6 @@ export function PostCard({
             </Motion>
           </button>
 
-          </div>
-
           {/* Partager reste dans la barre : c'est le geste le plus
               courant, il ne mérite pas une feuille. */}
           <PostShareButton
@@ -653,67 +586,6 @@ export function PostCard({
             url={`${origin}/post/${post.id}`}
           />
 
-          <div className="hidden sm:contents">
-          {/* Signaler, en icône seule et dans le ton le plus discret :
-              c'est un geste qu'on fait une fois, dans le doute, et il ne
-              doit pas peser dans la barre d'actions comme un partage. Le
-              composant ne rend rien si le post est le mien — la base
-              refuserait l'envoi. */}
-          <ReportButton
-            me={meId ?? null}
-            targetId={post.id}
-            targetType="post"
-            targetLabel="cette publication"
-            targetAuthorId={post.author_id}
-            compact
-            className={`${ACTION_ICON} ml-1 border-line text-chalk-4 hover:border-danger hover:text-danger`}
-          />
-
-          {/* Les deux actions de l'auteur. Elles ne displacement pas
-              « Partager » : c'est le geste le plus courant, il reste à
-              droite où l'œil l'attend. Elles apparaissent à leur place
-              dans la barre, pas dans un menu — un post qu'on lit est un
-              post qu'on a sous les yeux, et un menu à trois entrées
-              pour deux gestes est une étape de trop. */}
-          {isMine && (
-            <>
-              <button
-                type="button"
-                onClick={() => onEdit?.(post)}
-                aria-label="Modifier ce post"
-                title="Modifier"
-                className={`${ACTION_ICON} border-line text-chalk-3 hover:border-line-3 hover:bg-surface-2 hover:text-chalk`}
-              >
-                <Icon name="edit" size={14} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onDelete?.(post)}
-                aria-label="Supprimer ce post"
-                title="Supprimer"
-                className={`${ACTION_ICON} border-line text-chalk-3 hover:border-danger hover:text-danger`}
-              >
-                <Icon name="trash" size={14} />
-              </button>
-            </>
-          )}
-          </div>
-
-          {/* Sous 640 px : une seule cible de plus, qui ouvre les gestes
-              rangés dans la feuille. Elle porte le même gabarit que les
-              autres — 44 px — pour ne pas redevenir le petit bouton
-              qu'on rate au pouce. */}
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            aria-label="Plus d'actions sur cette publication"
-            aria-haspopup="dialog"
-            className={`${ACTION_ICON} sm:hidden border-line text-chalk-4
-              hover:border-line-3 hover:text-chalk`}
-          >
-            <Icon name="dots" size={16} />
-          </button>
         </Motion>
 
         <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Actions">

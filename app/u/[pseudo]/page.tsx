@@ -18,6 +18,7 @@ import { FriendActionButton } from "@/components/FriendActionButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { badgeFor } from "@/lib/verification";
 import { ReportButton } from "@/components/ReportButton";
+import { ProtectionMenu } from "@/components/ProtectionMenu";
 import { usePostActions } from "@/hooks/usePostActions";
 import { useToast } from "@/components/Toast";
 import { useSession } from "@/hooks/useSession";
@@ -113,8 +114,11 @@ export default function PublicProfilePage({
   /** Preuves de la personne, lues à l'ouverture de l'onglet. */
   const [proofs, setProofs] = useState<Proof[] | null>(null);
   const [loadingProofs, setLoadingProofs] = useState(false);
+  /** Pseudo bloqué depuis cette page : les contenus sont masqués sans recharger. */
+  const [blockedPseudo, setBlockedPseudo] = useState<string | null>(null);
 
   const isMe = profile?.id === user?.id;
+  const blockedByMe = blockedPseudo === user?.pseudo;
   const xpLevel = publicProgress ? levelFor(publicProgress.stats.xp) : null;
 
   /** Compteur affiché par onglet — absent tant que la donnée n'est pas lue. */
@@ -261,7 +265,7 @@ export default function PublicProfilePage({
 
   if (missing) {
     return (
-      <AppShell path={`~/u/${pseudo}`}>
+      <AppShell publicView path={`~/u/${pseudo}`}>
         <EmptyState
           title="Profil introuvable"
               surface="profil"
@@ -273,7 +277,7 @@ export default function PublicProfilePage({
   // Le chemin `~/u/<pseudo>` redirait le titre `~/<pseudo>` du bandeau :
   // la ligne d'état se tait plutôt que de répéter l'identité.
   return (
-    <AppShell title={user ? `~/${user.pseudo}` : "profil"}>
+    <AppShell publicView title={user ? `~/${user.pseudo}` : "profil"}>
       {/* ── En-tête : l'identité, puis les actions ── */}
       <Motion role="slide" className="border-b-(--bw-heavy) border-line-2 px-(--gutter) py-5">
         {/* Grille 48 px */}
@@ -420,7 +424,7 @@ export default function PublicProfilePage({
             {/* Signaler un compte est un geste plus grave que signaler un
                 post : il n'est donc pas dans la rangée des actions
                 principales, mais sous l'en-tête, discret. */}
-            <div className="mt-3 flex justify-end">
+            <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
               <ReportButton
                 me={profile?.id ?? null}
                 targetId={user.id}
@@ -432,6 +436,13 @@ export default function PublicProfilePage({
                   transition-[color,border-color] duration-(--d-fast)
                   hover:border-danger hover:text-danger"
               />
+              {profile && (
+                <ProtectionMenu
+                  targetId={user.id}
+                  targetPseudo={user.pseudo}
+                  onBlocked={(next) => setBlockedPseudo(next ? user.pseudo : null)}
+                />
+              )}
             </div>
           </div>
         )}
@@ -575,6 +586,13 @@ export default function PublicProfilePage({
           ))}
         </div>
 
+        {blockedByMe ? (
+          <EmptyState
+            title="Compte bloqué"
+            hint={`Débloque @${user.pseudo} depuis « protéger » pour revoir ses publications.`}
+          />
+        ) : (
+          <>
         {tab === "preuves" && (
           <ProofPanel
             proofs={proofs}
@@ -743,6 +761,8 @@ export default function PublicProfilePage({
         )}
 
         <PostOwnerTools actions={postActions} />
+          </>
+        )}
       </div>
 
       <CommentsPanel

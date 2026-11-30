@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { CookieSettingsButton } from "@/components/CookieConsent";
 import { PublicFooter } from "@/components/PublicFooter";
 
 export const metadata: Metadata = {
@@ -37,8 +38,9 @@ const SECTIONS = [
     text: "Vous pouvez demander à accéder à vos données, les faire rectifier ou supprimer, et vous opposer à certains traitements. Pour exercer ces droits, écrivez à l’adresse de contact ci-dessous. Une réponse vous sera apportée dans les meilleurs délais.",
   },
   {
+    id: "cookies",
     title: "8. Stockage local et cookies",
-    text: "L’application utilise le stockage du navigateur et des cookies techniques pour maintenir votre session, mémoriser le thème choisi et faire fonctionner le mode démonstration hors ligne. Ces éléments sont nécessaires au fonctionnement du service et ne servent pas au suivi publicitaire.",
+    text: "L’application utilise le stockage du navigateur et des cookies techniques pour maintenir votre session, mémoriser le thème choisi et faire fonctionner le mode démonstration hors ligne. Ces éléments sont nécessaires au fonctionnement du service et ne servent pas au suivi publicitaire. Les préférences durables et la mesure d’audience anonyme sont facultatives : vous pouvez les accepter, les refuser ou les modifier à tout moment.",
   },
   {
     title: "9. Sécurité",
@@ -78,9 +80,14 @@ export default function PrivacyPage() {
         <p className="mt-3 text-sm text-chalk-4">Version du 16 octobre 2026</p>
         <div className="mt-8 space-y-7">
           {SECTIONS.map((section) => (
-            <section key={section.title}>
+            <section key={section.title} id={"id" in section ? section.id : undefined}>
               <h2 className="font-display text-lg font-bold text-chalk">{section.title}</h2>
               <p className="mt-2 text-sm leading-relaxed text-chalk-2">{section.text}</p>
+              {"id" in section && section.id === "cookies" && (
+                <p className="mt-3 font-mono text-12 text-chalk-4">
+                  <CookieSettingsButton className="text-signal" /> — rouvrir le panneau de choix.
+                </p>
+              )}
             </section>
           ))}
         </div>

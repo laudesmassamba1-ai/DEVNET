@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Paramètres — DevNet",
   description:
-    "Compte, apparence, notifications, données personnelles et diagnostic de DevNet.",
+    "Compte, lecture du fil, notifications, données personnelles et diagnostic de DevNet.",
 };
 
 export default function SettingsLayout({

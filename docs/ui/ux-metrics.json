@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-30T07:07:11.815Z",
-  "files": 283,
+  "generatedAt": "2026-11-30T22:00:41.962Z",
+  "files": 292,
   "metrics": {
     "iconButtonsWithoutLabel": 0,
     "fieldsWithoutLabelAssociation": 0,
@@ -11,21 +11,21 @@
     "autoFocusUses": 0,
     "tinyTextUses": 0,
     "hardcodedColors": 0,
-    "arbitraryValues": 494,
-    "outlineNone": 1,
-    "focusVisibleUses": 15,
+    "arbitraryValues": 492,
+    "outlineNone": 3,
+    "focusVisibleUses": 18,
     "errorBoundaries": 1,
     "notFoundPages": 1,
     "loadingBoundaries": 14,
     "globalErrorBoundaries": 1,
-    "pagesWithMetadata": 5,
+    "pagesWithMetadata": 6,
     "totalPages": 37,
-    "filesOver800Lines": 10,
-    "fieldsTotal": 162,
-    "iconButtonsTotal": 65,
+    "filesOver800Lines": 8,
+    "fieldsTotal": 166,
+    "iconButtonsTotal": 66,
     "ariaInvalid": 7,
-    "ariaDescribedBy": 8,
-    "dialogElements": 7,
-    "generatedFrom": 283
+    "ariaDescribedBy": 9,
+    "dialogElements": 9,
+    "generatedFrom": 292
   }
 }

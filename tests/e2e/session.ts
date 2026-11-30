@@ -16,5 +16,12 @@ export async function demoSession(page: Page): Promise<void> {
     localStorage.setItem("devnet.demo.session", "u-koffi");
     localStorage.setItem("devnet.tour.v1", "done");
     localStorage.setItem("devnet.tour.v1:u-koffi", "done");
+    localStorage.setItem("devnet.cookie-consent.v1", JSON.stringify({
+      version: 1,
+      necessary: true,
+      preferences: true,
+      analytics: false,
+      decidedAt: new Date().toISOString(),
+    }));
   });
 }

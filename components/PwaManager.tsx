@@ -16,19 +16,14 @@ import { Icon, type IconName } from "./Icon";
 import { Motion } from "./Motion";
 import { Sheet } from "./Sheet";
 import {
-  PWA_BLEU_NUIT_THEME_COLOR,
   PWA_ICONS,
   PWA_INSTALL_DISMISS_MS,
   PWA_INSTALL_DISMISSED_KEY,
   PWA_INSTALL_PROMPT_MS,
-  PWA_LIGHT_THEME_COLOR,
   PWA_NOTIFY_DISMISSED_KEY,
   PWA_NOTIFY_DISMISS_MS,
   PWA_NOTIFY_PROMPT_MS,
-  PWA_SAVANE_LIGHT_THEME_COLOR,
-  PWA_SAVANE_THEME_COLOR,
   PWA_SERVICE_WORKER_URL,
-  PWA_THEME_COLOR,
 } from "@/lib/pwa";
 import {
   currentPushState,
@@ -173,41 +168,6 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
 
   const installed = standalone || appInstalled;
   const canInstall = Boolean(installEvent) && !installed;
-
-  useEffect(() => {
-    const applyChrome = () => {
-      const theme = document.documentElement.dataset.theme;
-      // Fonds clairs : papier, ivoire, blanc. Ils demandent la barre de statut
-      // système en encre sur fond clair.
-      const light =
-        theme === "light" || theme === "savane-clair" || theme === "bleu-nuit";
-      const themeColor = document.querySelector('meta[name="theme-color"]');
-      const statusBar = document.querySelector(
-        'meta[name="apple-mobile-web-app-status-bar-style"]',
-      );
-      // La barre de statut suit le fond du thème, sinon un liseré clair
-      // apparaît au-dessus d'une page verte sur iPhone.
-      const color = theme === "savane-clair"
-        ? PWA_SAVANE_LIGHT_THEME_COLOR
-        : theme === "bleu-nuit"
-          ? PWA_BLEU_NUIT_THEME_COLOR
-          : light
-            ? PWA_LIGHT_THEME_COLOR
-            : theme === "savane"
-              ? PWA_SAVANE_THEME_COLOR
-              : PWA_THEME_COLOR;
-      themeColor?.setAttribute("content", color);
-      statusBar?.setAttribute("content", light ? "default" : "black-translucent");
-    };
-
-    applyChrome();
-    const observer = new MutationObserver(applyChrome);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     const adopt = (event: Event) => {

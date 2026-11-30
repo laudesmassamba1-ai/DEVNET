@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Icon, type IconName } from "./Icon";
@@ -14,6 +15,7 @@ import { useSession } from "@/hooks/useSession";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { getBackFallback } from "@/lib/navigation";
 import { GlobalSearch } from "@/components/GlobalSearch";
+import { PublicFooter } from "@/components/PublicFooter";
 
 /** Navigation par clavier, comme dans un terminal : une touche, un écran. */
 const KEY_FOCUS: Record<string, string> = {
@@ -104,6 +106,15 @@ export function AppShell({
    * ou une fiche linéaire.
    */
   rail,
+  /**
+   * Visible sans session — le profil public, par exemple.
+   *
+   * Une coquille d'application suppose un membre : navigation, cloche,
+   * composeur. Une page partageable suppose l'inverse. Ce drapeau rend
+   * une coque publique minimale (logo, connexion, pied de page) au lieu
+   * de rediriger vers `/login` et de casser le lien reçu.
+   */
+  publicView = false,
   children,
 }: {
   title?: string;
@@ -112,6 +123,7 @@ export function AppShell({
   wide?: boolean;
   immersive?: boolean;
   rail?: React.ReactNode;
+  publicView?: boolean;
   children: React.ReactNode;
 }) {
   const { session, profile, loading } = useSession();
@@ -150,13 +162,49 @@ export function AppShell({
   }, [router]);
 
   useEffect(() => {
-    if (!loading && !session) router.replace("/login");
-  }, [loading, session, router]);
+    if (!loading && !session && !publicView) router.replace("/login");
+  }, [loading, session, router, publicView]);
 
   if (loading) {
     return (
       <div className="flex min-h-[calc(100dvh-var(--h-banner,0px))] items-center justify-center">
         <Loading label="Ouverture de la session" />
+      </div>
+    );
+  }
+
+  if (!session && publicView) {
+    return (
+      <div className="min-h-[100dvh] bg-page">
+        <header className="sticky top-0 z-(--z-sticky) flex h-(--h-topbar) items-center
+          justify-between border-b-(--bw-heavy) border-edge glass-strong px-(--gutter) safe-top">
+          <Link href="/" className="inline-flex items-center gap-2.5">
+            <Logo size={26} />
+            <span className="font-display text-17 font-bold tracking-[-0.02em] leading-none">
+              DevNet<span className="text-signal">.</span>
+            </span>
+          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/register"
+              className="inline-flex h-(--h-tap) items-center rounded-(--radius-input)
+                px-3 font-mono text-12 text-chalk-2 hover:text-signal"
+            >
+              Créer un compte
+            </Link>
+            <Link
+              href="/login"
+              className="inline-flex h-(--h-tap) items-center rounded-(--radius-input)
+                border border-signal bg-signal px-4 font-mono text-12 font-bold text-void"
+            >
+              Se connecter
+            </Link>
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-[720px] px-(--gutter) py-4">
+          {children}
+        </main>
+        <PublicFooter />
       </div>
     );
   }
@@ -195,6 +243,54 @@ export function AppShell({
               <div className="flex items-center border-r-(--bw-thin) border-line px-1">
                 <IconButton label="Retour" name="arrow-left" onClick={navigateBack} />
               </div>
+            )}
+
+            {/* La marque reste visible sur les écrans larges : elle ancre la
+                barre, au lieu de laisser un chemin technique seul à gauche. */}
+            <Link
+              href="/feed"
+              aria-label="DevNet, aller au fil"
+              className="hidden shrink-0 items-center gap-2 border-r border-line
+                px-3 transition-colors hover:text-signal shell:flex"
+            >
+              <Logo size={22} />
+              <span className="font-display text-[15px] font-bold tracking-[-0.03em]">
+                DevNet<span className="text-signal">.</span>
+              </span>
+            </Link>
+
+            {/* Navigation stable sur grand écran : le dock du bas reste un
+                raccourci, pas la seule porte. */}
+            {!immersive && (
+              <nav
+                aria-label="Navigation principale"
+                className="hidden items-center gap-0.5 px-2 shell:flex"
+              >
+                {([
+                  ["/feed", "Fil", "home"],
+                  ["/decouvrir", "Découvrir", "compass"],
+                  ["/projects", "Projets", "folder"],
+                  ["/groups", "Groupes", "groups"],
+                  ["/messages", "Messages", "messages"],
+                ] as const).map(([href, label, icon]) => {
+                  const active = pathname === href || pathname.startsWith(`${href}/`);
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      aria-current={active ? "page" : undefined}
+                      className={`inline-flex min-h-(--h-tap) items-center gap-1.5
+                        rounded-(--radius-chip) px-2.5 text-13 font-medium
+                        transition-colors ${active
+                          ? "bg-surface-2 text-chalk"
+                          : "text-chalk-3 hover:bg-surface-2/60 hover:text-chalk"}`}
+                    >
+                      <Icon name={icon} size={14} strokeWidth={active ? 2 : 1.7} />
+                      <span className="hidden wide:inline">{label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
             )}
 
             {title ? (

@@ -33,15 +33,6 @@ import { cachedQuery, invalidateCache, peekCachedQuery } from "@/lib/queryCache"
 import { fetchProjectsByUser, summarizeRepoScores } from "@/lib/repo";
 import { api } from "@/lib/api/client";
 import { updateProfile } from "@/lib/api/profile";
-import {
-  applyTheme,
-  BLEU_NUIT_THEME,
-  broadcastTheme,
-  DEFAULT_THEME,
-  LIGHT_THEME,
-  SAVANE_LIGHT_THEME,
-  SAVANE_THEME,
-} from "@/lib/theme";
 import { useSession } from "@/hooks/useSession";
 import { useProgress } from "@/hooks/useProgress";
 import { loadLeaderboard, type LeaderEntry } from "@/lib/progress";
@@ -51,15 +42,6 @@ import {
   AVATARS, FILIERES, LANGAGES, NIVEAUX,
   type AccountType, type AvatarColor, type Post, type ProfileLink, type User,
 } from "@/lib/types";
-
-/** Thèmes disponibles : Encre par défaut, puis Papier, Savane et Bleu nuit. */
-const THEMES = [
-  { id: DEFAULT_THEME, label: "Encre", icon: "moon" },
-  { id: LIGHT_THEME, label: "Papier", icon: "sun" },
-  { id: SAVANE_THEME, label: "Savane", icon: "globe" },
-  { id: SAVANE_LIGHT_THEME, label: "Savane clair", icon: "compass" },
-  { id: BLEU_NUIT_THEME, label: "Bleu nuit", icon: "moon" },
-] as const;
 
 type Tab = "posts" | "work" | "progress" | "infos" | "settings";
 
@@ -446,7 +428,7 @@ export default function ProfilePage() {
         <EditForm
           key={profile.id}
           profile={profile}
-          onCancel={() => { setEditing(false); applyTheme(profile.theme); }}
+          onCancel={() => { setEditing(false); }}
           onSaved={() => { onSaved(); toast("Profil mis à jour"); }}
         />
       ) : (
@@ -455,19 +437,20 @@ export default function ProfilePage() {
             <div className="mt-4 mb-3 flex items-start gap-3.5">
               <Avatar name={profile.prenom} color={profile.avatar_color} size="lg" />
               <div className="min-w-0 flex-1 pt-0.5">
-                <h2 className="font-display text-26 font-bold tracking-[-0.04em] leading-tight">
+                <h2 className="font-display text-3xl font-bold tracking-[-0.035em] leading-tight">
                   {profile.prenom}
                 </h2>
-                <div className="mt-0.5 mb-2 font-mono text-12 text-chalk-3">
+                <div className="mt-0.5 mb-2 text-14 text-chalk-3">
                   @{profile.pseudo}
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  <span className={`rounded-(--radius-chip) border-(--bw-thin) px-2 py-1 text-12
-                    font-bold tracking-[0.06em] uppercase
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-12
+                    font-semibold
                     ${profile.account_type === "professional"
-                      ? "border-warn bg-warn text-page"
-                      : "border-ok bg-ok text-page"}`}
+                      ? "border-warn/40 bg-warn/10 text-warn"
+                      : "border-ok/40 bg-ok/10 text-ok"}`}
                   >
+                    <span aria-hidden className="size-1.5 rounded-full bg-current" />
                     {accountLabel(profile.account_type)}
                   </span>
                     {profile.verified && (
@@ -480,7 +463,7 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <p className={`mb-3.5 text-13 leading-[1.6] ${profile.bio ? "text-chalk-2" : "text-chalk-4 italic"}`}>
+            <p className={`mb-4 max-w-[62ch] text-15 leading-[1.65] ${profile.bio ? "text-chalk-2" : "text-chalk-4 italic"}`}>
               {profile.bio ||
                 "Aucune bio — clique sur l'icône crayon pour en ajouter une."}
             </p>
@@ -491,8 +474,7 @@ export default function ProfilePage() {
                 : profile.langages.map((l) => (
                   <span key={l}
                     className="rounded-(--radius-chip) border-(--bw-thin) border-line-2
-                      bg-surface-2 px-2 py-1 text-12 font-semibold tracking-[0.06em]
-                      text-info uppercase">
+                      bg-surface-2 px-2 py-1 text-12 font-medium text-chalk-2">
                     {l}
                   </span>
                 ))}
@@ -554,7 +536,7 @@ export default function ProfilePage() {
                     <div className="tnum mt-1 font-display text-20 font-bold leading-none text-chalk">
                       {profileSummary.scoreAverage}
                     </div>
-                    <div className="mt-0.5 text-12 uppercase tracking-[0.08em] text-chalk-4">
+                    <div className="mt-0.5 text-12 text-chalk-4">
                       {profileSummary.scoreCount > 0
                         ? `sur ${profileSummary.scoreCount} dépôt${profileSummary.scoreCount > 1 ? "s" : ""}`
                         : "aucun dépôt analysable"}
@@ -592,11 +574,11 @@ export default function ProfilePage() {
                     type="button"
                     aria-selected={tab === t.key}
                     onClick={() => setTab(t.key)}
-                    className={`tab-underline min-h-(--h-tap) min-w-0 px-1 py-3 text-12 font-bold
-                      tracking-[0.03em] whitespace-nowrap uppercase transition-colors
-                      duration-(--d-fast) ${tab === t.key
+                    className={`tab-underline min-h-(--h-tap) min-w-0 px-1 py-3 text-13 font-medium
+                      whitespace-nowrap transition-colors duration-(--d-fast)
+                      ${tab === t.key
                         ? "text-chalk"
-                        : "text-chalk-3 hover:bg-surface-2 hover:text-chalk"}`}
+                        : "text-chalk-3 hover:text-chalk"}`}
                   >
                     {t.label}
                   </button>
@@ -622,13 +604,13 @@ export default function ProfilePage() {
                         `esc()` ici pouvait couper une entité en deux au
                         milieu (`&l`), laissant un fragment illisible au
                         bord de l'aperçu. */}
-                    <div className="mb-2 line-clamp-3 whitespace-pre-wrap text-13 leading-[1.6]">
+                    <div className="mb-2 line-clamp-3 whitespace-pre-wrap text-15 leading-[1.6] text-chalk-2">
                       {p.text.slice(0, 240)}
                     </div>
                     {p.has_code && (
                       <div className="mb-2 inline-flex items-center rounded-(--radius-chip) border
                         border-line-3 bg-surface-3 px-2 py-0.5 font-mono text-12 font-bold
-                        tracking-[0.06em] text-chalk uppercase">
+                        text-chalk">
                         {p.lang || "Code"}
                       </div>
                     )}
@@ -699,7 +681,7 @@ export default function ProfilePage() {
                   <button type="button" title="Gérer le type de compte"
                     onClick={() => setTab("settings")}
                     className={`inline-flex cursor-pointer rounded-(--radius-chip) border-(--bw-thin) px-2 py-1
-                    text-12 font-bold tracking-[0.06em] uppercase transition-colors
+                    text-12 font-semibold transition-colors
                     ${profile.account_type === "professional"
                       ? "border-warn bg-warn text-page hover:border-warn/70"
                       : "border-ok bg-ok text-page hover:border-ok/70"}`}
@@ -776,8 +758,7 @@ export default function ProfilePage() {
                     cachet se demande plus bas, et il s&apos;obtient après examen.
                   </p>
                   <div className="flex items-center justify-between">
-                    <span className="text-12 font-semibold uppercase tracking-[0.06em]
-                      text-chalk-3">
+                    <span className="text-12 font-semibold text-chalk-3">
                       {accountLabel(profile.account_type)}
                     </span>
                     <button
@@ -809,8 +790,8 @@ export default function ProfilePage() {
                     <Icon name="verified" size={14} strokeWidth={2} />
                     Vérification
                     <span className="rounded-(--radius-chip) border-(--bw-thin)
-                      border-line-3 px-1.5 py-0.5 font-mono text-12 font-bold
-                      uppercase tracking-[0.12em] text-chalk-3">
+                      border-line-3 px-1.5 py-0.5 text-12 font-medium
+                      text-chalk-3">
                       {VERIFY_STATUS_LABEL[verifyStatus]}
                     </span>
                   </div>
@@ -905,8 +886,7 @@ export default function ProfilePage() {
                       que le sien. Le palier atteint s'y détache par la
                       taille ; le survol donne le titre de chaque forme. */}
                   <div className="mt-3 border-t border-line-2 pt-3">
-                    <p className="mb-2 font-mono text-12 font-bold uppercase
-                      tracking-[0.12em] text-chalk-4">
+                    <p className="mb-2 text-12 font-medium text-chalk-4">
                       Les onze cachets
                     </p>
                     <BadgeGallery
@@ -962,7 +942,6 @@ function EditForm({
   const [pays, setPays] = useState(profile.pays ?? "");
   const [langages, setLangages] = useState<string[]>(profile.langages ?? []);
   const [color, setColor] = useState<AvatarColor>(profile.avatar_color);
-  const [theme, setTheme] = useState(profile.theme ?? DEFAULT_THEME);
   const [links, setLinks] = useState<ProfileLink[]>(profile.links ?? []);
   const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url ?? "");
   const [editingAvatar, setEditingAvatar] = useState(false);
@@ -1006,7 +985,6 @@ function EditForm({
       langages,
       avatar_color: color,
       avatar_url: avatarUrl,
-      theme,
       links: cleanLinks,
     });
 
@@ -1079,30 +1057,6 @@ function EditForm({
           }}
         />
       )}
-
-      <div className="mb-4">
-        <label className={label}>Thème</label>
-        <div className="flex flex-wrap gap-2.5">
-          {THEMES.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => { setTheme(t.id); broadcastTheme(t.id); }}
-              aria-label={`Thème ${t.label}`}
-              aria-pressed={theme === t.id}
-              className={`mo-press inline-flex items-center gap-1.5 rounded-(--radius-chip) border px-3 py-1.5 text-12 font-bold
-                transition-colors ${
-                  theme === t.id
-                    ? "border-signal bg-signal/10 text-signal"
-                    : "border-line-3 text-chalk-3 hover:border-chalk-3 hover:text-chalk"
-                }`}
-            >
-              <Icon name={t.icon} size={14} />
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
 
       <div className="mb-4">
         <label className={label}>Couleur d&apos;avatar</label>

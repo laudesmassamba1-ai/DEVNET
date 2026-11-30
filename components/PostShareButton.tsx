@@ -32,7 +32,7 @@ export function PostShareButton({
         aria-label="Partager cette publication"
         className="ml-auto inline-flex items-center gap-1.5 rounded-(--radius-chip)
           border-(--bw-thin) border-line px-2.5 py-2 min-h-(--h-action)
-          max-sm:min-h-(--h-tap) max-sm:w-(--h-tap) max-sm:justify-center
+          max-sm:ml-0 max-sm:min-h-(--h-tap) max-sm:w-(--h-tap) max-sm:justify-center
           max-sm:px-0 inline-flex items-center label
           text-chalk-3 transition-[color,background-color,border-color]
           duration-(--d-fast) hover:border-signal hover:bg-signal hover:text-void

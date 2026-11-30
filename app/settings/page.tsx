@@ -5,10 +5,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api/client";
 import { AppShell } from "@/components/AppShell";
-import {
-  ContextRail,
-  RailSection,
-} from "@/components/ContextRail";
 import { PwaInstallSection } from "@/components/settings/PwaInstallSection";
 import { useSession } from "@/hooks/useSession";
 import { Icon } from "@/components/Icon";
@@ -24,8 +20,6 @@ import {
   type PushState,
 } from "@/lib/device-notify";
 import { asVerificationStatus, VERIFY_STATUS_LABEL } from "@/lib/verification";
-import { broadcastTheme, normalizeTheme, THEMES, THEME_STORAGE_KEY } from "@/lib/theme";
-import { THEME_SWATCHES } from "@/lib/theme-swatches";
 import { PasswordField } from "@/components/PasswordField";
 import {
   applyMotionLevel,
@@ -36,8 +30,6 @@ import {
   type MotionLevel,
 } from "@/lib/ui-preferences";
 
-type Theme = (typeof THEMES)[number]["id"];
-
 export default function SettingsPage() {
   const router = useRouter();
   const { session, profile, loading } = useSession();
@@ -46,10 +38,6 @@ export default function SettingsPage() {
   const [pwBusy, setPwBusy] = useState(false);
   const [pwMsg, setPwMsg] = useState("");
   const [pwErr, setPwErr] = useState("");
-  const [theme, setTheme] = useState<Theme>(THEMES[0].id);
-  const [themeBusy, setThemeBusy] = useState(false);
-  const [appearanceMessage, setAppearanceMessage] = useState("");
-  const [appearanceError, setAppearanceError] = useState("");
   /** Préférence de réception des médias en messages privés. */
   const [dmMediaOverride, setDmMediaOverride] = useState<boolean | null>(null);
   const [dmMediaBusy, setDmMediaBusy] = useState(false);
@@ -165,15 +153,15 @@ export default function SettingsPage() {
   }
   const [feedDensity, setFeedDensity] = useState<FeedDensity>("comfortable");
   const [motionLevel, setMotionLevel] = useState<MotionLevel>("standard");
+  const [appearanceMessage, setAppearanceMessage] = useState("");
+  const [appearanceError, setAppearanceError] = useState("");
   const [signOutError, setSignOutError] = useState("");
 
   useEffect(() => {
     try {
-      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
       const savedDensity = localStorage.getItem(FEED_DENSITY_KEY);
       const savedLevel = normalizeMotionLevel(localStorage.getItem(MOTION_LEVEL_KEY));
       // eslint-disable-next-line react-hooks/set-state-in-effect -- preferences are read after hydration
-      setTheme(normalizeTheme(savedTheme) as Theme);
       setFeedDensity(savedDensity === "compact" ? "compact" : "comfortable");
       setMotionLevel(savedLevel);
       applyMotionLevel(savedLevel);
@@ -189,36 +177,6 @@ export default function SettingsPage() {
       router.replace("/login");
     }
   }, [loading, session, router]);
-
-  async function saveTheme(next: Theme) {
-    setTheme(next);
-    broadcastTheme(next);
-    setAppearanceMessage("");
-    setAppearanceError("");
-    if (!profile?.id) {
-      setAppearanceError("Le thème est appliqué sur cet appareil, mais le profil n'est pas encore chargé.");
-      return;
-    }
-
-    setThemeBusy(true);
-    try {
-      const { error } = await api
-        .from("users")
-        .update({ theme: next })
-        .eq("id", profile.id);
-      if (error) {
-        setAppearanceError(`Thème non enregistré sur le compte : ${error.message}`);
-        return;
-      }
-      setAppearanceMessage("Thème enregistré sur ton compte et cet appareil.");
-    } catch (error) {
-      setAppearanceError(
-        error instanceof Error ? `Thème non enregistré : ${error.message}` : "Thème non enregistré.",
-      );
-    } finally {
-      setThemeBusy(false);
-    }
-  }
 
   function saveDensity(next: FeedDensity) {
     setFeedDensity(next);
@@ -302,59 +260,7 @@ export default function SettingsPage() {
   if (!session) return null;
 
   return (
-    <AppShell
-      title="Paramètres"
-      path="~/settings"
-      rail={
-        <ContextRail ariaLabel="Thème et état du compte">
-          <RailSection title="Thème actif">
-            {/* Les cinq thèmes sont déjà des tuiles plus bas sur la page, mais
-                sans aperçu : on choisissait un nom, pas un rendu. Ici chaque
-                ligne porte ses trois couleurs réellement rendues, et la ligne
-                du thème actif est marquée — le choix devient visible avant
-                d'être appliqué. */}
-            <ul className="-my-1.5">
-              {THEMES.map((t) => (
-                <li key={t.id}>
-                  <button
-                    type="button"
-                    onClick={() => setTheme(t.id)}
-                    aria-pressed={theme === t.id}
-                    className={`mo-press flex min-h-(--h-tap) w-full items-center gap-2.5 rounded-(--radius-chip) px-1.5 text-left transition-colors duration-(--d-fast)
-                      ${theme === t.id ? "text-chalk" : "text-chalk-4 hover:text-chalk-2"}`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="flex shrink-0 overflow-hidden rounded-[var(--radius-chip)] border border-line-3"
-                    >
-                      <span className="block h-4 w-2.5 bg-[var(--sw-bg)]"
-                        style={{ ["--sw-bg" as string]: THEME_SWATCHES[t.id][0] }} />
-                      <span className="block h-4 w-2.5"
-                        style={{ background: THEME_SWATCHES[t.id][1] }} />
-                      <span className="block h-4 w-2.5"
-                        style={{ background: THEME_SWATCHES[t.id][2] }} />
-                    </span>
-                    <span className="min-w-0 flex-1 truncate font-mono text-12">
-                      {t.label}
-                    </span>
-                    {theme === t.id && (
-                      <Icon name="check" size={11} className="shrink-0 text-signal" />
-                    )}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </RailSection>
-          <RailSection title="Ce que change le thème">
-            <p className="font-mono text-12 leading-relaxed text-chalk-4">
-              Fond, filets, texte et couleurs de code — y compris l’éditeur.
-              Rien d’autre : la mise en page, les tailles et les gestes
-              restent les mêmes d’un thème à l’autre.
-            </p>
-          </RailSection>
-        </ContextRail>
-      }
-    >
+    <AppShell title="Paramètres" path="~/settings">
       <div className="mo-rise mx-auto w-full max-w-[760px] px-5 py-8 sm:py-10">
         <p className="label prompt-label text-signal">Compte</p>
         <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-chalk sm:text-4xl">
@@ -450,33 +356,12 @@ export default function SettingsPage() {
 
           <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
-              <Icon name="sun" size={18} strokeWidth={2} />
-              Apparence
+              <Icon name="settings" size={18} strokeWidth={2} />
+              Lecture du fil
             </h2>
             <p className="mt-1 text-13 text-chalk-3">
-              Le thème suit ton compte ; les options de lecture restent sur cet appareil.
-            </p>
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {THEMES.map((entry) => (
-                <button
-                  key={entry.id}
-                  type="button"
-                  onClick={() => void saveTheme(entry.id)}
-                  disabled={themeBusy}
-                  aria-pressed={theme === entry.id}
-                  className={`lift-press flex h-(--h-tap) flex-col items-center justify-center gap-1 rounded-(--radius-input) border px-2 text-12 font-bold ${
-                    theme === entry.id
-                      ? "border-signal bg-signal text-void"
-                      : "border-line-3 bg-surface text-chalk hover:border-signal"
-                  } disabled:opacity-60`}
-                >
-                  <Icon name={entry.icon} size={16} />
-                  {entry.label}
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-12 text-chalk-4">
-              {THEMES.find((entry) => entry.id === theme)?.hint}
+              La densité change la quantité d’information affichée par
+              publication, sans toucher aux cibles tactiles.
             </p>
             <fieldset className="mt-6">
               <legend className="label text-chalk-3">Densité du fil</legend>
@@ -494,7 +379,7 @@ export default function SettingsPage() {
                     onClick={() => saveDensity(value)}
                     aria-pressed={feedDensity === value}
                     className={`min-h-(--h-tap) rounded-(--radius-input) border px-3
-                      text-12 font-semibold ${
+                      text-13 font-semibold ${
                         feedDensity === value
                           ? "border-signal bg-signal text-void"
                           : "border-line-3 bg-surface text-chalk hover:border-signal"
@@ -512,6 +397,14 @@ export default function SettingsPage() {
                 de chargement restent toujours visibles : « ça travaille »
                 est une information.
               </p>
+              {appearanceMessage || appearanceError ? (
+                <p
+                  role={appearanceError ? "alert" : "status"}
+                  className={`mt-3 text-12 ${appearanceError ? "text-warn" : "text-ok"}`}
+                >
+                  {appearanceError || appearanceMessage}
+                </p>
+              ) : null}
               <div className="mt-3 grid gap-2 sm:grid-cols-3">
                 {([
                   ["sobre", "Sobre", "Tout est coupé, l’interface est figée."],
@@ -524,7 +417,7 @@ export default function SettingsPage() {
                     onClick={() => saveMotionLevel(value)}
                     aria-pressed={motionLevel === value}
                     className={`flex min-h-(--h-tap) flex-col items-start rounded-(--radius-input) border px-3 py-2
-                      text-left text-12 font-semibold ${
+                      text-left text-13 font-semibold ${
                         motionLevel === value
                           ? "border-signal bg-signal text-void"
                           : "border-line-3 bg-surface text-chalk hover:border-signal"
@@ -542,14 +435,6 @@ export default function SettingsPage() {
                 ))}
               </div>
             </fieldset>
-            {(appearanceMessage || appearanceError) && (
-              <p
-                role={appearanceError ? "alert" : "status"}
-                className={`mt-3 text-12 ${appearanceError ? "text-warn" : "text-ok"}`}
-              >
-                {appearanceError || appearanceMessage}
-              </p>
-            )}
           </section>
 
           <PwaInstallSection />

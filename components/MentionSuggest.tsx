@@ -173,20 +173,29 @@ export function useMentionSuggest({
   // La liste suit la frappe et les déplacements du curseur. `input` couvre
   // la saisie clavier, le collage et la correction automatique ; `keyup` et
   // `click` couvrent les flèches et les clics dans le texte.
+  //
+  // L'écoute de `input` vit sur `document`, pas sur le champ : dans une
+  // feuille, un écouteur posé sur la cible s'exécute avant le gestionnaire
+  // React et peut provoquer un rendu qui remet la valeur contrôlée à zéro
+  // avant que `onChange` ne la lise. Au niveau du document, React a déjà
+  // traité l'événement quand la synchronisation de la liste arrive.
   useEffect(() => {
     const el = inputRef.current;
     if (!el) return;
 
-    const onInput = () => sync();
-    el.addEventListener("input", onInput);
-    el.addEventListener("click", onInput);
-    el.addEventListener("keyup", onInput);
+    const onDocumentInput = (event: Event) => {
+      if (event.target === el) sync();
+    };
+    const onCaret = () => sync();
+    document.addEventListener("input", onDocumentInput);
+    el.addEventListener("click", onCaret);
+    el.addEventListener("keyup", onCaret);
     el.addEventListener("blur", close);
 
     return () => {
-      el.removeEventListener("input", onInput);
-      el.removeEventListener("click", onInput);
-      el.removeEventListener("keyup", onInput);
+      document.removeEventListener("input", onDocumentInput);
+      el.removeEventListener("click", onCaret);
+      el.removeEventListener("keyup", onCaret);
       el.removeEventListener("blur", close);
     };
   }, [close, inputRef, sync]);

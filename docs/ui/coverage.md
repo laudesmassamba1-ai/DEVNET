@@ -23,7 +23,7 @@ défaut. **Backend** : `existe`, `partiel`, `absent`, `statique`.
 
 | ID | Surface | Statut | Prio | Backend | Rôles | Constat / manque principal |
 |---|---|---|---|---|---|---|
-| A1 | Landing publique | absente | P0 | statique | Visiteur | `/` redirige vers `/feed` ou `/login` ; aucune proposition de valeur ni page indexable. |
+| A1 | Landing publique | complète | P0 | statique | Visiteur | `/` rend une landing indexable : proposition de valeur, aperçu du fil, gestes clés, audiences, CTA session et pied de page légal. |
 | A2 | Inscription | partielle | P0 | existe | Visiteur | 2 étapes (type de compte, identité, pseudo, email, mot de passe, filière/niveau, langages, CGU). Pas de ville, centres d'intérêt, import GitHub, suggestions, première publication. |
 | A3 | Connexion | partielle | P0 | existe | Visiteur | Email/mot de passe, Google et GitHub OAuth, comptes de démo. Pas de lien magique ni message de compte suspendu. |
 | A4 | Mot de passe oublié / réinitialisation | complète | P0 | existe | Visiteur | Envoi, lien de récupération, nouveau mot de passe et confirmation. |
@@ -31,9 +31,9 @@ défaut. **Backend** : `existe`, `partiel`, `absent`, `statique`.
 | A6 | MFA | absente | P1 | absent | Membre | Aucun second facteur, aucun code de secours. |
 | A7 | Connexion avec GitHub | partielle | P1 | existe | Visiteur | Bouton sur `/login`, callback dédié et compte créé ou relié par email vérifié. La liaison de dépôts reste un flux OAuth séparé. Configuration d'une OAuth App requise. |
 | A8 | Onboarding guidé | partielle | P0 | partiel | Membre | Langages choisis à l'inscription + visite guidée. Pas de ville, centres d'intérêt, import, suggestions à suivre ni première publication guidée. |
-| A9 | États de compte | absente | P0 | absent | Membre | Pas de page compte suspendu/banni/verrouillé, ni motif, durée ou contestation ; session expirée non traitée. |
+| A9 | États de compte | partielle | P0 | existe | Membre | Les sanctions et recours sont lisibles dans `/settings/protection` ; pas encore de bannière proactive compte suspendu/banni ni de traitement dédié de la session expirée. |
 | A10 | Consentements CGU / confidentialité | partielle | P0 | statique | Visiteur | Case CGU à l'inscription et deux pages légales. Pas d'historique de consentement ni de porte d'âge. |
-| A11 | Bandeau cookies et préférences | absente | P0 | absent | Visiteur | Aucun bandeau, aucune préférence par catégorie. |
+| A11 | Bandeau cookies et préférences | complète | P0 | existe | Visiteur | Bandeau au premier passage, choix tout accepter/refuser/personnaliser, persistance locale, réouverture depuis le pied de page et section `#cookies`. |
 | A12 | Session et déconnexion | partielle | P0 | existe | Membre | Déconnexion depuis réglages/profil ; pas de session expirée, appareil inconnu ni alerte de connexion. |
 
 ## B. Fil, publication et découverte
@@ -78,8 +78,8 @@ défaut. **Backend** : `existe`, `partiel`, `absent`, `statique`.
 | C6 | Partage, QR, portfolio / CV | partielle | P1 | partiel | Membre | Lien de profil seulement. Pas de QR, carte ni export portfolio/CV. |
 | C7 | Vue recruteur | absente | P2 | absent | Membre | Aucune vue dédiée ni export. |
 | C8 | Abonnés / abonnements | partielle | P1 | existe | Membre | `/u/[pseudo]/followers` avec `?which=following`. Pas d'abonnés en commun, recherche ni suggestions. |
-| C9 | Menu du profil d'autrui | partielle | P0 | partiel | Membre | Suivre, message, signaler. Pas de bloquer, couper, ajouter à une liste, gérer les notifications du compte. |
-| C10 | Profil public sans compte | absente | P0 | existe | Visiteur | Toute la route passe par `AppShell`, donc un lien de profil partagé exige une connexion. |
+| C9 | Menu du profil d'autrui | partielle | P0 | existe | Membre | Suivre, message, signaler, bloquer et mettre en sourdine depuis le profil ; pas encore de listes ni de réglage des notifications du compte. |
+| C10 | Profil public sans compte | complète | P0 | existe | Visiteur | `/u/[pseudo]` rend une coque publique (logo, connexion, pied de page) sans redirection ; les gestes de session restent masqués. |
 
 ## D. Réseau et relations
 
@@ -383,3 +383,15 @@ file et sanctions de modération, contenu/audit admin.
 | A-SEC | Sécurité (`/admin/security`) | complète | P0 | existe (073) | Admin | Sessions, révocation, compteurs de connexions échouées et de rafales, file de modération, verdict de la chaîne d'audit, alertes récentes. Les adresses ne sont lues qu'en empreinte. |
 | A-AUD | Audit (`/admin/audit`) | complète | P0 | existe (073) | Admin | Journal append-only et vérification de la chaîne de hachage par `verify_admin_audit_chain()` ; une rupture est affichée avec la ligne fautive. |
 | A-FO | Bascule (`/admin/data`) | complète | P0 | existe | Admin | Sonde des deux bases, latence, migrations, empreinte de schéma, volumes, stockages (R2/Blob/PostgreSQL), sauvegarde hors site ; retour sur la primaire décidé depuis la console, gardé par la comparaison de schéma. |
+
+## Mise à jour du 1er décembre 2026 (thème unique, lecture, composition)
+
+| Surface | Statut | Constat |
+|---|---|---|
+| Thème | complète | Un seul thème « Encre ». `ThemeApplier`, les jetons de thèmes et le choix dans les réglages sont supprimés ; `data-theme` n'est plus lu. La colonne historique reste en base pour ne pas casser les données. |
+| Cercles et pilules | complète | `--radius-pill` manquait : tous les cercles (stories, pastilles) étaient des carrés. Jeton restauré, vérifié sur le rail de stories. |
+| Carte de publication | complète | Gouttière décorative retirée ; en-tête, texte et actions agrandis ; menu des gestes rares dans l'en-tête ; la barre tient sur une ligne à 390 px. |
+| Composeur | complète | Une barre d'outils nommée (Photo, GIF, Aperçu de lien, Code), plus de libellé en capitales ni d'icône orpheline ; projet en pastilles avec état sélectionné visible. |
+| Mentions et liens | complète | Saisie du composeur réparée (l'écoute `input` du suggéreur interceptait la valeur avant React) ; `@ami` complète, l'URL reste un lien inline sans carte d'article. |
+| Republication | complète | Un repost crée une publication au nom de l'auteur du repost, recopie le contenu et mentionne l'auteur d'origine ; vérifié au navigateur. |
+| Navigation | complète | Navigation persistante dans l'en-tête sur grand écran ; le dock du bas reste un raccourci. |

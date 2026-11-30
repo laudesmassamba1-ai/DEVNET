@@ -17,7 +17,6 @@ import {
   monacoLanguage,
   readCodePalette,
 } from "@/lib/editor/monaco-lang";
-import { THEME_EVENT } from "@/lib/theme";
 
 /**
  * L'éditeur Monaco — le moteur de VSCode dans DevNet.
@@ -311,10 +310,10 @@ export function MonacoCodeEditor({
   }, [focusLine, path]);
 
   const beforeMount = useCallback((monaco: Parameters<NonNullable<EditorProps["beforeMount"]>>[0]) => {
-    /* Le thème est construit depuis les variables CSS réellement rendues,
-       pas depuis la table figée : les cinq thèmes de l'app doivent
-       atteindre l'éditeur. `DEVNET_THEME` ne reste que si la lecture DOM
-       échoue (première peinture, environnement sans CSS). */
+    /* Le thème est construit depuis les variables CSS réellement rendues.
+       `DEVNET_THEME` ne reste que si la lecture DOM échoue (première
+       peinture, environnement sans CSS). Il n'y a plus de variante de
+       thème à suivre : la palette de code est la seule source. */
     let theme: Parameters<typeof monaco.editor.defineTheme>[1] = DEVNET_THEME;
     try {
       theme = buildMonacoTheme(readCodePalette());
@@ -322,32 +321,6 @@ export function MonacoCodeEditor({
       theme = DEVNET_THEME;
     }
     monaco.editor.defineTheme(DEVNET_THEME_NAME, theme);
-  }, []);
-
-  /* Changer de thème sans recharger l'éditeur : on relit les jetons et on
-     redéfinit. Sans ce branchement, le thème ne s'appliquait qu'au montage
-     suivant — c'est-à-dire jamais pour l'onglet ouvert. */
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const apply = () => {
-      const monaco = (window as unknown as { monaco?: typeof import("monaco-editor") }).monaco;
-      if (!monaco?.editor) return;
-      try {
-        monaco.editor.defineTheme(DEVNET_THEME_NAME, buildMonacoTheme(readCodePalette()));
-        monaco.editor.setTheme(DEVNET_THEME_NAME);
-      } catch {
-        /* Monaco pas encore chargé : `beforeMount` prend la relai. */
-      }
-    };
-    /* Deux sources, parce que le thème peut changer par l'app (événement)
-       ou par un autre onglet / le bouton de réglage (attribut DOM). */
-    window.addEventListener(THEME_EVENT, apply);
-    const obs = new MutationObserver(apply);
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    return () => {
-      window.removeEventListener(THEME_EVENT, apply);
-      obs.disconnect();
-    };
   }, []);
 
   const onMount = useCallback<OnMount>((editor, monaco) => {
