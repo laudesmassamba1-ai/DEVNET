@@ -154,12 +154,20 @@ export default function PostPage() {
 
     const was = reposted;
     setReposted(!was);
-    const { reposted: now, error } = await toggleRepost(postId, profile.id);
+    const { reposted: now, error, repostId } = await toggleRepost(postId, profile.id);
     if (error) {
       setReposted(was);
       toast("Repub impossible", "err");
       return;
     }
+
+    // Retirer la reprise qui est elle-même la publication affichée la
+    // supprime : rester sur une carte morte serait une impasse.
+    if (!now && repostId === postId) {
+      router.push("/feed");
+      return;
+    }
+
     setReposted(now);
     const reread = await fetchPostById(postId);
     if (reread) setPost(reread);

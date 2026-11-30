@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Icon } from "./Icon";
+import { useMentionSuggest } from "./MentionSuggest";
 import { QuotedPostCard } from "./QuotedPostCard";
 import { Sheet } from "./Sheet";
 import { useToast } from "./Toast";
@@ -34,6 +35,16 @@ export function QuoteComposer({
   const toast = useToast();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+
+  // Une citation nomme souvent quelqu'un : la complétion évite d'écrire
+  // un pseudo de mémoire au moment où l'on parle de cette personne.
+  const mention = useMentionSuggest({
+    inputRef: fieldRef,
+    value: text,
+    onChange: setText,
+    enabled: open && Boolean(meId),
+  });
 
   async function publish() {
     if (!meId) {
@@ -63,17 +74,24 @@ export function QuoteComposer({
   return (
     <Sheet open={open} onClose={onClose} title="Citer la publication">
       <div className="px-(--gutter) pb-2">
-        <textarea
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          rows={4}
-          maxLength={4000}
-          aria-label="Commentaire de la citation"
-          placeholder="Qu’est-ce que tu en penses ?"
-          className="mb-3 w-full rounded-(--radius-input) border border-line-3
-            bg-surface px-3.5 py-3 text-15 leading-[1.6]
-            placeholder:text-chalk-4"
-        />
+        <div className="relative mb-3">
+          <textarea
+            ref={fieldRef}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onKeyDown={(event) => {
+              if (mention.handleKeyDown(event)) return;
+            }}
+            rows={4}
+            maxLength={4000}
+            aria-label="Commentaire de la citation"
+            placeholder="Qu’est-ce que tu en penses ?"
+            className="w-full rounded-(--radius-input) border border-line-3
+              bg-surface px-3.5 py-3 text-15 leading-[1.6]
+              placeholder:text-chalk-4"
+          />
+          {mention.list}
+        </div>
 
         <div className="mb-3">
           <QuotedPostCard post={post} />

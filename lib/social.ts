@@ -325,56 +325,95 @@ export async function quotePost(
 /** Longueur maximale d'une publication, mention comprise. */
 const POST_MAX_LENGTH = 4000;
 
+/** Colonnes de contenu recopiées dans la publication de reprise. */
+const REPOST_SOURCE_COLUMNS =
+  "id, text, author_id, reposted_post_id, community_id, has_code, code, lang, " +
+  "gif_url, gif_alt, media_url, media_type, link_url, link_title, " +
+  "link_description, link_image, link_site, quoted_post_id";
+
+interface RepostSource {
+  id: string;
+  text: string;
+  author_id: string;
+  reposted_post_id?: string | null;
+  community_id?: string | null;
+  has_code?: boolean;
+  code?: string;
+  lang?: string;
+  gif_url?: string;
+  gif_alt?: string;
+  media_url?: string;
+  media_type?: string;
+  link_url?: string;
+  link_title?: string;
+  link_description?: string;
+  link_image?: string;
+  link_site?: string;
+  quoted_post_id?: string | null;
+}
+
 /**
  * Republie `postId` sous le nom de `me`.
  *
- * Republier crée une **publication** : elle porte le texte de l'original,
- * suivi d'une mention de son auteur, et elle est visible de tous. Elle
- * garde `reposted_post_id` pour savoir qu'elle existe déjà et pour pouvoir
- * la retirer (migration 086).
+ * Republier crée une **publication** : elle reprend le contenu de
+ * l'original — texte, code, GIF, média, article et citation — suivi d'une
+ * mention de son auteur, et elle est visible de tous. Elle garde
+ * `reposted_post_id` pour savoir qu'elle existe déjà et pour pouvoir la
+ * retirer (migration 086).
  *
  * Une republication d'une republication remonte à l'original : on ne
  * chaîne pas les reprises, sinon la mention pointerait vers un intermédiaire.
  *
- * Seul le texte est repris. Les médias et les liens de l'original restent
- * sur l'original : la republication n'est pas une copie de ses pièces jointes.
+ * Une publication d'une communauté privée n'est pas republiable : la
+ * copie publique exposerait un contenu que la communauté garde fermé.
+ * Les communautés publiques et restreintes restent republiables, leur
+ * contenu étant déjà lisible par tous.
  */
 export async function toggleRepost(
   postId: string,
   me: string,
-): Promise<{ reposted: boolean; error: string | null }> {
+): Promise<{ reposted: boolean; error: string | null; repostId?: string | null }> {
   if (!me) return { reposted: false, error: "Non connecté" };
 
   // Lire l'original d'abord : une reprise remonte à sa racine, et c'est
   // sur la racine qu'on teste « déjà republié ».
   const { data: target, error: targetError } = await api
     .from("posts")
-    .select("id, text, author_id, reposted_post_id")
+    .select(REPOST_SOURCE_COLUMNS)
     .eq("id", postId)
     .maybeSingle();
 
   if (targetError) return { reposted: false, error: targetError.message };
   if (!target) return { reposted: false, error: "Publication introuvable" };
 
-  const picked = target as {
-    id: string;
-    text: string;
-    author_id: string;
-    reposted_post_id: string | null;
-  };
-
-  let source = picked;
-  if (picked.reposted_post_id) {
+  let source = target as RepostSource;
+  if (source.reposted_post_id) {
     const { data: root, error: rootError } = await api
       .from("posts")
-      .select("id, text, author_id, reposted_post_id")
-      .eq("id", picked.reposted_post_id)
+      .select(REPOST_SOURCE_COLUMNS)
+      .eq("id", source.reposted_post_id)
       .maybeSingle();
     if (rootError) return { reposted: false, error: rootError.message };
     if (!root) return { reposted: false, error: "Publication introuvable" };
-    source = root as typeof picked;
+    source = root as RepostSource;
   }
   const rootId = source.id;
+
+  if (source.community_id) {
+    const { data: community, error: communityError } = await api
+      .from("communities")
+      .select("visibility")
+      .eq("id", source.community_id)
+      .maybeSingle();
+    if (communityError) return { reposted: false, error: communityError.message };
+    const visibility = (community as { visibility?: string } | null)?.visibility;
+    if (visibility !== "public" && visibility !== "restricted") {
+      return {
+        reposted: false,
+        error: "Publication d'une communauté privée : republication impossible",
+      };
+    }
+  }
 
   // On **lit** avant d'écrire : un « toggle » doit savoir dans quel état il
   // est pour être réversible. Supprimer puis insérer reviendrait toujours à
@@ -389,14 +428,35 @@ export async function toggleRepost(
   if (readError) return { reposted: false, error: readError.message };
 
   if (existing) {
-    const { error } = await api
-      .from("posts")
-      .delete()
-      .eq("id", (existing as { id: string }).id);
+    const existingId = (existing as { id: string }).id;
+    const { error } = await api.from("posts").delete().eq("id", existingId);
 
     return error
-      ? { reposted: true, error: error.message }
-      : { reposted: false, error: null };
+      ? { reposted: true, error: error.message, repostId: existingId }
+      : { reposted: false, error: null, repostId: existingId };
+  }
+
+  // Les reprises antérieures à la migration 086 vivent encore dans
+  // `reposts`. Le bouton les affiche comme « republié » ; le premier clic
+  // doit donc les retirer, pas créer une seconde reprise sous forme de
+  // publication.
+  const { data: legacy, error: legacyError } = await api
+    .from("reposts")
+    .select("post_id")
+    .eq("user_id", me)
+    .eq("post_id", rootId)
+    .maybeSingle();
+  if (legacyError) return { reposted: false, error: legacyError.message };
+
+  if (legacy) {
+    const { error } = await api
+      .from("reposts")
+      .delete()
+      .eq("user_id", me)
+      .eq("post_id", rootId);
+    return error
+      ? { reposted: true, error: error.message, repostId: null }
+      : { reposted: false, error: null, repostId: null };
   }
 
   // Lecture séparée du pseudo : la jointure implicite n'est pas fiable
@@ -413,19 +473,51 @@ export async function toggleRepost(
   const body = source.text.slice(0, Math.max(0, POST_MAX_LENGTH - suffix.length)).trimEnd();
   const text = `${body}${suffix}`;
 
-  const { error } = await api.from("posts").insert({
-    author_id: me,
-    text,
-    reposted_post_id: rootId,
-  });
+  const { data: created, error } = await api
+    .from("posts")
+    .insert({
+      author_id: me,
+      text,
+      reposted_post_id: rootId,
+      has_code: source.has_code ?? false,
+      code: source.code ?? "",
+      lang: source.lang ?? "",
+      gif_url: source.gif_url ?? "",
+      gif_alt: source.gif_alt ?? "",
+      media_url: source.media_url ?? "",
+      media_type: source.media_type ?? "",
+      link_url: source.link_url ?? "",
+      link_title: source.link_title ?? "",
+      link_description: source.link_description ?? "",
+      link_image: source.link_image ?? "",
+      link_site: source.link_site ?? "",
+      quoted_post_id: source.quoted_post_id ?? null,
+    })
+    .select("id")
+    .single();
 
   // Une republication déjà faite entre la lecture et l'écriture (index
   // unique de la migration 086) : l'état demandé est atteint.
-  if (error && !/duplicate key|23505/i.test(error.message)) {
-    return { reposted: false, error: error.message };
+  if (error && /duplicate key|23505/i.test(error.message)) {
+    const { data: raced } = await api
+      .from("posts")
+      .select("id")
+      .eq("author_id", me)
+      .eq("reposted_post_id", rootId)
+      .maybeSingle();
+    return {
+      reposted: true,
+      error: null,
+      repostId: (raced as { id?: string } | null)?.id ?? null,
+    };
   }
+  if (error) return { reposted: false, error: error.message };
 
-  return { reposted: true, error: null };
+  return {
+    reposted: true,
+    error: null,
+    repostId: (created as { id?: string } | null)?.id ?? null,
+  };
 }
 
 /**
@@ -449,18 +541,65 @@ export async function fetchLikedPostIds(me: string, postIds: string[]): Promise<
   return ((data as { post_id: string }[]) ?? []).map((r) => String(r.post_id));
 }
 
-/** Identifiants des posts que `me` a republiés. */
+/**
+ * Identifiants des posts que `me` a republiés.
+ *
+ * Deux sources depuis la migration 086 : les lignes historiques de
+ * `reposts`, et les publications de reprise (`posts.reposted_post_id`).
+ * Une publication de reprise passée en argument est ramenée à son
+ * original : le bouton de la carte doit refléter le geste sur la racine,
+ * pas seulement sur la copie affichée.
+ */
 export async function fetchRepostIds(me: string, postIds: string[]): Promise<string[]> {
   if (postIds.length === 0 || !me) return [];
 
-  const { data, error } = await api
+  const ids = new Set<string>();
+
+  const { data: legacy, error: legacyError } = await api
     .from("reposts")
     .select("post_id")
     .eq("user_id", me)
     .in("post_id", postIds);
 
-  if (error) return [];
-  return ((data as { post_id: string }[]) ?? []).map((r) => String(r.post_id));
+  if (!legacyError) {
+    for (const row of (legacy as { post_id: string }[]) ?? []) {
+      ids.add(String(row.post_id));
+    }
+  }
+
+  const { data: requested, error: requestedError } = await api
+    .from("posts")
+    .select("id, reposted_post_id")
+    .in("id", postIds);
+
+  if (requestedError) return [...ids];
+
+  const roots = new Map<string, string>();
+  for (const row of (requested as { id: string; reposted_post_id?: string | null }[]) ?? []) {
+    roots.set(String(row.id), String(row.reposted_post_id ?? row.id));
+  }
+
+  const rootIds = [...new Set(roots.values())];
+  if (rootIds.length === 0) return [...ids];
+
+  const { data: mine, error: mineError } = await api
+    .from("posts")
+    .select("reposted_post_id")
+    .eq("author_id", me)
+    .in("reposted_post_id", rootIds);
+
+  if (mineError) return [...ids];
+
+  const repostedRoots = new Set(
+    ((mine as { reposted_post_id?: string | null }[]) ?? [])
+      .map((row) => String(row.reposted_post_id ?? ""))
+      .filter(Boolean),
+  );
+  for (const [id, root] of roots) {
+    if (repostedRoots.has(root)) ids.add(id);
+  }
+
+  return [...ids];
 }
 
 /**

@@ -1,0 +1,65 @@
+/**
+ * Adresses cliquables dans le texte d'une publication — fonctions pures.
+ *
+ * Exécuter avec : npx tsx scripts/test-text-links.ts
+ *
+ * Une adresse écrite dans le texte est un lien, pas une carte d'article.
+ * Ce test protège trois choses : le lien est produit, la ponctuation
+ * qui suit n'entre pas dans le lien, et un schéma dangereux reste du texte.
+ */
+import { cleanUrl, splitContent } from "../lib/text";
+
+let passed = 0;
+const failures: string[] = [];
+
+function check(name: string, condition: boolean, detail?: unknown): void {
+  if (condition) passed += 1;
+  else failures.push(`${name}${detail === undefined ? "" : ` → ${JSON.stringify(detail)}`}`);
+}
+
+const hrefs = (body: string) => splitContent(body).filter((s) => s.href).map((s) => s.href);
+
+// ── Création du lien ─────────────────────────────────────────────────
+const seg = splitContent("Lis https://example.com/a aujourd'hui");
+check("l'adresse devient un segment lien",
+  seg.some((s) => s.href === "https://example.com/a"), seg);
+check("le texte autour reste du texte",
+  seg[0]?.text === "Lis " && !seg[0]?.href && seg[2]?.text === " aujourd'hui", seg);
+
+// ── Ponctuation finale ───────────────────────────────────────────────
+check("point final hors du lien",
+  hrefs("voir https://example.com/a.")[0] === "https://example.com/a");
+check("virgule hors du lien",
+  hrefs("https://example.com/a, puis")[0] === "https://example.com/a");
+check("parenthèse externe hors du lien",
+  hrefs("(voir https://example.com/a)")[0] === "https://example.com/a");
+check("parenthèse interne gardée",
+  hrefs("https://fr.wikipedia.org/wiki/Java_(langage)")[0]
+    === "https://fr.wikipedia.org/wiki/Java_(langage)");
+
+// ── Dièse et arobase dans une adresse : pas de hashtag ni de mention ──
+const anchored = splitContent("voir https://example.com/a#intro @koffi");
+check("un dièse dans une adresse n'est pas un hashtag",
+  !anchored.some((s) => s.tag), anchored);
+check("l'arobase après l'adresse reste une mention",
+  anchored.some((s) => s.mention === "koffi"), anchored);
+
+// ── Schémas refusés : restent du texte ───────────────────────────────
+check("javascript n'est jamais un lien", cleanUrl("javascript:alert(1)") === null);
+check("data n'est jamais un lien", cleanUrl("data:text/html,<h1>x</h1>") === null);
+check("aucun lien pour un texte sans adresse", hrefs("bonjour tout le monde").length === 0);
+
+// ── Mentions et hashtags inchangés ───────────────────────────────────
+const plain = splitContent("bonjour @koffi #python");
+check("mention toujours détectée", plain.some((s) => s.mention === "koffi"), plain);
+check("hashtag toujours détecté", plain.some((s) => s.tag === "python"), plain);
+check("le texte reconstitue l'original",
+  splitContent("bonjour @koffi #python").map((s) => s.text).join("") === "bonjour @koffi #python");
+
+const total = passed + failures.length;
+if (failures.length > 0) {
+  console.error(`✗ ${failures.length}/${total} échecs — liens dans le texte`);
+  for (const f of failures) console.error(`  - ${f}`);
+  process.exit(1);
+}
+console.log(`✓ ${passed} assertions — liens dans le texte`);

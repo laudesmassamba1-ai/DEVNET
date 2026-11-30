@@ -25,8 +25,20 @@ const HYDRATION_SQL = `
        where l.user_id = $1 and l.post_id = any($2::uuid[])
     ), '{}') as liked,
     coalesce(array(
-      select r.post_id::text from public.reposts r
-       where r.user_id = $1 and r.post_id = any($2::uuid[])
+      select p.id::text
+        from public.posts p
+       where p.id = any($2::uuid[])
+         and (
+           exists (
+             select 1 from public.reposts r
+              where r.user_id = $1 and r.post_id = p.id
+           )
+           or exists (
+             select 1 from public.posts mine
+              where mine.author_id = $1
+                and mine.reposted_post_id = coalesce(p.reposted_post_id, p.id)
+           )
+         )
     ), '{}') as reposted,
     coalesce(array(
       select b.post_id::text from public.bookmarks b

@@ -18,6 +18,7 @@ import { VerifiedBadge } from "./VerifiedBadge";
 import { badgeFor } from "@/lib/verification";
 import { clockTime, profileMeta, timeAgo } from "@/lib/utils";
 import { splitContent } from "@/lib/text";
+import { InlineExternalLink } from "@/components/InlineExternalLink";
 import type { PostWithAuthor } from "@/lib/types";
 
 /**
@@ -239,14 +240,12 @@ export function PostCard({
           <Icon name="comment" size={11} className="text-chalk-4" />
         </Motion>
       </div>
-
       <div className="feed-post__content min-w-0 flex-1 px-4 py-4">
-        {/* ── Attribution du repost ──
-            Un repost n'est pas une publication de celui qui le pose :
-            c'est la publication de quelqu'un d'autre, remontée dans un
-            autre fil. Le dire est le minimum — sans cette ligne, la même
-            carte apparaîtrait sous deux auteurs différents et l'échange
-            perdrait son origine. */}
+        {/* ── Attribution des reprises historiques ──
+            Les lignes `reposts` antérieures à la migration 086 réaffichent
+            l'original avec « a republié ». Les republications créées depuis
+            sont des publications à part entière : elles ont leur propre
+            carte et ne passent pas par ce badge. */}
         {post.reposted_by ? (
           <div className="mb-2 flex items-center gap-1.5 font-mono text-12 text-ok">
             <Icon name="repost" size={12} strokeWidth={2.2} />
@@ -334,7 +333,9 @@ export function PostCard({
             whitespace-pre-wrap text-chalk-2"
         >
           {splitContent(post.text).map((segment, i) =>
-            segment.tag ? (
+            segment.href ? (
+              <InlineExternalLink key={i} href={segment.href} text={segment.text} />
+            ) : segment.tag ? (
               <button
                 key={i}
                 type="button"
@@ -653,7 +654,6 @@ export function PostCard({
           />
 
           <div className="hidden sm:contents">
-
           {/* Signaler, en icône seule et dans le ton le plus discret :
               c'est un geste qu'on fait une fois, dans le doute, et il ne
               doit pas peser dans la barre d'actions comme un partage. Le

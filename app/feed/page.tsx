@@ -12,6 +12,7 @@ import { GifPicker } from "@/components/GifPicker";
 import { Icon, asIconName } from "@/components/Icon";
 import { Motion } from "@/components/Motion";
 import { LinkPreviewCard } from "@/components/LinkPreviewCard";
+import { useMentionSuggest } from "@/components/MentionSuggest";
 import { PostCard } from "@/components/PostCard";
 import { PostOwnerTools } from "@/components/PostOwnerTools";
 import { Sheet } from "@/components/Sheet";
@@ -116,6 +117,8 @@ export default function FeedPage() {
   const [feedError, setFeedError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState<string>(() => readDraft().text);
+  /** Le champ de texte du composeur : la complétion des mentions s'y accroche. */
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const [code, setCode] = useState<string>(() => readDraft().code);
   const [lang, setLang] = useState<string>(() => readDraft().lang);
   const [isCode, setIsCode] = useState<boolean>(() => readDraft().isCode);
@@ -376,6 +379,15 @@ export default function FeedPage() {
     const d = readDraft();
     draftRestored.current = Boolean(d.text.trim() || d.code.trim());
   }
+
+  // Compléter `@pseudo` pendant la frappe : la liste ne s'ouvre que sur un
+  // `@`, et `handleKeyDown` a la priorité sur le reste du champ.
+  const mention = useMentionSuggest({
+    inputRef: composerRef,
+    value: text,
+    onChange: setText,
+    enabled: open,
+  });
   const announcedDraft = useRef(false);
   useEffect(() => {
     if (announcedDraft.current) return;
@@ -719,20 +731,17 @@ export default function FeedPage() {
     if (mediaBusy) return toast("Le média est encore en cours d'envoi", "err");
     if (media?.kind === "video") return toast("Le fil accepte les photos, pas les vidéos.", "err");
 
-    // Si le texte contient déjà une adresse et qu'aucun article n'est
-    // joint, on tente l'aperçu **au moment de publier**. C'est le geste
-    // naturel : coller un lien puis appuyer sur Publier. Un échec ne
-    // bloque rien — on publie alors le lien nu, ce qui reste une
-    // publication complète.
+    // Une adresse dans le texte reste un lien cliquable : elle ne déclenche
+    // aucun aperçu. Une carte d'article ne vient que du panneau « Partager
+    // un article », que l'utilisateur ouvre lui-même. Sans cette règle,
+    // chaque lien collé se transformait en carte à l'insu de l'auteur.
     // Verrouillé avant l'aperçu : sans cela, un double clic pendant la
     // lecture du site publierait deux fois la même chose.
     setBusy(true);
 
     let article = link;
     if (!article) {
-      // Le panneau d'adresse prime sur une adresse trouvée dans le texte :
-      // c'est le champ que l'utilisateur a rempli pour ça.
-      const detected = typedUrl ?? firstUrl(body);
+      const detected = typedUrl;
       if (detected) {
         setLinkBusy(true);
         const { preview } = await fetchLinkPreview(detected);
@@ -905,7 +914,7 @@ export default function FeedPage() {
       wasReposted ? prev.filter((x) => x !== id) : [...prev, id],
     );
 
-    const { reposted, error } = await toggleRepost(id, profile.id);
+    const { reposted, error, repostId } = await toggleRepost(id, profile.id);
     if (error) {
       setRepostedIds((prev) =>
         wasReposted ? [...new Set([...prev, id])] : prev.filter((x) => x !== id),
@@ -914,9 +923,20 @@ export default function FeedPage() {
       return;
     }
 
-    setRepostedIds((prev) =>
-      reposted ? [...new Set([...prev, id])] : prev.filter((x) => x !== id),
-    );
+    // La publication de reprise est une carte à part entière : elle doit
+    // porter l'état « republié » elle aussi, sinon son bouton mentirait
+    // jusqu'au prochain rechargement.
+    setRepostedIds((prev) => {
+      const next = new Set(prev);
+      if (reposted) {
+        next.add(id);
+        if (repostId) next.add(repostId);
+      } else {
+        next.delete(id);
+        if (repostId) next.delete(repostId);
+      }
+      return [...next];
+    });
     toast(reposted ? "Republié dans ton fil" : "Republié retiré");
     /*
      * On remplace, on ne fusionne pas. Le fil relu place la reprise en
@@ -1307,14 +1327,23 @@ export default function FeedPage() {
           </div>
         }
       >
-        <textarea
-          value={text} onChange={(e) => setText(e.target.value)}
-          rows={Math.min(12, Math.max(4, text.split("\n").length))}
-          aria-label="Texte de la publication"
-          placeholder="Partage une question, un extrait ou une avancée."
-          className="mb-3 w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
-            text-15 leading-[1.6] placeholder:text-chalk-4"
-        />
+        <div className="relative mb-3">
+          <textarea
+            ref={composerRef}
+            value={text} onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              // La liste de mentions passe en premier : Entrée y choisit une
+              // personne au lieu de publier.
+              if (mention.handleKeyDown(e)) return;
+            }}
+            rows={Math.min(12, Math.max(4, text.split("\n").length))}
+            aria-label="Texte de la publication"
+            placeholder="Partage une question, un extrait ou une avancée."
+            className="w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
+              text-15 leading-[1.6] placeholder:text-chalk-4"
+          />
+          {mention.list}
+        </div>
 
         {/* Le GIF se choisit dans une feuille à part : la grille a besoin
             de place, et le composeur doit rester lisible. L'atelier, lui,

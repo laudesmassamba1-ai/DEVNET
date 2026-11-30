@@ -19,7 +19,7 @@
 import { demoFrom } from "../lib/demo/query";
 import { getStore, resetStore } from "../lib/demo/store";
 import { saveSessionId } from "../lib/demo/session";
-import { toggleRepost } from "../lib/social";
+import { fetchRepostIds, toggleRepost } from "../lib/social";
 import { MemoryFeedRepository } from "../modules/feed/infrastructure/memory/memory-feed-repository";
 
 type DemoPost = {
@@ -28,6 +28,19 @@ type DemoPost = {
   author_id: string;
   reposted_post_id?: string | null;
   reposts?: number;
+  has_code?: boolean;
+  code?: string;
+  lang?: string;
+  gif_url?: string;
+  gif_alt?: string;
+  media_url?: string;
+  media_type?: string;
+  link_url?: string;
+  link_title?: string;
+  link_description?: string;
+  link_image?: string;
+  link_site?: string;
+  quoted_post_id?: string | null;
 };
 
 const demoPosts = (): DemoPost[] => getStore().posts as unknown as DemoPost[];
@@ -88,12 +101,28 @@ async function main() {
     after.rows.map((row) => row.id),
   );
 
+  const hydratedIds = ["p-6", String(reposted?.id ?? "")].filter(Boolean);
+  const hydrated = await fetchRepostIds("u-koffi", hydratedIds);
+  check(
+    "l'hydratation marque l'original comme republié",
+    hydrated.includes("p-6"),
+    hydrated,
+  );
+  check(
+    "l'hydratation marque aussi la publication de reprise",
+    reposted?.id !== undefined && hydrated.includes(String(reposted.id)),
+    hydrated,
+  );
+
   const twice = await toggleRepost("p-6", "u-koffi");
   check("une seconde bascule retire la republication", twice.reposted === false && twice.error === null, twice);
   check(
     "la republication n'existe plus",
     !demoPosts().some((p) => p.id === reposted?.id),
   );
+
+  const afterRemoval = await fetchRepostIds("u-koffi", hydratedIds);
+  check("le retrait efface l'état republié", afterRemoval.length === 0, afterRemoval);
 
   // Une publication ne se republie pas elle-même.
   const self = await demoFrom("posts").insert({
@@ -116,6 +145,75 @@ async function main() {
     "le compteur de reposts de l'original compte la republication",
     (counted?.reposts ?? 0) >= repostRows && repostRows >= 1,
     { counter: counted?.reposts, repostRows },
+  );
+
+  // Le contenu de l'original est recopié : média, GIF, article, code et citation.
+  const richAuthor = getStore().users.find((u) => u.id !== "u-koffi");
+  check("un auteur distinct existe pour la publication riche", richAuthor !== undefined);
+  const rich = await demoFrom("posts").insert({
+    id: "probe-rich-post",
+    author_id: richAuthor?.id,
+    text: "Publication riche",
+    has_code: true,
+    code: "const answer = 42;",
+    lang: "ts",
+    gif_url: "https://media.example/gif.gif",
+    gif_alt: "un gif",
+    media_url: "https://media.example/photo.png",
+    media_type: "image",
+    link_url: "https://example.com/article",
+    link_title: "Un article",
+    link_description: "Description",
+    link_image: "https://example.com/og.png",
+    link_site: "example.com",
+    quoted_post_id: "p-1",
+  });
+  check("publication riche insérée", rich.error === null, rich.error);
+
+  const richToggle = await toggleRepost("probe-rich-post", "u-koffi");
+  check(
+    "republication riche réussie",
+    richToggle.error === null && richToggle.reposted === true,
+    richToggle,
+  );
+  const richRepost = demoPosts().find((p) => p.id === richToggle.repostId);
+  check(
+    "le contenu de l'original est recopié",
+    richRepost?.has_code === true &&
+      richRepost?.code === "const answer = 42;" &&
+      richRepost?.lang === "ts" &&
+      richRepost?.gif_url === "https://media.example/gif.gif" &&
+      richRepost?.gif_alt === "un gif" &&
+      richRepost?.media_url === "https://media.example/photo.png" &&
+      richRepost?.media_type === "image" &&
+      richRepost?.link_url === "https://example.com/article" &&
+      richRepost?.link_title === "Un article" &&
+      richRepost?.link_description === "Description" &&
+      richRepost?.link_image === "https://example.com/og.png" &&
+      richRepost?.link_site === "example.com" &&
+      richRepost?.quoted_post_id === "p-1",
+    richRepost,
+  );
+  await toggleRepost("probe-rich-post", "u-koffi");
+
+  // Une reprise historique (`reposts`) se retire au premier clic au lieu
+  // de créer une seconde reprise sous forme de publication.
+  const legacy = await demoFrom("reposts").insert({ post_id: "p-1", user_id: "u-koffi" });
+  check("reprise historique insérée", legacy.error === null, legacy.error);
+  const legacyToggle = await toggleRepost("p-1", "u-koffi");
+  check(
+    "le clic retire la reprise historique",
+    legacyToggle.reposted === false && legacyToggle.error === null,
+    legacyToggle,
+  );
+  const legacyLeft = await demoFrom("reposts")
+    .select("post_id")
+    .eq("post_id", "p-1")
+    .eq("user_id", "u-koffi");
+  check(
+    "la ligne historique a disparu",
+    ((legacyLeft.data as unknown[]) ?? []).length === 0,
+    legacyLeft.data,
   );
 
   if (failures.length > 0) {

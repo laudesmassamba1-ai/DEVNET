@@ -16,6 +16,8 @@ import { OfflineVideoButton } from "./OfflineVideoButton";
 import { SectionIcon } from "./SectionIcon";
 import { usePrefersReducedMotion } from "./Motion";
 import { focusOnMount } from "@/lib/focus-on-mount";
+import { splitContent } from "@/lib/text";
+import { InlineExternalLink } from "@/components/InlineExternalLink";
 import type { StoryWithAuthor } from "@/lib/types";
 import { timeAgo } from "@/lib/utils";
 import { STORY_REPLY_MAX } from "@/modules/stories";
@@ -898,7 +900,16 @@ export function StoryViewer({
                       text-26 leading-[1.4] font-semibold text-chalk"
                     style={{ textShadow: "var(--story-text-shadow)" }}
                   >
-                    {current.caption || ""}
+                    {/* Une adresse dans la légende reste cliquable. Le bloc
+                        n'est pas une zone de tap : le clic ouvre le lien sans
+                        faire avancer le statut. */}
+                    {splitContent(current.caption).map((segment, k) =>
+                      segment.href ? (
+                        <InlineExternalLink key={k} href={segment.href} text={segment.text} />
+                      ) : (
+                        <span key={k}>{segment.text}</span>
+                      ),
+                    )}
                   </p>
                 </div>
               )}

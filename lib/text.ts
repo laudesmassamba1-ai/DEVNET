@@ -36,10 +36,88 @@ export interface TextSegment {
   tag?: string;
   /** Renseigné pour un segment qui est une mention. */
   mention?: string;
+  /** Renseigné pour un segment qui est une adresse web (http ou https). */
+  href?: string;
 }
 
 /**
- * Découpe un texte en segments texte / hashtags / mentions.
+ * Une adresse dans un texte : `https://…` ou `http://…`, jusqu'au premier
+ * espace ou guillemet. La ponctuation finale n'en fait pas partie
+ * (« voir https://x.dev/a. » ne désigne pas « …/a. »).
+ */
+const URL_WORD = /https?:\/\/[^\s<>"'`\u2019\u00ab\u00bb]+/gi;
+
+/**
+ * Retire la ponctuation qui suit une adresse dans une phrase. Une
+ * parenthèse fermante reste si son ouvrante est dans l'adresse
+ * (« (voir https://fr.wikipedia.org/wiki/Java_(langage)) »).
+ *
+ * Renvoie `null` si ce qui reste n'est pas une adresse web : aucun lien
+ * n'est alors produit, et le texte reste du texte.
+ */
+export function cleanUrl(raw: string): string | null {
+  let s = raw;
+  for (;;) {
+    const last = s.slice(-1);
+    if (/[.,;:!?]/.test(last)) {
+      s = s.slice(0, -1);
+      continue;
+    }
+    if (last === ")" && count(s, "(") < count(s, ")")) {
+      s = s.slice(0, -1);
+      continue;
+    }
+    break;
+  }
+  try {
+    const url = new URL(s);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (!url.hostname.includes(".") && url.hostname !== "localhost") return null;
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+function count(s: string, ch: string): number {
+  return s.split(ch).length - 1;
+}
+
+/**
+ * Découpe un texte en segments texte / adresses / hashtags / mentions.
+ *
+ * Les adresses passent **avant** le reste : une adresse peut contenir un
+ * `#` (ancre) ou un `@` (profil d'un réseau), et ces caractères ne doivent
+ * pas devenir un hashtag ou une mention à l'intérieur d'un lien. Le texte
+ * entre deux adresses est découpé ensuite, par les règles de tags et de
+ * mentions, sans les modifier.
+ */
+export function splitContent(body: string | null | undefined): TextSegment[] {
+  if (!body) return [];
+
+  const segments: TextSegment[] = [];
+  const url = new RegExp(URL_WORD.source, "gi");
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = url.exec(body)) !== null) {
+    const href = cleanUrl(match[0]);
+    if (!href) {
+      url.lastIndex = match.index + match[0].length;
+      continue;
+    }
+    if (match.index > cursor) segments.push(...splitWords(body.slice(cursor, match.index)));
+    segments.push({ text: href, href });
+    cursor = match.index + href.length;
+    url.lastIndex = cursor;
+  }
+
+  if (cursor < body.length) segments.push(...splitWords(body.slice(cursor)));
+  return segments;
+}
+
+/**
+ * Découpe un fragment sans adresse en segments texte / hashtags / mentions.
  *
  * À chaque tour on prend **le plus tôt** des deux candidats, donc
  * l'ordre du texte tient même quand les deux vocabulaires se suivent,
@@ -52,7 +130,7 @@ export interface TextSegment {
  * « bonjour@koffi ». C'est invisible en relecture et très visible à
  * l'écran, d'où le découpage explicite ci-dessous.
  */
-export function splitContent(body: string | null | undefined): TextSegment[] {
+function splitWords(body: string): TextSegment[] {
   if (!body) return [];
 
   const tag = new RegExp(TAG_WORD.source, "gu");

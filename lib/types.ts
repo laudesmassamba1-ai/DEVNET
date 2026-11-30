@@ -275,13 +275,12 @@ export interface Reaction {
 }
 
 /**
- * Un repost est une **ligne**, pas un booléen sur le post.
+ * Une reprise **historique**, antérieure à la migration 086.
  *
- * Comme `post_likes` et `reactions` : la clé `(post_id, user_id)`
- * empêche un utilisateur de republier deux fois le même post, et le
- * compteur est un cache dérivé. Le repost ne modifie ni le texte ni
- * l'auteur — il réaffiche le post dans le fil de celui qui le republie,
- * avec sa source conservée.
+ * Depuis 086, republier crée une publication (`posts.reposted_post_id`)
+ * au nom de celui qui republie. La table `reposts` reste lue pour les
+ * lignes existantes — le fil les affiche avec l'attribution « a
+ * republié » — et le compteur additionne les deux sources.
  */
 export interface Repost {
   post_id: string;

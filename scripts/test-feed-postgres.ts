@@ -121,7 +121,7 @@ async function main(): Promise<void> {
   });
 
   try {
-    const { newest, soloPost } = await seed(client);
+    const { newest, oldest, soloPost } = await seed(client);
 
     // 1. Sans identité, la RLS ne rend rien — pas une erreur.
     const anonymous = await repository.fetchPage({
@@ -267,6 +267,30 @@ async function main(): Promise<void> {
 
     const noIds = await hydrationRepository.fetchHydration(users.reader, []);
     check("hydratation : sans identifiant, état neutre", noIds.repostedPostIds.length === 0);
+
+    // Depuis la migration 086, une reprise est une publication. L'état
+    // « republié » doit couvrir l'original et la publication de reprise
+    // elle-même, sans ligne dans `reposts`.
+    const repostPublication = randomUUID();
+    await client.query(
+      "insert into public.posts (id, author_id, text, reposted_post_id) values ($1, $2, $3, $4)",
+      [repostPublication, users.reader, "reprise", oldest],
+    );
+    const publicationHydration = await hydrationRepository.fetchHydration(users.reader, [
+      oldest,
+      repostPublication,
+    ]);
+    check(
+      "hydratation : la publication de reprise marque l'original",
+      publicationHydration.repostedPostIds.includes(oldest),
+      publicationHydration.repostedPostIds,
+    );
+    check(
+      "hydratation : la publication de reprise se marque elle-même",
+      publicationHydration.repostedPostIds.includes(repostPublication),
+      publicationHydration.repostedPostIds,
+    );
+    await client.query("delete from public.posts where id = $1", [repostPublication]);
 
     /*
      * 8. Repost : la publication d'un auteur non suivi entre dans

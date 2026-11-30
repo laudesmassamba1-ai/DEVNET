@@ -15,6 +15,8 @@ import { canSendMessage, type MessageAttachment } from "@/lib/message-media";
 import { fetchStickers, type StickerRowView } from "@/lib/stickers";
 import { badgeFor, xpOf } from "@/lib/verification";
 import { splitContent } from "@/lib/text";
+import { InlineExternalLink } from "@/components/InlineExternalLink";
+import { useMentionSuggest } from "@/components/MentionSuggest";
 import type { CommentWithAuthor } from "@/lib/types";
 
 /**
@@ -122,7 +124,9 @@ function CommentRow({
               nulle part obligerait à le retaper pour aller voir le
               profil. */}
           {splitContent(comment.text).map((segment, j) =>
-            segment.mention ? (
+            segment.href ? (
+              <InlineExternalLink key={j} href={segment.href} text={segment.text} />
+            ) : segment.mention ? (
               <Link
                 key={j}
                 href={`/u/${encodeURIComponent(segment.mention)}`}
@@ -244,6 +248,15 @@ export function CommentsPanel({
   );
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const toast = useToast();
+
+  // Répondre en citant quelqu'un est le geste courant d'un fil : la
+  // complétion évite d'écrire un pseudo de mémoire.
+  const mention = useMentionSuggest({
+    inputRef: composerRef,
+    value: text,
+    onChange: setText,
+    enabled: Boolean(me),
+  });
 
   const load = useCallback(async (id: string) => {
     setComments(null);
@@ -508,7 +521,7 @@ export function CommentsPanel({
           </div>
         )}
 
-        <div className="flex items-end gap-2">
+        <div className="relative flex items-end gap-2">
           <MessageAttachmentButtons
             disabled={!me || busy}
             onGif={(gif) => setAttachment({ kind: "gif", gif })}
@@ -518,6 +531,9 @@ export function CommentsPanel({
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
+              // La liste de mentions passe avant l'envoi : Entrée y choisit
+              // une personne, et n'envoie le commentaire qu'ensuite.
+              if (mention.handleKeyDown(e)) return;
               // Entrée envoie, Maj+Entrée passe à la ligne : c'est le
               // comportement d'une zone de commentaire, pas celui d'un
               // formulaire, où Entrée valide le formulaire entier.
@@ -546,6 +562,7 @@ export function CommentsPanel({
           >
             <Icon name="send" size={14} />
           </button>
+          {mention.list}
         </div>
       </form>
 
