@@ -73,16 +73,42 @@
   --av-4: #D8D8D5; --av-4-fg: #0B0B0C; --av-4-ink: #4A4A4A;
   --av-5: #4A4A4A; --av-5-fg: #FFFFFF; --av-5-ink: #D8D8D5;
 
-  /* Code : échelle de gris neutre, la syntaxe se marque au poids. */
+  /* Code : la couleur porte une information, pas un habit.
+     Le noir et blanc règle la page — surfaces, filets, sélection — mais
+     un bloc de code sans coloration syntaxique est un bloc qu'on ne
+     scanne pas : mot-clé, chaîne, nombre et fonction se lisent alors
+     l'un après l'autre au lieu d'être reconnus d'un coup d'œil.
+     Palette d'éditeur, six teintes à faible saturation, toutes mesurées
+     sur le fond #08080A : 6,5:1 au minimum (le commentaire, le plus
+     discret), 16:1 pour le texte ordinaire. Aucune lueur, aucun fond
+     teinté : seule l'encre change.
+     Le panneau de code reste sombre dans les deux thèmes — c'est une
+     surface d'éditeur, pas une feuille — donc une seule palette sert
+     partout. */
   --code-bg: #08080A;
   --code-plain: #E6E6E3;
-  --code-keyword: #FFFFFF;
-  --code-string: #C2C2BE;
-  --code-number: #A2A2A0;
-  --code-function: #FFFFFF;
-  --code-type: #D2D2CE;
-  --code-comment: #8A8A88;
-  --code-punct: #ADADAB;
+  --code-keyword: #FF7B72;   /* 7,9:1 — if, return, def, class */
+  --code-string: #A5D6FF;    /* 13:1 — littéraux */
+  --code-number: #79C0FF;    /* 10:1 — constantes */
+  --code-function: #D2A8FF;  /* 10:1 — appels et définitions */
+  --code-type: #7EE787;      /* 13:1 — types, classes, mots-clés de structure */
+  --code-prop: #FFDD88;      /* 15:1 — propriétés, attributs */
+  --code-comment: #8B949E;   /* 6,5:1 — commentaires, numéros de ligne */
+  --code-punct: #B9BDC1;     /* 10:1 — ponctuation, opérateurs */
+  /* Diff : le vert et le rouge sont la convention du métier, pas une
+     fantaisie. Le fond reste neutre ; seule la barre de gauche est
+     teintée, et le signe se colore. */
+  --diff-add: #86E58F;
+  --diff-del: #FF9B91;
+  --diff-add-bg: rgb(134 229 143 / 9%);
+  --diff-del-bg: rgb(255 155 145 / 9%);
+  --diff-ctx: #8B949E;
+  /* Deux variantes pour les mêmes signes : sur le panneau d'encre, la
+     teinte claire se lit ; sur le papier, elle disparaît. Le comptage
+     d'un patch vit hors du panneau, sur la page — il prend donc les
+     encres sombres, mesurées sur le fond. */
+  --diff-add-tx: #146C2E;
+  --diff-del-tx: #A3271F;
 
   --hero-grid: color-mix(in srgb, var(--pi) 12%, var(--pp));
   /* Les lueurs n'existent pas. */
@@ -139,15 +165,26 @@
 
   /* Le bloc de code reste sombre dans les deux thèmes : un extrait
      copié depuis un terminal se relit sur fond d'encre. */
+  /* Le panneau de code est le même objet dans les deux thèmes : la
+     palette suit, à l'exception du commentaire, éclairci de rien — il
+     est déjà assez lisible sur fond d'encre. */
   --code-bg: #08080A;
   --code-plain: #E6E6E3;
-  --code-keyword: #FFFFFF;
-  --code-string: #C2C2BE;
-  --code-number: #A2A2A0;
-  --code-function: #FFFFFF;
-  --code-type: #D2D2CE;
-  --code-comment: #8A8A88;
-  --code-punct: #ADADAB;
+  --code-keyword: #FF7B72;
+  --code-string: #A5D6FF;
+  --code-number: #79C0FF;
+  --code-function: #D2A8FF;
+  --code-type: #7EE787;
+  --code-prop: #FFDD88;
+  --code-comment: #8B949E;
+  --code-punct: #B9BDC1;
+  --diff-add: #86E58F;
+  --diff-del: #FF9B91;
+  --diff-add-bg: rgb(134 229 143 / 9%);
+  --diff-del-bg: rgb(255 155 145 / 9%);
+  --diff-ctx: #8B949E;
+  --diff-add-tx: #146C2E;
+  --diff-del-tx: #A3271F;
 
   --hero-grid: color-mix(in srgb, #FFFFFF 12%, #0B0B0C);
   --signal-soft: #0B0B0C;

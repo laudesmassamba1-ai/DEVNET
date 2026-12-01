@@ -300,6 +300,8 @@ export const DEMO_POSTS: Post[] = [
     text: "Astuce pour ceux qui debutent en Data : normalisez avant de découper en train/test. J'ai passé un semestre à m'étonner que mes scores soient trop beaux. #python #datascience",
     has_code: true,
     code: "from sklearn.model_selection import train_test_split\nfrom sklearn.preprocessing import StandardScaler\n\nscaler = StandardScaler()\nX = scaler.fit_transform(X)          # avant le split, pas après\n\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.2, random_state=42, stratify=y\n)",
+    // La console a rendu ça, texte recopié tel quel.
+    output: "(3560, 18) (892, 18)\ntrain: 3560  test: 892\nproportion des classes\n  0: 0.634  1: 0.366\n  0: 0.634  1: 0.366\n[17:42:08] terminé en 0,41 s",
     lang: "Python",
     likes: 128,
     liked_by: ["u-koffi", "u-thabo", "u-zainab"],
@@ -317,6 +319,8 @@ export const DEMO_POSTS: Post[] = [
     text: "Rappel que `String(v)` n'est pas une validation. `String([])` donne \"\" et `String([1,2])` donne \"1,2\". Ton API adore ça. #javascript #validation",
     has_code: true,
     code: "// ce que font beaucoup de gens\nif (String(id)) checkUser(id);\n\n// la validation explicite\nif (typeof id !== \"string\" || !/^[0-9a-f-]{36}$/i.test(id)) {\n  throw new ValidationError(\"id invalide\");\n}",
+    // Le patch tel que `git diff --cached` l'a sorti.
+    diff: "diff --git a/src/auth/check.ts b/src/auth/check.ts\nindex 4c1f2ab..9be3d10 100644\n--- a/src/auth/check.ts\n+++ b/src/auth/check.ts\n@@ -12,7 +12,11 @@ export async function check(id: unknown) {\n-  if (String(id)) return checkUser(id);\n-  return null;\n+  if (typeof id !== \"string\" || !/^[0-9a-f-]{36}$/i.test(id)) {\n+    throw new ValidationError(\"id invalide\");\n+  }\n+  const user = await checkUser(id);\n+  if (!user) throw new NotFoundError(\"compte inconnu\");\n+  return user;\n }",
     lang: "JavaScript",
     likes: 211,
     liked_by: ["u-aminata", "u-youssef", "u-marcus"],

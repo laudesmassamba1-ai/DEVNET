@@ -241,26 +241,29 @@ function toHex(value: string, fallback: string): string {
 export type CodePalette = ReturnType<typeof readCodePalette>;
 
 export function readCodePalette() {
+  /* Repli rendu avant la première feuille de style : les mêmes valeurs
+     que `app/tokens.css`, dans le même ordre. Un repli plus chaud que
+     la palette réelle fait vaciller les couleurs au premier rendu. */
   const F = {
-    bg: "#191914",
-    plain: "#ECE9DF",
-    keyword: "#FFAD7E",
-    string: "#8FCB9E",
-    number: "#E6BC75",
-    function: "#E4C1A9",
-    type: "#E6BC75",
-    comment: "#9A978B",
-    punct: "#C9C4B8",
-    app: "#11110E",
-    surface: "#191914",
-    surface2: "#201F19",
-    line: "#2A2A23",
-    line2: "#35352D",
-    chalk2: "#C9C4B8",
-    chalk4: "#9A978B",
-    signal: "#FF7A45",
-    success: "#5FBF86",
-    danger: "#D95F5F",
+    bg: "#08080A",
+    plain: "#E6E6E3",
+    keyword: "#FF7B72",
+    string: "#A5D6FF",
+    number: "#79C0FF",
+    function: "#D2A8FF",
+    type: "#7EE787",
+    comment: "#8B949E",
+    punct: "#B9BDC1",
+    app: "#0B0B0C",
+    surface: "#121213",
+    surface2: "#1A1A1B",
+    line: "#282828",
+    line2: "#3A3A3C",
+    chalk2: "#D8D8D5",
+    chalk4: "#8C8C8C",
+    signal: "#FFFFFF",
+    success: "#86E58F",
+    danger: "#FF9B91",
   };
   if (typeof window === "undefined") return F;
   const s = getComputedStyle(document.documentElement);

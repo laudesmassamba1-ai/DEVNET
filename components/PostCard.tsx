@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Avatar } from "./Avatar";
 import { LinkPreviewCard } from "./LinkPreviewCard";
 import { CodeBlock } from "./CodeBlock";
+import { DiffBlock, OutputBlock } from "./DiffBlock";
 import { Icon, asIconName } from "./Icon";
 import { Motion, useCount, useInView } from "./Motion";
 import { ReactionPicker } from "./ReactionPicker";
@@ -433,6 +434,22 @@ export function PostCard({
         {post.has_code && (
           <Motion role="scale">
             <CodeBlock code={post.code} lang={post.lang} variant="paper" lineNumbers executable />
+          </Motion>
+        )}
+
+        {/* ── Sortie et patch : deux pièces jointes réelles ──
+            Elles viennent de la base (migration 087), collées depuis une
+            exécution ou un `git diff`. Rien n'est simulé ici : sans
+            champ, rien ne se dessine. */}
+        {post.output && (
+          <Motion role="fade">
+            <OutputBlock output={post.output} />
+          </Motion>
+        )}
+
+        {post.diff && (
+          <Motion role="fade">
+            <DiffBlock patch={post.diff} />
           </Motion>
         )}
 

@@ -105,16 +105,20 @@ export interface Level {
  * « s'accélère » puis se calme, au lieu d'une longue plate puis d'un mur.
  */
 export const LEVELS: Level[] = [
-  { level: 1,  min: 0,    title: "Nouveau",        motto: "Tout le monde commence ici." },
-  { level: 2,  min: 60,   title: "Explorateur",    motto: "Tu as publishé. C'est déjà ça." },
-  { level: 3,  min: 150,  title: "Apprenti",       motto: "Le fil devient une habitude." },
-  { level: 4,  min: 320,  title: "Contributeur",   motto: "On te lit, et on répond." },
-  { level: 5,  min: 600,  title: "Bâtisseur",      motto: "Tu ne fais plus qu'ajouter." },
-  { level: 6,  min: 1050, title: "Pédagogue",      motto: "Tu aides les autres à avancer." },
-  { level: 7,  min: 1700, title: "Architecte",     motto: "Tu penses en structures." },
-  { level: 8,  min: 2700, title: "Gardien",        motto: "Le réseau compte sur toi." },
-  { level: 9,  min: 4200, title: "Ambassadeur",    motto: "Ta voix porte au-delà." },
-  { level: 10, min: 6500, title: "Légende",        motto: "Nkran : le savoir se transmet." },
+  /* Les titres disent ce que le compte a réellement fait, pas ce qu'il
+     vaut. Pas de « Légende », pas de « Ambassadeur » : ces mots
+     flattent sans rien mesurer, et c'est exactement la signature des
+     interfaces générées. Le mot d'appui, lui, renvoie à une mesure. */
+  { level: 1,  min: 0,    title: "Compte neuf",    motto: "Rien de publié pour l'instant." },
+  { level: 2,  min: 60,   title: "Premier jet",    motto: "Une publication au compteur." },
+  { level: 3,  min: 150,  title: "Lecteur",        motto: "Tu lis, tu votes, tu signales." },
+  { level: 4,  min: 320,  title: "Auteur",         motto: "Tes publications sont lues." },
+  { level: 5,  min: 600,  title: "Contributeur",   motto: "Tu déposes du code dans le dépôt." },
+  { level: 6,  min: 1050, title: "Répondant",      motto: "Tu réponds aux questions du fil." },
+  { level: 7,  min: 1700, title: "Correcteur",     motto: "Tes relectures sont retenues." },
+  { level: 8,  min: 2700, title: "Formateur",      motto: "Une de tes réponses a débloqué quelqu'un." },
+  { level: 9,  min: 4200, title: "Mainteneur",     motto: "Tu tiens ce que tu as ouvert." },
+  { level: 10, min: 6500, title: "Ancien",         motto: "Le palier le plus haut ; il vient avec la durée." },
 ];
 
 export interface LevelState extends Level {

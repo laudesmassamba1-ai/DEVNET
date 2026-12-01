@@ -51,7 +51,7 @@ export function PostOwnerTools({
         >
           <Icon name="trash" size={14} className="text-danger" />
           <span className="mr-auto">
-            Supprimer ce post ? Ses commentaires et ses likes partent avec.
+            Supprimer cette publication ? Ses commentaires et ses votes partent avec.
           </span>
           <button
             type="button"

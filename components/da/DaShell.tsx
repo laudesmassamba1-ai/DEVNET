@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Icon, type IconName } from "@/components/Icon";
-import { DaDock } from "@/components/da/DaDock";
+import { DaSidebar } from "@/components/da/DaSidebar";
 import { DaIcon } from "@/components/da/DaIcon";
 import { Kbd } from "@/components/ui/Kbd";
 import { useSession } from "@/hooks/useSession";
@@ -49,6 +49,9 @@ export function DaShell({
 }) {
   const router = useRouter();
   const search = useRef<HTMLInputElement>(null);
+  /* Le hamburger ne fait qu'une chose : ranger la colonne, pour rendre
+     toute la largeur à la lecture. */
+  const [sideOpen, setSideOpen] = useState(true);
   /* Le hamburger sert à une seule chose : ranger ou rouvrir le panneau
      Répertoire, pour laisser la place à la lecture sur les petits écrans. */
 
@@ -134,18 +137,17 @@ export function DaShell({
          disparu, il est descendu en pied de colonne : c'est un état de la
          machine, pas une commande de l'utilisateur. */}
       <header className="da-topbar">
-        {/* La marque reprend la première place de la barre : le hamburger
-            n'a plus de colonne à ranger, la navigation est devenue un
-            dock. */}
-        <Link href="/feed" className="da-topbar__brand" aria-label="DevNet, retour au fil">
-          <span className="da-brand__mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32">
-              <rect width="32" height="32" rx="9" fill="var(--or)" />
-              <path d="M8 10l6 6-6 6M16 22h8" fill="none" stroke="var(--ink)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
-          <span className="da-topbar__name">DevNet</span>
-        </Link>
+        <button
+          type="button"
+          onClick={() => setSideOpen((v) => !v)}
+          aria-expanded={sideOpen}
+          aria-controls="da-side2"
+          aria-label={sideOpen ? "Ranger la colonne" : "Ouvrir la colonne"}
+          title={sideOpen ? "Ranger la colonne" : "Ouvrir la colonne"}
+          className="da-topbar__menu"
+        >
+          <DaIcon name="menu" size={18} />
+        </button>
 
         <form action="/search" role="search" className="da-topbar__search">
           <label htmlFor="da-topbar-search" className="sr-only">Rechercher sur DevNet</label>
@@ -155,7 +157,7 @@ export function DaShell({
             ref={search}
             name="q"
             type="search"
-            placeholder="Rchercher un extrait, un dépôt, un dev…"
+            placeholder="Rechercher un extrait, un dépôt, un dev…"
             className="min-w-0 flex-1 bg-transparent text-13 text-chalk placeholder:text-chalk-4"
           />
           <Kbd>⌘K</Kbd>
@@ -193,10 +195,9 @@ export function DaShell({
         </div>
       </header>
 
-    <div className={`da-app ${rail ? "" : "da-app--norail"}`}>
-      {/* La navigation n'est plus une colonne mais un dock : voir
-          `components/da/DaDock.tsx`. Le comptage reste réel. */}
-      <DaDock
+    <div className={`da-app ${sideOpen ? "" : "da-app--noside"} ${rail ? "" : "da-app--norail"}`}>
+      {/* Colonne de navigation : voir `components/da/DaSidebar.tsx`. */}
+      <DaSidebar
         items={NAV.map((item) => ({
           href: item.href,
           label: item.label,
@@ -205,17 +206,24 @@ export function DaShell({
             item.href === "/notifications" ? unread.total
             : item.href === "/messages" ? unread.message
             : undefined,
+          hot: item.href === "/messages" || item.href === "/notifications",
         }))}
         communities={communities.map((c) => ({ slug: c.slug, name: c.name }))}
-        profile={profile ? { pseudo: profile.pseudo, prenom: profile.prenom, avatar_url: profile.avatar_url } : null}
+        profile={profile ? {
+          pseudo: profile.pseudo,
+          prenom: profile.prenom,
+          avatar_url: profile.avatar_url,
+          filiere: profile.filiere ?? null,
+        } : null}
         onSignOut={async () => {
           await api.auth.signOut();
           router.replace("/login");
         }}
-        extra={[
+        secondary={[
           { href: "/aide", label: "Aide", icon: "help" },
           { href: "/settings", label: "Paramètres", icon: "settings" },
         ]}
+        status={{ label: "noyau", value: "Python 3 · Pyodide" }}
       />
 
       <main className="da-center">

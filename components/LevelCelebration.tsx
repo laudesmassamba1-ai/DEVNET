@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { levelFor } from "@/lib/gamification";
-import { Icon } from "./Icon";
 import { Sheet } from "./Sheet";
 
 /**
@@ -29,21 +28,7 @@ import { Sheet } from "./Sheet";
 /** Le palier vu est mémorisé localement : rien de sensible, juste un niveau. */
 const LEVEL_SEEN_KEY = "devnet:level-seen";
 
-/* Les glyphes du métier. Les couleurs sont des jetons — jamais un hex. */
-const CONFETTI = [
-  { text: "</>", ink: "var(--color-signal)" },
-  { text: "{ }", ink: "var(--color-phosphor)" },
-  { text: ";", ink: "var(--color-chalk-3)" },
-  { text: "01", ink: "var(--color-warn)" },
-  { text: "&&", ink: "var(--color-info)" },
-  { text: "=>", ink: "var(--color-signal-soft)" },
-  { text: "#", ink: "var(--color-chalk-4)" },
-  { text: "git", ink: "var(--color-phosphor)" },
-  { text: "||", ink: "var(--color-signal)" },
-  { text: "$", ink: "var(--color-chalk-3)" },
-  { text: "!=", ink: "var(--color-warn)" },
-  { text: "[]", ink: "var(--color-info)" },
-] as const;
+
 
 function readSeenLevel(): number | null {
   try {
@@ -97,57 +82,27 @@ export function LevelCelebration({ xp }: { xp?: number }) {
 
   return (
     <Sheet open onClose={close} title="Palier franchi">
-      <div className="relative overflow-hidden">
-        {/* La pluie de glyphes : les caractères du métier tombent une
-            fois, puis la feuille reste seule — le plaisir est rare et
-            mérité, jamais une boucle. */}
-        <div aria-hidden className="pointer-events-none absolute inset-0">
-          {CONFETTI.map((glyph, i) => (
-            <span
-              key={i}
-              className="confetti-glyph"
-              style={{
-                left: `${(i * 37 + 8) % 96}%`,
-                color: glyph.ink,
-                animationDelay: `${(i % 6) * 90}ms`,
-                "--confetti-spin": `${(i % 2 ? 1 : -1) * (90 + (i % 5) * 70)}deg`,
-              } as React.CSSProperties}
-            >
-              {glyph.text}
-            </span>
-          ))}
+      <div className="flex flex-col gap-4 px-2 pb-2">
+        {/* Ni pluie de glyphes ni éclat : un bloc blanc, une mesure.
+            Le palier est une information, pas une récompense à fêter. */}
+        <div className="flex size-16 items-center justify-center rounded-(--radius-pill) bg-chalk font-mono text-display-l font-bold text-void">
+          {celebration.level}
         </div>
 
-        <div className="flex flex-col items-center gap-4 px-2 pb-2 text-center">
-        {/* Le cachet éclate une fois (`mo-burst`, one-shot) : c'est le
-            seul « plaisir » du contrat d'expérience, dépensé ici. */}
-        <div
-          className="mo-burst flex size-16 items-center justify-center rounded-[var(--radius-pill)]"
-          style={{
-            background: "var(--story-ring-gradient)",
-            boxShadow: "var(--shadow-sh-2)",
-          }}
-        >
-          <Icon name="trophy" size={24} strokeWidth={2} className="text-void" />
-        </div>
-
-        <p className="label-micro text-chalk-4">Palier {celebration.level}</p>
+        <p className="label-micro text-chalk-4">Palier atteint</p>
         <p className="font-display text-display-l font-bold leading-none tracking-tight text-chalk">
           {celebration.title}
         </p>
-        <p className="px-4 text-13 leading-(--lh-body) text-chalk-3">
+        <p className="text-13 leading-(--lh-body) text-chalk-3">
           {celebration.motto}
         </p>
         <button
           type="button"
           onClick={close}
-          className="mo-press mt-2 flex min-h-(--h-tap) w-full items-center justify-center
-            rounded-(--radius-input) bg-signal px-4 text-sm font-bold text-void
-            transition-opacity duration-(--d-fast) hover:opacity-90"
+          className="da-btn da-btn--on da-btn--block"
         >
           Continuer
         </button>
-        </div>
       </div>
     </Sheet>
   );

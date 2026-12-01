@@ -132,7 +132,7 @@ function achievementStory(a: ReturnType<typeof achievementsFor>[number]) {
     "a-jury": "Tu l'as obtenu en notant honnêtement les projets de la communauté et en donnant un avis de qualité.",
     "a-outils": "Tu l'as obtenu en publiant des extraits de code réutilisables et utiles pour les autres.",
     "a-construction": "Tu l'as obtenu en lançant et en faisant vivre un ou plusieurs projets de bout en bout.",
-    "a-magnet": "Tu l'as obtenu grâce aux likes reçus sur tes contributions, qui prouvent que ton travail est remarqué.",
+    "a-magnet": "Tu l'as obtenu grâce aux votes reçus sur tes contributions, qui prouvent que ton travail est remarqué.",
     "a-endurance": "Tu l'as obtenu en maintenant une série d'activité longue et régulière, sans perdre le rythme.",
     "a-polyglotte": "Tu l'as obtenu en codant dans plusieurs langages, ce qui montre une base technique plus large.",
     "a-regulier": "Tu l'as obtenu en terminant plusieurs défis quotidiens de façon régulière, petit à petit.",

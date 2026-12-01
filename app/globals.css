@@ -177,8 +177,13 @@
   --color-code-number:  var(--code-number);
   --color-code-function:var(--code-function);
   --color-code-type:    var(--code-type);
+  --color-code-prop:    var(--code-prop);
   --color-code-comment: var(--code-comment);
   --color-code-punct:   var(--code-punct);
+  --color-diff-add:     var(--diff-add);
+  --color-diff-del:     var(--diff-del);
+  --color-diff-add-tx:  var(--diff-add-tx);
+  --color-diff-del-tx:  var(--diff-del-tx);
 
   /* ── Espacement : base 4 px ── */
   --space-xs:  4px;
@@ -378,8 +383,13 @@
   --color-code-number:  var(--code-number);
   --color-code-function:var(--code-function);
   --color-code-type:    var(--code-type);
+  --color-code-prop:    var(--code-prop);
   --color-code-comment: var(--code-comment);
   --color-code-punct:   var(--code-punct);
+  --color-diff-add:     var(--diff-add);
+  --color-diff-del:     var(--diff-del);
+  --color-diff-add-tx:  var(--diff-add-tx);
+  --color-diff-del-tx:  var(--diff-del-tx);
 }
 
 
@@ -663,7 +673,7 @@ body:has(.da-app) {
      au lieu d'être fixé à 640 px, et des gouttières séparent les
      panneaux au lieu de les coller. Au-delà de 1720 px, on cesse
      d'étirer — la mesure de lecture a une limite. */
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: 248px minmax(0, 1fr) 320px;
   column-gap: 28px;
   justify-content: center;
   width: 100%;
@@ -673,18 +683,19 @@ body:has(.da-app) {
 }
 /* Répertoire rangé par le hamburger : la colonne disparaît, le centre
    reprend sa place. Le rail d'icônes reste, lui, accessible. */
-.da-app--nodir {
+.da-app--noside {
   grid-template-columns: minmax(0, 1fr) 320px;
 }
+.da-app--noside > .da-side2 { display: none; }
 /* La colonne latérale n'existe plus : le hamburger n'a plus rien à
    ranger, il ouvre la recherche globale, qui est la porte qui manque. */
 .da-app--nodir .da-dir { display: none; }
 /* Vue sans rail de contexte : la colonne « Inspecteur » disparaît plutôt
    que de rester vide, et la lecture reprend la place. */
 .da-app--norail {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: 248px minmax(0, 1fr);
 }
-.da-app--norail.da-app--nodir { grid-template-columns: minmax(0, 1fr); }
+.da-app--norail.da-app--noside { grid-template-columns: minmax(0, 1fr); }
 .da-app--norail .da-rail { display: none; }
 
 .da-side {
@@ -901,7 +912,7 @@ body:has(.da-app) {
 @media (max-width: 1179px) {
   .da-app { grid-template-columns: minmax(0, 1fr); column-gap: 20px; }
   .da-app > .da-rail { display: none; }
-  .da-dock { display: none; }
+  .da-app > .da-side2 { display: none; }
   .da-dir, .da-rail { display: none; }
   .da-topbar__kernel { display: none; }
 }
@@ -998,8 +1009,13 @@ body:has(.da-app) {
   --color-code-number:  var(--code-number);
   --color-code-function:var(--code-function);
   --color-code-type:    var(--code-type);
+  --color-code-prop:    var(--code-prop);
   --color-code-comment: var(--code-comment);
   --color-code-punct:   var(--code-punct);
+  --color-diff-add:     var(--diff-add);
+  --color-diff-del:     var(--diff-del);
+  --color-diff-add-tx:  var(--diff-add-tx);
+  --color-diff-del-tx:  var(--diff-del-tx);
 }
 
 /* ================================================================
@@ -2112,6 +2128,46 @@ input[type="search"]::-webkit-search-decoration {
   .tok-type     { color: var(--color-code-type); font-weight: 700; }
   .tok-comment  { color: var(--color-code-comment); font-style: italic; }
   .tok-punct    { color: var(--color-code-punct); }
+
+  /* ── Diff ──
+     La couleur dit où le changement va : + à droite, − à gauche. Le
+     fond reste une teinte neutre à 9 % — un lavis, pas un aplat — et
+     la barre de 2 px porte la teinte pleine. Le signe, lui, se colore. */
+  .da-diff {
+    /* `overflow: hidden` et non `auto` seulement : sans coupe, le fond
+       lavé des lignes dépassait le coin arrondi du cadre. */
+    overflow: hidden auto;
+    border: 1px solid var(--ln);
+    border-radius: var(--radius-input);
+    background: var(--code-bg);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .da-diff__file {
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--ln);
+    color: var(--color-code-comment);
+    font-size: 12px;
+  }
+  .da-diff__row {
+    display: block;
+    padding: 0 12px 0 10px;
+    border-left: 2px solid transparent;
+    white-space: pre;
+  }
+  .da-diff__row--add {
+    border-left-color: var(--color-diff-add);
+    background: var(--diff-add-bg);
+    color: var(--color-diff-add);
+  }
+  .da-diff__row--del {
+    border-left-color: var(--color-diff-del);
+    background: var(--diff-del-bg);
+    color: var(--color-diff-del);
+  }
+  .da-diff__row--hunk { color: var(--color-code-number); }
+  .da-diff__row--ctx { color: var(--color-code-plain); }
 
   /* Numéros de ligne : jamais sélectionnés, ils ne sont pas du texte.
      Le jeton suit le PANNEAU et non le thème : `--color-chalk-4` restait
@@ -3310,3 +3366,208 @@ a,
 @media (max-width: 1179px) {
   .da-dockwrap { display: none; }
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   COLONNE DE NAVIGATION — moderne par la retenue
+   ══════════════════════════════════════════════════════════════════ */
+.da-side2 {
+  position: sticky;
+  top: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  height: calc(100dvh - 48px);
+  padding: 14px 12px 16px;
+  border-right: 1px solid var(--ln);
+  overflow-y: auto;
+  /* Pas de fond : la colonne se fond dans la page et le filet seul la
+     sépare du fil. Un aplat peint lui prêterait une importance qu'elle
+     n'a pas. */
+}
+.da-side2__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 14px;
+}
+.da-side2__brandname {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--tx);
+}
+.da-side2__list { display: flex; flex-direction: column; gap: 2px; }
+.da-side2__list--end {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ln);
+}
+.da-side2__head {
+  margin: 16px 10px 5px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tx-4);
+}
+.da-side2__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Le pied de colonne reste en place quand la liste défile : la porte
+   d'écriture et le compte sont ce qu'on vient chercher. */
+.da-side2__foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding: 12px 0 14px;
+  background: var(--bg);
+}
+.da-side2__item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-input);
+  color: var(--mu);
+  font-size: 14px;
+  font-weight: 550;
+  transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+
+.da-side2__item:hover { color: var(--tx); border-color: var(--ln); }
+.da-side2__item--on {
+  background: var(--w5);
+  border-color: var(--w5);
+  color: var(--v0);
+  font-weight: 650;
+}
+.da-side2__item--on:hover { background: var(--w4); border-color: var(--w4); color: var(--v0); }
+.da-side2__n {
+  margin-left: auto;
+  flex: none;
+  min-width: 22px;
+  padding: 1px 6px;
+  border: 1px solid var(--v5);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--tx-4);
+  text-align: center;
+}
+.da-side2__item--on .da-side2__n { border-color: rgba(0 0 0 / 30%); color: var(--v0); }
+.da-side2__n--hot { background: var(--w5); border-color: var(--w5); color: var(--v0); font-weight: 700; }
+.da-side2__count { margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--tx-4); }
+.da-side2__cube {
+  display: flex;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ln);
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--tx-4);
+}
+.da-side2__item--com { font-family: var(--font-mono); font-size: 13px; }
+.da-side2__me {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 9px 10px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-card);
+  color: var(--mu);
+  transition: border-color 120ms ease;
+}
+.da-side2__me:hover { border-color: var(--tx-4); }
+.da-side2__mename {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--tx);
+}
+.da-side2__mehandle {
+  display: block;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--tx-4);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.da-side2__publish {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 12px;
+  white-space: nowrap;
+  border: 1px solid var(--w5);
+  border-radius: var(--radius-input);
+  background: var(--w5);
+  color: var(--v0);
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  transition: background-color 120ms ease;
+}
+.da-side2__publish:hover { background: var(--w4); }
+.da-side2__publish kbd { margin-left: auto; }
+.da-side2__status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 6px 10px 0;
+  font-size: 12px;
+  color: var(--tx-4);
+}
+
+/* Sortie de console : surface d'éditeur, encre sans couleur. */
+.da-out { margin: 0; }
+.da-out__head,
+.da-diff__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tx-4);
+}
+.da-out__prompt { color: var(--tx); }
+.da-out__body {
+  display: flex;
+  flex-direction: column;
+  overflow-x: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-input);
+  background: var(--code-bg);
+  color: var(--color-code-plain);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.da-out__body code { white-space: pre; }
+.da-out__more { color: var(--color-code-comment); }
+.da-diff-fig { margin: 0; }
+.da-diff__stat--add { color: var(--color-diff-add-tx); }
+.da-diff__stat--del { color: var(--color-diff-del-tx); }
+.da-diff__meta { margin-left: auto; text-transform: none; color: var(--tx-4); }

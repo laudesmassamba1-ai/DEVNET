@@ -100,7 +100,7 @@ function LevelCard({ stats }: { stats: ProgressStats }) {
           ["Posts", stats.posts],
           ["Code", stats.codePosts],
           ["Groupes", stats.groupMessages],
-          ["Likes", stats.likes],
+          ["Votes", stats.likes],
         ].map(([label, value]) => (
           <div key={label as string}>
             <dd className="tnum font-display text-17 font-bold leading-none">
@@ -308,7 +308,7 @@ function badgeStory(b: { id: string; earned: boolean; hint: string; progress: nu
     "streak-7": "Tu l'as obtenu en faisant preuve de régularité sur une semaine complète d'activité.",
     "streak-30": "Tu l'as obtenu avec une série longue, ce qui montre une présence soutenue dans la communauté.",
     "helper": "Tu l'as obtenu en répondant à des personnes dans les groupes et en aidant la discussion avancer.",
-    "magnetic": "Tu l'as obtenu en recevant beaucoup de likes, c'est-à-dire en créant des contributions qui intéressent les autres.",
+    "magnetic": "Tu l'as obtenu en recevant beaucoup de votes, c'est-à-dire en créant des contributions qui intéressent les autres.",
     "nocturnal": "Tu l'as obtenu en contribuant de nuit, quand la plupart des gens sont à l'arrêt.",
     "polyglot": "Tu l'as obtenu en déclarant plusieurs langages, ce qui montre une base technique plus large.",
     "identity": "Tu l'as obtenu en remplissant ta bio, ce qui rend ton profil plus lisible et plus crédible.",

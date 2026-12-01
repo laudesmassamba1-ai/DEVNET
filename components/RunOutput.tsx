@@ -156,7 +156,7 @@ export function RunOutput({ outcome }: { outcome: RunOutcome }) {
         {running && outcome.output.length === 0 && !outcome.error && (
           <div className="flex items-center gap-2 px-3 py-2.5 font-mono text-(--text-code)">
             <span className="text-signal">&rsaquo;</span>
-            <span className="mo-breathe inline-block h-[1em] w-[0.55em] bg-signal/80" />
+            <span className="mo-breathe inline-block h-[1em] w-[0.55em] bg-chalk" />
           </div>
         )}
 
@@ -180,15 +180,6 @@ export function RunOutput({ outcome }: { outcome: RunOutcome }) {
         )}
       </section>
 
-      {/* Le balayage : une ligne qui descend la console pendant que le
-          moteur travaille. Il est hors du flux (absolu) et hors du
-          `aria-live`, sinon chaque passage serait annoncé. */}
-      {busy && (
-        <div
-          aria-hidden
-          className="mo-scan pointer-events-none absolute inset-x-0 top-[34px] h-px bg-signal/70"
-        />
-      )}
     </Motion>
   );
 }
