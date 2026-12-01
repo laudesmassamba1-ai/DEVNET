@@ -1,0 +1,71 @@
+/*
+ * DevNet — jetons bruts de la direction artistique.
+ *
+ * Seul fichier autorisé à contenir des couleurs en dur. Les composants
+ * consomment les alias Tailwind définis dans `globals.css` ; un écran qui
+ * écrit `#…` contourne le thème et casse la règle DA-01.
+ */
+
+:root,
+[data-theme="dark"] {
+  --bg: #0B0A09;
+  --s1: #171412;
+  --s2: #1F1B18;
+  --ln: #26211D;
+  --tx: #F5F0E8;
+  --mu: #9E958C;
+  /* Quatrième niveau d'encre : plus bas que `mu`, mais encore à 4,5:1 sur
+     les trois fonds. Un texte « discret » illisible n'est pas discret, il
+     est absent. */
+  --tx-4: #918880;
+
+  --or: #FF5B1F;
+  --or-tx: #FF5B1F;
+  --bl: #2F5BFF;
+  --gd: #E8A838;
+  --gl: #10B981;
+  --pp: #F2ECE1;
+  --pi: #0B0A09;
+  --ink: #160A04;
+
+  --av-1: #E8A838;
+  --av-2: #10B981;
+  --av-3: #FF5B1F;
+  --av-4: #2F5BFF;
+  --av-5: #F2ECE1;
+
+  --code-bg: #191914;
+  --code-plain: #ECE9DF;
+  --code-keyword: #FFAD7E;
+  --code-string: #8FCB9E;
+  --code-number: #E6BC75;
+  --code-function: #E4C1A9;
+  --code-type: #E6BC75;
+  --code-comment: #AAA699;
+  --code-punct: #C9C4B8;
+
+  --hero-grid: color-mix(in srgb, var(--pi) 18%, var(--pp));
+  --signal-soft: #FFC68E;
+  --signal-glow: rgb(255 138 61 / 50%);
+  --signal-ring-glow: rgb(255 138 61 / 35%);
+  --overlay-veil: rgb(17 17 14 / 72%);
+}
+
+[data-theme="light"] {
+  --bg: #F4EFE6;
+  --s1: #FBF8F2;
+  --s2: #EAE3D6;
+  --ln: #D9D1C1;
+  --tx: #14120F;
+  --mu: #5E574B;
+  --tx-4: #6A6256;
+
+  --or: #FF5B1F;
+  --or-tx: #B93808;
+  --bl: #4C5BFF;
+  --gd: #7A5E0E;
+  --gl: #1F7A5C;
+  --pp: #14100D;
+  --pi: #EFE6D4;
+  --ink: #160A04;
+}

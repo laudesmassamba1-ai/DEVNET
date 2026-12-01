@@ -5,7 +5,6 @@ export const ACTION =
   "active:translate-y-px";
 
 /** Icône seule : même cible, sans largeur de texte. */
-export const ACTION_ICON = `${ACTION} px-0`;
 
 /** Ligne de la feuille d'actions : même hauteur de cible que la barre. */
 export const MENU_ROW =

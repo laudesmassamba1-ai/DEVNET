@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { LandingActions } from "@/components/LandingActions";
+import { LandingAutoEnter } from "@/components/LandingAutoEnter";
 import { Logo } from "@/components/Logo";
 import { PublicFooter } from "@/components/PublicFooter";
 
@@ -54,9 +57,16 @@ const AUDIENCES = [
   },
 ] as const;
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  /* Un membre connecté n'a pas d'écran intermédiaire : la racine le mène
+     directement dans le fil. La page d'accueil reste pour les visiteurs
+     non connectés (c'est elle qui est indexée et partagée). */
+  const store = await cookies();
+  if (store.get("devnet_session")?.value) redirect("/feed");
+
   return (
     <main className="min-h-dvh bg-page text-chalk">
+      <LandingAutoEnter />
       <header className="sticky top-0 z-(--z-sticky) border-b border-line-2 glass-strong">
         <div className="mx-auto flex h-(--h-topbar) max-w-7xl items-center gap-3 px-5">
           <Link

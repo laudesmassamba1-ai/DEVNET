@@ -41,12 +41,12 @@ export function FeedShapes() {
         </pattern>
         {/* Moitié droite du disque orange, en trame de points. */}
         <clipPath id={half}>
-          <rect x="490" y="0" width="150" height="300" />
+          <rect x="440" y="0" width="200" height="300" />
         </clipPath>
         {/* Le demi-disque ocre dépasse du bord droit : seul son flanc
             gauche est peint, comme si la forme continuait hors cadre. */}
         <clipPath id={edge}>
-          <rect x="588" y="0" width="52" height="300" />
+          <rect x="608" y="0" width="32" height="300" />
         </clipPath>
       </defs>
       <rect width="640" height="300" fill={`url(#${grid})`} />
@@ -54,12 +54,12 @@ export function FeedShapes() {
           orange à trame, carré bleu traversé par un viseur, demi-disque
           ocre au bord droit. Quatre formes, aucune décoration de plus. */}
       <g filter={`url(#${paint})`}>
-        <circle cx="404" cy="150" r="86" fill="none" stroke="var(--pi)" strokeWidth="1.5" strokeDasharray="3 9" />
-        <circle cx="490" cy="150" r="86" fill="var(--or)" />
-        <circle cx="490" cy="150" r="86" fill={`url(#${dots})`} clipPath={`url(#${half})`} />
-        <rect x="544" y="64" width="130" height="130" fill="var(--bl)" />
-        <path d="M594 96v108M560 150h108" stroke="var(--av-5)" strokeWidth="2" />
-        <circle cx="666" cy="150" r="70" fill="var(--gd)" clipPath={`url(#${edge})`} />
+        <circle cx="352" cy="150" r="84" fill="none" stroke="var(--pi)" strokeWidth="1.5" strokeDasharray="3 9" />
+        <circle cx="440" cy="150" r="84" fill="var(--or)" />
+        <circle cx="440" cy="150" r="84" fill={`url(#${dots})`} clipPath={`url(#${half})`} />
+        <rect x="470" y="74" width="104" height="104" fill="var(--bl)" />
+        <path d="M522 60v132M456 126h132" stroke="var(--av-5)" strokeWidth="2" />
+        <circle cx="620" cy="150" r="62" fill="var(--gd)" clipPath={`url(#${edge})`} />
       </g>
       <rect width="640" height="300" filter={`url(#${grain})`} />
     </svg>
@@ -69,8 +69,6 @@ export function FeedShapes() {
 export function FeedHero() {
   return (
     <section className="da-hero" aria-labelledby="feed-title">
-      <span className="da-hero__tag da-hero__tag--tl">devnet / fil</span>
-      <span className="da-hero__tag da-hero__tag--tr">n° 01</span>
       <h1 id="feed-title" className="da-hero__title">
         Fil<b aria-hidden="true">_</b>
       </h1>

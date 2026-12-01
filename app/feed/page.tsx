@@ -205,7 +205,18 @@ export default function FeedPage() {
   }, [posts]);
 
   useEffect(() => {
-    const openComposer = () => setOpen(true);
+    // L'événement peut porter le mode demandé : le bouton « code » ouvre
+    // directement le composeur en mode code (éditeur + console).
+    const openComposer = (event: Event) => {
+      const kind = (event as CustomEvent<{ kind?: string }>).detail?.kind;
+      if (kind === "code") {
+        setIsCode(true);
+        /* Mise à jour fonctionnelle : l'effet ne doit pas lire `lang` en
+           closure, sinon il écraserait un choix fait plus tôt. */
+        setLang((current) => current || "Python");
+      }
+      setOpen(true);
+    };
     window.addEventListener(OPEN_POST_COMPOSER_EVENT, openComposer);
 
     if (new URLSearchParams(window.location.search).get("compose") === "1") {
@@ -1067,18 +1078,18 @@ export default function FeedPage() {
         */}
         <div className="flex w-full min-w-0 items-start gap-6 overflow-x-clip">
         <div className="w-full min-w-0 flex-1">
-        {/* En-tête d'onglet IDE (maquette) : fil d'Ariane + onglet actif.
-            L'onglet README est décoratif ici : il nomme la vue courante,
-            il ne ferme rien. */}
+        {/* En-tête d'onglet IDE (maquette) : fil d'Ariane + onglet de la
+            vue courante. Rien n'est décoratif : l'onglet dit où l'on est,
+            et le × d'un fichier ouvert n'a pas de sens ici — il n'y a
+            rien à fermer, donc il n'y a pas de ×. */}
         <div className="mb-3 flex items-center justify-between gap-3">
-          <p className="font-mono text-13 text-chalk-3" aria-hidden="true">
-            DevNet&nbsp;/&nbsp;<span className="font-bold text-chalk">Fil_</span>
+          <p className="font-mono text-13 text-chalk-3">
+            <span aria-hidden="true">DevNet&nbsp;/&nbsp;</span>
+            <span className="inline-flex items-center gap-2 rounded-(--radius-chip) border border-line bg-surface px-2.5 py-1">
+              <Icon name="file-text" size={14} strokeWidth={1.75} className="text-or" />
+              <span className="font-mono text-12 font-bold text-chalk">Fil_</span>
+            </span>
           </p>
-          <div className="flex items-center gap-2 border border-line bg-surface px-2.5 py-1.5">
-            <Icon name="file" size={14} strokeWidth={1.75} className="text-chalk-3" />
-            <span className="font-mono text-12 font-bold text-chalk">README</span>
-            <span aria-hidden="true" className="font-mono text-12 text-chalk-4">×</span>
-          </div>
         </div>
         <FeedHero />
 
@@ -1213,7 +1224,7 @@ export default function FeedPage() {
                   type="button"
                   aria-label={label}
                   title={label}
-                  onClick={() => window.dispatchEvent(new Event(OPEN_POST_COMPOSER_EVENT))}
+                  onClick={() => window.dispatchEvent(new CustomEvent(OPEN_POST_COMPOSER_EVENT, { detail: { kind: icon } }))}
                   className="flex size-8 items-center justify-center rounded-(--radius-chip) border border-line bg-surface-2 text-chalk-3 transition-colors hover:border-line-3 hover:text-chalk"
                 >
                   <Icon name={icon} size={16} strokeWidth={1.75} />
@@ -1496,7 +1507,14 @@ export default function FeedPage() {
 
           <button
             type="button"
-            onClick={() => setIsCode((value) => !value)}
+            onClick={() => {
+              const next = !isCode;
+              /* Le noyau annoncé dans la barre du haut est Python 3.10 :
+                 ouvrir le mode code sans langage ne rendait ni la console
+                 ni « Exécuter ». On pose le défaut, toujours modifiable. */
+              if (next && !lang) setLang("Python");
+              setIsCode(next);
+            }}
             aria-pressed={isCode}
             className={`${COMPOSER_TOOL} ${isCode ? COMPOSER_TOOL_ON : ""}`}
           >
@@ -1662,7 +1680,7 @@ export default function FeedPage() {
               {/* Aperçu en direct : on voit la coloration avant de publier. */}
               {code.trim() && (
                 <div className="mb-3">
-                  <CodeBlock code={code.trim()} lang={lang} variant="paper" maxHeight={260} />
+                  <CodeBlock code={code.trim()} lang={lang} variant="paper" maxHeight={260} executable />
                 </div>
               )}
               <textarea

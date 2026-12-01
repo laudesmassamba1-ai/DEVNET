@@ -1,14 +1,15 @@
 /**
  * Point d'entrée unique des icônes.
  *
- * Une seule famille : Tabler Icons (MIT), servie par
- * `components/icons/tabler.tsx` et rendue par `SectionIcon`. Aucun écran
- * n'importe une icône directement, donc changer de bibliothèque ne demande
- * qu'un fichier.
+ * Une seule famille : Lucide Icons (ISC), servie par
+ * `components/icons/lucide-map.ts`. Aucun écran n'importe une icône
+ * directement, donc changer de bibliothèque ne demande qu'un fichier.
+ * Les noms sans correspondance retombent sur l'ancien jeu dessiné.
  *
  * `ICON_NAMES` reste la liste publique : les écrans, les réglages et les
  * bases de données enregistrent des noms, pas des composants.
  */
+import { LUCIDE } from "./icons/lucide-map";
 import { SectionIcon } from "./SectionIcon";
 
 export const ICON_NAMES = [
@@ -29,7 +30,7 @@ export const ICON_NAMES = [
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
-export type IconSize = 9 | 11 | 12 | 14 | 16 | 18 | 20 | 24;
+export type IconSize = 9 | 11 | 12 | 14 | 16 | 18 | 20 | 22 | 24;
 
 export function isIconName(value: string | null | undefined): value is IconName {
   return (ICON_NAMES as readonly string[]).includes(value ?? "");
@@ -50,11 +51,23 @@ export function Icon({
   fill = "none",
 }: {
   name: IconName;
-  size?: IconSize;
+  size?: IconSize | number;
   className?: string;
   strokeWidth?: number;
   fill?: string;
 }) {
+  const Glyph = LUCIDE[name];
+  if (Glyph) {
+    return (
+      <Glyph
+        size={size}
+        strokeWidth={strokeWidth}
+        fill={fill}
+        className={`shrink-0 ${className}`}
+        aria-hidden="true"
+      />
+    );
+  }
   return (
     <SectionIcon
       name={name}

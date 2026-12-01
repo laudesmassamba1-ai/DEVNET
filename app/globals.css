@@ -28,14 +28,22 @@
   --color-chalk:      var(--tx);
   --color-chalk-2:    color-mix(in srgb, var(--tx) 82%, var(--mu) 18%);
   --color-chalk-3:    var(--mu);
-  --color-chalk-4:    color-mix(in srgb, var(--mu) 72%, var(--bg) 28%);
+  --color-chalk-4:    var(--tx-4);
   --color-line:       var(--ln);
-  --color-line-2:     color-mix(in srgb, var(--ln) 55%, var(--mu) 45%);
+  /* Filet porteur : à 55 % de `ln`, il tombait sous 3:1 (WCAG 1.4.11) et
+     les champs n'étaient plus délimités. Le mélange penche vers `mu`. */
+  --color-line-2:     color-mix(in srgb, var(--ln) 30%, var(--mu) 70%);
   --color-line-3:     var(--mu);
   --color-edge-strong:var(--mu);
   --color-signal:     var(--or);
-  --color-signal-d:   var(--or);
-  --color-signal-fill:var(--or);
+  /* Alias demandé par les classes `bg-or` / `text-or` / `border-or` de la
+     DA : sans lui, les boutons Publier et Exécuter restaient sans fond. */
+  --color-or:         var(--or);
+  --color-signal-d:   var(--or-tx);
+  /* Remplissage des boutons primaires : en thème clair, l'orange vif sous
+     une encre sombre ne tenait pas 4,5:1. `--or-tx` est l'orange sûr pour
+     le texte ; en sombre il est identique à `--or`, rien ne bouge. */
+  --color-signal-fill:var(--or-tx);
   --color-level:      var(--or);
 
   --color-phosphor:   var(--gl);
@@ -43,7 +51,7 @@
   --color-moss:       var(--gd);
 
   --color-ok:      var(--gl);
-  --color-danger:  var(--or);
+  --color-danger:  var(--or-tx);
   --color-warn:    var(--gd);
   --color-info:    var(--mu);
 
@@ -51,7 +59,7 @@
   --color-av-sage-bg:   var(--av-2); --color-av-sage-fg:   var(--ink);
   --color-av-pink-bg:   var(--av-3); --color-av-pink-fg:   var(--ink);
   --color-av-orange-bg: var(--av-1); --color-av-orange-fg: var(--ink);
-  --color-av-violet-bg: var(--av-4); --color-av-violet-fg: var(--ink);
+  --color-av-violet-bg: var(--av-4); --color-av-violet-fg: var(--tx);
 
 --gradient-amber-fire: var(--or);
 --gradient-ember:      var(--or);
@@ -203,9 +211,9 @@
   --breakpoint-wide:  90rem;  /* 1440 px */
 
   /* Quatre rayons, pas plus : étiquette, contrôle, bloc, point. */
-  --radius-chip:  4px;
-  --radius-input: 6px;
-  --radius-card:  8px;
+  --radius-chip:  6px;
+  --radius-input: 8px;
+  --radius-card:  12px;
   --radius-pill:  999px;
 
   /* ── Lueurs et anneaux (DS-01) ──────────────────────────────────
@@ -376,7 +384,7 @@
   top: 0;
   z-index: var(--z-nav);
   display: grid;
-  grid-template-columns: 1fr minmax(200px, 420px) 1fr;
+  grid-template-columns: auto 1fr minmax(200px, 420px) 1fr;
   align-items: center;
   gap: 16px;
   height: 48px;
@@ -384,6 +392,19 @@
   border-bottom: 1px solid var(--ln);
   background: var(--s1);
 }
+/* Hamburger : une seule mission, ranger ou rouvrir le panneau Répertoire. */
+.da-topbar__menu {
+  display: flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-chip);
+  color: var(--mu);
+  background: var(--s2);
+}
+.da-topbar__menu:hover { color: var(--tx); border-color: var(--or); }
 .da-topbar__brand {
   display: flex;
   align-items: center;
@@ -413,6 +434,7 @@
   justify-self: end;
   display: flex;
   align-items: center;
+  color: var(--gl);
 }
 
 /* ── Panneau Répertoire (charte, w-60) ───────────────────────── */
@@ -519,6 +541,32 @@
 }
 .da-dir__publish:hover { background: var(--or-hover, var(--or)); }
 
+/* La DA Bauhaus est sombre, comme les captures de référence : on fixe la
+   palette sombre tant que la page affiche le shell, quel que soit le thème
+   de l'OS. */
+body:has(.da-app) {
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--tx);
+}
+
+.da-ico { transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1), color 160ms ease; }
+.da-nav:hover .da-ico,
+.da-dir__item:hover .da-ico { transform: translateY(-1px) rotate(-6deg) scale(1.08); }
+.da-nav--on .da-ico { animation: da-ico-pop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.da-dir__publish:hover .da-ico,
+.da-nav--publish:hover .da-ico { animation: da-ico-spin 560ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes da-ico-pop {
+  0% { transform: scale(0.7) rotate(-12deg); }
+  100% { transform: none; }
+}
+@keyframes da-ico-spin {
+  to { transform: rotate(90deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .da-ico, .da-nav--on .da-ico, .da-dir__publish:hover .da-ico { animation: none; transition: none; transform: none; }
+}
+
 .da-app {
   display: grid;
   /* La largeur sert la lecture : le centre s'étire (minmax 0→1fr)
@@ -533,6 +581,12 @@
   margin: 0 auto;
   padding: 0;
 }
+/* Répertoire rangé par le hamburger : la colonne disparaît, le centre
+   reprend sa place. Le rail d'icônes reste, lui, accessible. */
+.da-app--nodir {
+  grid-template-columns: 76px minmax(0, 1fr) 320px;
+}
+.da-app--nodir .da-dir { display: none; }
 .da-side {
   position: sticky;
   top: 0;
@@ -703,27 +757,12 @@
   border-radius: var(--radius-pill);
   background: var(--gl);
 }
-.da-center { min-width: 0; padding: 32px 4px 72px; }
+/* Gouttière de 12 px : la cible tactile de 44 px du bouton « ⋯ » déborde de
+   8 px sa carte (`-mr-2`) ; sans ce jeu, elle sortait de l'écran à 1024 px. */
+.da-center { min-width: 0; padding: 32px 12px 72px; }
 .da-rail { position: sticky; top: 0; height: 100dvh; overflow-y: auto; padding: 32px 8px 32px 0; }
 .da-mobile { display: none; }
 .da-rail__inner { padding-left: 4px; }
-.da-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 46px;
-  padding: 0 12px;
-  border: 1px solid var(--ln);
-  border-radius: var(--radius-input);
-  background: var(--s1);
-}
-.da-search input::-webkit-search-cancel-button { appearance: none; }
-.da-search:focus-within {
-  border-color: var(--or);
-  outline: 2px solid var(--or);
-  outline-offset: 2px;
-}
-.da-search input:focus-visible { outline: none; }
 .da-rail__block { margin-top: 28px; padding-bottom: 24px; border-bottom: 1px solid var(--ln); }
 .da-label {
   color: var(--mu);
@@ -816,23 +855,11 @@
   width: 100%;
   height: 100%;
 }
-.da-hero__tag {
-  position: absolute;
-  z-index: 1;
-  color: var(--pi);
-  opacity: 0.72;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.da-hero__tag--tl { top: 16px; left: 18px; }
-.da-hero__tag--tr { top: 16px; right: 18px; padding: 2px 4px; background: var(--pp); }
 .da-hero__title {
   position: absolute;
   z-index: 1;
   left: 24px;
-  bottom: 16px;
+  bottom: 30px;
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(120px, 15vw, 214px);
@@ -849,8 +876,6 @@
 @media (max-width: 819px) {
   .da-hero { height: 300px; }
   .da-hero__title { left: 16px; bottom: 12px; font-size: 140px; }
-  .da-hero__tag--tl { top: 10px; left: 12px; }
-  .da-hero__tag--tr { top: 10px; right: 12px; padding: 1px 3px; }
 }
 
 

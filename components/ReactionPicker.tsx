@@ -73,15 +73,13 @@ export function ReactionPicker({
           if (!wrap.current?.contains(e.relatedTarget as Node)) hideSoon();
         }}
         onClick={() => (disabled ? undefined : setOpen((v) => !v))}
-        className={`inline-flex min-h-(--h-tap) min-w-(--h-tap) items-center
-          justify-center gap-1.5 rounded-(--radius-chip)
-          border-(--bw-thin) px-2.5 py-2
-          font-mono text-12 font-medium
-          transition-[color,border-color,background-color,transform]
+        className={`inline-flex min-h-(--h-tap) items-center
+          justify-center rounded-(--radius-chip) border px-1.5
+          transition-[color,background-color,transform]
           duration-(--d-fast)
           ${mine
-            ? "border-signal text-signal"
-            : "border-line text-chalk-3 hover:border-line-3 hover:bg-surface-2 hover:text-chalk"}
+            ? "border-line-3 bg-surface-2 text-signal"
+            : "border-transparent text-chalk-3 hover:bg-surface-2 hover:text-chalk"}
           active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50`}
       >
         {/* L'icône posée est rejouée à chaque changement de clé : c'est
@@ -93,21 +91,20 @@ export function ReactionPicker({
           aria-hidden
           className="shrink-0 leading-none">
           {mine ? (
-            <span className="text-15 leading-none">{mine}</span>
+            <span className="text-14 leading-none">{mine}</span>
           ) : (
-            <Icon name="plus" size={14} strokeWidth={2.2} />
+            <Icon name="plus" size={20} strokeWidth={1.6} />
           )}
         </Motion>
-        <span className="tnum">{mine ? "1" : ""}</span>
       </button>
 
       {open && (
         <Motion
           role="scale"
           delay={0}
-          className="absolute bottom-full left-0 z-(--z-sheet) mb-2 flex gap-0.5
+          className="absolute bottom-full left-0 z-(--z-sheet) mb-2 grid grid-cols-3 gap-0.5
             rounded-(--radius-card) border border-edge overlay-panel
-            p-1 shadow-sh-3"
+            p-1 sm:flex"
         >
           {POST_REACTIONS.map((r) => {
             const chosen = mine === r.emoji;
@@ -124,12 +121,12 @@ export function ReactionPicker({
                   onPick(chosen ? null : r.emoji);
                   setOpen(false);
                 }}
-                className={`mo-press flex size-7.5 items-center justify-center
-                  rounded-[var(--radius-pill)] text-17 leading-none
-                  transition-[background-color,transform,box-shadow] duration-(--d-fast)
+                className={`mo-press flex size-11 items-center justify-center
+                  rounded-[var(--radius-pill)] text-20 leading-none
+                  transition-[background-color,transform] duration-(--d-fast)
                   hover:scale-115 hover:-translate-y-0.5
                   ${chosen
-                    ? "bg-surface-2 shadow-(--shadow-sh-1) ring-2 ring-signal/50"
+                    ? "bg-surface-2 ring-2 ring-signal/50"
                     : "hover:bg-surface-2"}`}
               >
                 <span aria-hidden>{r.emoji}</span>

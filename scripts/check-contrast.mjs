@@ -52,11 +52,11 @@ import { join } from "node:path";
 
 const CSS = readFileSync("app/globals.css", "utf8");
 
-function slice(startMarker, endMarker) {
-  const i = CSS.indexOf(startMarker);
+function slice(startMarker, endMarker, source = CSS) {
+  const i = source.indexOf(startMarker);
   if (i === -1) return "";
-  const j = CSS.indexOf(endMarker, i + startMarker.length);
-  return CSS.slice(i + startMarker.length, j === -1 ? CSS.length : j);
+  const j = source.indexOf(endMarker, i + startMarker.length);
+  return source.slice(i + startMarker.length, j === -1 ? source.length : j);
 }
 
 function parse(text) {
@@ -67,8 +67,21 @@ function parse(text) {
   return out;
 }
 
-const dark = parse(slice("@theme {", "\n}"));
-const light = { ...dark, ...parse(slice(':root[data-theme="light"] {', "\n}")) };
+/* Les valeurs brutes des deux thèmes vivent dans `app/tokens.css` depuis la
+   DA Bauhaus : la porte les lit, sinon elle ne résout plus un seul jeton
+   et elle condamne des contrastes parfaitement tenus. */
+const TOKENS = existsSync("app/tokens.css") ? readFileSync("app/tokens.css", "utf8") : "";
+
+const rawDark = parse(slice('[data-theme="dark"] {', "\n}", TOKENS));
+const rawLight = parse(slice('[data-theme="light"] {', "\n}", TOKENS));
+const alias = parse(slice("@theme {", "\n}"));
+
+/* Deux namespaces, comme dans le CSS réel : les jetons bruts de
+   `app/tokens.css` (`--or`, `--tx`) et les alias Tailwind de `globals.css`
+   (`--color-or`, qui devient `bg-or`). Les confondre fait une
+   auto-référence : `--color-or: var(--or)` écrasait le `#FF5B1F` brut. */
+const dark = { raw: rawDark, alias };
+const light = { raw: { ...rawDark, ...rawLight }, alias };
 
 const hex = (value) => {
   const m = String(value).match(/^#([0-9a-f]{6})$/i);
@@ -77,15 +90,79 @@ const hex = (value) => {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
 
-/** Résout les alias (`--color-edge: var(--color-line)`) avant de mesurer. */
-function color(tokens, name) {
-  let value = tokens[name];
-  for (let hop = 0; hop < 4 && typeof value === "string"; hop += 1) {
-    const ref = value.match(/^var\(--color-([a-z0-9-]+)\)$/);
-    if (!ref) break;
-    value = tokens[ref[1]];
+/**
+ * Résout un jeton en RGB. Les formes rencontrées dans la cascade :
+ * un hex, un `var(--x)`, un `rgb(r g b / a)`, un `color-mix(in srgb, …)`.
+ * Une opacité n'est pas une couleur : elle est composée sur la surface
+ * appelante plus loin, ici on rend le RGB opaque du premier terme.
+ */
+function resolve(ctx, expr, depth = 0) {
+  if (typeof expr !== "string" || depth > 6) return null;
+  const value = expr.trim();
+
+  const direct = hex(value);
+  if (direct) return direct;
+
+  const ref = value.match(/^var\(--([a-z0-9-]+)\)$/);
+  if (ref) {
+    const key = ref[1];
+    if (key.startsWith("color-")) {
+      const bare = key.slice(6);
+      return resolve(ctx, ctx.alias[bare] ?? ctx.raw[bare], depth + 1);
+    }
+    return resolve(ctx, ctx.raw[key] ?? ctx.alias[key], depth + 1);
   }
-  return hex(value);
+
+  const mix = value.match(/^color-mix\(in\s+srgb,\s*(.+)\)$/i);
+  if (mix) {
+    const parts = splitTop(mix[1]);
+    const terms = parts.map((part) => {
+      const m = part.trim().match(/^(.*?)(?:\s+(-?[\d.]+)%)?$/);
+      const rgb = resolve(ctx, m[1], depth + 1);
+      return { rgb, w: m[2] === undefined ? null : Number(m[2]) };
+    }).filter((t) => t.rgb);
+    if (terms.length !== 2) return null;
+    const [a, b] = terms;
+    /* `color-mix` normalise les poids quand un seul est donné ; on suit la
+       même règle plutôt que d'inventer un pourcentage. */
+    let wa = a.w;
+    let wb = b.w;
+    if (wa === null && wb === null) { wa = 50; wb = 50; }
+    else if (wa === null) wa = 100 - wb;
+    else if (wb === null) wb = 100 - wa;
+    const total = wa + wb;
+    if (!(total > 0)) return null;
+    return a.rgb.map((c, i) => (c * wa + b.rgb[i] * wb) / total);
+  }
+
+  const rgbm = value.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i);
+  if (rgbm) return [Number(rgbm[1]), Number(rgbm[2]), Number(rgbm[3])];
+
+  return null;
+}
+
+/** Découpe sur les virgules de niveau 0 (les `color-mix` imbriqués passent). */
+function splitTop(text) {
+  const out = [];
+  let depth = 0;
+  let current = "";
+  for (const ch of text) {
+    if (ch === "(") depth += 1;
+    if (ch === ")") depth -= 1;
+    if (ch === "," && depth === 0) {
+      out.push(current);
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+  if (current.trim()) out.push(current);
+  return out;
+}
+
+/** Résout un nom de rôle (`chalk`, `signal`, `line-2`) en RGB. */
+function color(ctx, name) {
+  return resolve(ctx, ctx.alias[name] ?? ctx.raw[name]);
 }
 
 const luminance = ([r, g, b]) => {
@@ -140,7 +217,15 @@ const BORDER_PAIRS = [
 const problems = [];
 
 function check(themeName, tokens) {
-  for (const [fgName, bgName] of TEXT_PAIRS) {
+  /* En thème clair, une règle globale de `globals.css` repeint déjà
+     `.text-signal` en `--or-tx` (l'orange tenu pour le texte). La porte
+     mesure la couleur peinte, pas celle écrite : on applique la même
+     règle, comme pour les filets composés plus bas. */
+  const textToken = themeName === "clair"
+    ? { signal: "or-tx", "signal-d": "or-tx" }
+    : {};
+  for (const [rawFg, bgName] of TEXT_PAIRS) {
+    const fgName = textToken[rawFg] ?? rawFg;
     const fg = color(tokens, fgName);
     const bg = color(tokens, bgName);
     if (!fg || !bg) {
@@ -173,7 +258,10 @@ function check(themeName, tokens) {
   /* Encre du bouton plein : `text-void` sur `signal` en sombre ; en clair,
      la règle force une encre papier (#FBFAF7) — c'est elle qu'on mesure. */
   const ink = themeName === "sombre" ? color(tokens, "void") : hex("#FBFAF7");
-  const fill = color(tokens, "signal");
+  /* Le remplissage peint des boutons primaires vient de `.bg-signal`, qui
+     utilise `--color-signal-fill` : mesurer `signal` jugerait une couleur
+     que le navigateur ne peint pas. */
+  const fill = color(tokens, "signal-fill") ?? color(tokens, "signal");
   if (ink && fill) {
     const r = ratio(ink, fill);
     if (r < 4.5) {

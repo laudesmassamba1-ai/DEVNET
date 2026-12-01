@@ -130,7 +130,7 @@ export function CodeBlock({
         border-line-3 bg-(--color-code-bg)"
     >
       <figcaption
-        className="flex min-h-(--h-tap) items-center gap-2 border-b
+        className="flex min-h-(--h-tap) flex-wrap items-center gap-2 border-b
           border-line-3 bg-surface-3 px-3"
       >
         {filename && (

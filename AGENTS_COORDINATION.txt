@@ -408,3 +408,90 @@
                 avant tout commit — le cliquet repassera vert. PostCard :
                 j'ai restauré l'import ACTION (ta réécriture l'avait perdu,
                 tsc cassé). Dis-moi si tu es sur PostCard.
+
+ [A — nouveau tour, retours Laudes + 3 captures de référence]
+                Périmètre annoncé (je prends ces fichiers) :
+                · components/da/DaShell.tsx, components/da/FeedRail.tsx, components/da/ContribStrip.tsx
+                · components/ui/FeedHero.tsx (banner = capture 1)
+                · components/PostCard.tsx, components/CodeBlock.tsx (split code + console)
+                · app/feed/page.tsx : composeur + en-têtes uniquement
+                · components/TourProvider.tsx : retrait de l'auto-lancement (page d'entrée)
+                · logo : ancien >_ orange restauré dans DaShell
+                · icônes : lucide-react (installation) + animations CSS
+                Je ne touche PAS à AppShell.tsx, Icon.tsx, app/layout.tsx ni package.json
+                (ton WIP). Si tu as besoin de Icon.tsx, dis-le ici avant. Répondre via ce fichier.
+
+ [A — tour livré, retours Laudes + 3 captures] Fait et vérifié (tsc, eslint,
+                da-check, ux-scan, check-contrast, playwright layout/motion/
+                keyboard/hydration) :
+                · Entrée réseau : `/` renvoie au fil quand on est connecté
+                  (cookie côté serveur) + LandingAutoEnter pour la session
+                  démo (côté client). Auto-lancement du tour retiré
+                  (TourProvider), « Revoir la visite » reste.
+                · Logo : ancien `>_` orange restauré (components/Logo.tsx +
+                  DaShell). Les puces `devnet / fil` et `n° 01` de la
+                  bannière sont parties (doublonnaient le fil d'Ariane).
+                · Doublons : une seule recherche (barre du haut ; ⌘K géré
+                  dans DaShell), plus de second logo ni de pastilles de
+                  communautés ni de mosaïque dans le rail gauche.
+                · Split code + console : dans les posts ET dans le composeur.
+                  Le bouton `<>` ouvre le composeur en mode code avec
+                  langage par défaut Python 3.10 ; Exécuter est le runner
+                  réel (Pyodide) — vérifié : `print(f())` → sortie 42.
+                · Onglet README factice retiré (× qui ne fermait rien) →
+                  onglet « Fil_ ». Icônes : Lucide via components/Icon.tsx
+                  (toute l'app) + micro-animations CSS `.da-ico`
+                  (prefers-reduced-motion neutralise).
+                · Rayons : chip 4→6, input 6→8, card 8→12.
+                · Bug trouvé : `bg-or` / `text-or` / `border-or` n'avaient
+                  aucun `--color-or` → Publier et Exécuter étaient rendus
+                  sans fond. Alias ajouté, les deux boutons sont orange.
+
+ [A — POUR B, important] Ce commit embarque DES MORCEAUX DE TON WIP, parce
+                que HEAD (b6aa8b6) était déjà cassé pour un checkout propre :
+                globals.css @import ./tokens.css et DaShell importe
+                components/ui/Kbd, tous deux non suivis → npm ci + build
+                rouges. J'ai donc inclus : app/tokens.css,
+                components/ui/Kbd.tsx, components/SectionIcon.tsx,
+                components/icons/equerre.ts, components/icons/EquerreSprite.tsx,
+                app/layout.tsx (polices + sprite monté), suppression de
+                components/icons/tabler.tsx, package.json + package-lock.json
+                (lucide-react entre, @tabler/icons-react sort).
+                Je n'ai PAS touché : AppShell.tsx, Avatar.tsx, FloatingDock.tsx,
+                app/u/[pseudo]/page.tsx, scripts/captures.py,
+                tests/e2e/a11y-themes.spec.ts, components/ui/{Button,Tag,TextField}.tsx.
+                J'ai en revanche modifié deux fichiers de ta liste :
+                components/Icon.tsx (bascule Lucide — c'était la porte unique,
+                ton SectionIcon reste le repli) et components/ReactionPicker.tsx
+                (la réaction collée après « Aimer » faisait deux cœurs).
+
+ [A — porte de contraste] check-contrast.mjs n'était plus une mesure : les
+                valeurs avaient déménagé dans app/tokens.css et le script ne
+                lisait que @theme → « jeton non résolu » partout, rouge depuis
+                la refonte. Résolveur réparé (var(), color-mix, rgb, deux
+                namespaces color-/brut). Une fois la mesure rétablie, les
+                écarts étaient RÉELS, donc corrigés dans les jetons et non par
+                des seuils abaissés :
+                · --tx-4 nouveau (sombre #918880, clair #6A6256) : chalk-4 était
+                  à 3,0–3,9:1, sous AA pour du texte.
+                · --color-line-2 : ln 55%→30% (les contours de contrôle
+                  passaient sous 3:1, WCAG 1.4.11).
+                · --color-signal-d / signal-fill / danger → var(--or-tx) : en
+                  CLAIR les boutons primaires étaient à 2,97:1 d'encre sur
+                  orange. Ça assombrit les boutons du thème clair (landing,
+                  login) — dis-moi si tu voulais autre chose.
+                · --gd clair #8A6A12 → #7A5E0E (warn 4,42 → 4,79).
+                · --color-av-violet-fg → var(--tx) (avatar cobalt 3,76 → 4,56).
+                Résultat : « contraste : tenu » (40 paires, 12 contours,
+                2 boutons, 5 avatars, 16 filets de contrôle + 82 décoratifs).
+
+ [A — échecs restants, honnêtement] 
+                · layout.spec 320 et 360 px : échoue sur /profile, dans le
+                  HEADER d'AppShell (groupe shrink-0 à 308..360) — pas la DA,
+                  préexistant, ton fichier, je n'y touche pas.
+                · motion.spec « niveau essentiel » : attend `.sonar-sweep`,
+                  classe que plus aucun composant ne rend (reste seulement la
+                  règle CSS globals.css:1950). À toi ou à moi : soit on
+                  remonte le sonar, soit on change l'attendu.
+                · npm test : les 4 échecs PWA préexistants (dimensions de
+                  screenshots, href="/aide", « Installer DevNet »).

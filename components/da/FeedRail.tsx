@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo } from "react";
 import { Avatar } from "@/components/Avatar";
-import { Icon } from "@/components/Icon";
-import { Kbd } from "@/components/ui/Kbd";
+import { DaIcon } from "@/components/da/DaIcon";
 import { heatmap, todayKey } from "@/lib/gamification";
 import type { StoryWithAuthor } from "@/lib/types";
 import type { FeedDensity } from "@/lib/ui-preferences";
@@ -27,42 +26,13 @@ export function FeedRail({
   /** Jours où le lecteur a publié (dates réelles de ses posts). */
   activeDays: string[];
 }) {
-  const search = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        search.current?.focus();
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
   const views = [
     { value: "comfortable", label: "Vue cartes", icon: "grid" },
-    { value: "compact", label: "Vue compacte", icon: "menu" },
+    { value: "compact", label: "Vue compacte", icon: "feed" },
   ] as const;
 
   return (
     <div className="da-rail__inner">
-      <form action="/search" role="search" className="da-search">
-        <label htmlFor="da-search" className="sr-only">
-          Rechercher sur DevNet
-        </label>
-        <Icon name="search" size={16} strokeWidth={1.6} className="text-chalk-4" />
-        <input
-          ref={search}
-          id="da-search"
-          name="q"
-          type="search"
-          placeholder="Rechercher"
-          className="min-w-0 flex-1 bg-transparent text-14 text-chalk placeholder:text-chalk-4"
-        />
-        <Kbd>⌘K</Kbd>
-      </form>
-
       <section className="da-rail__block" aria-labelledby="da-display">
         <div className="flex items-center justify-between">
           <h2 id="da-display" className="text-14 text-chalk-2">Affichage</h2>
@@ -81,7 +51,7 @@ export function FeedRail({
                     : "text-chalk-4 hover:text-chalk"
                 }`}
               >
-                <Icon name={view.icon} size={16} strokeWidth={1.75} />
+                <DaIcon name={view.icon} size={16} />
               </button>
             ))}
           </div>

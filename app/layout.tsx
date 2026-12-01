@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Space_Grotesk } from "next/font/google";
-import localFont from "next/font/local";
+import { JetBrains_Mono, Space_Grotesk as SpaceGrotesk } from "next/font/google";
 import Script from "next/script";
 import { BackendGate } from "@/components/BackendGate";
 import { CookieConsent } from "@/components/CookieConsent";
 import { EventPump } from "@/components/EventPump";
+import { EquerreSprite } from "@/components/icons/EquerreSprite";
 import { MaintenanceGate } from "@/components/MaintenanceGate";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { PwaManager } from "@/components/PwaManager";
@@ -31,32 +31,20 @@ import "./globals.css";
  *   fait qu'un compteur ne saute pas et qu'une colonne s'aligne.
  */
 
-const instrumentSans = localFont({
-  src: "./fonts/InstrumentSansVariable.ttf",
-  display: "swap",
-  variable: "--font-instrument",
-  weight: "400 700",
-});
-
-/* La voix des titres. Une seule famille d'affichage, auto-hébergée par
-   next/font : aucune requête vers Google au runtime. */
-const spaceGrotesk = Space_Grotesk({
+const spaceGrotesk = SpaceGrotesk({
   subsets: ["latin"],
   display: "swap",
+  weight: ["500", "600", "700"],
   variable: "--font-grotesk",
   preload: false,
 });
 
-const plexMono = localFont({
-  src: [
-    { path: "./fonts/IBMPlexMono-Regular.ttf", weight: "400" },
-    { path: "./fonts/IBMPlexMono-Medium.ttf", weight: "500" },
-    { path: "./fonts/IBMPlexMono-SemiBold.ttf", weight: "600" },
-    { path: "./fonts/IBMPlexMono-Bold.ttf", weight: "700" },
-  ],
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
   display: "swap",
+  weight: ["400", "500", "600"],
+  variable: "--font-jetbrains",
   preload: false,
-  variable: "--font-plex-mono",
 });
 
 export const metadata: Metadata = {
@@ -113,12 +101,17 @@ export default function RootLayout({
       // dit à Next de ne pas l'appliquer pendant une navigation de route,
       // sinon la page défile visiblement vers le haut à chaque clic.
       data-scroll-behavior="smooth"
-      className={`${instrumentSans.variable} ${plexMono.variable} ${spaceGrotesk.variable}`}
-      // Le thème est unique : le document n'a pas d'attribut à
-      // resynchroniser après l'hydratation.
+      data-theme="dark"
+      className={`${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <body className="antialiased">
+        <EquerreSprite />
+        {/* Le thème suit le réglage du système, posé avant la peinture.
+            Aucun choix n'est stocké : il n'y a plus de sélecteur. */}
+        <Script id="devnet-theme" strategy="beforeInteractive">
+          {`(function(){var m=matchMedia("(prefers-color-scheme: light)");function s(){document.documentElement.dataset.theme=m.matches?"light":"dark"}s();m.addEventListener&&m.addEventListener("change",s)})();`}
+        </Script>
         {/*
           Les médias vivent sur R2, pas sur le domaine de l'app : sans
           indication, le navigateur ne résout ce domaine qu'au moment de la
@@ -139,7 +132,7 @@ export default function RootLayout({
           l'interface suit ensuite via les jetons CSS.
         */}
         <Script id="devnet-motion" strategy="beforeInteractive">
-          {`var m=localStorage.getItem(${JSON.stringify(REDUCED_MOTION_KEY)})==="true";document.documentElement.dataset.reduceMotion=m?"true":"false";if(!m){var l=localStorage.getItem(${JSON.stringify(MOTION_LEVEL_KEY)});document.documentElement.dataset.motionLevel=(l==="sobre"||l==="essentiel")?l:"standard";}}catch(e){}`}
+          {`try{var m=localStorage.getItem(${JSON.stringify(REDUCED_MOTION_KEY)})==="true";document.documentElement.dataset.reduceMotion=m?"true":"false";if(!m){var l=localStorage.getItem(${JSON.stringify(MOTION_LEVEL_KEY)});document.documentElement.dataset.motionLevel=(l==="sobre"||l==="essentiel")?l:"standard";}}catch(e){}`}
         </Script>
         {/*
           `beforeinstallprompt` part **avant** l'hydratation : le navigateur

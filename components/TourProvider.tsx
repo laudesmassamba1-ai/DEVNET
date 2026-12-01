@@ -161,11 +161,9 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const timer = setTimeout(() => {
-      launched.current = true;
-      open();
-    }, 900);
-    return () => clearTimeout(timer);
+    // La visite ne s'impose plus après la connexion : on entre directement
+    // dans le fil. Elle reste accessible à la demande (« Revoir la visite »).
+    launched.current = true;
   }, [loading, session, profile, pathname, open, userId]);
 
   return (

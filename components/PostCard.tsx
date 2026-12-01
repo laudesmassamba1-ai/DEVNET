@@ -9,7 +9,7 @@ import { Icon, asIconName } from "./Icon";
 import { Motion, useCount, useInView } from "./Motion";
 import { ReactionPicker } from "./ReactionPicker";
 import { ReportButton } from "./ReportButton";
-import { ACTION, ACTION_ICON, MENU_ROW, InlineVideo } from "./feed/PostCardMedia";
+import { ACTION, MENU_ROW, InlineVideo } from "./feed/PostCardMedia";
 import { PostShareButton } from "./PostShareButton";
 import { QuoteComposer } from "./QuoteComposer";
 import { QuotedPostCard } from "./QuotedPostCard";
@@ -456,33 +456,9 @@ export function PostCard({
         {/* ── Actions ── */}
         <Motion
           role="slide"
-          className="feed-post__actions mt-1 flex items-center border-t border-line/70 pt-1"
+          className="feed-post__actions mt-1 flex flex-wrap items-center gap-y-1 border-t border-line/70 pt-1"
         >
           <div className="flex items-center">
-            <button
-              type="button"
-              onClick={() => onToggleLike?.(post.id)}
-              aria-pressed={liked}
-              aria-label={`${liked ? "Ne plus aimer cette publication" : "Aimer cette publication"}, ${likes}`}
-              className={`${ACTION} ${
-                liked
-                  ? "text-signal"
-                  : "text-chalk-3 hover:bg-surface-2 hover:text-chalk"
-              }`}
-            >
-              <Motion key={String(liked)} role="pop" as="span" delay={0}>
-                <Icon
-                  name="like"
-                  size={18}
-                  fill={liked ? "currentColor" : "none"}
-                  strokeWidth={liked ? 1.4 : 1.6}
-                />
-              </Motion>
-              <span aria-hidden="true" className="tnum hidden text-12 sm:inline">
-                {likes}
-              </span>
-            </button>
-
             <button
               type="button"
               onClick={() => onOpenComments?.(post.id)}
@@ -494,11 +470,6 @@ export function PostCard({
                 Commenter
               </span>
             </button>
-
-            <ReactionPicker
-              mine={reaction ?? null}
-              onPick={(emoji) => onReact?.(post.id, emoji)}
-            />
 
             <button
               type="button"
@@ -522,9 +493,46 @@ export function PostCard({
                 Republier
               </span>
             </button>
-          </div>
 
-          <div className="ml-auto flex items-center">
+            {/* « Aimer » se lit, le compteur suit : un coeur seul ne disait
+                pas ce qu'il fallait comprendre. */}
+            <button
+              type="button"
+              onClick={() => onToggleLike?.(post.id)}
+              aria-pressed={liked}
+              aria-label={`${liked ? "Ne plus aimer cette publication" : "Aimer cette publication"}, ${likes}`}
+              className={`${ACTION} ${
+                liked
+                  ? "text-signal"
+                  : "text-chalk-3 hover:bg-surface-2 hover:text-chalk"
+              }`}
+            >
+              <Motion key={String(liked)} role="pop" as="span" delay={0}>
+                <Icon
+                  name="like"
+                  size={18}
+                  fill={liked ? "currentColor" : "none"}
+                  strokeWidth={liked ? 1.4 : 1.6}
+                />
+              </Motion>
+              <span aria-hidden="true" className="hidden text-12 sm:inline">
+                Aimer
+              </span>
+              <span aria-hidden="true" className="tnum ml-1 text-12">
+                {likes}
+              </span>
+            </button>
+
+          </div>
+          <div className="ml-auto flex flex-wrap items-center">
+            {/* Les réactions sont un geste à part : collées après « Aimer »,
+                elles faisaient deux coeurs côte à côte et le lecteur ne
+                savait plus lequel cliquer. */}
+            <ReactionPicker
+              mine={reaction ?? null}
+              onPick={(emoji) => onReact?.(post.id, emoji)}
+            />
+
             <button
               type="button"
               onClick={() => onBookmark?.(post.id)}
