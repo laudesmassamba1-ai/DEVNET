@@ -2023,6 +2023,15 @@ input[type="search"]::-webkit-search-decoration {
    sans recalculer la coloration.                                   */
 @layer components {
   .tok-keyword  { color: var(--color-code-keyword); }
+  /* JetBrains Mono relie `===`, `!=`, `=>` en ligatures : à l'écran, un
+     « === » barré se lit comme du code désactivé. Dans un bloc qu'on
+     recopie, les glyphes doivent coller aux caractères. */
+  .tok-op,
+  .tok-punct,
+  code, pre {
+    font-variant-ligatures: none;
+    font-feature-settings: "liga" 0, "calt" 0;
+  }
   .tok-string   { color: var(--color-code-string); }
   .tok-number   { color: var(--color-code-number); }
   .tok-function { color: var(--color-code-function); }
