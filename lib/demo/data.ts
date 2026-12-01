@@ -314,7 +314,7 @@ export const DEMO_POSTS: Post[] = [
     author_color: "av-sage",
     filiere: "Cybersécurité",
     niveau: "L3",
-    text: "Rappel que `String(v)` n'est pas une validation. `String([])` donne \"\" et `String([1,2])` donne \"1,2\". Votre API adore ça. #javascript #validation",
+    text: "Rappel que `String(v)` n'est pas une validation. `String([])` donne \"\" et `String([1,2])` donne \"1,2\". Ton API adore ça. #javascript #validation",
     has_code: true,
     code: "// ce que font beaucoup de gens\nif (String(id)) checkUser(id);\n\n// la validation explicite\nif (typeof id !== \"string\" || !/^[0-9a-f-]{36}$/i.test(id)) {\n  throw new ValidationError(\"id invalide\");\n}",
     lang: "JavaScript",
