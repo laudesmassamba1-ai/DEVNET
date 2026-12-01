@@ -134,6 +134,13 @@ export default function FeedPage() {
   const [code, setCode] = useState<string>(() => readDraft().code);
   const [lang, setLang] = useState<string>(() => readDraft().lang);
   const [isCode, setIsCode] = useState<boolean>(() => readDraft().isCode);
+  /* Sortie de terminal et diff Git (migration 087) : deux champs réels,
+     deux portes réelles. La sortie est recopiée après une exécution, le
+     patch est collé ou produit depuis un dépôt. */
+  const [output, setOutput] = useState("");
+  const [diff, setDiff] = useState("");
+  const [diffOpen, setDiffOpen] = useState(false);
+  const [outputShown, setOutputShown] = useState(false);
   /** GIF joint à la publication en cours — un lien, pas un fichier. */
   const [gif, setGif] = useState<Gif | null>(null);
   const [gifOpen, setGifOpen] = useState(false);
@@ -218,6 +225,15 @@ export default function FeedPage() {
       /* Le bouton « lien » de la barre annonce un lien : la feuille
          l'ouvre donc sur le champ d'adresse, pas sur un texte vide. */
       if (kind === "link") setLinkOpen(true);
+      /* Les deux portes nouvelles de la barre rapide : elles ouvrent le
+         composeur sur le champ concerné, le terminal parce qu'il recopie
+         une exécution, le diff parce qu'il se colle. */
+      if (kind === "terminal") {
+        setIsCode(true);
+        setLang((current) => current || "Python");
+        setOutputShown(true);
+      }
+      if (kind === "diff") setDiffOpen(true);
       setOpen(true);
     };
     window.addEventListener(OPEN_POST_COMPOSER_EVENT, openComposer);
@@ -657,6 +673,9 @@ export default function FeedPage() {
     setCode("");
     setLang("");
     setIsCode(false);
+    setOutput("");
+    setDiff("");
+    setDiffOpen(false);
     setGif(null);
     setMedia(null);
     setMediaBusy(false);
@@ -792,6 +811,8 @@ export default function FeedPage() {
         has_code: isCode && code.trim().length > 0,
         code: isCode ? code.trim() : "",
         lang: isCode ? lang : "",
+        output: output.trim(),
+        diff: diff.trim(),
         // Le GIF est un lien filtré côté serveur à la recherche, et
         // re-vérifié par la contrainte `posts_gif_url_https` en base.
         gif_url: gif?.url ?? "",
@@ -1057,6 +1078,11 @@ export default function FeedPage() {
           onDensity={setDensity}
           tags={trendingTags}
           activeDays={activeDays}
+          builders={contributors.map((c) => ({
+            authorId: c.authorId,
+            author: c.author,
+            count: c.items.length,
+          }))}
         />
       }
     >
@@ -1181,19 +1207,16 @@ export default function FeedPage() {
         {/* Publication rapide : le champ n'écrit pas ici, il ouvre le
             composeur existant (une seule source de vérité pour publier). */}
         <Motion role="fade" delay={80}>
-          <div className="mb-3 flex items-center justify-between gap-3 rounded-(--radius-input) border border-line bg-surface p-2.5">
-            <div className="flex min-w-0 flex-1 items-center gap-2.5">
-              <Avatar
-                handle={profile?.pseudo}
-                name={profile?.prenom}
-                src={profile?.avatar_url}
-                className="size-7 shrink-0 border-0"
-              />
+          <div className="mb-3 rounded-(--radius-card) border border-line bg-surface">
+            <div className="flex items-center gap-3 px-3.5 pt-3.5 pb-2">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-(--radius-chip) border border-line-2 text-chalk-2">
+                <Icon name="edit" size={15} strokeWidth={1.8} />
+              </span>
               <input
                 type="text"
                 readOnly
                 aria-label="Quoi de neuf ? Ouvre la publication"
-                placeholder="Quoi de neuf ?"
+                placeholder="Écris là, la publication s’ouvre ici…"
                 onClick={() => window.dispatchEvent(new Event(OPEN_POST_COMPOSER_EVENT))}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -1201,30 +1224,29 @@ export default function FeedPage() {
                     window.dispatchEvent(new Event(OPEN_POST_COMPOSER_EVENT));
                   }
                 }}
-                className="min-w-0 flex-1 cursor-text bg-transparent text-14 text-chalk placeholder:text-chalk-4"
+                className="min-w-0 flex-1 cursor-text bg-transparent text-15 font-medium text-chalk placeholder:text-chalk-4"
               />
             </div>
-            <div className="flex shrink-0 items-center gap-1.5">
+            {/* Quatre portes, chacune nommée : une icône seule ne dit pas
+                ce qu'elle attache. « Sortie de terminal » et « Diff Git »
+                ouvrent le composeur sur le champ correspondant. */}
+            <div className="da-tools">
               {([
-                ["image", "Ajouter une image"],
-                ["code", "Ajouter un bloc de code"],
-                ["link", "Ajouter un lien"],
-              ] as const).map(([icon, label]) => (
+                ["code", "Bloc de code", "code"],
+                ["terminal", "Sortie de terminal", "terminal"],
+                ["branch", "Diff Git", "diff"],
+                ["image", "Média", "image"],
+              ] as const).map(([icon, label, kind]) => (
                 <button
-                  key={icon}
+                  key={kind}
                   type="button"
-                  aria-label={label}
-                  title={label}
-                  onClick={() => window.dispatchEvent(new CustomEvent(OPEN_POST_COMPOSER_EVENT, { detail: { kind: icon } }))}
-                  className="flex size-8 items-center justify-center rounded-(--radius-chip) border border-line bg-surface-2 text-chalk-3 transition-colors hover:border-line-3 hover:text-chalk"
+                  onClick={() => window.dispatchEvent(new CustomEvent(OPEN_POST_COMPOSER_EVENT, { detail: { kind } }))}
+                  className="da-tool"
                 >
-                  <Icon name={icon} size={16} strokeWidth={1.75} />
+                  <Icon name={icon} size={14} strokeWidth={1.8} />
+                  {label}
                 </button>
               ))}
-              {/* Pas de bouton « Publier » ici : cette barre ouvre le
-                  composeur, elle ne publie rien. Un bouton qui annonce une
-                  action et en fait une autre est le pire des doublons — et
-                  le vrai « Publier » est dans la feuille. */}
             </div>
           </div>
         </Motion>
@@ -1507,7 +1529,35 @@ export default function FeedPage() {
             className={`${COMPOSER_TOOL} ${isCode ? COMPOSER_TOOL_ON : ""}`}
           >
             <Icon name="code" size={14} />
-            Code
+            Bloc de code
+          </button>
+
+          {/* Sortie de terminal : le champ n'est pas libre, il recopie la
+              dernière exécution de la console. Écrire une sortie à la main
+              serait publier une preuve fabriquée. */}
+          <button
+            type="button"
+            onClick={() => {
+              if (!isCode) { setIsCode(true); if (!lang) setLang("Python"); }
+              setOutputShown((v) => !v);
+            }}
+            aria-expanded={outputShown}
+            aria-pressed={output.trim().length > 0}
+            className={`${COMPOSER_TOOL} ${output.trim() ? COMPOSER_TOOL_ON : ""}`}
+          >
+            <Icon name="terminal" size={14} />
+            Sortie de terminal
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDiffOpen((v) => !v)}
+            aria-expanded={diffOpen}
+            aria-pressed={diff.trim().length > 0}
+            className={`${COMPOSER_TOOL} ${diff.trim() ? COMPOSER_TOOL_ON : ""}`}
+          >
+            <Icon name="branch" size={14} />
+            Diff Git
           </button>
         </div>
 
@@ -1668,10 +1718,21 @@ export default function FeedPage() {
               {/* Aperçu en direct : on voit la coloration avant de publier. */}
               {code.trim() && (
                 <div className="mb-3">
-                  <CodeBlock code={code.trim()} lang={lang} variant="paper" maxHeight={260} executable />
+                  <CodeBlock
+                    code={code.trim()}
+                    lang={lang}
+                    variant="paper"
+                    maxHeight={260}
+                    executable
+                    onOutput={(text) => {
+                      setOutput(text);
+                      if (text) setOutputShown(true);
+                    }}
+                  />
                 </div>
               )}
               <textarea
+                id="post-code"
                 aria-label="Code à publier"
                 value={code} onChange={(e) => setCode(e.target.value)} rows={7}
                 placeholder="// Ton code ici…"
@@ -1681,8 +1742,51 @@ export default function FeedPage() {
                   placeholder:text-chalk-4"
               />
             </div>
+
+            {outputShown && (
+              <div className="mb-4">
+                <label className="label mb-1.5 block text-chalk">Sortie du terminal</label>
+                {output.trim() ? (
+                  <pre
+                    className="max-h-40 overflow-auto rounded-(--radius-input) border
+                      border-line-3 bg-surface-2 px-3 py-2.5 font-mono text-12
+                      leading-[1.7] text-chalk-2"
+                  >{output}</pre>
+                ) : (
+                  <p className="rounded-(--radius-input) border border-line-2 bg-surface-2
+                    px-3 py-2.5 text-13 text-chalk-3">
+                    Lance l’exécution avec « Exécuter » : la console recopiera son
+                    texte ici. Rien n’est inventé à ta place.
+                  </p>
+                )}
+              </div>
+            )}
           </>
         )}
+
+        {diffOpen && (
+          <div className="mb-4">
+            <label htmlFor="post-diff" className="label mb-1.5 block text-chalk">
+              Patch au format unifié
+            </label>
+            <textarea
+              id="post-diff"
+              value={diff}
+              onChange={(e) => setDiff(e.target.value)}
+              rows={6}
+              spellCheck={false}
+              placeholder={"--- a/src/main.py\n+++ b/src/main.py\n@@ -1,3 +1,4 @@\n+import json"}
+              className="w-full rounded-(--radius-input) border border-line-3
+                bg-surface-2 px-3.5 py-3 font-mono text-12 leading-[1.7]
+                shadow-sh-1 placeholder:text-chalk-4"
+            />
+            <p className="mt-1.5 text-12 text-chalk-4">
+              Colle le patch produit par <span className="font-mono">git diff</span>. Il
+              s’affiche en lignes ajoutées et retirées, pas en image.
+            </p>
+          </div>
+        )}
+
 
         {/* ── Rattachement à un projet ──
             Facultatif, et explicite : une publication n'appartient pas

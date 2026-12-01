@@ -280,7 +280,7 @@ export const DEMO_POSTS: Post[] = [
     author_color: "av-lime",
     filiere: "Génie Logiciel",
     niveau: "L3",
-    text: "J'ai passé 3 heures à déboguer un bug qui venait d'un <div> mal fermé. Le navigateur disait 'nothing'. Rien. Silence total.\n\nVous avez une histoire préférée de débogage impossible ? #debogage",
+    text: "J'ai passé 3 heures à déboguer un bug qui venait d'un <div> mal fermé. Le navigateur disait 'nothing'. Rien. Silence total.\n\nTu as une histoire préférée de débogage impossible ? #debogage",
     has_code: false,
     code: "",
     lang: "",

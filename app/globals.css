@@ -55,11 +55,15 @@
   --color-warn:    var(--gd);
   --color-info:    var(--mu);
 
-  --color-av-lime-bg:   var(--av-1); --color-av-lime-fg:   var(--ink);
-  --color-av-sage-bg:   var(--av-2); --color-av-sage-fg:   var(--ink);
-  --color-av-pink-bg:   var(--av-3); --color-av-pink-fg:   var(--ink);
-  --color-av-orange-bg: var(--av-1); --color-av-orange-fg: var(--ink);
-  --color-av-violet-bg: var(--av-4); --color-av-violet-fg: var(--tx);
+  /* Les cinq paires d'avatars suivent `lib/ui/avatar.ts` : chaque fond a
+     son accent mesuré. Les noms (lime, sage, pink…) restent ceux stockés
+     dans `avatar_color`, mais ils désignent désormais les teintes de la
+     nouvelle palette — un nom de réglage n'est pas une couleur. */
+  --color-av-lime-bg:   var(--av-1); --color-av-lime-fg:   var(--av-1-fg);
+  --color-av-sage-bg:   var(--av-2); --color-av-sage-fg:   var(--av-2-fg);
+  --color-av-pink-bg:   var(--av-3); --color-av-pink-fg:   var(--av-3-fg);
+  --color-av-orange-bg: var(--av-4); --color-av-orange-fg: var(--av-4-fg);
+  --color-av-violet-bg: var(--av-5); --color-av-violet-fg: var(--av-5-fg);
 
 --gradient-amber-fire: var(--or);
 --gradient-ember:      var(--or);
@@ -269,8 +273,10 @@
   --text-display-xl: 2rem;      --lh-display-xl: 1.08;
   --text-display-l:  1.5rem;    --lh-display-l:  1.15;
   --text-display-m:  1.1875rem; --lh-display-m:  1.25;
-  --text-body:       1rem;      --lh-body:       1.65;
-  --text-body-s:     0.875rem;
+  /* Le texte se porte gros et légèrement gras : c'est la hiérarchie
+     d'un terminal, pas d'un magazine. */
+  --text-body:       1.0625rem; --lh-body:       1.62;
+  --text-body-s:     0.9375rem;
   --text-caption:    0.8125rem;  --lh-caption:    1.45;
   --text-label:      0.8125rem;  --lh-label:      1.4;
   --text-micro:      0.8125rem;  --lh-micro:      1.4;
@@ -407,11 +413,18 @@
   background: var(--s2);
 }
 .da-topbar__menu:hover { color: var(--tx); border-color: var(--or); }
-.da-topbar__brand {
+.da-dir__brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  justify-self: start;
+  padding: 2px 8px 10px;
+}
+.da-dir__brandname {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--tx);
 }
 .da-topbar__name {
   font-family: var(--font-display);
@@ -452,12 +465,50 @@
   gap: 4px;
 }
 
-.da-topbar__kernel {
-  justify-self: end;
+.da-topbar__account {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.da-topbar__ic {
+  position: relative;
   display: flex;
   align-items: center;
-  color: var(--gl);
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-chip);
+  color: var(--mu);
+  transition: color var(--d-fast) ease, background-color var(--d-fast) ease,
+    border-color var(--d-fast) ease;
 }
+.da-topbar__ic:hover { color: var(--tx); background: var(--s2); border-color: var(--ln); }
+.da-topbar__dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--s1);
+  border-radius: 50%;
+  background: var(--gl);
+}
+.da-topbar__me {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px 3px 3px;
+  margin-left: 2px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-pill);
+  color: var(--mu);
+  background: var(--s2);
+  transition: border-color var(--d-fast) ease;
+}
+.da-topbar__me:hover { border-color: var(--or); color: var(--tx); }
 
 /* ── Panneau Répertoire (charte, w-60) ───────────────────────── */
 .da-dir {
@@ -491,11 +542,12 @@
   justify-content: space-between;
   gap: 8px;
   min-height: 36px;
-  padding: 6px 10px 6px 12px;
+  padding: 6px 10px 6px 11px;
   border-left: 2px solid transparent;
   border-radius: var(--radius-chip);
   color: var(--mu);
   font-size: 14px;
+  font-weight: 550;
   transition: background-color var(--d-fast) ease, color var(--d-fast) ease;
 }
 .da-dir__item:hover { background: var(--s2); color: var(--tx); }
@@ -549,18 +601,36 @@
 .da-dir__publish {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 8px;
-  height: 36px;
+  height: 42px;
   margin-top: auto;
   padding: 0 12px;
-  border-radius: var(--radius-chip);
+  border: 0;
+  border-radius: var(--radius-input);
   background: var(--or);
   color: var(--ink);
-  font-size: 13px;
+  font-family: var(--font-display);
+  font-size: 14px;
   font-weight: 700;
-  transition: background-color var(--d-fast) ease;
+  letter-spacing: -0.01em;
+  /* Aucune ombre, aucun halo : la porte d'écriture se repère à son
+     remplissage blanc plein sur fond d'encre, pas à une lueur. */
+  transition: background-color var(--d-fast) ease, color var(--d-fast) ease;
 }
+.da-dir__publish:hover { background: var(--or-hover); }
+.da-dir__publish:active { background: var(--tx); }
+.da-dir__publish kbd { margin-left: auto; }
+.da-dir__foot { margin-top: 12px; border-top: 1px solid var(--ln); padding-top: 8px; }
+.da-dir__kernel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 10px 0;
+  font-size: 11px;
+  color: var(--tx-4);
+}
+.da-dir__publish { margin-bottom: 2px; }
 .da-dir__publish:hover { background: var(--or-hover, var(--or)); }
 
 /* La coque DA suit les jetons du thème courant, comme le reste de
@@ -593,7 +663,7 @@ body:has(.da-app) {
      au lieu d'être fixé à 640 px, et des gouttières séparent les
      panneaux au lieu de les coller. Au-delà de 1720 px, on cesse
      d'étirer — la mesure de lecture a une limite. */
-  grid-template-columns: 68px 224px minmax(0, 1fr) 288px;
+  grid-template-columns: 252px minmax(0, 1fr) 320px;
   column-gap: 24px;
   justify-content: center;
   width: 100%;
@@ -604,15 +674,18 @@ body:has(.da-app) {
 /* Répertoire rangé par le hamburger : la colonne disparaît, le centre
    reprend sa place. Le rail d'icônes reste, lui, accessible. */
 .da-app--nodir {
-  grid-template-columns: 68px minmax(0, 1fr) 288px;
+  grid-template-columns: 0 minmax(0, 1fr) 320px;
 }
+/* Le hamburger range la colonne : une colonne de 0 px avec son filet
+   laisserait un trait vide au bord de l'écran. */
+.da-app--nodir > .da-dir { display: none; }
 .da-app--nodir .da-dir { display: none; }
 /* Vue sans rail de contexte : la colonne « Inspecteur » disparaît plutôt
    que de rester vide, et la lecture reprend la place. */
 .da-app--norail {
-  grid-template-columns: 68px 224px minmax(0, 1fr);
+  grid-template-columns: 252px minmax(0, 1fr);
 }
-.da-app--norail.da-app--nodir { grid-template-columns: 68px minmax(0, 1fr); }
+.da-app--norail.da-app--nodir { grid-template-columns: 252px minmax(0, 1fr); }
 .da-app--norail .da-rail { display: none; }
 
 .da-side {
@@ -643,9 +716,9 @@ body:has(.da-app) {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 8px;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-chip);
   color: var(--mu);
   transition: background-color 120ms, color 120ms;
 }
@@ -825,7 +898,9 @@ body:has(.da-app) {
 .da-tile__art { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 @media (max-width: 1179px) {
-  .da-app { grid-template-columns: 68px minmax(0, 1fr); column-gap: 24px; }
+  .da-app { grid-template-columns: minmax(0, 1fr); column-gap: 20px; }
+  .da-app > .da-dir { display: none; }
+  .da-app > .da-rail { display: none; }
   .da-dir, .da-rail { display: none; }
   .da-topbar__kernel { display: none; }
 }
@@ -870,39 +945,35 @@ body:has(.da-app) {
 
 /* ── Hero DA : grille, formes peintes, titre géant ─────────────────── */
 .da-hero {
-  position: relative;
-  height: 300px;
-  overflow: hidden;
-  border-radius: var(--radius-card);
-  background-color: var(--pp);
-}
-.da-hero__shapes {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  /* Une ligne, plus un poster : le fil commence aux statuts du jour, pas
+     à une bannière de 300 px qui repoussait la première publication sous
+     le bord de l'écran. */
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 2px 0 10px;
 }
 .da-hero__title {
-  position: absolute;
-  z-index: 1;
-  left: 24px;
-  bottom: 30px;
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(112px, 13vw, 176px);
-  font-weight: 800;
-  line-height: 0.74;
-  letter-spacing: -0.06em;
-  color: var(--pi);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--tx);
 }
 .da-hero__title b {
   color: var(--or);
-  font-weight: 800;
+  font-weight: 700;
 }
-
+.da-hero__note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mu);
+}
 @media (max-width: 819px) {
-  .da-hero { height: 300px; }
-  .da-hero__title { left: 16px; bottom: 12px; font-size: 140px; }
+  .da-hero { flex-wrap: wrap; gap: 6px; }
+  .da-hero__title { font-size: 22px; }
 }
 
 
@@ -2250,6 +2321,7 @@ input[type="search"]::-webkit-search-decoration {
 [data-feed-density="comfortable"] .feed-post__text {
   max-width: 58ch;
   font-size: 18px;
+  font-weight: 500;
   line-height: 1.6;
   margin-bottom: 1.1rem;
 }
@@ -2273,6 +2345,7 @@ input[type="search"]::-webkit-search-decoration {
 [data-feed-density="compact"] .feed-post__text {
   margin-bottom: 0.45rem;
   font-size: 16px;
+  font-weight: 500;
   line-height: 1.55;
   letter-spacing: -0.005em;
 }
@@ -2734,7 +2807,7 @@ a,
   padding: 8px 10px;
 }
 .da-console__line { white-space: pre-wrap; word-break: break-word; color: var(--mu); }
-.da-console__ok { color: var(--gl); }
+.da-console__ok { color: var(--tx); }
 .da-console__err { color: var(--or); }
 
 @media (max-width: 899px) {
@@ -2745,9 +2818,9 @@ a,
 
 /* ── Niveaux de la grille de contributions (aplats pleins, §3) ────── */
 .da-heat0 { background: var(--s2); border-color: var(--ln); }
-.da-heat1 { background: color-mix(in srgb, var(--or) 28%, var(--s2)); border-color: transparent; }
-.da-heat2 { background: color-mix(in srgb, var(--or) 58%, var(--s2)); border-color: transparent; }
-.da-heat3 { background: var(--or); border-color: transparent; }
+.da-heat1 { background: var(--heat-1); border-color: transparent; }
+.da-heat2 { background: var(--heat-2); border-color: transparent; }
+.da-heat3 { background: var(--heat-3); border-color: transparent; }
 .da-hover-or { transition: background-color var(--d-fast) ease; }
 .da-hover-or:hover { background: color-mix(in srgb, var(--or) 88%, white); }
 
@@ -2761,3 +2834,279 @@ a,
 .da-cobalt { background: var(--av-4); }
 .da-verm   { background: var(--av-3); }
 .da-heat-grid { display: grid; grid-template-columns: repeat(12, 9px); }
+
+/* ══════════════════════════════════════════════════════════════════
+   REPRODUCTION DE LA MAQUETTE — rangée de contributions, outils du
+   composeur, barre d'exécution, rail droit
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── Rangée des contributions ──────────────────────────────────── */
+.da-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  padding: 10px 6px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-card);
+  background: var(--s1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.da-strip::-webkit-scrollbar { display: none; }
+.da-strip__item {
+  flex: 1 0 auto;
+  min-width: 0;
+  padding: 0 6px;
+}
+.da-strip__item + .da-strip__item { border-left: 1px solid var(--ln); }
+.da-strip__btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-input);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  transition: background-color var(--d-fast) ease;
+}
+.da-strip__btn:hover { background: var(--s2); }
+.da-strip__av {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 2.5px;
+  border: 2px solid var(--ring, var(--or));
+  border-radius: 50%;
+  background: var(--s1);
+}
+.da-strip__av .da-av, .da-strip__av > span { border-radius: 50%; overflow: hidden; }
+.da-strip__dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--s1);
+  border-radius: 50%;
+  background: var(--gl);
+}
+.da-strip__txt { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
+.da-strip__name {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 680;
+  color: var(--tx);
+  white-space: nowrap;
+}
+.da-strip__sub {
+  font-size: 12.5px;
+  color: var(--mu);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 22ch;
+}
+
+/* ── Outils du composeur rapide ────────────────────────────────── */
+.da-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px 10px;
+}
+.da-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-chip);
+  background: transparent;
+  color: var(--mu);
+  font-size: 13px;
+  transition: color var(--d-fast) ease, border-color var(--d-fast) ease,
+    background-color var(--d-fast) ease, transform var(--d-fast) ease;
+}
+.da-tool:hover { color: var(--tx); border-color: var(--or); background: var(--s2); transform: translateY(-1px); }
+.da-tool:active { transform: translateY(0); }
+.da-tool--on { color: var(--or-tx); border-color: var(--or); background: var(--s2); }
+
+/* ── Barre d'exécution sous un bloc de code ────────────────────── */
+.da-runbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--ln);
+  background: var(--s2);
+}
+.da-runbar__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--ln-strong, var(--mu));
+  border-radius: var(--radius-chip);
+  background: var(--s1);
+  color: var(--tx);
+  font-size: 13px;
+  font-weight: 600;
+  transition: border-color var(--d-fast) ease, background-color var(--d-fast) ease,
+    transform var(--d-fast) ease;
+}
+.da-runbar__btn:hover { border-color: var(--or); background: var(--s2); transform: translateY(-1px); }
+.da-runbar__btn:active { transform: translateY(0); }
+.da-runbar__stat {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--mu);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.da-runbar__stat--ok { color: var(--tx); }
+.da-runbar__stat--ko { color: var(--danger, var(--or-tx)); }
+.da-runbar__copy { margin-left: auto; }
+
+/* ── Rail droit : pastilles, bâtisseurs, grille ────────────────── */
+.da-pill {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--tx);
+  background: var(--s2);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-pill);
+  padding: 2px 8px;
+}
+.da-build {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 4px;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  transition: background-color var(--d-fast) ease;
+}
+.da-build:hover { background: var(--s2); }
+.da-build__name {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  color: var(--tx);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.da-build__dot {
+  margin-left: auto;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gl);
+}
+.da-build__dot--off { background: var(--ln-strong, var(--mu)); }
+
+/* Grille d'activité : le vert d'eau monte par paliers mesurés. */
+.da-grid {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 3px;
+}
+.da-grid i {
+  aspect-ratio: 1;
+  border-radius: 2.5px;
+  background: var(--s2);
+}
+
+
+/* Ligne de sujet, rail droit : icône, nom, comptage dans une pastille. */
+.da-tr {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--ln);
+  color: var(--mu);
+  transition: color var(--d-fast) ease, background-color var(--d-fast) ease;
+}
+.da-tr:last-child { border-bottom: 0; }
+.da-tr:hover { color: var(--tx); background: var(--s2); }
+.da-tr__name {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--tx);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.da-rail__title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 680;
+  letter-spacing: -0.015em;
+  color: var(--tx);
+}
+
+/* Sous 640 px, la rangée ne porte plus que les visages : trois noms et
+   trois amorces de phrase dans 360 px ne tiennent pas, et un texte
+   tronqué à quatre lettres n'est pas une information. L'avatar reste,
+   le nom revient au toucher. */
+@media (max-width: 639px) {
+  .da-strip { padding: 8px 4px; gap: 4px; }
+  .da-strip__item { flex: 0 0 auto; padding: 0; }
+  .da-strip__item + .da-strip__item { border-left: 0; }
+  .da-strip__btn { padding: 2px; }
+  .da-strip__txt { display: none; }
+  .da-strip__av { width: 44px; height: 44px; }
+}
+
+/* Le champ de recherche et sa porte sont le même service : l'un est
+   visible en grand, l'autre tient dans une poche. */
+@media (max-width: 479px) {
+  .da-topbar__search { display: none; }
+}
+.da-topbar__searchlink {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-chip);
+  color: var(--mu);
+  background: var(--s2);
+}
+.da-topbar__searchlink:hover { color: var(--tx); border-color: var(--or); }
+@media (max-width: 479px) {
+  .da-topbar__searchlink { display: flex; }
+}
+
+/* Sous 640 px, la barre du haut prend deux rangées plutôt que de
+   rogner un contrôle : l'action de la page, les réglages, la
+   notification et le profil sont tous atteignables, et aucun n'est
+   coupé au bord de l'écran. */
+@media (max-width: 639px) {
+  .da-topbar {
+    height: auto;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 6px 10px;
+    padding: 7px 10px;
+  }
+  .da-topbar__account { flex: 1 1 auto; }
+  .da-dir { top: 92px; height: calc(100dvh - 92px); }
+}

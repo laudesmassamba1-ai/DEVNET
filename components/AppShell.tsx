@@ -470,8 +470,12 @@ export function AppShell({
         {/* Le dock de bureau : rendu une seule fois, hors du flux — fixé au
             bas, centré, au-dessus de tout le contenu (z-50). Sur mobile et
             petit écran, la barre d'onglets continue de porter la
-            navigation. */}
-        {desktop && <FloatingDock isAdmin={profile?.is_admin === true} />}
+            navigation. Dans la DA, il se retire : la colonne de gauche
+            porte déjà les sections et la porte d'écriture, et le dock
+            repassait par-dessus le pied de cette colonne. */}
+        {desktop && !daFrame && (
+          <FloatingDock isAdmin={profile?.is_admin === true} />
+        )}
       </div>
     </StatusProvider>
   );

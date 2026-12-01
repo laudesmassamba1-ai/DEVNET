@@ -8,10 +8,10 @@ import { avatarSpec } from "@/lib/ui/avatar";
 const SIZE = {
   /** Pastille de présence (liste d'édition, fil d'équipe). */
   xs: "size-5",
-  sm: "size-8",
-  md: "size-10",
-  lg: "size-18 border-(--bw-thin)",
-  xl: "size-14",
+  sm: "size-7",
+  md: "size-9",
+  lg: "size-14 border-(--bw-thin)",
+  xl: "size-16",
 } as const;
 
 /**
@@ -49,39 +49,58 @@ export function Avatar({
     <div
       aria-hidden="true"
       className={`flex shrink-0 items-center justify-center overflow-hidden
-        rounded-(--radius-card) border border-line bg-surface
+        rounded-(--radius-input) border border-line bg-surface
         ${SIZE[size]} ${className}`}
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element -- avatar déjà dimensionné, URL média arbitraire
         <img src={src} alt="" className="size-full object-cover" loading="lazy" />
       ) : (
+        /* Six figures dessinées dans un cadre de 68 avec une marge de
+           10 unités : à 32 px, un motif plus fin disparaît et un motif
+           plus plein bégaye. Le miroir double les apparences sans
+           déformer l'équilibre. */
         <svg viewBox="0 0 68 68" className="size-full" aria-hidden="true">
           <rect width="68" height="68" fill={spec.bg} />
-          {spec.composition === 0 && (
-            <>
-              <path d="M0 0h68a34 34 0 0 1-68 0Z" fill={spec.accent} />
-              <rect x="38" y="34" width="22" height="22" fill={spec.ink} />
-            </>
-          )}
-          {spec.composition === 1 && (
-            <>
-              <path d="M0 68V34a34 34 0 0 1 34 34Z" fill={spec.accent} />
-              <circle cx="46" cy="22" r="10" fill={spec.ink} />
-            </>
-          )}
-          {spec.composition === 2 && (
-            <>
-              <circle cx="34" cy="28" r="18" fill={spec.accent} />
-              <rect x="12" y="50" width="44" height="8" fill={spec.ink} />
-            </>
-          )}
-          {spec.composition === 3 && (
-            <>
-              <rect x="0" y="10" width="68" height="16" fill={spec.accent} />
-              <rect x="0" y="38" width="68" height="16" fill={spec.ink} />
-            </>
-          )}
+          <g transform={spec.flip ? "translate(68,0) scale(-1,1)" : undefined}>
+            {spec.composition === 0 && (
+              <>
+                <path d="M10 10h48a24 24 0 0 1-48 0Z" fill={spec.fg} />
+                <circle cx="34" cy="46" r="12" fill={spec.ink} />
+              </>
+            )}
+            {spec.composition === 1 && (
+              <>
+                <path d="M10 58V10a24 24 0 0 1 0 48Z" fill={spec.fg} />
+                <rect x="38" y="14" width="16" height="16" fill={spec.ink} />
+              </>
+            )}
+            {spec.composition === 2 && (
+              <>
+                <path d="M10 10h48v24H10Z" fill={spec.fg} />
+                <path d="M10 58h48a24 24 0 0 0-48 0Z" fill={spec.ink} />
+              </>
+            )}
+            {spec.composition === 3 && (
+              <>
+                <circle cx="34" cy="34" r="24" fill="none" stroke={spec.fg} strokeWidth="8" />
+                <circle cx="34" cy="34" r="7" fill={spec.ink} />
+              </>
+            )}
+            {spec.composition === 4 && (
+              <>
+                <path d="M10 58 34 10l24 48Z" fill={spec.fg} />
+                <rect x="10" y="10" width="14" height="14" fill={spec.ink} />
+              </>
+            )}
+            {spec.composition === 5 && (
+              <>
+                <path d="M10 10h24v48H10Z" fill={spec.fg} />
+                <path d="M40 34h18v24H40Z" fill={spec.ink} />
+                <circle cx="49" cy="21" r="9" fill={spec.fg} />
+              </>
+            )}
+          </g>
         </svg>
       )}
     </div>

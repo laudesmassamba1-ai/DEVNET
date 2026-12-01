@@ -43,6 +43,7 @@ export function CodeBlock({
   lineNumbers = true,
   maxHeight,
   copyable = true,
+  onOutput,
   /** Affiche la console et Exécuter (langages exécutables seulement). */
   executable = false,
 }: {
@@ -60,6 +61,8 @@ export function CodeBlock({
   /** Hauteur max en px avant défilement. */
   maxHeight?: number;
   copyable?: boolean;
+  /** Sortie brute de la dernière exécution, pour une pièce jointe. */
+  onOutput?: (text: string) => void;
   executable?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
@@ -87,7 +90,12 @@ export function CodeBlock({
     setRun({ ...IDLE, status: "running" });
     void runFile(file, code, setRun, undefined, undefined, controller.signal)
       .then((outcome) => {
-        if (!controller.signal.aborted) setRun(outcome);
+        if (controller.signal.aborted) return;
+        setRun(outcome);
+        /* La sortie est transmise telle quelle : un composeur qui veut
+           publier « ce que la console a rendu » doit recevoir ce texte,
+           pas une promesse de le rejouer plus tard. */
+        onOutput?.(outcome.output ?? "");
       })
       .catch(() => {
         if (!controller.signal.aborted) {
@@ -205,6 +213,34 @@ export function CodeBlock({
           )}
         </span>
       </figcaption>
+
+      {/* Barre d'exécution : le même état que la console, en une ligne —
+         le temps mesuré et le résultat, pas une promesse. Elle se lit
+         sans ouvrir le volet de droite. */}
+      {canRun && (
+        <div className="da-runbar">
+          <button
+            type="button"
+            onClick={execute}
+            disabled={running}
+            className="da-runbar__btn"
+          >
+            <Icon name="play" size={12} strokeWidth={2} />
+            {running ? "Exécution…" : "Exécuter"}
+          </button>
+          <span
+            className={`da-runbar__stat ${
+              run.status === "done" ? (run.ok ? "da-runbar__stat--ok" : "da-runbar__stat--ko") : ""
+            }`}
+          >
+            {run.status === "done"
+              ? `${Math.max(run.durationMs, 1)} ms · ${run.ok ? "passé" : "échoué"}`
+              : run.status === "running"
+                ? "en cours…"
+                : "pas encore exécuté"}
+          </span>
+        </div>
+      )}
 
       {/* Vue split (charte) : code à gauche, console à droite. La console
           n'existe que pour les langages exécutables ; sinon le bloc

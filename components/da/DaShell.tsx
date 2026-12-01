@@ -18,15 +18,18 @@ const NAV: { href: string; label: string; icon: IconName; n: string }[] = [
   { href: "/feed", label: "Fil", icon: "feed", n: "01" },
   { href: "/decouvrir", label: "Découvrir", icon: "compass", n: "02" },
   { href: "/projects", label: "Projets", icon: "folder", n: "03" },
-  { href: "/groups", label: "Groupes", icon: "groups", n: "04" },
-  { href: "/messages", label: "Messages", icon: "messages", n: "05" },
-  { href: "/notifications", label: "Notifications", icon: "notifications", n: "06" },
-  { href: "/profile", label: "Profil", icon: "profile", n: "07" },
+  { href: "/github", label: "Dépôts", icon: "fork", n: "04" },
+  { href: "/groups", label: "Groupes", icon: "groups", n: "05" },
+  { href: "/messages", label: "Messages", icon: "messages", n: "06" },
+  { href: "/signets", label: "Signets", icon: "bookmark", n: "07" },
+  { href: "/notifications", label: "Notifications", icon: "notifications", n: "08" },
+  { href: "/profile", label: "Profil", icon: "profile", n: "09" },
 ];
 
 const MOBILE: { href: string; label: string; icon: IconName }[] = [
   { href: "/feed", label: "Fil", icon: "feed" },
   { href: "/decouvrir", label: "Explorer", icon: "compass" },
+  { href: "/github", label: "Dépôts", icon: "fork" },
   { href: "/messages", label: "Messages", icon: "messages" },
   { href: "/profile", label: "Profil", icon: "profile" },
 ];
@@ -130,30 +133,22 @@ export function DaShell({
 
   return (
     <>
-      {/* Barre du haut (charte, h-12) : marque, recherche globale, noyau
-          d'exécution. Le noyau est réel : Python 3 (Pyodide), c'est le
-          moteur du bloc de code exécutable. */}
+      {/* Barre du haut : recherche centrée, puis le groupe de compte —
+         réglages, notifications, avatar. Le noyau d'exécution n'a pas
+         disparu, il est descendu en pied de colonne : c'est un état de la
+         machine, pas une commande de l'utilisateur. */}
       <header className="da-topbar">
         <button
           type="button"
           onClick={() => setDirOpen((v) => !v)}
           aria-expanded={dirOpen}
           aria-controls="da-dir"
-          aria-label={dirOpen ? "Ranger le répertoire" : "Ouvrir le répertoire"}
-          title={dirOpen ? "Ranger le répertoire" : "Ouvrir le répertoire"}
+          aria-label={dirOpen ? "Ranger le menu" : "Ouvrir le menu"}
+          title={dirOpen ? "Ranger le menu" : "Ouvrir le menu"}
           className="da-topbar__menu"
         >
           <DaIcon name="menu" size={18} />
         </button>
-        <Link href="/feed" className="da-topbar__brand" aria-label="DevNet, retour au fil">
-          <span className="da-brand__mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32">
-              <rect width="32" height="32" rx="8" fill="var(--or)" />
-              <path d="M8 10l6 6-6 6M16 22h8" fill="none" stroke="var(--ink)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
-          <span className="da-topbar__name">DevNet</span>
-        </Link>
         <form action="/search" role="search" className="da-topbar__search">
           <label htmlFor="da-topbar-search" className="sr-only">Rechercher sur DevNet</label>
           <Icon name="search" size={16} strokeWidth={1.6} className="text-chalk-4" />
@@ -162,75 +157,59 @@ export function DaShell({
             ref={search}
             name="q"
             type="search"
-            placeholder="Rechercher"
+            placeholder="Rchercher un extrait, un dépôt, un dev…"
             className="min-w-0 flex-1 bg-transparent text-13 text-chalk placeholder:text-chalk-4"
           />
           <Kbd>⌘K</Kbd>
         </form>
-        <p className="da-topbar__kernel font-mono text-12" title="Moteur d'exécution du code">
-          <span>[KERNEL ACTIVE: Python 3.10]</span>
-          <span className="da-live" aria-hidden="true" />
-        </p>
-        {action && <div className="da-topbar__action">{action}</div>}
+        {/* Sous 480 px, le champ ne tient plus à côté du groupe de
+           compte : la recherche devient une porte, pas un meuble qu'on
+           coupe. */}
+        <Link href="/search" className="da-topbar__searchlink" aria-label="Rechercher">
+          <Icon name="search" size={17} strokeWidth={1.8} />
+        </Link>
+        <div className="da-topbar__account">
+          {action && <div className="da-topbar__action">{action}</div>}
+          <Link href="/settings" className="da-topbar__ic" aria-label="Paramètres" data-t="Paramètres">
+            <DaIcon name="settings" size={17} />
+          </Link>
+          <Link
+            href="/notifications"
+            className="da-topbar__ic da-topbar__ic--bell"
+            aria-label={unread.total > 0 ? `Notifications, ${unread.total} non lues` : "Notifications"}
+            data-t="Notifications"
+          >
+            <DaIcon name="notifications" size={17} />
+            {unread.total > 0 && <span className="da-topbar__dot" aria-hidden="true" />}
+          </Link>
+          <Link href="/profile" className="da-topbar__me" aria-label="Mon profil" data-t="Mon profil">
+            <Avatar
+              handle={profile?.pseudo}
+              name={profile?.prenom}
+              src={profile?.avatar_url}
+              size="sm"
+              className="size-8 rounded-(--radius-pill)"
+            />
+            <DaIcon name="chevron-down" size={12} />
+          </Link>
+        </div>
       </header>
 
     <div className={`da-app ${dirOpen ? "" : "da-app--nodir"} ${rail ? "" : "da-app--norail"}`}>
-      <aside className="da-side" aria-label="Navigation principale">
-        <nav className="mt-3 flex flex-col items-center gap-1.5" aria-label="Sections">
-          {NAV.map((item) => {
-            const active =
-              pathname === item.href || pathname.startsWith(`${item.href}/`);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                aria-label={item.label}
-                data-t={item.label}
-                className={`da-nav ${active ? "da-nav--on" : ""}`}
-              >
-                <DaIcon name={item.icon} size={22} />
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Le rail ne duplique plus « Publier » : le bouton labellisé du
-            Répertoire, avec son raccourci N, est la seule porte du
-            composeur dans l'habillage. */}
-
-        <nav className="mt-auto flex flex-col items-center gap-1.5 border-t border-line pt-3" aria-label="Aide et compte">
-          <Link href="/aide" className="da-nav" aria-label="Aide" data-t="Aide">
-            <DaIcon name="help" size={20} />
-          </Link>
-          <Link href="/settings" className="da-nav" aria-label="Paramètres" data-t="Paramètres">
-            <DaIcon name="settings" size={20} />
-          </Link>
-          <button
-            type="button"
-            onClick={async () => {
-              await api.auth.signOut();
-              router.replace("/login");
-            }}
-            className="da-nav"
-            aria-label="Se déconnecter"
-            data-t="Se déconnecter"
-          >
-            <DaIcon name="logout" size={20} />
-          </button>
-        </nav>
-
-        <p className="mt-3 font-mono text-12 text-chalk-4" title="Données de démonstration">
-          <span className="da-live" aria-hidden="true" />
-          <span>démo</span>
-        </p>
-      </aside>
-
-      {/* Panneau Répertoire (charte, w-60) : l'arborescence des vues,
-          les communautés suivies, la mosaïque et Publier. Les compteurs
-          sont réels ou absents. Masqué sous 1180 px comme le rail droit. */}
-      <nav id="da-dir" className="da-dir" aria-label="Répertoire">
-        <p className="da-dir__label">Répertoire</p>
+      {/* Colonne unique : la marque, les sections, les cercles épinglés,
+         puis la porte d'écriture. L'ancien rail d'icônes répétait ces
+         mêmes sections une deuxième fois. */}
+      <nav id="da-dir" className="da-dir" aria-label="Navigation principale">
+        <Link href="/feed" className="da-dir__brand" aria-label="DevNet, retour au fil">
+          <span className="da-brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32">
+              <rect width="32" height="32" rx="9" fill="var(--or)" />
+              <path d="M8 10l6 6-6 6M16 22h8" fill="none" stroke="var(--ink)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <span className="da-dir__brandname">DevNet</span>
+        </Link>
+        <p className="da-dir__label">Espaces</p>
         <ul className="da-dir__nav">
           {NAV.map((item) => {
             const active =
@@ -258,7 +237,7 @@ export function DaShell({
         </ul>
 
         {communities.length > 0 && (
-          <p className="da-dir__label">Communautés</p>
+          <p className="da-dir__label">Cercles épinglés</p>
         )}
         {communities.length > 0 && (
           <ul className="da-dir__nav">
@@ -278,46 +257,43 @@ export function DaShell({
           </ul>
         )}
 
-        {/* Mosaïque Bauhaus 2×3 (bloc 3 du correctif), en SVG pur. */}
-        <div className="da-dir__mosaic" aria-hidden="true">
-          <svg viewBox="0 0 10 10" className="da-dir__tile">
-            <rect width="10" height="10" fill="var(--av-2)" />
-            <circle cx="5" cy="5" r="3" fill="none" stroke="var(--pi)" strokeWidth="1.6" />
-          </svg>
-          <svg viewBox="0 0 10 10" className="da-dir__tile">
-            <rect width="10" height="10" fill="var(--or)" />
-            <path d="M0 0H10L0 10Z" fill="var(--bl)" />
-          </svg>
-          <svg viewBox="0 0 10 10" className="da-dir__tile">
-            <rect width="10" height="10" fill="var(--av-5)" />
-            <path d="M2.5 10A2.5 2.5 0 0 1 7.5 10Z" fill="var(--or)" />
-          </svg>
-          <svg viewBox="0 0 10 10" className="da-dir__tile">
-            <rect width="10" height="10" fill="var(--av-5)" />
-            <path d="M0 0L5 5L0 10Z M10 0L5 5L10 10Z" fill="var(--bl)" />
-          </svg>
-          <svg viewBox="0 0 10 10" className="da-dir__tile">
-            <rect width="10" height="10" fill="var(--or)" />
-            <path d="M0 3L10 7V10H0Z" fill="var(--pi)" />
-          </svg>
-          <span className="da-dir__tile da-dir__tile--me">
-            <Avatar
-              handle={profile?.pseudo}
-              name={profile?.prenom}
-              src={profile?.avatar_url}
-              className="size-full rounded-none border-0"
-            />
-          </span>
-        </div>
+        {/* Aide, réglages, déconnexion : trois portes qui existaient dans
+           le rail d'icônes et qui n'ont pas de section dans « Espaces ». */}
+        <ul className="da-dir__nav da-dir__foot">
+          <li>
+            <Link href="/aide" className="da-dir__item" data-t="Aide">
+              <span className="flex items-center gap-2"><DaIcon name="help" size={16} />Aide</span>
+            </Link>
+          </li>
+          <li>
+            <button
+              type="button"
+              onClick={async () => {
+                await api.auth.signOut();
+                router.replace("/login");
+              }}
+              className="da-dir__item w-full"
+              data-t="Se déconnecter"
+            >
+              <span className="flex items-center gap-2"><DaIcon name="logout" size={16} />Se déconnecter</span>
+            </button>
+          </li>
+        </ul>
 
         <button
           type="button"
           onClick={compose}
           className="da-dir__publish"
         >
-          <span>Publier</span>
+          <DaIcon name="edit" size={16} />
+          <span>Nouvelle publication</span>
           <Kbd>N</Kbd>
         </button>
+
+        <p className="da-dir__kernel" title="Moteur d'exécution des blocs de code">
+          <span className="da-live" aria-hidden="true" />
+          <span className="font-mono">noyau Python 3 · Pyodide</span>
+        </p>
       </nav>
 
       <main className="da-center">
@@ -340,7 +316,7 @@ export function DaShell({
             className="da-mobile__item"
             aria-label={item.label}
           >
-            <DaIcon name={item.icon} size={22} />
+            <DaIcon name={item.icon} size={18} />
           </Link>
         ))}
         <button
@@ -349,7 +325,7 @@ export function DaShell({
           aria-label="Publier"
           className="da-mobile__publish"
         >
-          <DaIcon name="plus" size={22} />
+          <DaIcon name="plus" size={18} />
         </button>
         {MOBILE.slice(2).map((item) => (
           <Link
@@ -358,7 +334,7 @@ export function DaShell({
             className="da-mobile__item"
             aria-label={item.label}
           >
-            <DaIcon name={item.icon} size={22} />
+            <DaIcon name={item.icon} size={18} />
           </Link>
         ))}
       </nav>

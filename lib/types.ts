@@ -159,6 +159,14 @@ export interface Post {
   code: string;
   lang: string;
   /**
+   * Sortie de console recopiée à la publication (migration 087). Vide
+   * quand la publication n'a pas de terminal : on n'invente pas une
+   * exécution qui n'a pas eu lieu.
+   */
+  output?: string;
+  /** Patch au format unifié (migration 087). Vide sans diff. */
+  diff?: string;
+  /**
    * GIF joint, sous forme de **lien** https vers un fournisseur (Tenor,
    * Giphy). Vide si la publication n'en a pas. Aucun binaire n'est
    * stocké : le fournisseur peut retirer le GIF, le texte reste.

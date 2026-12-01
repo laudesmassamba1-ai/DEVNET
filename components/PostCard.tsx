@@ -466,7 +466,7 @@ export function PostCard({
         {/* ── Actions ── */}
         <Motion
           role="slide"
-          className="feed-post__actions mt-1 flex flex-wrap items-center gap-y-1 border-t border-line/70 pt-1"
+          className="feed-post__actions mt-1 flex flex-wrap items-center justify-between gap-y-1 border-t border-line pt-2"
         >
           <div className="flex items-center">
             <button
@@ -475,7 +475,7 @@ export function PostCard({
               aria-label={`${comments} commentaire${comments === 1 ? "" : "s"} — ouvrir le fil`}
               className={`${ACTION} text-chalk-3 hover:bg-surface-2 hover:text-chalk`}
             >
-              <Icon name="comment" size={18} strokeWidth={1.6} />
+              <Icon name="comment" size={15} strokeWidth={1.7} />
               <span aria-hidden="true" className="hidden text-12 sm:inline">
                 Commenter
               </span>
@@ -497,7 +497,7 @@ export function PostCard({
               }`}
             >
               <Motion key={String(reposted)} role="rotate" as="span" delay={0}>
-                <Icon name="repost" size={18} strokeWidth={1.6} />
+                <Icon name="repost" size={15} strokeWidth={1.7} />
               </Motion>
               <span aria-hidden="true" className="hidden text-12 sm:inline">
                 Republier
@@ -510,7 +510,7 @@ export function PostCard({
               type="button"
               onClick={() => onToggleLike?.(post.id)}
               aria-pressed={liked}
-              aria-label={`${liked ? "Ne plus aimer cette publication" : "Aimer cette publication"}, ${likes}`}
+              aria-label={`${liked ? "Retirer mon vote" : "Voter pour cette publication"}, ${likes}`}
               className={`${ACTION} ${
                 liked
                   ? "text-signal"
@@ -520,20 +520,20 @@ export function PostCard({
               <Motion key={String(liked)} role="pop" as="span" delay={0}>
                 <Icon
                   name="like"
-                  size={18}
+                  size={15}
                   fill={liked ? "currentColor" : "none"}
                   strokeWidth={liked ? 1.4 : 1.6}
                 />
               </Motion>
               <span aria-hidden="true" className="hidden text-12 sm:inline">
-                Aimer
+                Votes
               </span>
               <span aria-hidden="true" className="tnum ml-1 text-12">
                 {likes}
               </span>
             </button>
 
-            {/* La réaction est un badge collé à « Aimer » : c'est le même
+            {/* La réaction est un badge collé au vote : c'est le même
                 geste d'approbation, dans la même main. Séparée, elle
                 flottait au milieu de la barre sans rien attacher. */}
             <ReactionPicker
@@ -561,13 +561,13 @@ export function PostCard({
               <Motion key={String(bookmarked)} role="pop" as="span" delay={0}>
                 <Icon
                   name="bookmark"
-                  size={18}
+                  size={15}
                   fill={bookmarked ? "currentColor" : "none"}
-                  strokeWidth={1.6}
+                  strokeWidth={1.7}
                 />
               </Motion>
               <span aria-hidden="true" className="hidden text-12 sm:inline">
-                Enregistrer
+                Signets
               </span>
             </button>
 
@@ -590,7 +590,7 @@ export function PostCard({
                 }}
                 className={MENU_ROW}
               >
-                <Icon name="reply" size={18} />
+                <Icon name="reply" size={15} />
                 Citer cette publication
                 {post.quotes ? (
                   <span className="tnum ml-auto text-chalk-4">{post.quotes}</span>
@@ -607,7 +607,7 @@ export function PostCard({
               aria-pressed={bookmarked}
               className={`${MENU_ROW} ${bookmarked ? "text-signal" : ""}`}
             >
-              <Icon name="bookmark" size={18} fill={bookmarked ? "currentColor" : "none"} />
+              <Icon name="bookmark" size={15} fill={bookmarked ? "currentColor" : "none"} />
               {bookmarked ? "Retirer des signets" : "Enregistrer dans les signets"}
             </button>
 
@@ -630,7 +630,7 @@ export function PostCard({
                   }}
                   className={MENU_ROW}
                 >
-                  <Icon name="edit" size={18} />
+                  <Icon name="edit" size={15} />
                   Modifier
                 </button>
                 <button
@@ -641,7 +641,7 @@ export function PostCard({
                   }}
                   className={`${MENU_ROW} hover:text-danger`}
                 >
-                  <Icon name="trash" size={18} />
+                  <Icon name="trash" size={15} />
                   Supprimer
                 </button>
               </>

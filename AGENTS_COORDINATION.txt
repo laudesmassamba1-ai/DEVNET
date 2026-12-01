@@ -597,3 +597,21 @@ Correction : `"use client"` en tête de `components/Icon.tsx` — la frontière 
 - `components/CodeBlock.tsx` — l'en-tête du cadre (Exécuter / Ctrl ↵ / Copier) wrappe, et la puce `Ctrl ↵` s'efface sous 420 px.
 - `app/profile/page.tsx` — en-tête sur deux colonnes en grand écran (identité à gauche, compteurs et carte de détail à droite) ; « Re-tenter » → « Réessayer ».
 Garde `layout.spec` : 6/6 vertes (320, 360, 390, 430, 768, 1024). tsc, eslint, da-check, ux-scan, check-contrast, build de prod : verts.
+[A] 2026-07-29 — DA en deux couleurs, structure reprise de la maquette
+Palette : noir et blanc seulement, plus les gris entre les deux. `app/tokens.css` réécrit : --bg #0A0A0A, --s1 #111, --s2 #191919, --ln #282828, --tx #FFF, --mu #B8B8B8, --tx-4 #8F8F8F ; accent = blanc plein, bouton primaire = bloc blanc à texte noir. --signal-glow / --signal-ring-glow = transparent. Aucun dégradé, aucune ombre, aucun verre (les utilitaires `glass*` étaient déjà plats ; j'ai retiré le halo bleu que j'avais mis sur « Nouvelle publication »).
+Syntaxe du code en échelle de gris ; grille d'activité en trois gris jetonnés (--heat-1..3) pour que da-check reste à 106.
+Typographie : corps de publication 18 px à 500 de graisse (16 en compact), items du menu 14 px/550, titres de bloc 15 px/680, talons de story 14,5/680.
+Structure (celle de la maquette) :
+- Colonne unique à gauche : marque, ESPACES (icône + libellé + compteur réel), CERCLES ÉPINGLÉS, Aide / Se déconnecter, puis « Nouvelle publication » pleine largeur + ligne noyau.
+- Barre du haut : recherche centrée, à droite action de la page + réglages + cloche (pastille si non lu) + avatar. À 390/360/320 elle prend deux rangées plutôt que de rogner un contrôle.
+- Rangée de contributions : une carte, anneaux + point de présence + dernière ligne réellement publiée (caption de story), plus de sous-titre inventé ; sous 640 px il ne reste que les visages.
+- Composeur rapide : champ + quatre portes nommées (Bloc de code, Sortie de terminal, Diff Git, Média).
+- Rail droit : Affichage, Sujets qui montent (pastille de comptage), Bâtisseurs actifs (comptage réel des 24 h), Activité de contribution.
+Fonctionnalités nouvelles, réelles :
+- Migration `db/migrations/087_post_attachments.sql` : `posts.output` et `posts.diff` (bornés 20 000 / 40 000 caractères).
+- `CodeBlock` émet `onOutput(texte)` à la fin d'une exécution ; le composeur recopie cette sortie — on ne publie pas une exécution inventée.
+- Champ « Patch au format unifié » dans le composeur, rendu à venir dans PostCard.
+- Barre d'exécution sous un bloc : « Exécuter · 42 ms · passé ».
+- Actions de post renommées : Commenter / Republier / Votes / Signets, réparties sur la largeur.
+- FloatingDock retiré quand la DA est active (il passait sur le pied de la colonne).
+Gardes : tsc 0, eslint 0, da-check 106, ux-scan tenu, check-contrast tenu, build de prod vert, layout.spec 6/6 (320→1024).

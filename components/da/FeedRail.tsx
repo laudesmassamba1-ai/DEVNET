@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
+import { Avatar } from "@/components/Avatar";
 import { DaIcon } from "@/components/da/DaIcon";
 import { heatmap, todayKey } from "@/lib/gamification";
+import type { StoryWithAuthor } from "@/lib/types";
 import type { FeedDensity } from "@/lib/ui-preferences";
 
-/** Les quatre niveaux d'orange de la grille, en aplats pleins (§3). */
+/** Les quatre niveaux de gris de la grille, en aplats pleins. */
 const GRID_LEVEL = ["da-heat0", "da-heat1", "da-heat2", "da-heat3"];
 
 export function FeedRail({
@@ -14,12 +16,19 @@ export function FeedRail({
   onDensity,
   tags,
   activeDays,
+  builders = [],
 }: {
   density: FeedDensity;
   onDensity: (value: FeedDensity) => void;
   tags: { tag: string; count: number }[];
   /** Jours où le lecteur a publié (dates réelles de ses posts). */
   activeDays: string[];
+  /** Personnes qui ont publié dans les 24 heures, avec leur comptage réel. */
+  builders?: {
+    authorId: string;
+    author: StoryWithAuthor["author"];
+    count: number;
+  }[];
 }) {
   const views = [
     { value: "comfortable", label: "Vue cartes", icon: "grid" },
@@ -30,7 +39,7 @@ export function FeedRail({
     <div className="da-rail__inner">
       <section className="da-rail__block" aria-labelledby="da-display">
         <div className="flex items-center justify-between">
-          <h2 id="da-display" className="text-14 text-chalk-2">Affichage</h2>
+          <h2 id="da-display" className="da-rail__title">Affichage</h2>
           <div className="flex gap-0.5 rounded-(--radius-chip) border border-line bg-surface p-0.5">
             {views.map((view) => (
               <button
@@ -54,26 +63,22 @@ export function FeedRail({
       </section>
 
       <section className="da-rail__block" aria-labelledby="da-tags">
-        <h2 id="da-tags" className="text-14 text-chalk-2">Tendances</h2>
+        <h2 id="da-tags" className="da-rail__title">Sujets qui montent</h2>
         {tags.length === 0 ? (
           <p className="mt-3 font-mono text-12 text-chalk-4">
             Aucun tag pour l’instant.
           </p>
         ) : (
-          <ul className="mt-3 flex flex-col">
+          <ul className="mt-2 flex flex-col">
             {tags.map((item) => (
               <li key={item.tag}>
                 <Link
                   href={`/search?tag=${encodeURIComponent(item.tag)}`}
-                  className="group/tag my-1 inline-flex items-center gap-2 rounded-(--radius-pill)
-                    border border-line bg-surface-2/60 px-2.5 py-1 text-13 text-chalk
-                    transition-[border-color,background-color] duration-(--d-fast)
-                    hover:border-signal hover:bg-surface-2"
+                  className="da-tr"
                 >
-                  <span className="font-mono">#{item.tag}</span>
-                  <span className="tnum text-12 text-chalk-4">
-                    {item.count} {item.count === 1 ? "post" : "posts"}
-                  </span>
+                  <DaIcon name="chart" size={14} />
+                  <span className="da-tr__name">#{item.tag}</span>
+                  <span className="da-pill">{item.count}</span>
                 </Link>
               </li>
             ))}
@@ -81,14 +86,40 @@ export function FeedRail({
         )}
       </section>
 
-      {/* Les contributeurs des dernières 24 h sont déjà la rangée de
-          pilules sous la bannière : les remonter ici était la même donnée
-          deux fois, à deux endroits de l'écran. */}
+      {/* Les bâtisseurs sont les personnes qui ont publié dans les
+          24 heures, avec leur comptage réel. La rangée du haut du fil
+          montre la dernière ligne de chacune ; ici on lit qui travaille,
+          pas ce qu'ils ont écrit. */}
+      {builders.length > 0 && (
+        <section className="da-rail__block" aria-labelledby="da-builders">
+          <h2 id="da-builders" className="da-rail__title">Bâtisseurs actifs</h2>
+          <ul className="mt-1 flex flex-col">
+            {builders.map((b) => (
+              <li key={b.authorId}>
+                <Link
+                  href={`/u/${b.author?.pseudo ?? ""}`}
+                  className="da-build"
+                  aria-label={`${b.author?.pseudo ?? "inconnu"}, ${b.count} publication${b.count > 1 ? "s" : ""} dans les 24 heures`}
+                >
+                  <Avatar
+                    handle={b.author?.pseudo}
+                    name={b.author?.prenom}
+                    src={b.author?.avatar_url}
+                    className="size-8 shrink-0 rounded-full border-0"
+                  />
+                  <span className="da-build__name">{b.author?.pseudo ?? "inconnu"}</span>
+                  <span className="da-build__dot" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="da-rail__block" aria-labelledby="da-heat">
         <div className="flex items-baseline justify-between">
-          <h2 id="da-heat" className="text-14 text-chalk-2">Contributions</h2>
-          <span aria-hidden="true" className="font-mono text-12 text-chalk-4">7×12</span>
+          <h2 id="da-heat" className="da-rail__title">Activité de contribution</h2>
+          <span aria-hidden="true" className="font-mono text-12 text-chalk-4">12 sem.</span>
         </div>
         <DaHeatmap activeDays={activeDays} />
       </section>
@@ -97,10 +128,9 @@ export function FeedRail({
 }
 
 /**
- * Grille de contributions du lecteur — les mêmes dates que la base.
- * Douze semaines (7×12, comme la maquette), cases de 9 px. Les jours
- * vides restent visibles : une grille qui n'en montre que les cases
- * actives ment sur la régularité.
+ * Grille d'activité du lecteur — les mêmes dates que la base.
+ * Douze semaines, cases de 9 px. Les jours vides restent visibles : une
+ * grille qui n'en montre que les cases actives ment sur la régularité.
  */
 function DaHeatmap({ activeDays }: { activeDays: string[] }) {
   const { cells } = useMemo(() => heatmap(activeDays, todayKey(), 12), [activeDays]);
