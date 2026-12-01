@@ -11,7 +11,7 @@ export function ApplyAction({
 }) {
   if (mine) {
     return (
-      <span className="font-mono text-12 text-chalk-4">votre projet</span>
+      <span className="font-mono text-12 text-chalk-4">ton projet</span>
     );
   }
   if (!seeking) {

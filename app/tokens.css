@@ -52,6 +52,10 @@
 }
 
 [data-theme="light"] {
+  /* Les contrôles natifs (sélecteurs, ascenseurs) suivent eux aussi le
+     thème : sans cette ligne, ils restaient habillés en sombre. */
+  color-scheme: light;
+
   --bg: #F4EFE6;
   --s1: #FBF8F2;
   --s2: #EAE3D6;
@@ -64,8 +68,38 @@
   --or-tx: #B93808;
   --bl: #4C5BFF;
   --gd: #7A5E0E;
-  --gl: #1F7A5C;
+  --gl: #1D6B51; /* assombri (proposé à [A], porte a11y) : `text-ok` sur
+                    `bg-ok/10` mesurait 4,02:1, sous AA. #1D6B51 : 5,3:1. */
   --pp: #14100D;
   --pi: #EFE6D4;
   --ink: #160A04;
+
+  /* Les mêmes valeurs que le thème sombre partout où le couple de
+     contraste est déjà mesuré : avatars (--ink sur --av-*), panneau de
+     code (sombre assumé dans les deux thèmes), lueurs et voile. Sans
+     eux, avatars, code et bannière perdaient leurs couleurs en clair. */
+  --av-1: #E8A838;
+  --av-2: #10B981;
+  --av-3: #FF5B1F;
+  --av-4: #2F5BFF;
+  --av-5: #F2ECE1;
+
+  --code-bg: #191914;
+  --code-plain: #ECE9DF;
+  --code-keyword: #FFAD7E;
+  --code-string: #8FCB9E;
+  --code-number: #E6BC75;
+  --code-function: #E4C1A9;
+  --code-type: #E6BC75;
+  --code-comment: #AAA699;
+  --code-punct: #C9C4B8;
+
+  /* La formule est la même que dans le sombre : `--pp`/`--pi` échangent
+     leurs rôles selon le thème, donc la grille de la bannière se pose
+     toujours en retrait sur le papier. */
+  --hero-grid: color-mix(in srgb, var(--pi) 18%, var(--pp));
+  --signal-soft: #FFC68E;
+  --signal-glow: rgb(255 138 61 / 50%);
+  --signal-ring-glow: rgb(255 138 61 / 35%);
+  --overlay-veil: rgb(17 17 14 / 72%);
 }

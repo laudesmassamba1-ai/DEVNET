@@ -103,7 +103,7 @@ export function StickerPicker({
         type="button"
         onClick={() => setCreatorOpen(true)}
         className="mo-press mt-3 flex min-h-11 w-full items-center justify-center gap-2
-          rounded-input border border-dashed border-line-3 bg-surface text-xs
+          rounded-input border border-line-3 bg-surface text-xs
           font-medium text-chalk-2 transition-colors hover:border-signal hover:text-signal"
       >
         <Icon name="plus" size={14} strokeWidth={2.2} />

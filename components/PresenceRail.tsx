@@ -1,6 +1,6 @@
 "use client";
 
-import { avatarClass, initials } from "@/lib/utils";
+import { Avatar } from "@/components/Avatar";
 import type { PresenceEntry } from "@/lib/presence";
 
 /**
@@ -49,14 +49,13 @@ export function PresenceRail({
               key={entry.user_id}
               className="inline-flex items-center gap-1.5 font-mono text-12"
             >
-              <span
-                aria-hidden="true"
-                className={`flex size-4.5 shrink-0 items-center justify-center rounded-[var(--radius-pill)]
-                  border font-display text-12 font-bold
-                  ${avatarClass(entry.color || entry.user?.avatar_color)}`}
-              >
-                {initials(name)}
-              </span>
+              <Avatar
+                handle={entry.user?.pseudo}
+                name={name}
+                color={entry.color || entry.user?.avatar_color}
+                src={entry.user?.avatar_url}
+                size="xs"
+              />
 
               <span className="text-chalk-2">{name}</span>
 

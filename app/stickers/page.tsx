@@ -257,7 +257,7 @@ export default function StickerStudioPage() {
           {rows === null ? (
             <Loading />
           ) : mine.length === 0 ? (
-            <p className="rounded-(--radius-card) border border-dashed border-line-2 p-6 text-sm text-chalk-3">
+            <p className="rounded-(--radius-card) border border-line-2 p-6 text-sm text-chalk-3">
               Aucun sticker personnel. Le premier est à gauche.
             </p>
           ) : (

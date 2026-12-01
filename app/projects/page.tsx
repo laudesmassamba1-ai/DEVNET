@@ -260,7 +260,7 @@ export default function ProjectsPage() {
       <div className="px-(--gutter) pt-3" data-tour="projects-list">
         <Motion role="slide" delay={40}>
           <p className="mb-4 text-13 leading-relaxed text-chalk-2">
-            Chaque projet est un dépôt. Ceux qui recrutent affichent votre compatibilité.
+            Chaque projet est un dépôt. Ceux qui recrutent affichent ta compatibilité.
           </p>
         </Motion>
 
@@ -637,7 +637,7 @@ export default function ProjectsPage() {
               value={applyMessage}
               onChange={(e) => setApplyMessage(e.target.value)}
               rows={3}
-              placeholder="Ce que vous apportez, en deux phrases."
+              placeholder="Ce que tu apportes, en deux phrases."
               className="mb-5 w-full rounded-(--radius-input) border border-line-3
                 bg-surface px-3.5 py-3 text-15 shadow-sh-1
                 placeholder:text-chalk-4

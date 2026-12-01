@@ -3,41 +3,86 @@
 import { Icon } from "./Icon";
 import { LoadingLogo } from "./LoadingLogo";
 
-import { avatarClass, initials } from "@/lib/utils";
-import type { AvatarColor } from "@/lib/types";
+import { avatarSpec } from "@/lib/ui/avatar";
 
 const SIZE = {
-  sm: "size-8.5 text-13",
-  md: "size-10.5 text-15",
-  lg: "size-18 text-26 border-(--bw-heavy)",
+  /** Pastille de présence (liste d'édition, fil d'équipe). */
+  xs: "size-5",
+  sm: "size-8",
+  md: "size-10",
+  lg: "size-18 border-(--bw-thin)",
+  xl: "size-14",
 } as const;
 
+/**
+ * Avatar géométrique déterministe.
+ *
+ * Pas d'initiale sur un pastel : la même personne garde la même
+ * composition, et deux personnes ne se ressemblent pas par hasard.
+ * Une photo, quand elle existe, occupe le même cadre carré.
+ */
 export function Avatar({
   name,
   color,
+  handle,
   src,
   size = "sm",
   className = "",
 }: {
   name?: string | null;
+  /**
+   * Choix du profil (`avatar_color`) : fixe le fond de la composition.
+   * Conservé pour les ~40 appelants qui le renseignent déjà ; sans lui,
+   * le sélecteur de couleur du profil ne changeait plus rien à l'écran.
+   */
   color?: string | null;
-  /** Photo de profil ; les initiales restent le repli. */
+  /** Identité stable ; le prénom seul peut collisionner. */
+  handle?: string | null;
+  /** Photo de profil ; la composition reste le repli. */
   src?: string | null;
   size?: keyof typeof SIZE;
   className?: string;
 }) {
+  const spec = avatarSpec(handle ?? name ?? "devnet", color);
+
   return (
     <div
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-(--radius-input) border font-display font-bold
-        ${SIZE[size]} ${avatarClass(color as AvatarColor)} ${className}`}
-      style={size === "lg" ? { boxShadow: "var(--shadow-avatar-ring)" } : {}}
+      className={`flex shrink-0 items-center justify-center overflow-hidden
+        rounded-(--radius-card) border border-line bg-surface
+        ${SIZE[size]} ${className}`}
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element -- avatar déjà dimensionné, URL média arbitraire
         <img src={src} alt="" className="size-full object-cover" loading="lazy" />
       ) : (
-        initials(name)
+        <svg viewBox="0 0 68 68" className="size-full" aria-hidden="true">
+          <rect width="68" height="68" fill={spec.bg} />
+          {spec.composition === 0 && (
+            <>
+              <path d="M0 0h68a34 34 0 0 1-68 0Z" fill={spec.accent} />
+              <rect x="38" y="34" width="22" height="22" fill={spec.ink} />
+            </>
+          )}
+          {spec.composition === 1 && (
+            <>
+              <path d="M0 68V34a34 34 0 0 1 34 34Z" fill={spec.accent} />
+              <circle cx="46" cy="22" r="10" fill={spec.ink} />
+            </>
+          )}
+          {spec.composition === 2 && (
+            <>
+              <circle cx="34" cy="28" r="18" fill={spec.accent} />
+              <rect x="12" y="50" width="44" height="8" fill={spec.ink} />
+            </>
+          )}
+          {spec.composition === 3 && (
+            <>
+              <rect x="0" y="10" width="68" height="16" fill={spec.accent} />
+              <rect x="0" y="38" width="68" height="16" fill={spec.ink} />
+            </>
+          )}
+        </svg>
       )}
     </div>
   );
@@ -96,10 +141,10 @@ export function EmptyState({
   surface?: string;
 }) {
   return (
-    <div className="mo-scale mx-3 my-4 rounded-(--radius-card) border border-dashed border-line-2 bg-surface/50"
+    <div className="mo-scale mx-3 my-4 rounded-(--radius-card) border border-line-2 bg-surface/50"
       role="status">
       {surface && (
-      <div className="flex items-center gap-2 border-b border-dashed border-line-2 px-4 py-2">
+      <div className="flex items-center gap-2 border-b border-line-2 px-4 py-2">
         <Icon name="terminal" size={11} className="text-signal" />
         {/* Le bandeau disait « buffer vide » sur chacun des 47 états vides
             du produit. C'est le nom d'une structure de données, pas une

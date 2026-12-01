@@ -73,13 +73,12 @@ export function ReactionPicker({
           if (!wrap.current?.contains(e.relatedTarget as Node)) hideSoon();
         }}
         onClick={() => (disabled ? undefined : setOpen((v) => !v))}
-        className={`inline-flex min-h-(--h-tap) items-center
-          justify-center rounded-(--radius-chip) border px-1.5
+        className={`inline-flex min-h-8 items-center gap-1 rounded-(--radius-pill) px-2
           transition-[color,background-color,transform]
           duration-(--d-fast)
           ${mine
-            ? "border-line-3 bg-surface-2 text-signal"
-            : "border-transparent text-chalk-3 hover:bg-surface-2 hover:text-chalk"}
+            ? "bg-surface-2 text-12 text-chalk-2"
+            : "text-chalk-4 hover:bg-surface-2 hover:text-chalk"}
           active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50`}
       >
         {/* L'icône posée est rejouée à chaque changement de clé : c'est

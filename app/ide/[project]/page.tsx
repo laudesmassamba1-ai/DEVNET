@@ -416,7 +416,7 @@ export default function IdePage() {
 
   const createFile = useCallback(async () => {
     if (!profile?.id) {
-      toast("Connectez-vous pour écrire dans le dépôt.", "err");
+      toast("Connecte-toi pour écrire dans le dépôt.", "err");
       return;
     }
     const normalized = normalizePath(newPath);
@@ -796,7 +796,7 @@ export default function IdePage() {
                 )}
               </div>
 
-              <div className="ml-auto flex items-center gap-1.5">
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
                 {compactIde && (
                   <button
                     type="button"
@@ -841,7 +841,7 @@ export default function IdePage() {
                   className="btn-action mo-press inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border border-line-3 px-2.5 text-chalk-3 hover:border-warn hover:text-warn disabled:opacity-40"
                 >
                   <Icon name="stop" size={11} strokeWidth={2.2} />
-                  Àrrêter
+                  Interrompre
                 </button>
                 <button
                   type="button"
@@ -850,7 +850,7 @@ export default function IdePage() {
                   className="btn-action mo-press inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border border-line-3 px-2.5 text-chalk-3 hover:border-signal hover:text-signal disabled:opacity-40"
                 >
                   <Icon name="bolt" size={11} strokeWidth={2} />
-                  Éxécuter
+                  Exécuter
                 </button>
                 <button
                   type="button"

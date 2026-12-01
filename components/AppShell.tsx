@@ -16,6 +16,7 @@ import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { getBackFallback } from "@/lib/navigation";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { PublicFooter } from "@/components/PublicFooter";
+import { DaShell } from "@/components/da/DaShell";
 
 /** Navigation par clavier, comme dans un terminal : une touche, un écran. */
 const KEY_FOCUS: Record<string, string> = {
@@ -80,6 +81,8 @@ export function AppShell({
   action,
   /** Pleine largeur : pour les écrans à deux volets (messages, groupe). */
   wide = false,
+  /** Coque DA à trois colonnes, sans barre supérieure. */
+  da = false,
   /**
    * Immersif : la page occupe exactement le reste de la fenêtre, sans
    * défilement. C'est le mode de l'**IDE** — la coquille cesse d'être un
@@ -121,6 +124,7 @@ export function AppShell({
   path?: string;
   action?: React.ReactNode;
   wide?: boolean;
+  da?: boolean;
   immersive?: boolean;
   rail?: React.ReactNode;
   publicView?: boolean;
@@ -151,6 +155,9 @@ export function AppShell({
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t && isTypingTarget(t)) return;
+      // Dans la coque DA, « N » publie : c'est le raccourci écrit sur le
+      // bouton. La carte historique des raccourcis ne doit pas le doubler.
+      if (da && e.key.toLowerCase() === "n") return;
       const dest = KEY_FOCUS[e.key.toLowerCase()];
       if (dest) {
         e.preventDefault();
@@ -159,7 +166,7 @@ export function AppShell({
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [router]);
+  }, [router, da]);
 
   useEffect(() => {
     if (!loading && !session && !publicView) router.replace("/login");
@@ -180,7 +187,7 @@ export function AppShell({
           justify-between border-b-(--bw-heavy) border-edge glass-strong px-(--gutter) safe-top">
           <Link href="/" className="inline-flex items-center gap-2.5">
             <Logo size={26} />
-            <span className="font-display text-17 font-bold tracking-[-0.02em] leading-none">
+            <span className="font-display text-15 font-bold tracking-[-0.02em] leading-none">
               DevNet<span className="text-signal">.</span>
             </span>
           </Link>
@@ -210,6 +217,32 @@ export function AppShell({
   }
 
   if (!session) return null;
+
+  /* La DA est l'habillage de l'application, pas du seul Fil — c'est ce que
+     demande Laudes. Trois exceptions assumées : l'éditeur immersif (il doit
+     garder 100 % de la largeur), la console d'administration (métier
+     différent) et les vues publiques (un lien partagé n'a pas de session à
+     encadrer).
+
+     Le point soulevé dans la version précédente est repris ici plutôt que
+     d'abandonner l'extension : `action` est passé à DaShell, donc
+     « Nouveau projet », « Nouvelle conversation » et « Nouveau groupe »
+     restent à l'écran. La ligne d'onglet (« DevNet / [Vue_] ») a été
+     retirée sur demande de Laudes : le rail de gauche montre déjà la
+     section. Le rail de contexte, lui, arrive dans la colonne
+     « Inspecteur », qui porte maintenant son titre. */
+  const daFrame =
+    da || (!immersive && !publicView && !pathname.startsWith("/admin"));
+
+  if (daFrame) {
+    return (
+      <StatusProvider>
+        <DaShell rail={rail} action={action}>
+          {children}
+        </DaShell>
+      </StatusProvider>
+    );
+  }
 
   return (
     <StatusProvider>
@@ -254,7 +287,7 @@ export function AppShell({
                 px-3 transition-colors hover:text-signal shell:flex"
             >
               <Logo size={22} />
-              <span className="font-display text-[15px] font-bold tracking-[-0.03em]">
+              <span className="font-display text-14 font-bold tracking-[-0.03em]">
                 DevNet<span className="text-signal">.</span>
               </span>
             </Link>
@@ -333,7 +366,7 @@ export function AppShell({
             ) : (
               <div className="flex flex-1 items-center gap-2.5 px-(--gutter) shell:hidden">
                 <Logo size={26} className="mo-pop" key={pathname} />
-                <span className="font-display text-17 font-bold
+                <span className="font-display text-15 font-bold
                   tracking-[-0.02em] leading-none">
                   DevNet<span className="text-signal">.</span>
                 </span>

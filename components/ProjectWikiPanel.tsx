@@ -392,7 +392,7 @@ function Document({ body }: { body: string }) {
 
   if (blocks.length === 0) {
     return (
-      <p className="border border-dashed border-line-2 px-3 py-6 text-center
+      <p className="border border-line-2 px-3 py-6 text-center
         font-mono text-12 text-chalk-4">
         Page vide — passez en édition.
       </p>

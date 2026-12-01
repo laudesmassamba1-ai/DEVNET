@@ -131,7 +131,7 @@ export default function BookmarksPage() {
           </header>
         </Motion>
 
-        {rows === null && <Loading label="Lecture de vos signets" />}
+        {rows === null && <Loading label="Lecture de tes signets" />}
 
         {rows !== null && rows.length === 0 && (
           <Motion role="scale" delay={120}>

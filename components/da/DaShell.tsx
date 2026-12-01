@@ -33,9 +33,14 @@ const MOBILE: { href: string; label: string; icon: IconName }[] = [
 
 export function DaShell({
   rail,
+  action,
   children,
 }: {
   rail?: React.ReactNode;
+  /** L'action propre à la page (nouveau projet, nouvelle conversation…).
+     Elle existe donc reste visible : c'est ce qui manquait quand la DA
+     était imposée sans reprendre la barre d'actions classique. */
+  action?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -92,6 +97,7 @@ export function DaShell({
         !event.altKey &&
         target?.tagName !== "INPUT" &&
         target?.tagName !== "TEXTAREA" &&
+        target?.tagName !== "SELECT" &&
         !target?.isContentEditable
       ) {
         event.preventDefault();
@@ -102,18 +108,10 @@ export function DaShell({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  /* La DA Bauhaus des captures de référence est sombre. Tant que le shell
-     est monté, on force le thème sombre (jetons de app/tokens.css) au lieu
-     de suivre l'OS : la même page ne doit pas avoir deux visuels. */
-  useEffect(() => {
-    const root = document.documentElement;
-    const prev = root.dataset.theme;
-    root.dataset.theme = "dark";
-    return () => {
-      if (prev === undefined) delete root.dataset.theme;
-      else root.dataset.theme = prev;
-    };
-  }, []);
+  /* Le thème suit le réglage du système, comme le reste de l'application
+     (script `devnet-theme` de app/layout.tsx) : la coque ne le force plus.
+     Le forcer ici faisait mentir la garde `data-theme` de la porte a11y
+     en mode clair, et donnait deux régimes de thème dans la même app. */
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -164,7 +162,7 @@ export function DaShell({
             ref={search}
             name="q"
             type="search"
-            placeholder="Rechercher ou ⌘K"
+            placeholder="Rechercher"
             className="min-w-0 flex-1 bg-transparent text-13 text-chalk placeholder:text-chalk-4"
           />
           <Kbd>⌘K</Kbd>
@@ -173,9 +171,10 @@ export function DaShell({
           <span>[KERNEL ACTIVE: Python 3.10]</span>
           <span className="da-live" aria-hidden="true" />
         </p>
+        {action && <div className="da-topbar__action">{action}</div>}
       </header>
 
-    <div className={`da-app ${dirOpen ? "" : "da-app--nodir"}`}>
+    <div className={`da-app ${dirOpen ? "" : "da-app--nodir"} ${rail ? "" : "da-app--norail"}`}>
       <aside className="da-side" aria-label="Navigation principale">
         <nav className="mt-3 flex flex-col items-center gap-1.5" aria-label="Sections">
           {NAV.map((item) => {
@@ -196,15 +195,9 @@ export function DaShell({
           })}
         </nav>
 
-        <button
-          type="button"
-          onClick={compose}
-          aria-label="Publier"
-          data-t="Publier (N)"
-          className="da-publish"
-        >
-          <DaIcon name="plus" size={22} />
-        </button>
+        {/* Le rail ne duplique plus « Publier » : le bouton labellisé du
+            Répertoire, avec son raccourci N, est la seule porte du
+            composeur dans l'habillage. */}
 
         <nav className="mt-auto flex flex-col items-center gap-1.5 border-t border-line pt-3" aria-label="Aide et compte">
           <Link href="/aide" className="da-nav" aria-label="Aide" data-t="Aide">
@@ -327,9 +320,14 @@ export function DaShell({
         </button>
       </nav>
 
-      <main className="da-center">{children}</main>
+      <main className="da-center">
+        {/* La ligne d'onglet IDE (« DevNet / [Vue_] ») est retirée sur
+            demande de Laudes : elle ne redisait que la section active,
+            que le rail de gauche montre déjà. */}
+        {children}
+      </main>
 
-      <aside className="da-rail" aria-label="Inspecteur du fil">
+      <aside className="da-rail" aria-label="Inspecteur du fil" hidden={!rail}>
         <p className="da-dir__label" aria-hidden="true">Inspecteur</p>
         {rail}
       </aside>

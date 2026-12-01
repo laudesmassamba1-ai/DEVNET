@@ -56,7 +56,7 @@ export default function DiscoverPage() {
             <RailRow label="ateliers" value={data?.ateliers.length ?? 0} hideWhenZero />
             <RailRow label="cercles" value={data?.cercles.length ?? 0} hideWhenZero />
             <RailRow
-              label="dont vous suivez"
+              label="que tu suis"
               value={data ? data.joined.size : 0}
               tone="signal"
               hideWhenZero
@@ -122,14 +122,6 @@ export default function DiscoverPage() {
             <aside className="space-y-4 lg:sticky lg:top-[calc(var(--h-topbar)+12px)]">
               <NextStep xp={data.myXp} ready={!sessionLoading} signedIn={Boolean(profile)} />
               <Shortcuts />
-              <section className="card-dashed p-3">
-                <p className="label-micro text-chalk-4">Règle du vivier</p>
-                <p className="mt-2 text-sm leading-relaxed text-chalk-2">
-                  Rien ici ne se découvre au hasard : une preuve publiée, un atelier qui
-                  cherche des mains, un cercle qui s&apos;ouvre. Des traces de travail,
-                  pas des images à faire défiler.
-                </p>
-              </section>
             </aside>
           </div>
         )}
@@ -144,7 +136,7 @@ function Hero({ data }: { data: Discover | null }) {
 
   return (
     <section className="relative overflow-hidden card p-4 sm:p-6 depth-panel">
-      <div className="pointer-events-none absolute -right-10 -top-10 hidden opacity-90 sm:block">
+      <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 hidden opacity-90 sm:block">
         <Sonar signals={data?.signalsWeek ?? 0} />
       </div>
 
@@ -159,9 +151,8 @@ function Hero({ data }: { data: Discover | null }) {
         Ce qui monte <span className="text-signal">se prouve</span>.
       </h1>
       <p className="mt-3 max-w-[48ch] text-13 leading-relaxed text-chalk-2">
-        Le Vivier ne classe pas des images. Il écoute les publications de code, les
-        ateliers qui recrutent et les cercles qui s&apos;ouvrent, puis montre ce qui
-        mérite une visite.
+        Les publications de code, les ateliers qui recrutent et les cercles qui
+        s&apos;ouvrent, triés sur ce qu&apos;ils prouvent.
       </p>
 
       <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4">

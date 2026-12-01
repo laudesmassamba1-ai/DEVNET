@@ -31,7 +31,9 @@ assert.equal(asIconName("custom-project", "package"), "package");
 
 for (const name of ICON_NAMES) {
   const markup = renderToStaticMarkup(createElement(Icon, { name }));
-  assert.match(markup, /viewBox="0 0 24 24"/, `renders ${name} as a 24px SVG`);
+  /* Grille Phosphor (256). Le sprite Équerre de repli est en 24 : exiger
+     la grille de la famille prouve que chaque nom a sa vraie icône. */
+  assert.match(markup, /viewBox="0 0 256 256"/, `renders ${name} on the Phosphor grid`);
   assert.match(markup, /aria-hidden="true"/, `${name} is decorative to assistive tech`);
 }
 
@@ -44,6 +46,6 @@ const filledHeart = renderToStaticMarkup(
 );
 assert.match(outlineHeart, /aria-hidden="true"/);
 assert.notEqual(outlineHeart, emphasizedHeart, "emphasis changes the icon stroke");
-assert.notEqual(outlineHeart, filledHeart, "filled state uses Iconoir's solid drawing");
+assert.notEqual(outlineHeart, filledHeart, "filled state switches to the solid drawing");
 
 console.log(`${backRoutes.length + 9 + ICON_NAMES.length * 2} vérifications de navigation et d'icônes réussies.`);

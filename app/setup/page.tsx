@@ -139,7 +139,7 @@ export default function SetupPage() {
         ))}
       </ol>
 
-      <div className="mb-7 rounded-(--radius-card) border border-dashed border-line-2 bg-surface-2 p-4">
+      <div className="mb-7 rounded-(--radius-card) border border-line bg-surface-2 p-4">
         <h3 className="mb-1.5 text-sm font-bold">Compte de démonstration</h3>
         <p className="text-12 leading-[1.6] text-chalk-2">
           Pour ouvrir le fil sans backend :{" "}

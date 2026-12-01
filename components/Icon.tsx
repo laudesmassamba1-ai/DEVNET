@@ -1,15 +1,21 @@
 /**
  * Point d'entrée unique des icônes.
  *
- * Une seule famille : Lucide Icons (ISC), servie par
- * `components/icons/lucide-map.ts`. Aucun écran n'importe une icône
+ * Une seule famille : Phosphor Icons (MIT), servie par
+ * `components/icons/phosphor-map.ts`. Aucun écran n'importe une icône
  * directement, donc changer de bibliothèque ne demande qu'un fichier.
- * Les noms sans correspondance retombent sur l'ancien jeu dessiné.
+ * Les noms sans correspondance retombent sur le sprite Équerre.
+ *
+ * `strokeWidth` reste l'API des écrans (elle est dans le code depuis des
+ * centaines d'appels) : elle est traduite en `weight` Phosphor, la graisse
+ * étant ce que Phosphor sait faire. Un trait fin devient « light », un
+ * trait épais devient « bold », et `fill="currentColor"` devient « fill ».
  *
  * `ICON_NAMES` reste la liste publique : les écrans, les réglages et les
  * bases de données enregistrent des noms, pas des composants.
  */
-import { LUCIDE } from "./icons/lucide-map";
+import { PHOSPHOR } from "./icons/phosphor-map";
+import type { IconWeight } from "@phosphor-icons/react";
 import { SectionIcon } from "./SectionIcon";
 
 export const ICON_NAMES = [
@@ -43,6 +49,14 @@ export function asIconName(
   return isIconName(value) ? value : fallback;
 }
 
+/** Épaisseur demandée -> graisse Phosphor. */
+function weightOf(strokeWidth: number, fill: string): IconWeight {
+  if (fill !== "none" && fill !== "") return "fill";
+  if (strokeWidth <= 1.3) return "light";
+  if (strokeWidth <= 1.7) return "regular";
+  return "bold";
+}
+
 export function Icon({
   name,
   size = 16,
@@ -56,13 +70,12 @@ export function Icon({
   strokeWidth?: number;
   fill?: string;
 }) {
-  const Glyph = LUCIDE[name];
+  const Glyph = PHOSPHOR[name];
   if (Glyph) {
     return (
       <Glyph
         size={size}
-        strokeWidth={strokeWidth}
-        fill={fill}
+        weight={weightOf(strokeWidth, fill)}
         className={`shrink-0 ${className}`}
         aria-hidden="true"
       />

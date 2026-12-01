@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Avatar } from "@/components/Avatar";
 import { ChatComposer } from "@/components/ChatComposer";
 import { Icon } from "@/components/Icon";
 import { useSession } from "@/hooks/useSession";
-import { avatarClass, clockTime, initials } from "@/lib/utils";
+import { clockTime } from "@/lib/utils";
 import type { CollabChatMessage } from "@/lib/collab/cursors";
 
 /**
@@ -86,14 +87,13 @@ export function TeamChat({
 
             return (
               <div key={message.id} className="flex items-start gap-2">
-                <span
-                  aria-hidden="true"
-                  className={`mt-0.5 flex size-5 shrink-0 items-center justify-center
-                    rounded-[var(--radius-pill)] border font-display text-12 font-bold
-                    ${avatarClass(message.color)}`}
-                >
-                  {initials(name)}
-                </span>
+                <Avatar
+                  className="mt-0.5"
+                  handle={message.pseudo}
+                  name={name}
+                  color={message.color}
+                  size="xs"
+                />
 
                 <div className="min-w-0 flex-1">
                   <p className="flex items-baseline gap-1.5">

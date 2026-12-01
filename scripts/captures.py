@@ -3,16 +3,12 @@
 Usage : python3 scripts/captures.py <sortie> [chemins...]
 
 Protocole, appris aux passes ratées :
-  1. la clé de thème est `devnet:theme` (lib/theme.ts) ;
+  1. le thème suit `prefers-color-scheme`, émulé par Playwright ;
   2. la scène de lancement est marquée vue dans `sessionStorage` avant la
      première navigation, sinon les captures montrent le logo en plein écran ;
   3. en développement, la première visite compile la route : attendre un
      `networkidle` puis un corps de page non vide, jamais une durée fixe ;
-  4. le thème du **profil** est réappliqué après le montage (`ThemeApplier`),
-     donc il écrase `localStorage`. On pose `data-theme` juste avant la
-     capture : la planche montre le jeu de tokens demandé, pas le dernier
-     choix enregistré dans la démo ;
-  5. `DEVNET_LOGIN=1` ouvre une session par un compte de démonstration, pour
+  4. `DEVNET_LOGIN=1` ouvre une session par un compte de démonstration, pour
      capturer les écrans qui exigent un membre ; la visite guidée est marquée
      vue, sinon elle recouvre la moitié de la planche.
 
@@ -79,16 +75,10 @@ def capture(out: Path, cases: list[str], widths: list[int], themes: list[str]) -
             if LOGIN:
                 open_session(page)
             for theme in themes:
+                page.emulate_media(color_scheme=theme)
                 for path in cases:
                     page.goto(f"{BASE}{path}", wait_until="domcontentloaded")
                     settle(page)
-                    # Le profil de démonstration réapplique son thème : on
-                    # repose l'attribut pour la planche, sans toucher à la base.
-                    page.evaluate(
-                        "t => { document.documentElement.dataset.theme = t;"
-                        " localStorage.setItem('devnet:theme', t); }",
-                        theme,
-                    )
                     page.wait_for_timeout(250)
                     slug = path.strip("/").replace("/", "-") or "accueil"
                     name = f"{width}-{theme}-{slug}.png"

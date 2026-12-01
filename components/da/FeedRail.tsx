@@ -2,10 +2,8 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { Avatar } from "@/components/Avatar";
 import { DaIcon } from "@/components/da/DaIcon";
 import { heatmap, todayKey } from "@/lib/gamification";
-import type { StoryWithAuthor } from "@/lib/types";
 import type { FeedDensity } from "@/lib/ui-preferences";
 
 /** Les quatre niveaux d'orange de la grille, en aplats pleins (§3). */
@@ -15,14 +13,11 @@ export function FeedRail({
   density,
   onDensity,
   tags,
-  contributors,
   activeDays,
 }: {
   density: FeedDensity;
   onDensity: (value: FeedDensity) => void;
   tags: { tag: string; count: number }[];
-  /** Auteurs réels des dernières 24 h (issus des stories, jamais inventés). */
-  contributors: { authorId: string; author: StoryWithAuthor["author"] }[];
   /** Jours où le lecteur a publié (dates réelles de ses posts). */
   activeDays: string[];
 }) {
@@ -70,10 +65,13 @@ export function FeedRail({
               <li key={item.tag}>
                 <Link
                   href={`/search?tag=${encodeURIComponent(item.tag)}`}
-                  className="flex items-center justify-between py-1.5 text-14 text-chalk transition-colors hover:text-or"
+                  className="group/tag my-1 inline-flex items-center gap-2 rounded-(--radius-pill)
+                    border border-line bg-surface-2/60 px-2.5 py-1 text-13 text-chalk
+                    transition-[border-color,background-color] duration-(--d-fast)
+                    hover:border-signal hover:bg-surface-2"
                 >
-                  <span>#{item.tag}</span>
-                  <span className="font-mono text-12 text-chalk-4">
+                  <span className="font-mono">#{item.tag}</span>
+                  <span className="tnum text-12 text-chalk-4">
                     {item.count} {item.count === 1 ? "post" : "posts"}
                   </span>
                 </Link>
@@ -83,29 +81,9 @@ export function FeedRail({
         )}
       </section>
 
-      {contributors.length > 0 && (
-        <section className="da-rail__block" aria-labelledby="da-actifs">
-          <h2 id="da-actifs" className="text-14 text-chalk-2">Actifs · 24 h</h2>
-          <ul className="mt-3 flex flex-col gap-1">
-            {contributors.slice(0, 5).map((c) => (
-              <li key={c.authorId} className="flex items-center gap-2.5 py-1">
-                <Avatar
-                  handle={c.author?.pseudo}
-                  name={c.author?.prenom}
-                  src={c.author?.avatar_url}
-                  className="size-6 shrink-0 border-0"
-                />
-                <span className="min-w-0 truncate font-mono text-12 text-chalk">
-                  {c.author?.pseudo ?? "?"}
-                </span>
-                {/* Carré de statut + texte caché : jamais la couleur seule. */}
-                <span className="da-live ml-auto shrink-0" />
-                <span className="sr-only">a publié ces 24 dernières heures</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {/* Les contributeurs des dernières 24 h sont déjà la rangée de
+          pilules sous la bannière : les remonter ici était la même donnée
+          deux fois, à deux endroits de l'écran. */}
 
       <section className="da-rail__block" aria-labelledby="da-heat">
         <div className="flex items-baseline justify-between">

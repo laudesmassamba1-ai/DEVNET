@@ -211,9 +211,9 @@
   --breakpoint-wide:  90rem;  /* 1440 px */
 
   /* Quatre rayons, pas plus : étiquette, contrôle, bloc, point. */
-  --radius-chip:  6px;
-  --radius-input: 8px;
-  --radius-card:  12px;
+  --radius-chip:  8px;
+  --radius-input: 12px;
+  --radius-card:  16px;
   --radius-pill:  999px;
 
   /* ── Lueurs et anneaux (DS-01) ──────────────────────────────────
@@ -383,16 +383,18 @@
   position: sticky;
   top: 0;
   z-index: var(--z-nav);
-  display: grid;
-  grid-template-columns: auto 1fr minmax(200px, 420px) 1fr;
+  /* Flexion, pas grille : la barre porte cinq enfants (menu, marque,
+     recherche, noyau, action propre à la page) et le nombre change selon
+     la largeur. Une grille fixe faisait déborder les boutons de page à
+     390 px ; ici chacun garde sa taille, la recherche se comprime. */
+  display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   height: 48px;
-  padding: 0 16px;
+  padding: 0 12px;
   border-bottom: 1px solid var(--ln);
   background: var(--s1);
 }
-/* Hamburger : une seule mission, ranger ou rouvrir le panneau Répertoire. */
 .da-topbar__menu {
   display: flex;
   width: 32px;
@@ -418,8 +420,19 @@
   letter-spacing: -0.02em;
   color: var(--tx);
 }
+/* Sous 420 px, la puce « Ctrl ↵ » ne tient plus à côté d'« Exécuter » et
+   d'« Copier » : le raccourci reste actif, seule l'annonce graphique
+   s'efface. Mieux vaut un bouton un peu plus court qu'un cadre débordant. */
+@media (max-width: 420px) {
+  figure figcaption kbd { display: none; }
+}
+
 .da-topbar__search {
   display: flex;
+  flex: 1 1 160px;
+  min-width: 0;
+  max-width: 420px;
+  margin-inline: auto;
   align-items: center;
   gap: 8px;
   height: 32px;
@@ -430,6 +443,15 @@
   transition: border-color var(--d-fast) ease;
 }
 .da-topbar__search:focus-within { border-color: var(--or); }
+/* L'action propre à la page (nouveau projet, nouvelle conversation…) : elle
+   vit à droite de la barre, jamais cachée par le noyau. */
+.da-topbar__action {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
 .da-topbar__kernel {
   justify-self: end;
   display: flex;
@@ -541,11 +563,9 @@
 }
 .da-dir__publish:hover { background: var(--or-hover, var(--or)); }
 
-/* La DA Bauhaus est sombre, comme les captures de référence : on fixe la
-   palette sombre tant que la page affiche le shell, quel que soit le thème
-   de l'OS. */
+/* La coque DA suit les jetons du thème courant, comme le reste de
+   l'application : ni palette forcée, ni `color-scheme` fixé. */
 body:has(.da-app) {
-  color-scheme: dark;
   background: var(--bg);
   color: var(--tx);
 }
@@ -573,8 +593,8 @@ body:has(.da-app) {
      au lieu d'être fixé à 640 px, et des gouttières séparent les
      panneaux au lieu de les coller. Au-delà de 1720 px, on cesse
      d'étirer — la mesure de lecture a une limite. */
-  grid-template-columns: 76px 240px minmax(0, 1fr) 320px;
-  column-gap: 32px;
+  grid-template-columns: 68px 224px minmax(0, 1fr) 288px;
+  column-gap: 24px;
   justify-content: center;
   width: 100%;
   max-width: 1720px;
@@ -584,9 +604,17 @@ body:has(.da-app) {
 /* Répertoire rangé par le hamburger : la colonne disparaît, le centre
    reprend sa place. Le rail d'icônes reste, lui, accessible. */
 .da-app--nodir {
-  grid-template-columns: 76px minmax(0, 1fr) 320px;
+  grid-template-columns: 68px minmax(0, 1fr) 288px;
 }
 .da-app--nodir .da-dir { display: none; }
+/* Vue sans rail de contexte : la colonne « Inspecteur » disparaît plutôt
+   que de rester vide, et la lecture reprend la place. */
+.da-app--norail {
+  grid-template-columns: 68px 224px minmax(0, 1fr);
+}
+.da-app--norail.da-app--nodir { grid-template-columns: 68px minmax(0, 1fr); }
+.da-app--norail .da-rail { display: none; }
+
 .da-side {
   position: sticky;
   top: 0;
@@ -797,14 +825,13 @@ body:has(.da-app) {
 .da-tile__art { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 @media (max-width: 1179px) {
-  .da-app { grid-template-columns: 76px minmax(0, 1fr); column-gap: 24px; }
+  .da-app { grid-template-columns: 68px minmax(0, 1fr); column-gap: 24px; }
   .da-dir, .da-rail { display: none; }
   .da-topbar__kernel { display: none; }
 }
 
 @media (max-width: 819px) {
   .da-app { display: block; padding: 0 16px; }
-  .da-topbar { grid-template-columns: auto 1fr; }
   .da-topbar__name { display: none; }
   .da-side, .da-rail { display: none; }
   .da-center { padding: 16px 0 96px; }
@@ -862,7 +889,7 @@ body:has(.da-app) {
   bottom: 30px;
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(120px, 15vw, 214px);
+  font-size: clamp(112px, 13vw, 176px);
   font-weight: 800;
   line-height: 0.74;
   letter-spacing: -0.06em;
@@ -2003,9 +2030,12 @@ input[type="search"]::-webkit-search-decoration {
   .tok-comment  { color: var(--color-code-comment); font-style: italic; }
   .tok-punct    { color: var(--color-code-punct); }
 
-  /* Numéros de ligne : jamais sélectionnés, ils ne sont pas du texte */
+  /* Numéros de ligne : jamais sélectionnés, ils ne sont pas du texte.
+     Le jeton suit le PANNEAU et non le thème : `--color-chalk-4` restait
+     sombre dans la variante terminal en thème clair et les numéros
+     s'effaçaient (2,94:1 relevé par la porte a11y). */
   .code-line-no {
-    color: var(--color-chalk-4);
+    color: var(--color-code-comment);
     user-select: none;
     font-variant-numeric: tabular-nums;
   }
@@ -2189,17 +2219,24 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 [data-feed-density="comfortable"] .feed-post {
-  border-radius: 0;
+  /* Une publication est une carte, pas une ligne de tableau : fond posé,
+     filet unique, coins francs, respiration. La respiration reste mesurée
+     — c'est le code qui doit avoir de la hauteur, pas le cadre. */
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-card);
+  background: var(--s1);
   box-shadow: none;
-  margin-bottom: 0;
+  margin-bottom: 14px;
+  padding: 14px 16px 10px;
 }
+[data-feed-density="comfortable"] .feed-post:hover { border-color: var(--ln-strong, var(--mu)); }
 
 [data-feed-density="comfortable"] .feed-post__content {
-  padding-block: 26px 8px;
+  padding-block: 2px 4px;
   padding-inline: 0;
 }
 
-.feed-post__body { padding-left: 74px; }
+.feed-post__body { padding-left: 56px; }
 
 [data-feed-density="comfortable"] .feed-post__text {
   max-width: 58ch;
@@ -2209,10 +2246,12 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 [data-feed-density="compact"] .feed-post {
-  border-radius: 0;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-card);
+  background: var(--s1);
   box-shadow: none;
-  margin-bottom: 0;
-  border-bottom-width: 1px;
+  margin-bottom: 10px;
+  padding: 12px 14px 8px;
 }
 
 [data-feed-density="compact"] .feed-post__content {
@@ -2658,20 +2697,27 @@ a,
 /* ── Vue split code + console (charte du Fil) ────────────────────── */
 .da-codegrid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(180px, 220px);
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
   border-top: 1px solid var(--ln);
 }
 .da-codegrid > :first-child { border-right: 1px solid var(--ln); }
 .da-codegrid__console {
   display: flex;
   flex-direction: column;
-  min-height: 120px;
+  min-height: 280px;
   background: var(--s2);
+}
+/* Le volet de code garde la même hauteur que la console : deux colonnes
+   inégales donnaient l'impression d'un cadre cassé sous les petits
+   extraits. */
+.da-codegrid__code {
+  min-height: 280px;
 }
 .da-console__head {
   padding: 6px 10px 4px;
   border-bottom: 1px solid var(--ln);
-  color: var(--mu);
+  /* --mu sur le fond teinté de la console ne tenait pas AA en thème clair. */
+  color: var(--tx-2);
 }
 .da-console__body {
   flex: 1;

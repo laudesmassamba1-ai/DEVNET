@@ -181,7 +181,7 @@ export function PostCard({
         déplace rien, il éclaire à peine le bord.
       */
       className={`${entranceClass} feed-post relative
-        border-b border-line transition-colors duration-(--d-fast)`}
+        transition-colors duration-(--d-fast)`}
     >
       <div className="feed-post__content min-w-0">
         {/* ── Attribution des reprises historiques ──
@@ -248,10 +248,20 @@ export function PostCard({
             ) : (
               <div className="text-13 font-semibold">{name}</div>
             )}
-            <div className="mt-1 font-mono text-12 text-chalk-4">
+          </div>
+
+          {/* Métadonnées à droite, comme sur la maquette : la filière,
+              l'année et la date ne sont pas l'identité de l'auteur, elles
+                la complètent. Sur mobile elles repassent sous le nom. */}
+          <div className="hidden shrink-0 items-center gap-2 pt-1 text-right sm:flex">
+            <span className="font-mono text-12 text-chalk-4">
               {meta ? `${meta} · ` : ""}
               {timeAgo(post.created_at)}
-            </div>
+            </span>
+          </div>
+          <div className="mt-1 font-mono text-12 text-chalk-4 sm:hidden">
+            {meta ? `${meta} · ` : ""}
+            {timeAgo(post.created_at)}
           </div>
 
           {/* Le menu des gestes rares vit dans l'en-tête, comme partout
@@ -349,7 +359,7 @@ export function PostCard({
             type="button"
             onClick={() => router.push(`/post/${post.quoted_post_id}`)}
             className="mb-3 flex min-h-(--h-tap) w-full items-center gap-2
-              rounded-(--radius-input) border border-dashed border-line-2
+              rounded-(--radius-input) border border-line-2
               px-3 text-13 text-chalk-3 transition-colors
               hover:border-line-3 hover:text-chalk"
           >
@@ -523,16 +533,15 @@ export function PostCard({
               </span>
             </button>
 
-          </div>
-          <div className="ml-auto flex flex-wrap items-center">
-            {/* Les réactions sont un geste à part : collées après « Aimer »,
-                elles faisaient deux coeurs côte à côte et le lecteur ne
-                savait plus lequel cliquer. */}
+            {/* La réaction est un badge collé à « Aimer » : c'est le même
+                geste d'approbation, dans la même main. Séparée, elle
+                flottait au milieu de la barre sans rien attacher. */}
             <ReactionPicker
               mine={reaction ?? null}
               onPick={(emoji) => onReact?.(post.id, emoji)}
             />
-
+          </div>
+          <div className="ml-auto flex flex-wrap items-center">
             <button
               type="button"
               onClick={() => onBookmark?.(post.id)}

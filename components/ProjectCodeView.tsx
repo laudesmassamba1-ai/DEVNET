@@ -493,7 +493,7 @@ export function ProjectCodeView({
                 </div>
               </div>
 
-              <div className="flex min-w-0 items-center justify-end gap-1.5 max-sm:w-full max-sm:justify-between max-sm:gap-1">
+              <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 gap-y-1.5 max-sm:w-full max-sm:gap-1">
                 {/* « Exécuter » n'apparaît que si le fichier a un
                     moteur. Sur un fichier sans runtime — une
                     image, un `README` — un bouton qui explain

@@ -761,7 +761,7 @@ const [openPulls, setOpenPulls] = useState(0);
     // rendez-vous manqué.
     if (diverged) {
       setRemote({ path: current.path, by: "" });
-      return toast("Le fichier a changé sous vous — relisez-le avant d'écrire.", "err");
+      return toast("Le fichier a changé sous toi — relis-le avant d'écrire.", "err");
     }
     if (error) return toast(`Erreur : ${error}`, "err");
 

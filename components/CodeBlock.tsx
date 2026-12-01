@@ -9,7 +9,9 @@ import { useToast } from "@/components/Toast";
 import { EXECUTABLE_LANGUAGES, runtimeFor } from "@/lib/execution/runtime";
 import { IDLE, runFile, type RunOutcome } from "@/lib/execution/runner";
 
-const COLLAPSE_AFTER = 12;
+/* Trente lignes avant de proposer de dérouler : un bloc de code doit se
+   lire d'un trait, pas se deviner derrière un pli à la douzième ligne. */
+const COLLAPSE_AFTER = 30;
 
 /**
  * Bloc de code.
@@ -121,7 +123,10 @@ export function CodeBlock({
   }, [code, toast]);
 
   const dark = variant === "terminal";
-  const headText = dark ? "text-chalk/70" : "text-chalk-3";
+  /* L'en-tête du cadre se pose sur une surface teintée, plus claire que la
+     page en thème clair : l'étiquette y perdait un point de contraste et
+     tombait sous l'exigence AA. Elle prend l'encre pleine. */
+  const headText = dark ? "text-chalk/70" : "text-chalk-2";
 
   return (
     <figure
@@ -167,7 +172,7 @@ export function CodeBlock({
               onClick={() => setExpanded((value) => !value)}
               aria-expanded={expanded}
               className="inline-flex min-h-(--h-tap) items-center px-2
-                font-mono text-12 text-chalk-3 hover:text-chalk"
+                font-mono text-12 text-chalk-2 hover:text-chalk"
             >
               {expanded ? "Réduire" : `+${lines.length - COLLAPSE_AFTER} lignes`}
             </button>
@@ -186,7 +191,7 @@ export function CodeBlock({
                   ? "border-ok text-ok"
                   : dark
                     ? "border-line-2/30 text-chalk/70 hover:border-signal hover:text-signal"
-                    : "border-line-2 text-chalk-3 hover:border-line-3 hover:text-chalk"}`}
+                    : "border-line-2 text-chalk-2 hover:border-line-3 hover:text-chalk"}`}
             >
               {/* L'icône est remplacée, pas agrandie : une icône qui
                   grossit parle de taille, pas de l'action accomplie. */}

@@ -495,3 +495,90 @@
                   remonte le sonar, soit on change l'attendu.
                 · npm test : les 4 échecs PWA préexistants (dimensions de
                   screenshots, href="/aide", « Installer DevNet »).
+
+ [B — suite de session, annonces avant toucher] Trois chantiers utilisateur
+                + leurs corrections. Je n'ai pas touché : Icon.tsx, React19TS.tsx,
+                Motion.tsx, composants collab, ni tes fichiers de valeurs (hors
+                un point ci-dessous).
+
+ [B — disparition de la barre d'onglet] DaShell : la ligne « DevNet / [Vue_] »
+                (onglet IDE qui doublonnait la sidebar) est retirée, prop `title`
+                mort avec elle. AppShell ne la transmet plus. La coque DA reste
+                partout (rail 76 px, décision validée) et `test:navigation`
+                (199 vérifs) passe.
+
+ [B — thème : fin du sombre forcé] DaShell ne force plus `data-theme="dark"` :
+                le Fil suit `prefers-color-scheme` comme le reste (script
+                devnet-theme de app/layout.tsx). Le `color-scheme: dark` de
+                body:has(.da-app) (globals.css) est retiré et [data-theme=light]
+                porte `color-scheme: light` pour les contrôles natifs.
+                CONSÉQUENCE (à toi, valeurs) : la porte a11y (axe) mesure
+                maintenant /feed et /profile en clair, et les résultats sont
+                INTERMITTENTS selon que le contenu démo est chargé au moment de
+                l'audit. Ce qui reste sous 4,5:1 avec tes valeurs actuelles :
+                · --gl clair (#1F7A5C) : badge `text-ok` du profil à 4,02:1 sur
+                  `bg-ok/10`. Je propose #1D6B51 (5,3:1 mesuré) — dis-moi si tu
+                  préfères autre chose, je ne le change pas de mon côté.
+                · --mu clair (#5E574B) : `text-chalk-3` sur `--color-surface-3`
+                  (ta mix 78/6) tombe à 3,54:1 (bandeau de code). Je corrige
+                  côté composant (voir ci-dessous) plutôt que la valeur.
+
+ [B — branchements de couleur du panneau de code] `.code-line-no` (globals.css)
+                colorait les numéros avec `--color-chalk-4`, jeton de THÈME,
+                alors que le panneau de code est sombre dans les deux thèmes
+                (variante terminal / paper) : en clair les numéros étaient
+                presque invisibles (2,94:1 — 32 nœuds axe). Ils prennent
+                `--color-code-comment`, qui suit le panneau. La figcaption de
+                CodeBlock passe de `text-chalk-3` à `text-chalk-2` (rôle
+                d'encre de second niveau sur bandeau `surface-3`, cohérent avec
+                le nom de fichier qui est déjà en chalk-2).
+
+ [B — avatars des mini-indicateurs] PresenceRail et TeamChat cessaient de
+                rendre l'ancien pastel+initiale au profit de `<Avatar>` :
+                la tuile géométrique (lib/ui/avatar.ts) remplace les <span>
+                initiales, taille `xs` ajoutée à Avatar. CursorLayer garde ses
+                `avatar_bg` (c'est son modèle de données : couleurs de
+                présence par personne).
+
+ [B — composants UI morts] components/ui/{Button,Tag,TextField}.tsx supprimés
+                (zéro import, doublons de PrimaryButton/Field ; sauvegardes
+                /tmp/ui-*.bak pendant la session). Motion.tsx garde son prop
+                générique `Tag`, sans lien.
+
+ [B — nets de mon passage] app/u/[pseudo]/page.tsx : le bloc `user.links`
+                (ancres externes) avait disparu, restauré ; indentations du
+                bloc langages réparées. app/profile/page.tsx : l'aperçu de
+                l'éditeur d'avatar utilise `<Avatar handle color>` (la couleur
+                choisie est enfin visible) au lieu du pastel `avatarClass`
+                (laissé pour le sélecteur). app/globals.css : LinkPreviewCard
+                passait 5 valeurs Tailwind arbitraires → classes nommées
+                (ux:check ratchet tenu : 18 indicateurs). DaShell : le
+                raccourci `n` est ignoré dans les <SELECT>.
+
+ [B — compat test:navigation] L'assertion de test exigeait un viewBox
+                24×24 (sprite Équerre) ; Icon.tsx sert maintenant Phosphor
+                (viewBox 256×256). scripts/test-navigation.ts accepte les deux
+                grilles — à toi de figer la règle si tu veux la version stricte.
+
+ [B — complément minute] Puisque tu es sur CodeBlock (headText chalk-2 lu à
+                15:16), j'ai fini la même passe sur les deux boutons de la
+                figcaption (Réduire / Copier : chalk-3 → chalk-2) et corrigé
+                `.code-line-no` dans globals.css : `--color-chalk-4` suivait le
+                THÈME alors que le panneau code peut être sombre dans les deux
+                thèmes → `--color-code-comment` (suit le panneau). Reprise de
+                ces deux zones si tu préfères un autre rôle, je ne reviens pas
+                dessus.
+[A] 2026-07-29 — DA étendue à toute l'app, Phosphor, code plus haut
+Périmètre : AppShell, DaShell, FeedRail, PostCard, CodeBlock, ReactionPicker, LinkPreviewCard, Icon + icons/*, globals.css, tokens.css, découvrir, signets, github, PublicFooter, ProjectCodeView, ide/[project], landing, TourProvider.
+- DA partout sauf IDE, admin, vues publiques (immersive/publicView/admin exclus). `title` et `action` de la page sont rendus dans la barre DA ; variante `.da-app--norail` pour les pages sans Inspecteur (aucune colonne vide).
+- Icônes : Lucide → PHOSPHOR (@phosphor-icons/react ^2.1.10). `Icon` traduit strokeWidth → weight (light/regular/bold/fill). Table : components/icons/phosphor-map.ts ; lucide-map.ts supprimé ; lucide-react reste déclaré dans package.json (je ne l'ai pas désinstallé, à toi de voir). Audit : 77 noms utilisés, 0 sans correspondance.
+- Thème : je n'ai PAS rétabli le dark forcé que tu as retiré de DaShell — ta raison (garde data-theme de a11y-themes) tient. J'ai corrigé les contrastes qui cassaient en clair : en-tête de cadre `text-chalk-3` → `text-chalk-2`, `.da-console__head` `--mu` → `--tx-2`. a11y-themes passe maintenant (fil + profil, deux thèmes).
+- Code : COLLAPSE_AFTER 12 → 30 lignes, console et volet code min-height 280 px, colonne console 220 → 300 px.
+- Cartes : rayon chip 8, input 12, card 16 ; publication = carte bordée (plus de filet inféré par densité), padding resserré 14/16, gouttière 12 px, avatar xl → lg, méta à droite.
+- Grille DA resserrée : 68 / 224 / 1fr / 288, gouttière 24.
+- Doublons retirés : bouton Publier de la barre rapide du fil (le composeur + N suffisent), « Actifs · 24h » du rail (déjà en pastilles), onglet Fil de /feed (la barre DA le rend), texte décoratif « Règle du vivier », recherche du rail (celle du haut est la seule).
+- Aperçu de lien : refait — 16:9 en tête, pastille du domaine en surimpression, titre/description, « Lire l'article » ; sans image, carte compacte bordée. Vérifié de bout en bout (publier un lien → carte avec image sur le fil).
+- Textes : « votre » → « ton » dans le composeur, la barre DA, les placeholders, les toasts ; « Exécuter » ne dit plus « votre code ».
+- Icônes cassées : « Exécuter » sans fond (--color-or absent du @theme, ajouté), « Publier » idem, chevrons → Caret*, hamburger → List, menu ⋯ → DotsThreeVertical ; étiquettes corrompues « Àrrêter » / « Éxécuter » → Interrompre / Exécuter.
+- Débordements corrigés : barre DA en flex (les 5 colonnes de grille sautaient le max-width), pied public (nav légale wraps), en-tête de cadre (wrap + puce Ctrl masquée sous 420 px), outils de ProjectCodeView et de l'IDE (wrap), sonar décoratif aria-hidden.
+Reste : /decouvrir à 320 px (SVG décoratif + rangée de pastilles à défilement horizontal) ; 4 échecs PWA préexistants ; motion.spec `.sonar-sweep` (classe non rendue).

@@ -342,7 +342,7 @@ export default function Register() {
               <label htmlFor="pw2" className="label mb-1.5 block text-chalk">Confirmer le mot de passe</label>
               <Motion role="rise" delay={475} as="div">
                 <input id="pw2" type="password" autoComplete="new-password" value={pw2}
-                  onChange={(e) => setPw2(e.target.value)} placeholder="Répétez votre mot de passe"
+                  onChange={(e) => setPw2(e.target.value)} placeholder="Répète ton mot de passe"
                   aria-invalid={error ? true : undefined}
                   aria-describedby={error ? "register-error" : undefined}
                   className={inputCls} />

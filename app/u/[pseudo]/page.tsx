@@ -279,31 +279,26 @@ export default function PublicProfilePage({
   return (
     <AppShell publicView title={user ? `~/${user.pseudo}` : "profil"}>
       {/* ── En-tête : l'identité, puis les actions ── */}
-      <Motion role="slide" className="border-b-(--bw-heavy) border-line-2 px-(--gutter) py-5">
-        {/* Grille 48 px */}
-        <div className="flex items-start gap-3.5">
+      <Motion role="slide" className="border-b-(--bw-heavy) border-line-2 px-(--gutter) py-6">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:gap-6 gap-4">
           <Avatar name={user?.prenom} color={user?.avatar_color} src={user?.avatar_url} size="lg" />
 
           <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-display text-20 font-bold tracking-[-0.02em] text-chalk">
                 {user?.prenom ?? "…"}
               </span>
               {user?.verified && (
                 <VerifiedBadge
                   size="lg"
-                  // Le palier suit l'XP du profil public, pas celle du
-                  // visiteur : c'est la note du compte affiché.
                   tier={badgeFor(user, publicProgress?.stats.xp ?? 0)}
                 />
               )}
-            </p>
-            <p className="mt-0.5 font-mono text-12 text-chalk-4">@{user?.pseudo}</p>
+            </div>
+            <p className="mt-1 font-mono text-12 text-chalk-4">@{user?.pseudo}</p>
 
-            {/* La filière et le niveau se lisent seulement depuis la jointure :
-                les recopier dans le post les figerait à la publication. */}
             {(user?.filiere || user?.niveau) && (
-              <p className="mt-1 font-mono text-12 text-chalk-3">
+              <p className="mt-2 font-mono text-12 text-chalk-3">
                 {[user.filiere, user.niveau].filter(Boolean).join(" · ")}
               </p>
             )}
@@ -314,7 +309,7 @@ export default function PublicProfilePage({
             ligne vide : mieux vaut une absence lisible qu'un cadre
             vide qu'il faudrait remplir. */}
         {user?.bio && (
-          <p className="mt-3 text-13 leading-relaxed text-chalk-2">{user.bio}</p>
+          <p className="mt-3 text-14 leading-relaxed text-chalk-2">{user.bio}</p>
         )}
 
         {/* Les langages sont des étiquettes, pas des liens : on ne filtre
@@ -325,10 +320,29 @@ export default function PublicProfilePage({
             {user.langages.map((lang) => (
               <li
                 key={lang}
-                className="label-micro border border-line-2 bg-surface-1 px-1.5 py-0.5
-                  font-mono text-chalk-3"
+                className="label-micro border border-line-2 bg-surface px-1.5 py-0.5 font-mono text-chalk-3"
               >
                 {lang}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {/* Liens externes : de vraies ancres, ouvertes dans un nouvel onglet.
+            Une liste vide ne laisse pas de titre orphelin. */}
+        {user && user.links && user.links.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {user.links.map((link) => (
+              <li key={link.url}>
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-(--radius-chip) border border-line-3 bg-surface px-2.5 py-1 font-mono text-12 text-chalk-2 transition-colors hover:border-signal hover:text-signal"
+                >
+                  <Icon name="link" size={12} />
+                  {link.label}
+                </a>
               </li>
             ))}
           </ul>
@@ -343,68 +357,29 @@ export default function PublicProfilePage({
           </p>
         )}
 
-        {/* Liens externes : de vraies ancres, ouvertes dans un nouvel onglet.
-            Une liste vide ne laisse pas de titre orphelin. */}
-        {user && user.links && user.links.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {user.links.map((link) => (
-              <li key={link.url}>
-                <a
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-(--radius-chip)
-                    border border-line-3 bg-surface px-2.5 py-1 font-mono text-12
-                    text-chalk-2 transition-colors hover:border-signal hover:text-signal"
-                >
-                  <Icon name="link" size={12} />
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-
         {/* Sur son propre profil, l'action utile n'est pas de se suivre :
             c'est de corriger sa présentation. On renvoie vers l'onglet
             Paramètres, où vit le formulaire. */}
         {isMe && (
-          <div className="mt-4">
+          <div className="mt-4 sm:mt-0 sm:ml-auto flex flex-col sm:flex-row sm:items-center gap-2">
             <Link
               href="/profile?tab=settings"
-              className="inline-flex h-(--h-tap) items-center justify-center gap-1.5
-                rounded-(--radius-input) border border-line-3 bg-surface px-3.5
-                font-mono text-12 text-chalk-2 transition-colors
-                hover:border-signal hover:text-signal"
+              className="inline-flex min-h-(--h-tap) items-center justify-center gap-1.5 rounded-(--radius-input) border border-line-3 bg-surface px-3.5 font-mono text-12 text-chalk-2 transition-colors hover:border-signal hover:text-signal"
             >
               <Icon name="edit" size={14} />
               modifier le profil
             </Link>
           </div>
         )}
-
-        {/* Les deux actions sont de même poids visuel : suivre et écrire
-            sont les deux gestes par lesquels un lien devient réel. */}
         {!isMe && user && (
-          <div className="mt-4 flex gap-2">
+          <div className="mt-4 sm:mt-0 sm:ml-auto flex flex-col sm:flex-row sm:items-center gap-2">
             <FollowButton
               me={profile?.id ?? null}
               targetId={user.id}
               targetPseudo={user.pseudo}
               defaultFollowing={following}
               onChanged={(next, previous) => {
-                // Le parent retient le nouvel état : sans cela, un
-                // rechargement du profil (après un like, par exemple)
-                // repartirait de son ancienne valeur et le bouton
-                // reviendrait à « suivre » alors que le lien existe.
                 setFollowing(next);
-                // Le compteur est un cache serveur : on l'ajuste pour que
-                // le clic soit suivi d'un effet, et la prochaine lecture
-                // du profil remettra le chiffre exact par-dessus.
-                //
-                // Sans état précédent connu, on ne touche à rien : le
-                // chiffre affiché vient déjà du serveur, et le retrancher
-                // ou l'ajouter serait l'inventer.
                 if (previous === undefined) return;
                 setUser((prev) =>
                   prev
@@ -420,30 +395,29 @@ export default function PublicProfilePage({
               targetPseudo={user.pseudo}
               onMessage={openConversation}
             />
+          </div>
+        )}
 
-            {/* Signaler un compte est un geste plus grave que signaler un
-                post : il n'est donc pas dans la rangée des actions
-                principales, mais sous l'en-tête, discret. */}
-            <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-              <ReportButton
-                me={profile?.id ?? null}
+        {/* Signaler un compte est un geste plus grave que signaler un
+            post : il n'est donc pas dans la rangée des actions
+            principales, mais sous l'en-tête, discret. */}
+        {!isMe && user && (
+          <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+            <ReportButton
+              me={profile?.id ?? null}
+              targetId={user.id}
+              targetType="user"
+              targetLabel="ce compte"
+              targetAuthorId={user.id}
+              className="inline-flex min-h-(--h-tap) items-center gap-1.5 rounded-(--radius-input) border-(--bw-thin) border-line px-2.5 py-1 text-chalk-4 transition-[color,border-color] duration-(--d-fast) hover:border-danger hover:text-danger"
+            />
+            {profile && (
+              <ProtectionMenu
                 targetId={user.id}
-                targetType="user"
-                targetLabel="ce compte"
-                targetAuthorId={user.id}
-                className="inline-flex items-center gap-1.5 rounded-(--radius-chip)
-                  border-(--bw-thin) border-line px-2 py-1 btn-action text-chalk-4
-                  transition-[color,border-color] duration-(--d-fast)
-                  hover:border-danger hover:text-danger"
+                targetPseudo={user.pseudo}
+                onBlocked={(next) => setBlockedPseudo(next ? user.pseudo : null)}
               />
-              {profile && (
-                <ProtectionMenu
-                  targetId={user.id}
-                  targetPseudo={user.pseudo}
-                  onBlocked={(next) => setBlockedPseudo(next ? user.pseudo : null)}
-                />
-              )}
-            </div>
+            )}
           </div>
         )}
 

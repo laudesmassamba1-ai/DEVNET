@@ -421,7 +421,7 @@ export function FloatingDock({ isAdmin }: { isAdmin: boolean }) {
                         onClick={() => setOpenTab(null)}
                         aria-current={itemActive ? "page" : undefined}
                         className={`flex items-center gap-2.5 rounded-xl px-2.5
-                          py-2 text-[13px] transition-colors duration-150
+                          py-2 text-12 transition-colors duration-150
                           ${itemActive
                             ? "bg-surface-3 text-signal"
                             : "text-chalk-2 hover:bg-surface-2 hover:text-chalk"}`}
@@ -447,7 +447,7 @@ export function FloatingDock({ isAdmin }: { isAdmin: boolean }) {
                           aria-current={barePath.startsWith(ADMIN_LINK.href)
                             ? "page" : undefined}
                           className={`flex items-center gap-2.5 rounded-xl
-                            px-2.5 py-2 text-[13px] transition-colors duration-150
+                            px-2.5 py-2 text-12 transition-colors duration-150
                             ${barePath.startsWith(ADMIN_LINK.href)
                               ? "bg-surface-3 text-signal"
                               : "text-chalk-2 hover:bg-surface-2 hover:text-chalk"}`}
@@ -467,7 +467,7 @@ export function FloatingDock({ isAdmin }: { isAdmin: boolean }) {
                             onClick={() => setOpenTab(null)}
                             aria-current={annexActive ? "page" : undefined}
                             className={`flex items-center gap-2.5 rounded-xl
-                              px-2.5 py-2 text-[13px] transition-colors duration-150
+                              px-2.5 py-2 text-12 transition-colors duration-150
                               ${annexActive
                                 ? "bg-surface-3 text-signal"
                                 : "text-chalk-3 hover:bg-surface-2 hover:text-chalk"}`}

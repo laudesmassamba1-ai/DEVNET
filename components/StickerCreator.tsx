@@ -98,7 +98,7 @@ export function StickerCreator({
           type="button"
           onClick={() => fileRef.current?.click()}
           className="relative flex size-24 shrink-0 items-center justify-center overflow-hidden
-            rounded-card border border-dashed border-line-3 bg-surface-2
+            rounded-card border border-line-3 bg-surface-2
             transition-colors hover:border-signal"
           aria-label="Choisir l'image du sticker"
         >

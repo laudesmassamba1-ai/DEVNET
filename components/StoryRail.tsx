@@ -120,7 +120,7 @@ export function StoryRail({
               <span
                 className={`relative flex size-13.5 items-center justify-center
                   rounded-[var(--radius-pill)] p-[2px] transition-transform group-hover:-translate-y-0.5
-                  ${mine ? "" : "border-[1.5px] border-dashed border-line-3 bg-surface"}`}
+                  ${mine ? "" : "border-2 border-line-3 bg-surface"}`}
               >
                 {mine && (
                   <span

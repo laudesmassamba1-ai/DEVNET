@@ -215,6 +215,9 @@ export default function FeedPage() {
            closure, sinon il écraserait un choix fait plus tôt. */
         setLang((current) => current || "Python");
       }
+      /* Le bouton « lien » de la barre annonce un lien : la feuille
+         l'ouvre donc sur le champ d'adresse, pas sur un texte vide. */
+      if (kind === "link") setLinkOpen(true);
       setOpen(true);
     };
     window.addEventListener(OPEN_POST_COMPOSER_EVENT, openComposer);
@@ -1053,7 +1056,6 @@ export default function FeedPage() {
           density={density}
           onDensity={setDensity}
           tags={trendingTags}
-          contributors={contributors}
           activeDays={activeDays}
         />
       }
@@ -1078,19 +1080,8 @@ export default function FeedPage() {
         */}
         <div className="flex w-full min-w-0 items-start gap-6 overflow-x-clip">
         <div className="w-full min-w-0 flex-1">
-        {/* En-tête d'onglet IDE (maquette) : fil d'Ariane + onglet de la
-            vue courante. Rien n'est décoratif : l'onglet dit où l'on est,
-            et le × d'un fichier ouvert n'a pas de sens ici — il n'y a
-            rien à fermer, donc il n'y a pas de ×. */}
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <p className="font-mono text-13 text-chalk-3">
-            <span aria-hidden="true">DevNet&nbsp;/&nbsp;</span>
-            <span className="inline-flex items-center gap-2 rounded-(--radius-chip) border border-line bg-surface px-2.5 py-1">
-              <Icon name="file-text" size={14} strokeWidth={1.75} className="text-or" />
-              <span className="font-mono text-12 font-bold text-chalk">Fil_</span>
-            </span>
-          </p>
-        </div>
+        {/* L'onglet IDE est posé par la coque DA (une seule source pour
+            toutes les vues) : le redire ici faisait deux onglets. */}
         <FeedHero />
 
         {/* Les statuts du jour sont la rangée de pilules unique plus bas
@@ -1104,8 +1095,8 @@ export default function FeedPage() {
           <Motion
             role="slide"
             delay={420}
-            className="mb-3 flex items-center gap-2 border border-dashed
-              border-line-2 bg-surface/60 px-3 py-2"
+            className="mb-3 flex items-center gap-2 rounded-(--radius-input) border
+              border-line bg-surface/60 px-3 py-2"
           >
             <Icon name="package" size={14} strokeWidth={1.8} className="shrink-0 text-chalk-4" />
             <p className="label-micro min-w-0 flex-1 leading-[1.5] text-chalk-4">
@@ -1230,13 +1221,10 @@ export default function FeedPage() {
                   <Icon name={icon} size={16} strokeWidth={1.75} />
                 </button>
               ))}
-              <button
-                type="button"
-                onClick={() => window.dispatchEvent(new Event(OPEN_POST_COMPOSER_EVENT))}
-                className="h-8 rounded-(--radius-chip) bg-or px-3 text-14 font-semibold text-ink transition-[filter] hover:brightness-110"
-              >
-                Publier
-              </button>
+              {/* Pas de bouton « Publier » ici : cette barre ouvre le
+                  composeur, elle ne publie rien. Un bouton qui annonce une
+                  action et en fait une autre est le pire des doublons — et
+                  le vrai « Publier » est dans la feuille. */}
             </div>
           </div>
         </Motion>

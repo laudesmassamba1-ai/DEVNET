@@ -389,7 +389,7 @@ export default function ProfilePage() {
       a.download = `devnet-${profile?.pseudo ?? "moi"}-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(href);
-      toast("Export prêt dans vos téléchargements", "ok");
+      toast("Export prêt dans tes téléchargements", "ok");
     } catch {
       toast("Export impossible", "err");
     } finally {
@@ -1005,19 +1005,17 @@ function EditForm({
     <div className="mo-slide px-4 py-4">
       <h2 className="mb-4 font-display text-20 font-bold">Modifier le profil</h2>
 
-      {/* Aperçu vivant : on voit la couleur d'avatar et le prénom s'accorder
-          avant d'enregistrer — sinon on choisit à l'aveugle. */}
+      {/* Aperçu vivant : le même composant que partout ailleurs — la
+          couleur choisie change le fond de la composition, donc on voit
+          le résultat exact avant d'enregistrer. */}
       <div className="mb-5 flex items-center gap-3 rounded-(--radius-card) border border-line-3 bg-surface p-3.5">
-        <span
-          className={`grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-pill)] border text-20 font-bold ${avatarClass(color)}`}
-        >
-          {avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- aperçu d'un média utilisateur, déjà compressé côté serveur
-            <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
-          ) : (
-            (prenom.trim()[0] ?? "?").toUpperCase()
-          )}
-        </span>
+        <Avatar
+          handle={profile.pseudo}
+          name={prenom}
+          color={color}
+          src={avatarUrl || undefined}
+          size="lg"
+        />
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-15 font-bold text-chalk">
             {prenom.trim() || "Sans prénom"}
@@ -1110,7 +1108,7 @@ function EditForm({
           value={bio}
           onChange={(e) => setBio(e.target.value)}
           rows={3}
-          placeholder="Une ligne sur vous…"
+          placeholder="Une ligne sur toi…"
           className="w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
             text-15 shadow-sh-1 placeholder:text-chalk-4"
         />
@@ -1187,7 +1185,7 @@ function EditForm({
                 aria-label="URL du lien"
                 value={l.url}
                 onChange={(e) => setLink(i, { url: e.target.value })}
-                placeholder="github.com/vous"
+                placeholder="github.com/ton-pseudo"
                 className={`${inputBox} min-w-0 flex-1`}
               />
               <button
@@ -1207,7 +1205,7 @@ function EditForm({
               type="button"
               onClick={() => setLinks((cur) => [...cur, { label: "", url: "" }])}
               className="flex h-(--h-tap) items-center justify-center gap-1.5 rounded-(--radius-input)
-                border border-dashed border-line-3 text-13 font-bold text-chalk-2
+                border border-line-3 text-13 font-bold text-chalk-2
                 transition-colors hover:border-chalk-3 hover:text-chalk"
             >
               <Icon name="plus" size={16} /> Ajouter un lien

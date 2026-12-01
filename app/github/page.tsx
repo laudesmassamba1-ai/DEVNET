@@ -139,7 +139,7 @@ export default function GithubPage() {
         </div>
 
         {repos === null && !error ? (
-          <Loading label="Lecture de vos dépôts GitHub" />
+          <Loading label="Lecture de tes dépôts GitHub" />
         ) : error ? (
           <div className="pt-6">
             <EmptyState
@@ -181,7 +181,7 @@ export default function GithubPage() {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Filtrer vos dépôts"
+                placeholder="Filtrer tes dépôts"
                 className="h-(--h-input) w-full rounded-(--radius-input)
                   border border-line-3 bg-surface pr-3 pl-9 font-mono text-13
                   shadow-sh-1 placeholder:text-chalk-4
