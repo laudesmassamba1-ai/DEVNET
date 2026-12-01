@@ -1,10 +1,13 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { highlight, normalizeLang, toLines } from "@/lib/highlight";
 import { Icon } from "@/components/Icon";
+import { Kbd } from "@/components/ui/Kbd";
 import { useToast } from "@/components/Toast";
+import { EXECUTABLE_LANGUAGES, runtimeFor } from "@/lib/execution/runtime";
+import { IDLE, runFile, type RunOutcome } from "@/lib/execution/runner";
 
 const COLLAPSE_AFTER = 12;
 
@@ -38,6 +41,8 @@ export function CodeBlock({
   lineNumbers = true,
   maxHeight,
   copyable = true,
+  /** Affiche la console et Exécuter (langages exécutables seulement). */
+  executable = false,
 }: {
   code: string;
   lang?: string | null;
@@ -53,10 +58,43 @@ export function CodeBlock({
   /** Hauteur max en px avant défilement. */
   maxHeight?: number;
   copyable?: boolean;
+  executable?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const toast = useToast();
+  const [run, setRun] = useState<RunOutcome>(IDLE);
+  const controllerRef = useRef<AbortController | null>(null);
+
+  const canRun =
+    executable &&
+    EXECUTABLE_LANGUAGES.some((l) => l.toLowerCase() === (lang ?? "").toLowerCase());
+  const running = run.status === "running" || run.status === "loading";
+
+  const stop = useCallback(() => {
+    controllerRef.current?.abort();
+    controllerRef.current = null;
+  }, []);
+
+  const execute = useCallback(() => {
+    if (running || !canRun) return;
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    const spec = runtimeFor(lang ?? "");
+    const file = `${spec?.entry ?? "main.txt"}`;
+    setRun({ ...IDLE, status: "running" });
+    void runFile(file, code, setRun, undefined, undefined, controller.signal)
+      .then((outcome) => {
+        if (!controller.signal.aborted) setRun(outcome);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setRun({ ...IDLE, status: "done", ok: false, error: "Le moteur n'a pas répondu." });
+        }
+      });
+  }, [canRun, code, lang, running]);
+
+  useEffect(() => () => controllerRef.current?.abort(), []);
 
   const key = normalizeLang(lang);
   // L'étiquette dit le langage **écrit**, pas la grammaire de coloration :
@@ -103,6 +141,26 @@ export function CodeBlock({
         <span className={`label-micro ${headText}`}>{languageLabel}</span>
 
         <span className="ml-auto flex items-center gap-1">
+          {canRun && (
+            <button
+              type="button"
+              onClick={running ? stop : execute}
+              aria-busy={running || undefined}
+              className={`inline-flex min-h-(--h-tap) items-center gap-1.5
+                rounded-(--radius-chip) border-(--bw-thin) px-2
+                font-mono text-12 font-bold
+                transition-[color,border-color,background-color]
+                duration-(--d-fast) ease-(--ease-continuous)
+                active:translate-y-px
+                ${running
+                  ? "border-ok text-ok"
+                  : "border-or bg-or text-ink da-hover-or"}`}
+            >
+              <Icon name={running ? "stop" : "play"} size={11} strokeWidth={2.2} />
+              <span className="text-12">{running ? "Arrêter" : "Exécuter"}</span>
+              <Kbd>Ctrl ↵</Kbd>
+            </button>
+          )}
           {lines.length > COLLAPSE_AFTER && (
             <button
               type="button"
@@ -143,11 +201,12 @@ export function CodeBlock({
         </span>
       </figcaption>
 
-      {/* Zone défilante : sans arrêt de tabulation, un clavier ne peut pas
-          atteindre le code qui déborde. `region` lui donne un nom, donc une
-          raison d'être annoncée. */}
+      {/* Vue split (charte) : code à gauche, console à droite. La console
+          n'existe que pour les langages exécutables ; sinon le bloc
+          reste exactement ce qu'il était — pleine largeur. */}
+      <div className={canRun ? "da-codegrid" : undefined}>
       <div
-        className="overflow-auto"
+        className={canRun ? "da-codegrid__code overflow-auto" : "overflow-auto"}
         tabIndex={0}
         role="region"
         /* La zone défilante doit un nom UNIQUE : deux blocs `role="region"`
@@ -197,6 +256,41 @@ export function CodeBlock({
             ))}
           </code>
         </pre>
+      </div>
+
+      {canRun && (
+        <div
+          className="da-codegrid__console"
+          role="log"
+          aria-live="polite"
+          aria-label="Sortie de l'exécution"
+          tabIndex={0}
+        >
+          <p className="da-console__head label-micro">Sortie console</p>
+          <div className="da-console__body font-mono text-(--text-code)">
+            <p className="da-console__line">&gt; console initialisée…</p>
+            {run.status !== "idle" && (
+              <p className="da-console__line">&gt; exécution de {filename ?? "main"} ({languageLabel})…</p>
+            )}
+            {run.output
+              .split("\n")
+              .filter((l) => l.length > 0)
+              .slice(0, 40)
+              .map((line, n) => (
+                <p key={n} className={run.ok || run.status === "running" ? "da-console__line" : "da-console__line da-console__err"}>
+                  {line}
+                </p>
+              ))}
+            {run.error && <p className="da-console__line da-console__err">{run.error}</p>}
+            {run.status === "done" && (
+              <p className={run.ok ? "da-console__line da-console__ok" : "da-console__line da-console__err"}>
+                &gt; Processus terminé avec code de sortie {run.ok ? "0" : "1"} ({Math.max(run.durationMs, 1)} ms)
+              </p>
+            )}
+            <p className="da-console__line" aria-hidden="true">&gt; _</p>
+          </div>
+        </div>
+      )}
       </div>
     </figure>
   );

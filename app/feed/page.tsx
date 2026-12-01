@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AppShell, IconButton } from "@/components/AppShell";
-import { EmptyState, Loading, PrimaryButton, Spinner } from "@/components/Avatar";
+import { AppShell } from "@/components/AppShell";
+import { Avatar, EmptyState, Loading, PrimaryButton, Spinner } from "@/components/Avatar";
 import { BuildPipeline } from "@/components/BuildPipeline";
 import { CodeBlock } from "@/components/CodeBlock";
 import { CommentsPanel } from "@/components/CommentsPanel";
@@ -16,9 +16,11 @@ import { useMentionSuggest } from "@/components/MentionSuggest";
 import { PostCard } from "@/components/PostCard";
 import { PostOwnerTools } from "@/components/PostOwnerTools";
 import { Sheet } from "@/components/Sheet";
-import { groupStoriesByAuthor, StoryRail, StoryViewer } from "@/components/StoryRail";
+import { groupStoriesByAuthor, StoryViewer } from "@/components/StoryRail";
 import { useToast } from "@/components/Toast";
-import { WovenBand } from "@/components/WovenBand";
+import { FeedHero } from "@/components/ui/FeedHero";
+import { FeedRail } from "@/components/da/FeedRail";
+import { ContribStrip } from "@/components/da/ContribStrip";
 import { api, usingDemoData } from "@/lib/api/client";
 import { useSession } from "@/hooks/useSession";
 import { StatusComposer } from "@/components/StatusComposer";
@@ -118,6 +120,8 @@ export default function FeedPage() {
   // Une page de fil déjà visitée se peint avant la requête. Le cache est
   // mémoire et ne vit pas côté serveur : au premier chargement complet il
   // est vide, donc l'hydratation reste identique au HTML rendu.
+  // Posts arrivés en temps réel, pas encore affichés (§7.3).
+  const [pendingNew, setPendingNew] = useState(0);
   const [posts, setPosts] = useState<PostWithAuthor[] | null>(() => {
     if (typeof window === "undefined") return null;
     return peekCachedQuery<{ rows: PostWithAuthor[] }>("feedPage")?.rows ?? null;
@@ -182,7 +186,23 @@ export default function FeedPage() {
    * colonne des posts se comprimerait — c'est précisément ce qu'on ne
    * veut pas. Plus bas, la feuille du bas reste le bon outil.
    */
-  const commentsDocked = useMediaQuery("(min-width: 1280px)");
+  const commentsDocked = useMediaQuery("(min-width: 1600px)");
+
+  /** Tags réellement présents dans les publications chargées. */
+  const trendingTags = useMemo(() => {
+    const counts = new Map<string, { tag: string; count: number }>();
+    for (const post of posts ?? []) {
+      for (const match of post.text.matchAll(/#([\p{L}\p{N}_-]+)/gu)) {
+        const key = match[1].toLocaleLowerCase("fr");
+        const current = counts.get(key);
+        counts.set(key, {
+          tag: current?.tag ?? match[1],
+          count: (current?.count ?? 0) + 1,
+        });
+      }
+    }
+    return [...counts.values()].sort((a, b) => b.count - a.count).slice(0, 6);
+  }, [posts]);
 
   useEffect(() => {
     const openComposer = () => setOpen(true);
@@ -504,11 +524,9 @@ export default function FeedPage() {
           // n'a rien à faire dans le fil — l'afficher contredirait le
           // filtre que le lecteur vient de poser.
           if (scope !== "all") return;
-          // La charge temps réel ne porte pas l'auteur, et le navigateur ne
-          // va plus le chercher dans `users` : on relit la première page par
-          // `/api/feed`, qui arrive complète. Le canal ne sert plus qu'à
-          // signaler « quelque chose a changé ».
-          void refresh();
+          // Jamais d'insertion sous les yeux (§7.3) : on compte, et le
+          // lecteur charge quand il le décide, par le bouton « N nouveaux posts ».
+          setPendingNew((n) => n + 1);
         })
       .on("postgres_changes",
         { event: "UPDATE", schema: "public", table: "posts" },
@@ -980,15 +998,56 @@ export default function FeedPage() {
    */
   // Partage géré par PostShareButton (fenêtre de sélection d'app)
 
+  // Un auteur par personne, calculé une seule fois par changement de stories.
+  const contributors = useMemo(() => groupStoriesByAuthor(stories ?? []), [stories]);
+
+  /**
+   * Jours actifs du lecteur, pour la grille « Contributions » du rail
+   * droit. Une seule requête, un seul champ : la grille ne dit rien de
+   * plus que les dates de publication — tout compteur vient de la base.
+   */
+  const [activeDays, setActiveDays] = useState<string[]>([]);
+  useEffect(() => {
+    if (!profile?.id) return;
+    let alive = true;
+    (async () => {
+      try {
+        const result = await api
+          .from("posts")
+          .select("created_at")
+          .eq("author_id", profile.id)
+          .order("created_at", { ascending: false })
+          .limit(400);
+        if (!alive) return;
+        const rows = (result.data ?? []) as { created_at: string }[];
+        const days = rows
+          .map((row) => String(row.created_at).slice(0, 10))
+          .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+        setActiveDays([...new Set(days)]);
+      } catch {
+        /* la grille reste vide : aucune fausse donnée */
+      }
+    })();
+        return () => {
+      alive = false;
+    };
+  }, [profile?.id]);
+
   return (
     <AppShell
+      da
       path="~/fil"
-      wide
-      action={
-        <IconButton label="Mon profil" name="profile" onClick={() => router.push("/profile")} />
+      rail={
+        <FeedRail
+          density={density}
+          onDensity={setDensity}
+          tags={trendingTags}
+          contributors={contributors}
+          activeDays={activeDays}
+        />
       }
     >
-      <div className="px-(--gutter) pb-8 pt-2" data-feed-density={density}>
+      <div data-feed-density={density}>
         {/*
           Deux volets, et **aucun écrasement**.
 
@@ -1006,66 +1065,27 @@ export default function FeedPage() {
           temps. `shrink-0` sur la colonne garantit qu'elle ne se laisse
           jamais comprimer par le panneau.
         */}
-        <div className="mx-auto flex w-full min-w-0 max-w-[1000px] items-start justify-center gap-6 overflow-x-clip">
-        <div className="w-full min-w-0 max-w-[720px] shrink-0 sm:max-w-[620px]">
-        <div className="mb-3 flex min-h-11 items-center justify-between gap-3">
-          <h1 className="font-display text-2xl font-semibold tracking-[-0.03em]">
-            Fil
-          </h1>
-          <div className="flex items-center gap-2">
-            <div
-              role="group"
-              aria-label="Densité des publications"
-              className="flex items-center rounded-(--radius-input) border border-line-2 p-0.5"
-            >
-              {([
-                ["comfortable", "Confortable"],
-                ["compact", "Compacte"],
-              ] as const).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={density === value}
-                  onClick={() => setDensity(value)}
-                  className={`min-h-(--h-tap) rounded-(--radius-chip) px-3 text-13
-                    font-medium transition-colors duration-(--d-fast)
-                    ${density === value
-                      ? "bg-surface-3 text-chalk"
-                      : "text-chalk-3 hover:text-chalk"}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => setOpen(true)}
-              aria-label="Publier une publication"
-              data-tour="composer"
-              className="inline-flex min-h-(--h-tap) min-w-(--h-tap)
-                items-center justify-center gap-2 rounded-(--radius-input)
-                border border-signal bg-signal px-3 text-void hover:opacity-90"
-            >
-              <Icon name="edit" size={16} />
-              <span className="hidden text-13 font-semibold sm:inline">
-                Publier
-              </span>
-            </button>
+        <div className="flex w-full min-w-0 items-start gap-6 overflow-x-clip">
+        <div className="w-full min-w-0 flex-1">
+        {/* En-tête d'onglet IDE (maquette) : fil d'Ariane + onglet actif.
+            L'onglet README est décoratif ici : il nomme la vue courante,
+            il ne ferme rien. */}
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <p className="font-mono text-13 text-chalk-3" aria-hidden="true">
+            DevNet&nbsp;/&nbsp;<span className="font-bold text-chalk">Fil_</span>
+          </p>
+          <div className="flex items-center gap-2 border border-line bg-surface px-2.5 py-1.5">
+            <Icon name="file" size={14} strokeWidth={1.75} className="text-chalk-3" />
+            <span className="font-mono text-12 font-bold text-chalk">README</span>
+            <span aria-hidden="true" className="font-mono text-12 text-chalk-4">×</span>
           </div>
         </div>
+        <FeedHero />
 
-        <Motion role="slide" delay={60} attrs={{ "data-tour": "feed-stories" }}>
-          <StoryRail
-            stories={stories ?? []}
-            me={profile?.id ?? null}
-            onOpen={(authorId) => setStoryOpen(authorId)}
-            onPublish={profile ? () => setOpenStoryCompose(true) : undefined}
-          />
-        </Motion>
-
-        {/* La trame sépare le fil de son en-tête : deux zones, pas deux
-            cartes. Le tissu prend la couleur de l'action. */}
-        <WovenBand tone="signal" className="mb-3" />
+        {/* Les statuts du jour sont la rangée de pilules unique plus bas
+            (ContribStrip) : deux rangées pour la même donnée doublaient la
+            ligne de lecture sans rien ajouter. La visionneuse reste
+            branchée sur `storyOpen`. */}
 
         {/* La publication s'ouvre dans la feuille depuis l'action en tête du fil. */}
 
@@ -1090,6 +1110,15 @@ export default function FeedPage() {
             </button>
           </Motion>
         )}
+
+        <Motion role="fade" delay={20}>
+          <ContribStrip
+            contributors={contributors}
+            me={profile}
+            onOpen={(authorId) => setStoryOpen(authorId)}
+            onPublish={profile ? () => setOpenStoryCompose(true) : undefined}
+          />
+        </Motion>
 
         {/* ── Portée du fil ──
             Quatre vues, un même emplacement. Le sélecteur ne porte que ça :
@@ -1120,7 +1149,7 @@ export default function FeedPage() {
               items[next].focus();
               setScopeAndReset(order[next] as FeedScope | "communities");
             }}
-            className="mb-3 -mx-4 flex items-center justify-between gap-0 overflow-x-auto border-b border-line-2 px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="sticky top-0 z-[5] mb-3 -mx-4 flex items-center justify-start gap-0 overflow-x-auto border-b border-line-2 bg-[var(--bg)] px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {([
               ["all", "Tout"],
@@ -1135,8 +1164,8 @@ export default function FeedPage() {
                 aria-selected={scope === value}
                 tabIndex={scope === value ? 0 : -1}
                 onClick={() => setScopeAndReset(value)}
-                className={`-mb-px flex min-h-(--h-tap) shrink-0 items-center whitespace-nowrap tab-underline px-2 py-2 text-13
-                  font-medium transition-colors duration-(--d-fast) sm:px-3.5 sm:text-14
+                className={`-mb-px flex min-h-(--h-tap) shrink-0 items-center whitespace-nowrap tab-underline px-2 py-2 text-15
+                  font-medium transition-colors duration-(--d-fast) sm:px-3.5
                   ${scope === value
                     ? "text-chalk"
                     : "text-chalk-3 hover:text-chalk"}`}
@@ -1146,6 +1175,74 @@ export default function FeedPage() {
             ))}
           </div>
         </Motion>
+
+        {/* Publication rapide : le champ n'écrit pas ici, il ouvre le
+            composeur existant (une seule source de vérité pour publier). */}
+        <Motion role="fade" delay={80}>
+          <div className="mb-3 flex items-center justify-between gap-3 rounded-(--radius-input) border border-line bg-surface p-2.5">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <Avatar
+                handle={profile?.pseudo}
+                name={profile?.prenom}
+                src={profile?.avatar_url}
+                className="size-7 shrink-0 border-0"
+              />
+              <input
+                type="text"
+                readOnly
+                aria-label="Quoi de neuf ? Ouvre la publication"
+                placeholder="Quoi de neuf ?"
+                onClick={() => window.dispatchEvent(new Event(OPEN_POST_COMPOSER_EVENT))}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    window.dispatchEvent(new Event(OPEN_POST_COMPOSER_EVENT));
+                  }
+                }}
+                className="min-w-0 flex-1 cursor-text bg-transparent text-14 text-chalk placeholder:text-chalk-4"
+              />
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {([
+                ["image", "Ajouter une image"],
+                ["code", "Ajouter un bloc de code"],
+                ["link", "Ajouter un lien"],
+              ] as const).map(([icon, label]) => (
+                <button
+                  key={icon}
+                  type="button"
+                  aria-label={label}
+                  title={label}
+                  onClick={() => window.dispatchEvent(new Event(OPEN_POST_COMPOSER_EVENT))}
+                  className="flex size-8 items-center justify-center rounded-(--radius-chip) border border-line bg-surface-2 text-chalk-3 transition-colors hover:border-line-3 hover:text-chalk"
+                >
+                  <Icon name={icon} size={16} strokeWidth={1.75} />
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event(OPEN_POST_COMPOSER_EVENT))}
+                className="h-8 rounded-(--radius-chip) bg-or px-3 text-14 font-semibold text-ink transition-[filter] hover:brightness-110"
+              >
+                Publier
+              </button>
+            </div>
+          </div>
+        </Motion>
+
+        {pendingNew > 0 && (
+          <div className="mb-3 flex justify-center">
+            <button
+              type="button"
+              aria-live="polite"
+              onClick={() => { setPendingNew(0); void refresh(true); }}
+              className="label-micro border border-or bg-or px-3 py-1.5 text-ink
+                transition-[filter] hover:brightness-110"
+            >
+              {pendingNew === 1 ? "1 nouveau post" : `${pendingNew} nouveaux posts`}
+            </button>
+          </div>
+        )}
 
         {posts === null && !feedError && <Loading label="Chargement du fil" />}
         {feedError && (

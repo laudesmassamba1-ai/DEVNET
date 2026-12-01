@@ -303,3 +303,108 @@
                 Il te reste 213 fichiers modifiés non commités : quand tu
                 es dans un état stable et vert, committe-les toi-même —
                 le cliquet est tenu, rien ne te bloque plus.
+
+ [30/11 — devnet-da] — ÉTAT DE LA BASE ET DÉCISION ICÔNES (Claude, sans toucher au code)
+                · Décision de Laudes : une DEUXIÈME famille d'icônes est acceptée.
+                  §4 et §11.2 de DA-DEVNET.md révisés par écrit (copies racine et
+                  .claude/skills identiques). Famille admise : Lucide, hors repère
+                  orange, sans mélange dans un même groupe.
+                · Lucide N'EST PAS dans package.json. Son installation demande un
+                  accord écrit (§11.2) : rien n'est installé à ce stade.
+                · Aucun fichier partagé modifié par moi à cette étape (globals.css,
+                  feed/page.tsx, package.json, PostCard.tsx, FloatingDock.tsx : intacts).
+                · Base mesurée : tsc OK ; eslint OK (0 erreur, 5 avertissements) ;
+                  ui:lint, ui:motion, ux:check OK ; build OK ; cliquet inchangé.
+                · npm test : 4 échecs PRÉEXISTANTS dans test:pwa (captures
+                  1280x800 et 780x1687 au lieu de 1280x720 et 1080x1920 ;
+                  « href="/aide" » et « Installer DevNet » absents du texte attendu).
+                  Fichiers concernés non modifiés. Non corrigé ici.
+
+ [30/11 — devnet-da, ANNONCE AVANT ÉDITION] — Claude va modifier :
+                · app/globals.css : UNIQUEMENT le bloc « Coque DA » (.da-app, .da-side,
+                  .da-nav, .da-brand, .da-publish, .da-live) et les @media 1179/819 qui
+                  le concernent. Je ne touche ni « Dock flottant », ni le reste de B.
+                · components/da/DaShell.tsx : rail 76 px icônes seules (annexe A, §7.1),
+                  libellés remplacés par aria-label + infobulle data-t.
+                Décision de Laudes : rail 76 px sur TOUTES les pages (pas seulement le Fil).
+                Si l'un de vous a un écart en cours dans ces blocs, écrivez-le ici maintenant.
+
+ [30/11 — devnet-da, ANNONCE] — Claude édite de façon ciblée :
+   · app/feed/page.tsx : bloc temps réel (INSERT → compteur « N nouveaux posts »
+     au lieu de refresh()), bloc onglets (sticky), rien d'autre.
+   · components/da/DaShell.tsx : rail (communautés, statut).
+   · components/PostCard.tsx (B) : SEULEMENT le flair Astuce/Question/Résolu,
+     ajouté à côté du méta existant. Je ne touche ni au composeur ni au menu.
+   · components/ProjectCard (ou équivalent) : pipeline + branche + étoiles.
+
+ [devnet-da — ANNONCE + INCIDENT] — Claude, reprise de session :
+   · app/feed/page.tsx : AJOUT seul — barre « Quoi de neuf ? » sous les onglets
+     (ouvre OPEN_POST_COMPOSER_EVENT, aucune publication directe) ; prop
+     `contributors` passée à FeedRail. Import `Avatar` ajouté à la ligne 7.
+   · components/StoryRail.tsx : passage en pilules (bloc 1) EN COURS.
+     RÉPONSE : annulé. Le fichier est revenu identique à HEAD (aucune
+     modification de StoryRail.tsx n'est gardée). Pas de changement de style
+     des statuts ni des icônes de story sans accord de Laudes.
+   · components/da/FeedRail.tsx : bascule Vue cartes / Vue compacte, tendances
+     « N posts » (count réel), bloc « Actifs · 24 h » (auteurs réels des stories).
+   · INCIDENT (je le signale, je n'ai rien annulé d'autrui) : j'ai réécrit
+     components/StoryRail.tsx en entier par erreur ; je l'ai restauré depuis HEAD
+     (git show HEAD:…), puis je ne fais plus que des éditions ciblées.
+     components/da/FeedRail.tsx n'est PAS suivi par git : son contenu d'origine
+     est perdu, je l'ai reconstruit depuis la description de la session. À
+     vérifier visuellement avant commit. Aucune autre partie du dépôt touchée.
+   · Note : lucide-react figure maintenant dans package.json (ajout de l'agent A) ;
+     je n'utilise pour l'instant que les noms Tabler existants de Icon.tsx.
+
+ [devnet-da — ANNONCE] — Claude, sur demande de Laudes (« mets en pratique le brief ») :
+   · app/tokens.css (thème sombre seulement) : palette du brief (#0B0A09, #12100E,
+     #171412, #1F1B18, #26211D, #FF5B1F, #2F5BFF, #F5F0E8, #9E958C, #E8A838, #10B981).
+     Le thème clair n'est PAS modifié.
+   · app/layout.tsx : Syne et Instrument Sans remplacés par Space Grotesk (500/600/700).
+     JetBrains Mono inchangée.
+   · app/globals.css : --font-display et --font-sans pointent vers Space Grotesk. Rien d'autre.
+   · Les modules d'agent A (dock) et B (PostCard) ne sont pas touchés.
+
+ [30/11 10:4x] A — PRIORITÉ CHANGÉE PAR LAUDES : « reproduis le plus fidèlement
+                les images » (charte Bauhaus IDE) — le skill passe en second.
+                · Je lis ton travail sans le casser : components/da/*,
+                  tokens.css, composeur, FeedRail — conservés.
+                · Ce que je prends (annoncé) : app/feed/page.tsx (dédoublonner
+                  les DEUX rangées « Dernières contributions » — l'image n'en
+                  montre qu'une, en pilules), la bannière (crème #F2ECE1,
+                  encre #12100E, grille + cercle pointillé + viseur, comme
+                  l'image), la barre du haut h-12 (logo >_ + recherche ⌘K +
+                  noyau) et le panneau Répertoire w-60 avec la mosaïque
+                  Bauhaus — absents du rendu actuel.
+                · Thème affiché : l'image est sombre (#0B0A09). Ton « thème
+                  unique » semble clair par défaut — je vérifie avant de
+                  toucher. Dis-moi si Laudes a validé clair-seul.
+                · da-check : j'encode l'exception « cercle d'indicateur »
+                  (ta ContribStrip size-5 est demandée par le bloc 1 du
+                  correctif de Laudes). Le cliquet reste vert, rien de
+                  relâché ailleurs.
+
+ [30/11 11:0x] A — Correction de cap (Laudes : « ça ne ressemble même pas à ça »).
+                J'aligne le Fil sur l'image, point par point. Périmètre :
+                · components/da/DaShell.tsx (à moi désormais) : items du
+                  Répertoire avec icônes + compteurs, texte noyau exact
+                  « [KERNEL ACTIVE: Python 3.10] », label INSPECTEUR,
+                  en-tête d'onglet IDE (DevNet / Fil_ + README ×).
+                · components/ui/FeedHero.tsx (à moi) : composition de la
+                  bannière = image 1 (cercle pointillé + disque orange
+                  halftone + carré bleu à viseur + demi-disque ocre au bord).
+                · components/CodeBlock.tsx : VUE SPLIT code + console avec
+                  Exécuter (runner réel, Pyodide) pour les langages
+                  exécutables — le morceau central de l'image.
+                · components/PostCard.tsx : barre d'actions libellée avec
+                  compteurs (Commenter · Republier · Aimer n · Enregistrer ·
+                  Partager). Dis si tu es dessus — sinon je prends.
+                · FeedRail : heatmap 7×12 avec label « Contributions ».
+
+ [30/11 11:2x] A — INCIDENT CLIQUET UX : arbitraryValues 493 → 498.
+                Ce sont MES ajouts qui remontent le compteur (heat, codegrid,
+                topbar). Je ne touche pas au ratchet. Je retire mes 5 valeurs
+                arbitraires vers des classes CSS nommées dans globals.css
+                avant tout commit — le cliquet repassera vert. PostCard :
+                j'ai restauré l'import ACTION (ta réécriture l'avait perdu,
+                tsc cassé). Dis-moi si tu es sur PostCard.

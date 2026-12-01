@@ -30,18 +30,16 @@ export function PostShareButton({
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Partager cette publication"
-        className="ml-auto inline-flex items-center gap-1.5 rounded-(--radius-chip)
-          border-(--bw-thin) border-line px-2.5 py-2 min-h-(--h-action)
-          max-sm:ml-0 max-sm:min-h-(--h-tap) max-sm:w-(--h-tap) max-sm:justify-center
-          max-sm:px-0 inline-flex items-center label
-          text-chalk-3 transition-[color,background-color,border-color]
-          duration-(--d-fast) hover:border-signal hover:bg-signal hover:text-void
-          active:translate-y-px"
+        title="Partager"
+        className="inline-flex min-h-(--h-tap) items-center gap-1.5
+          rounded-(--radius-chip) px-3 text-chalk-3
+          transition-[color,background-color] duration-(--d-fast)
+          hover:bg-surface-2 hover:text-chalk active:translate-y-px"
       >
-        <Icon name="share" size={12} strokeWidth={2} />
-        {/* Le mot reste au bureau ; au doigt, l'icône seule tient la
-            ligne — le nom accessible, lui, ne change pas. */}
-        <span className="max-sm:sr-only">Partager</span>
+        <Icon name="share" size={18} strokeWidth={1.6} />
+        <span aria-hidden="true" className="hidden text-12 sm:inline">
+          Partager
+        </span>
       </button>
 
       <ShareSheet

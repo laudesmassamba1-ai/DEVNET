@@ -156,7 +156,6 @@ export function PostCard({
   const author = post.author;
   const name = author?.prenom ?? "?";
   const pseudo = author?.pseudo ?? "";
-  const color = author?.avatar_color ?? "av-sage";
   const meta = profileMeta(author?.filiere, author?.niveau);
 
   const likes = useCount(post.likes ?? 0);
@@ -181,12 +180,10 @@ export function PostCard({
         filet et un rayon franc suffisent à la poser ; le survol ne
         déplace rien, il éclaire à peine le bord.
       */
-      className={`${entranceClass} feed-post relative flex flex-col overflow-hidden
-        border border-line-2 bg-surface/80 transition-[background-color,border-color,box-shadow]
-        duration-(--d-fast) ease-(--ease-spring)
-        hover:border-line-3 hover:bg-surface`}
+      className={`${entranceClass} feed-post relative
+        border-b border-line transition-colors duration-(--d-fast)`}
     >
-      <div className="feed-post__content min-w-0 flex-1 px-4 py-4">
+      <div className="feed-post__content min-w-0">
         {/* ── Attribution des reprises historiques ──
             Les lignes `reposts` antérieures à la migration 086 réaffichent
             l'original avec « a republié ». Les republications créées depuis
@@ -214,16 +211,14 @@ export function PostCard({
         {/* ── En-tête ── */}
         <Motion
           role="rise"
-          className="mb-3 flex items-center gap-3"
+          className="mb-3 flex items-start gap-4"
         >
           <Avatar
+            size="xl"
+            handle={pseudo}
             name={name}
-            color={color}
             src={author?.avatar_url}
-            /* Un anneau, pas une lueur : le cachet se lit à son filet.
-               Une ombre colorée autour de l'avatar faisait briller la
-               personne vérifiée — le privilège devenait un reflet. */
-            className={`size-10 text-15 ${author?.verified ? "ring-1 ring-level/50" : ""}`}
+            className={author?.verified ? "ring-1 ring-level/50" : ""}
           />
           <div className="min-w-0 flex-1">
             {pseudo ? (
@@ -233,8 +228,8 @@ export function PostCard({
                 className="group/author -ml-0.5 flex min-h-(--h-tap) flex-col
                   justify-center py-1 text-left"
               >
-                <span className="inline-flex items-center gap-1.5 text-[16px]
-                  font-semibold leading-tight transition-colors group-hover/author:text-signal">
+                <span className="inline-flex items-center gap-1.5 font-display text-19
+                  font-bold leading-tight transition-colors group-hover/author:text-signal">
                   {name}
                   {author?.verified && (
                     <VerifiedBadge
@@ -244,7 +239,7 @@ export function PostCard({
                   )}
                 </span>
                 <span
-                  className="text-13 font-normal text-chalk-3
+                  className="font-mono text-13 font-normal text-chalk-3
                     transition-colors group-hover/author:text-signal/80"
                 >
                   @{pseudo}
@@ -253,7 +248,7 @@ export function PostCard({
             ) : (
               <div className="text-13 font-semibold">{name}</div>
             )}
-            <div className="mt-1 text-13 text-chalk-4">
+            <div className="mt-1 font-mono text-12 text-chalk-4">
               {meta ? `${meta} · ` : ""}
               {timeAgo(post.created_at)}
             </div>
@@ -276,6 +271,8 @@ export function PostCard({
           </button>
         </Motion>
 
+        <div className="feed-post__body">
+
         {/* ── Corps ──
             Le texte est rendu segment par segment, pas en HTML : un
             hashtag devient un lien, une mention aussi, et le reste du
@@ -291,7 +288,7 @@ export function PostCard({
             à recopier le pseudo. */}
         <Motion
           role="slide"
-          className="feed-post__text mb-3 text-[16px] leading-[1.65] break-words
+          className="feed-post__text mb-3 text-18 leading-[1.6] break-words
             whitespace-pre-wrap text-chalk"
         >
           {splitContent(post.text).map((segment, i) =>
@@ -422,7 +419,7 @@ export function PostCard({
         {/* ── Code : s'insère après le texte, à sa place dans la lecture. ── */}
         {post.has_code && (
           <Motion role="scale">
-            <CodeBlock code={post.code} lang={post.lang} variant="paper" lineNumbers />
+            <CodeBlock code={post.code} lang={post.lang} variant="paper" lineNumbers executable />
           </Motion>
         )}
 
@@ -459,134 +456,111 @@ export function PostCard({
         {/* ── Actions ── */}
         <Motion
           role="slide"
-          className="feed-post__actions mt-1 flex flex-wrap items-center gap-0 border-t border-line/70 pt-2.5"
+          className="feed-post__actions mt-1 flex items-center border-t border-line/70 pt-1"
         >
-          <button
-            type="button"
-            onClick={() => onToggleLike?.(post.id)}
-            aria-pressed={liked}
-            // Le nombre est visible : sous 2.5.3, le nom accessible doit le
-            // contenir. « Aimer cette publication, 12 » se lit, se cherche
-            // à la voix et garde le compte annoncé.
-            aria-label={`${liked ? "Ne plus aimer cette publication" : "Aimer cette publication"}, ${likes}`}
-            className={`${ACTION} ${
-              liked
-                ? "text-signal"
-                : "text-chalk-3 hover:bg-surface-2 hover:text-chalk"
-            }`}
-          >
-            {/* Le cœur ne « remplit » pas : il se contracte puis revient.
-                Un remplissage instantané est un changement d'état ; la
-                contraction est une réaction. */}
-            <Motion key={String(liked)} role="pop" as="span" delay={0}>
-              <Icon
-                name="like"
-                size={14}
-                fill={liked ? "currentColor" : "none"}
-                strokeWidth={liked ? 1.7 : 1.9}
-              />
-            </Motion>
-            <span className="hidden sm:inline">J’aime</span>
-            <span className="tnum">{likes}</span>
-          </button>
+          <div className="flex items-center">
+            <button
+              type="button"
+              onClick={() => onToggleLike?.(post.id)}
+              aria-pressed={liked}
+              aria-label={`${liked ? "Ne plus aimer cette publication" : "Aimer cette publication"}, ${likes}`}
+              className={`${ACTION} ${
+                liked
+                  ? "text-signal"
+                  : "text-chalk-3 hover:bg-surface-2 hover:text-chalk"
+              }`}
+            >
+              <Motion key={String(liked)} role="pop" as="span" delay={0}>
+                <Icon
+                  name="like"
+                  size={18}
+                  fill={liked ? "currentColor" : "none"}
+                  strokeWidth={liked ? 1.4 : 1.6}
+                />
+              </Motion>
+              <span aria-hidden="true" className="tnum hidden text-12 sm:inline">
+                {likes}
+              </span>
+            </button>
 
-          {/* Le nombre de commentaires est un **bouton**. Il l'était
-              pendant longtemps un `<span>` : l'icône d'une bulle de
-              conversation invite à cliquer, et un élément sur lequel on
-              ne peut pas cliquer est un mensonge de l'interface. Il est
-              donc actionnable, avec le même relief que les autres
-              actions de la barre, et il annonce son effet aux lecteurs
-              d'écran. */}
-          <button
-            type="button"
-            onClick={() => onOpenComments?.(post.id)}
-            /* WCAG 2.5.3 : le nom calculé doit contenir le texte visible.
-               Le bouton montre un nombre nu ; « Ouvrir les 7 commentaires »
-               ne contenait pas « 7 » seul sous cette forme, et une commande
-               vocale « clique 7 » ne trouvait pas la cible. Le nombre ouvre
-               désormais le nom, comme il ouvre l'écran. */
-            aria-label={`${comments} commentaire${comments === 1 ? "" : "s"} — ouvrir le fil`}
-            className={`${ACTION} text-chalk-3 hover:bg-surface-2 hover:text-chalk`}
-          >
-            <Icon name="comment" size={14} />
-            <span className="hidden sm:inline">Commenter</span>
-            <span className="tnum">{comments}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => onOpenComments?.(post.id)}
+              aria-label={`${comments} commentaire${comments === 1 ? "" : "s"} — ouvrir le fil`}
+              className={`${ACTION} text-chalk-3 hover:bg-surface-2 hover:text-chalk`}
+            >
+              <Icon name="comment" size={18} strokeWidth={1.6} />
+              <span aria-hidden="true" className="hidden text-12 sm:inline">
+                Commenter
+              </span>
+            </button>
 
-          {/* Réaction : le sélecteur s'ouvre au survol du bouton, et
-              la ligne de réactions déjà posées se lit juste au-dessus.
-              L'emoji affiché dans le bouton est celui du lecteur : un
-              bouton qui ne montre pas son propre état oblige à ouvrir
-              le sélecteur pour savoir si on a déjà réagi. */}
-          <ReactionPicker
-            mine={reaction ?? null}
-            onPick={(emoji) => onReact?.(post.id, emoji)}
-          />
+            <ReactionPicker
+              mine={reaction ?? null}
+              onPick={(emoji) => onReact?.(post.id, emoji)}
+            />
 
-          {/* Repost : ni like, ni partage. Le like dit « j'ai vu », le
-              partage dit « envoie-le à quelqu'un », le repost dit « il
-              fait partie de mon fil ». Le confondre avec le partage
-              était le défaut d'origine : les deux sont deux gestes et
-              deux destinations différentes. */}
-          <button
-            type="button"
-            onClick={() => onRepost?.(post.id)}
-            aria-pressed={reposted}
-            aria-label={`${
-              reposted
-                ? "Retirer cette publication de ton fil"
-                : "Republier dans mon fil"
-            }${post.reposts ? `, ${post.reposts}` : ""}`}
-            className={`${ACTION} ${
-              reposted
-                ? "text-ok"
-                : "text-chalk-3 hover:bg-surface-2 hover:text-chalk"
-            }`}
-          >
-            <Motion key={String(reposted)} role="rotate" as="span" delay={0}>
-              <Icon name="repost" size={14} />
-            </Motion>
-            <span className="hidden sm:inline">
-              {reposted ? "Republié" : "Republier"}
-            </span>
-            {post.reposts ? <span className="tnum">{post.reposts}</span> : null}
-          </button>
+            <button
+              type="button"
+              onClick={() => onRepost?.(post.id)}
+              aria-pressed={reposted}
+              aria-label={`${
+                reposted
+                  ? "Retirer cette publication de ton fil"
+                  : "Republier dans mon fil"
+              }${post.reposts ? `, ${post.reposts}` : ""}`}
+              className={`${ACTION} ${
+                reposted
+                  ? "text-ok"
+                  : "text-chalk-3 hover:bg-surface-2 hover:text-chalk"
+              }`}
+            >
+              <Motion key={String(reposted)} role="rotate" as="span" delay={0}>
+                <Icon name="repost" size={18} strokeWidth={1.6} />
+              </Motion>
+              <span aria-hidden="true" className="hidden text-12 sm:inline">
+                Republier
+              </span>
+            </button>
+          </div>
 
-          {/* Le signet ne parle qu'à soi : son icône suffit dans la barre,
-              et il reste ainsi à portée sans ajouter un cinquième mot. */}
-          <button
-            type="button"
-            onClick={() => onBookmark?.(post.id)}
-            aria-pressed={bookmarked}
-            aria-label={
-              bookmarked
-                ? "Retirer des signets"
-                : "Enregistrer dans les signets"
-            }
-            title={bookmarked ? "Retirer des signets" : "Enregistrer"}
-            className={`${ACTION_ICON} ${
-              bookmarked
-                ? "text-signal"
-                : "text-chalk-4 hover:bg-surface-2 hover:text-chalk"
-            }`}
-          >
-            <Motion key={String(bookmarked)} role="pop" as="span" delay={0}>
-              <Icon
-                name="bookmark"
-                size={14}
-                fill={bookmarked ? "currentColor" : "none"}
-              />
-            </Motion>
-          </button>
+          <div className="ml-auto flex items-center">
+            <button
+              type="button"
+              onClick={() => onBookmark?.(post.id)}
+              aria-pressed={bookmarked}
+              aria-label={
+                bookmarked
+                  ? "Retirer des signets"
+                  : "Enregistrer dans les signets"
+              }
+              title={bookmarked ? "Retirer des signets" : "Enregistrer"}
+              className={`${ACTION} ${
+                bookmarked
+                  ? "text-signal"
+                  : "text-chalk-3 hover:bg-surface-2 hover:text-chalk"
+              }`}
+            >
+              <Motion key={String(bookmarked)} role="pop" as="span" delay={0}>
+                <Icon
+                  name="bookmark"
+                  size={18}
+                  fill={bookmarked ? "currentColor" : "none"}
+                  strokeWidth={1.6}
+                />
+              </Motion>
+              <span aria-hidden="true" className="hidden text-12 sm:inline">
+                Enregistrer
+              </span>
+            </button>
 
-          {/* Partager reste dans la barre : c'est le geste le plus
-              courant, il ne mérite pas une feuille. */}
-          <PostShareButton
-            title={post.text || post.link_title || "Publication DevNet"}
-            url={`${origin}/post/${post.id}`}
-          />
-
+            <PostShareButton
+              title={post.text || post.link_title || "Publication DevNet"}
+              url={`${origin}/post/${post.id}`}
+            />
+          </div>
         </Motion>
+        </div>
 
         <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Actions">
           <div className="grid gap-1 px-(--gutter) pb-2">

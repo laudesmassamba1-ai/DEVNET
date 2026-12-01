@@ -1,9 +1,9 @@
-/* DevNet : thème unique « Encre » — sombre, chaleureux, éditorial.
-   Aucune variante de thème n'existe : l'interface porte une seule
-   direction graphique. Le contraste vient de la typographie et de la
-   valeur des surfaces, pas d'une accumulation de filets ni de néons. */
+/* DevNet — direction artistique « atelier dans un terminal ».
+   Les couleurs brutes vivent dans `app/tokens.css` ; ce fichier les
+   expose à Tailwind et compose les surfaces, les filets et le mouvement. */
 
 @import "tailwindcss";
+@import "./tokens.css";
 
 /* Les dossiers de build ne sont pas des sources. Tailwind les scanne
    autrement, et un ancien chunk y contenant une classe disparue réapparaît
@@ -17,76 +17,64 @@
 /* Les polices viennent de next/font : la variable est résolue à l'usage,
    donc next/font peut la poser sur <body> sans casser le thème. */
 @theme {
-  /* ── Thème unique « Encre » ── */
-  --color-void:       #12110E;
-  --color-page:       #0F0E0B;
-  --color-page-end:   #0F0E0B;
-  --color-surface:    #171612;
-  --color-surface-2:  #1E1C17;
-  --color-surface-3:  #28251E;
-  --color-chalk:      #F7F3E9;
-  --color-chalk-2:    #D8D2C4;
-  --color-chalk-3:    #ADA697;
-  --color-chalk-4:    #918A7D;
-  --color-line:       #2B2821;
-  /* Contours porteurs d'information : 3:1 sur page, surface et surface-2
-     (WCAG 1.4.11 — un champ ou un bouton délimité par son seul filet doit
-     se voir). `line` reste le filet décoratif, sous le seuil, réservé aux
-     séparateurs qui ne portent rien. Mesuré par scripts/check-contrast.mjs. */
-  --color-line-2:     #4F4A40;
-  --color-line-3:     #6C6558;
-  --color-edge-strong:#7A7264;
-  --color-signal:     #FF8A4C;
-  --color-signal-d:   #FFA172;
-  --color-signal-fill:#FF8A4C;
+  /* Alias Tailwind — aucune couleur brute ici, seulement des rôles. */
+  --color-void:       var(--bg);
+  --color-ink:        var(--ink);
+  --color-page:       var(--bg);
+  --color-page-end:   var(--bg);
+  --color-surface:    var(--s1);
+  --color-surface-2:  var(--s2);
+  --color-surface-3:  color-mix(in srgb, var(--s2) 78%, var(--tx) 6%);
+  --color-chalk:      var(--tx);
+  --color-chalk-2:    color-mix(in srgb, var(--tx) 82%, var(--mu) 18%);
+  --color-chalk-3:    var(--mu);
+  --color-chalk-4:    color-mix(in srgb, var(--mu) 72%, var(--bg) 28%);
+  --color-line:       var(--ln);
+  --color-line-2:     color-mix(in srgb, var(--ln) 55%, var(--mu) 45%);
+  --color-line-3:     var(--mu);
+  --color-edge-strong:var(--mu);
+  --color-signal:     var(--or);
+  --color-signal-d:   var(--or);
+  --color-signal-fill:var(--or);
+  --color-level:      var(--or);
 
-  /* Distinction — anneau de vérification, palier, story. Alias de
-     l'action par défaut (l'app n'avait qu'une couleur d'accent) ; les
-     thèmes Savane le passent à l'or. */
-  --color-level:      var(--color-signal);
+  --color-phosphor:   var(--gl);
+  --color-phosphor-d: var(--gl);
+  --color-moss:       var(--gd);
 
-  /* ── Vivant : la donnée qui bouge ───────────────────────────────
-      Présence, sonde en direct, ticks lus, compteurs actifs. Vert
-      franc — jamais sur un bouton, jamais en fond. */
-  --color-phosphor:   #5FBF86;
-  --color-phosphor-d: #5FBF86;
-  --color-moss:       #8FAF4E;
+  --color-ok:      var(--gl);
+  --color-danger:  var(--or);
+  --color-warn:    var(--gd);
+  --color-info:    var(--mu);
 
-  /* ── Sémantique, rare ── */
-  --color-ok:      #5FBF86;
-  --color-danger:  #FF6B61;
-  --color-warn:    #E6BC75;
-  --color-info:    #A6B7B0;
+  --color-av-lime-bg:   var(--av-1); --color-av-lime-fg:   var(--ink);
+  --color-av-sage-bg:   var(--av-2); --color-av-sage-fg:   var(--ink);
+  --color-av-pink-bg:   var(--av-3); --color-av-pink-fg:   var(--ink);
+  --color-av-orange-bg: var(--av-1); --color-av-orange-fg: var(--ink);
+  --color-av-violet-bg: var(--av-4); --color-av-violet-fg: var(--ink);
 
-  /* ── Avatars : pastels distincts sur les deux thèmes ── */
-  --color-av-lime-bg:   #CDE3A4;  --color-av-lime-fg:   #2E4411;
-  --color-av-sage-bg:   #CFE0CF;  --color-av-sage-fg:   #254528;
-  --color-av-pink-bg:   #F0C4C9;  --color-av-pink-fg:   #6D1B20;
-  --color-av-orange-bg: #F6D8AC;  --color-av-orange-fg: #6A430E;
-  --color-av-violet-bg: #DBC4DF;  --color-av-violet-fg: #4D2346;
-
---gradient-amber-fire: var(--color-signal);
---gradient-ember:      var(--color-signal);
---gradient-phosphor:   var(--color-ok);
+--gradient-amber-fire: var(--or);
+--gradient-ember:      var(--or);
+--gradient-phosphor:   var(--gl);
 --gradient-aura:       none;
 
-  --story-ring-gradient: var(--color-signal);
+  --story-ring-gradient: var(--or);
 
   /* Fond plein : aucune trame, aucun lavis, aucun halo. */
   --page-wash: none;
 
-  /* Space Grotesk pour les titres, Instrument Sans pour la lecture,
-     IBM Plex Mono pour les données seulement. */
-  --font-display: var(--font-grotesk), var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
-  --font-sans:    var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
-  --font-mono:    var(--font-plex-mono), ui-monospace, monospace;
+  /* Syne pour les titres, Instrument Sans pour la lecture,
+     JetBrains Mono pour les données et les étiquettes. */
+  --font-display: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans:    var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono:    var(--font-jetbrains), ui-monospace, monospace;
 
-  /* Une seule élévation, réservée aux menus et aux feuilles. */
-  --shadow-sh-1:  0 12px 32px rgba(0, 0, 0, 0.22), 0 1px 0 rgba(255, 255, 255, 0.03) inset;
-  --shadow-sh-2:  var(--shadow-sh-1);
-  --shadow-sh-3:  var(--shadow-sh-1);
+  /* Aucune ombre : la profondeur vient des surfaces et des filets. */
+  --shadow-sh-1:  none;
+  --shadow-sh-2:  none;
+  --shadow-sh-3:  none;
   --shadow-action: none;
-  --shadow-inset-signal: inset 0 -3px 0 var(--color-signal);
+  --shadow-inset-signal: inset 0 -3px 0 var(--or);
 
   /* ── Profondeur ─────────────────────────────────────────────────
      Une ombre « plate » (`sh-1`) pose la fiche sur la mer bleue. La
@@ -95,11 +83,11 @@
 
      Un seul palier : `lift-1` existait aussi, mais rien ne
      l'utilisait — un jeton non employé est une classe morte. */
-  --shadow-lift-2: var(--shadow-sh-1);
-  --shadow-ring-signal: 0 0 0 2px var(--color-signal);
-  /* Ombre portée vers le haut : pour une feuille qui monte du bas,
-     l'ombre doit être au-dessus, sinon elle se colle au bord. */
-  --shadow-sh-signal-top: 0 -6px 0 var(--color-signal);
+  --shadow-lift-2: none;
+  /* Anneau de focus : deux pixels de fond, puis deux pixels d'orange.
+     Il n'est jamais supprimé, seulement décalé du fond. */
+  --shadow-ring-signal: 0 0 0 2px var(--bg), 0 0 0 4px var(--or);
+  --shadow-sh-signal-top: none;
 
   --glass-bg:        var(--color-surface);
   --glass-bg-strong: var(--color-surface);
@@ -111,7 +99,7 @@
   --color-edge:           var(--color-line-2);
   --shadow-drop:          none;
   --shadow-drop-lg:       var(--shadow-sh-1);
-  --overlay-veil-bg:  rgb(17 17 14 / 72%);
+  --overlay-veil-bg:  var(--overlay-veil);
   --overlay-blur:     none;
   --overlay-frost-bg: var(--color-surface);
   --overlay-panel-bg: var(--color-surface);
@@ -170,15 +158,15 @@
      Elle dérive des mêmes teintes que l'UI : un utilisateur qui passe
      d'une card à un bloc de code ne voit pas un autre univers. Le vert
      des chaînes est le phosphor, l'ambre reste aux mots-clés. */
-  --color-code-bg:     #191914;
-  --color-code-plain:  #ECE9DF;
-  --color-code-keyword: #FFAD7E;
-  --color-code-string:  #8FCB9E;
-  --color-code-number:  #E6BC75;
-  --color-code-function:#E4C1A9;
-  --color-code-type:    #E6BC75;
-  --color-code-comment: #9A978B;
-  --color-code-punct:   #C9C4B8;
+  --color-code-bg:      var(--code-bg);
+  --color-code-plain:   var(--code-plain);
+  --color-code-keyword: var(--code-keyword);
+  --color-code-string:  var(--code-string);
+  --color-code-number:  var(--code-number);
+  --color-code-function:var(--code-function);
+  --color-code-type:    var(--code-type);
+  --color-code-comment: var(--code-comment);
+  --color-code-punct:   var(--code-punct);
 
   /* ── Espacement : base 4 px ── */
   --space-xs:  4px;
@@ -214,22 +202,19 @@
   --breakpoint-shell: 55rem;  /* 880 px */
   --breakpoint-wide:  90rem;  /* 1440 px */
 
-  /* Trois rayons : contrôle, champ, surface. */
-  --radius-chip:  8px;
-  --radius-input: 10px;
-  --radius-card:  16px;
-  /* Les cercles (avatars de story, pastilles, pilules) ont besoin d'un
-     rayon plein. Sans ce jeton, `rounded-(--radius-pill)` résolvait à une
-     valeur invalide et TOUS les cercles de l'app devenaient des carrés. */
+  /* Quatre rayons, pas plus : étiquette, contrôle, bloc, point. */
+  --radius-chip:  4px;
+  --radius-input: 6px;
+  --radius-card:  8px;
   --radius-pill:  999px;
 
   /* ── Lueurs et anneaux (DS-01) ──────────────────────────────────
      Ces valeurs vivaient dans des `style` de composants. Une lueur est
      une décision de DA : elle appartient aux tokens, pas au JSX. */
-  --glow-signal: 0 0 12px rgba(255, 138, 61, 0.5);
+  --glow-signal: 0 0 12px var(--signal-glow);
   --shadow-avatar-ring: 0 0 0 2px var(--color-void), 0 0 0 4px var(--color-line-2),
-    0 0 14px 2px rgba(255, 138, 61, 0.35);
-  --color-signal-soft: #FFC68E;
+    0 0 14px 2px var(--signal-ring-glow);
+  --color-signal-soft: var(--signal-soft);
 
   /* ── Épaisseurs de bordure : des filets, pas des cadres ──
      Le verre ne se délimite pas au trait épais : l'épaisseur est
@@ -372,15 +357,500 @@
 
 
 [data-code-variant="paper"] {
-  --color-code-bg: #191914;
-  --color-code-plain: #ECE9DF;
-  --color-code-keyword: #FFAD7E;
-  --color-code-string: #8FCB9E;
-  --color-code-number: #E6BC75;
-  --color-code-function: #E4C1A9;
-  --color-code-type: #E6BC75;
-  --color-code-comment: #AAA699;
-  --color-code-punct: #C9C4B8;
+  --color-code-bg:      var(--code-bg);
+  --color-code-plain:   var(--code-plain);
+  --color-code-keyword: var(--code-keyword);
+  --color-code-string:  var(--code-string);
+  --color-code-number:  var(--code-number);
+  --color-code-function:var(--code-function);
+  --color-code-type:    var(--code-type);
+  --color-code-comment: var(--code-comment);
+  --color-code-punct:   var(--code-punct);
+}
+
+
+/* ── Coque DA : atelier, trois colonnes, barre basse ───────────────── */
+/* ── Barre du haut (charte, h-12) ─────────────────────────────── */
+.da-topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-nav);
+  display: grid;
+  grid-template-columns: 1fr minmax(200px, 420px) 1fr;
+  align-items: center;
+  gap: 16px;
+  height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--ln);
+  background: var(--s1);
+}
+.da-topbar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: start;
+}
+.da-topbar__name {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--tx);
+}
+.da-topbar__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-chip);
+  background: var(--s2);
+  transition: border-color var(--d-fast) ease;
+}
+.da-topbar__search:focus-within { border-color: var(--or); }
+.da-topbar__kernel {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+}
+
+/* ── Panneau Répertoire (charte, w-60) ───────────────────────── */
+.da-dir {
+  position: sticky;
+  top: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: calc(100dvh - 48px);
+  padding: 16px 14px;
+  border-right: 1px solid var(--ln);
+  overflow-y: auto;
+}
+.da-dir__label {
+  margin: 8px 8px 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mu);
+}
+.da-dir__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.da-dir__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px 6px 12px;
+  border-left: 2px solid transparent;
+  border-radius: var(--radius-chip);
+  color: var(--mu);
+  font-size: 14px;
+  transition: background-color var(--d-fast) ease, color var(--d-fast) ease;
+}
+.da-dir__item:hover { background: var(--s2); color: var(--tx); }
+.da-dir__item--on {
+  background: var(--s2);
+  border-left-color: var(--or);
+  color: var(--tx);
+  font-weight: 600;
+}
+.da-dir__item--on::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  top: 50%;
+  width: 2px;
+  height: 18px;
+  margin-top: -9px;
+  background: var(--or);
+}
+.da-dir__item > span:last-child { font-family: var(--font-mono); font-size: 12px; color: var(--mu); }
+.da-dir__item--com {
+  justify-content: flex-start;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.da-dir__cube {
+  display: flex;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ln);
+  border-radius: 3px;
+  background: var(--s2);
+  color: var(--tx);
+  font-size: 12px;
+}
+.da-dir__mosaic {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 10px 2px;
+}
+.da-dir__tile {
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--ln);
+  border-radius: 3px;
+}
+.da-dir__tile--me { background: var(--s2); }
+.da-dir__publish {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 36px;
+  margin-top: auto;
+  padding: 0 12px;
+  border-radius: var(--radius-chip);
+  background: var(--or);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color var(--d-fast) ease;
+}
+.da-dir__publish:hover { background: var(--or-hover, var(--or)); }
+
+.da-app {
+  display: grid;
+  /* La largeur sert la lecture : le centre s'étire (minmax 0→1fr)
+     au lieu d'être fixé à 640 px, et des gouttières séparent les
+     panneaux au lieu de les coller. Au-delà de 1720 px, on cesse
+     d'étirer — la mesure de lecture a une limite. */
+  grid-template-columns: 76px 240px minmax(0, 1fr) 320px;
+  column-gap: 32px;
+  justify-content: center;
+  width: 100%;
+  max-width: 1720px;
+  margin: 0 auto;
+  padding: 0;
+}
+.da-side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100dvh;
+  padding: 20px 0;
+  border-right: 1px solid var(--ln);
+}
+.da-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  color: var(--tx);
+}
+.da-brand__mark { display: block; width: 32px; height: 32px; }
+.da-brand__mark svg { display: block; width: 100%; height: 100%; }
+/* Entrées du rail : 48 × 48, icône seule. L'infobulle vient de data-t
+   et s'affiche au survol et au focus clavier. */
+.da-nav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  color: var(--mu);
+  transition: background-color 120ms, color 120ms;
+}
+.da-nav:hover { background: var(--s2); color: var(--tx); }
+.da-nav--on { background: var(--s2); color: var(--tx); }
+.da-nav--on svg { color: var(--or); }
+.da-nav::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 50%;
+  width: 3px;
+  height: 22px;
+  background: var(--or);
+  transform: translateY(-50%) scaleY(0);
+  transition: transform 0.2s;
+}
+.da-nav--on::before { transform: translateY(-50%) scaleY(1); }
+.da-nav:not(.da-nav--on):hover::before { transform: translateY(-50%) scaleY(0.45); }
+.da-nav::after {
+  content: attr(data-t);
+  position: absolute;
+  left: 58px;
+  top: 50%;
+  z-index: 10;
+  padding: 4px 8px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--s2);
+  color: var(--tx);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-6px, -50%);
+  transition: opacity 0.15s, transform 0.15s;
+}
+.da-nav:hover::after,
+.da-nav:focus-visible::after,
+.da-publish:hover::after,
+.da-publish:focus-visible::after { opacity: 1; transform: translate(0, -50%); }
+.da-publish { position: relative; }
+/* Communautés du rail : 44 × 44, initiale dans un carré plein (avatar géométrique). */
+.da-com {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: var(--s2);
+  color: var(--tx);
+  font-family: var(--font-display, inherit);
+  font-size: 16px;
+  font-weight: 700;
+}
+.da-com:hover { background: var(--ln); }
+.da-com:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+.da-com::after {
+  content: attr(data-t);
+  position: absolute;
+  left: 58px;
+  top: 50%;
+  z-index: 10;
+  padding: 4px 8px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--s2);
+  color: var(--tx);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-6px, -50%);
+  transition: opacity 0.15s, transform 0.15s;
+}
+.da-com:hover::after,
+.da-com:focus-visible::after { opacity: 1; transform: translate(0, -50%); }
+.da-publish::after {
+  content: attr(data-t);
+  position: absolute;
+  left: 58px;
+  top: 50%;
+  z-index: 10;
+  padding: 4px 8px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--s2);
+  color: var(--tx);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-6px, -50%);
+  transition: opacity 0.15s, transform 0.15s;
+}
+.da-nav__badge {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--radius-chip);
+  background: var(--or);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1;
+}
+.da-publish {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-top: 16px;
+  border: 1px solid var(--or);
+  border-radius: 8px;
+  background: var(--or);
+  color: var(--ink);
+}
+.da-publish:hover { filter: brightness(1.1); }
+.da-publish:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+.da-live {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--gl);
+}
+.da-center { min-width: 0; padding: 32px 4px 72px; }
+.da-rail { position: sticky; top: 0; height: 100dvh; overflow-y: auto; padding: 32px 8px 32px 0; }
+.da-mobile { display: none; }
+.da-rail__inner { padding-left: 4px; }
+.da-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-input);
+  background: var(--s1);
+}
+.da-search input::-webkit-search-cancel-button { appearance: none; }
+.da-search:focus-within {
+  border-color: var(--or);
+  outline: 2px solid var(--or);
+  outline-offset: 2px;
+}
+.da-search input:focus-visible { outline: none; }
+.da-rail__block { margin-top: 28px; padding-bottom: 24px; border-bottom: 1px solid var(--ln); }
+.da-label {
+  color: var(--mu);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.da-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.da-tag {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  padding: 0 10px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-chip);
+  color: var(--gd);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  transition: border-color 120ms, color 120ms;
+}
+.da-tag:hover { border-color: var(--or); color: var(--or); }
+.da-tile {
+  position: relative;
+  aspect-ratio: 300 / 260;
+  margin: 28px 0 0;
+  overflow: hidden;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-card);
+  background: var(--bl);
+}
+.da-tile__art { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+@media (max-width: 1179px) {
+  .da-app { grid-template-columns: 76px minmax(0, 1fr); column-gap: 24px; }
+  .da-dir, .da-rail { display: none; }
+  .da-topbar__kernel { display: none; }
+}
+
+@media (max-width: 819px) {
+  .da-app { display: block; padding: 0 16px; }
+  .da-topbar { grid-template-columns: auto 1fr; }
+  .da-topbar__name { display: none; }
+  .da-side, .da-rail { display: none; }
+  .da-center { padding: 16px 0 96px; }
+  .da-mobile {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: var(--z-nav);
+    display: grid;
+    grid-template-columns: 1fr 1fr 64px 1fr 1fr;
+    align-items: stretch;
+    height: calc(68px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--ln);
+    background: var(--s1);
+  }
+  .da-mobile__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: var(--mu);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .da-mobile__publish {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 8px 6px;
+    border-radius: var(--radius-input);
+    background: var(--or);
+    color: var(--ink);
+  }
+}
+
+/* ── Hero DA : grille, formes peintes, titre géant ─────────────────── */
+.da-hero {
+  position: relative;
+  height: 300px;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background-color: var(--pp);
+}
+.da-hero__shapes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.da-hero__tag {
+  position: absolute;
+  z-index: 1;
+  color: var(--pi);
+  opacity: 0.72;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.da-hero__tag--tl { top: 16px; left: 18px; }
+.da-hero__tag--tr { top: 16px; right: 18px; padding: 2px 4px; background: var(--pp); }
+.da-hero__title {
+  position: absolute;
+  z-index: 1;
+  left: 24px;
+  bottom: 16px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(120px, 15vw, 214px);
+  font-weight: 800;
+  line-height: 0.74;
+  letter-spacing: -0.06em;
+  color: var(--pi);
+}
+.da-hero__title b {
+  color: var(--or);
+  font-weight: 800;
+}
+
+@media (max-width: 819px) {
+  .da-hero { height: 300px; }
+  .da-hero__title { left: 16px; bottom: 12px; font-size: 140px; }
+  .da-hero__tag--tl { top: 10px; left: 12px; }
+  .da-hero__tag--tr { top: 10px; right: 12px; padding: 1px 3px; }
 }
 
 
@@ -397,15 +867,15 @@
    Contexte d'isolation forte : lecture longue, fond plus profond que
    la surface, contraste poussé d'un cran.                          */
 [data-code-variant="terminal"] {
-  --color-code-bg:      #11110E;
-  --color-code-plain:   #ECE9DF;
-  --color-code-keyword: #FFAD7E;
-  --color-code-string:  #8FCB9E;
-  --color-code-number:  #E6BC75;
-  --color-code-function:#E4C1A9;
-  --color-code-type:    #E6BC75;
-  --color-code-comment: #AAA699;
-  --color-code-punct:   #C9C4B8;
+  --color-code-bg:      var(--code-bg);
+  --color-code-plain:   var(--code-plain);
+  --color-code-keyword: var(--code-keyword);
+  --color-code-string:  var(--code-string);
+  --color-code-number:  var(--code-number);
+  --color-code-function:var(--code-function);
+  --color-code-type:    var(--code-type);
+  --color-code-comment: var(--code-comment);
+  --color-code-punct:   var(--code-punct);
 }
 
 /* ================================================================
@@ -892,6 +1362,10 @@
 .hover\:text-signal:hover,
 .group:hover .group-hover\:text-signal,
 [class~="text-signal/70"] { color: var(--color-signal-d); }
+[data-theme="light"] .text-signal,
+[data-theme="light"] .hover\:text-signal:hover,
+[data-theme="light"] .group:hover .group-hover\:text-signal,
+[data-theme="light"] [class~="text-signal/70"] { color: var(--or-tx); }
 .text-danger, .hover\:text-danger:hover { color: var(--color-danger); }
 .text-ok     { color: var(--color-ok); }
 .text-warn   { color: var(--color-warn); }
@@ -938,6 +1412,22 @@
 
 @utility text-15 {
   font-size: 1rem;
+}
+
+@utility text-18 {
+  font-size: 1.125rem;
+}
+
+@utility text-19 {
+  font-size: 1.1875rem;
+}
+
+@utility text-17 {
+  font-size: 1.0625rem;
+}
+
+@utility text-20 {
+  font-size: 1.25rem;
 }
 
 @utility text-26 {
@@ -1365,8 +1855,8 @@ input[type="search"]::-webkit-search-decoration {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: -1px;
-    height: 2px;
+    bottom: 0;
+    height: 3px;
     background: var(--color-signal);
     border-radius: 999px;
     transform: scaleX(0);
@@ -1674,43 +2164,43 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 [data-feed-density="comfortable"] .feed-post {
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-sh-1);
-  margin-bottom: 1rem;
+  border-radius: 0;
+  box-shadow: none;
+  margin-bottom: 0;
 }
 
 [data-feed-density="comfortable"] .feed-post__content {
-  padding-block: 1.35rem;
-  padding-inline: 1.25rem;
+  padding-block: 26px 8px;
+  padding-inline: 0;
 }
 
+.feed-post__body { padding-left: 74px; }
+
 [data-feed-density="comfortable"] .feed-post__text {
-  font-size: 16px;
-  line-height: 1.65;
+  max-width: 58ch;
+  font-size: 18px;
+  line-height: 1.6;
   margin-bottom: 1.1rem;
 }
 
 [data-feed-density="compact"] .feed-post {
-  border-radius: var(--radius-chip);
+  border-radius: 0;
   box-shadow: none;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0;
   border-bottom-width: 1px;
 }
 
 [data-feed-density="compact"] .feed-post__content {
-  padding-block: 0.6rem;
-  padding-inline: 0.75rem;
+  padding-block: 16px 4px;
+  padding-inline: 0;
 }
 
-[data-feed-density="compact"] .feed-post__gutter {
-  padding-block: 0.6rem;
-  padding-inline: 0.5rem;
-}
+[data-feed-density="compact"] .feed-post__body { padding-left: 64px; }
 
 [data-feed-density="compact"] .feed-post__text {
   margin-bottom: 0.45rem;
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.55;
   letter-spacing: -0.005em;
 }
 
@@ -1724,8 +2214,8 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 [data-feed-density="compact"] .feed-post__actions button {
-  min-height: 32px;
-  border-radius: 2px;
+  min-height: 44px;
+  border-radius: var(--radius-chip);
 }
 
 /* ── La coque sur téléphone ────────────────────────────────────────────
@@ -1756,28 +2246,30 @@ input[type="search"]::-webkit-search-decoration {
    resserre, pas les boutons. */
 @media (max-width: 640px) {
   [data-feed-density="comfortable"] .feed-post {
-    margin-bottom: 0.6rem;
+    margin-bottom: 0;
   }
 
   [data-feed-density="comfortable"] .feed-post__content {
-    padding-block: 0.95rem;
-    padding-inline: 0.85rem;
+    padding-block: 18px 4px;
+    padding-inline: 0;
   }
 
   [data-feed-density="comfortable"] .feed-post__text {
-    font-size: 16px;
-    line-height: 1.58;
+    font-size: 17px;
+    line-height: 1.55;
     margin-bottom: 0.75rem;
   }
 
   [data-feed-density="compact"] .feed-post__content {
-    padding-block: 0.5rem;
-    padding-inline: 0.65rem;
+    padding-block: 12px 2px;
+    padding-inline: 0;
   }
 
   [data-feed-density="compact"] .feed-post__text {
     margin-bottom: 0.35rem;
   }
+
+  .feed-post__body { padding-left: 64px; }
 }
 
 /* ============================================================
@@ -2136,3 +2628,56 @@ a,
 .scanlines, .scanlines-live, .hatch {
   background-image: none !important;
 }
+
+
+/* ── Vue split code + console (charte du Fil) ────────────────────── */
+.da-codegrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 220px);
+  border-top: 1px solid var(--ln);
+}
+.da-codegrid > :first-child { border-right: 1px solid var(--ln); }
+.da-codegrid__console {
+  display: flex;
+  flex-direction: column;
+  min-height: 120px;
+  background: var(--s2);
+}
+.da-console__head {
+  padding: 6px 10px 4px;
+  border-bottom: 1px solid var(--ln);
+  color: var(--mu);
+}
+.da-console__body {
+  flex: 1;
+  overflow: auto;
+  padding: 8px 10px;
+}
+.da-console__line { white-space: pre-wrap; word-break: break-word; color: var(--mu); }
+.da-console__ok { color: var(--gl); }
+.da-console__err { color: var(--or); }
+
+@media (max-width: 899px) {
+  .da-codegrid { grid-template-columns: minmax(0, 1fr); }
+  .da-codegrid > :first-child { border-right: 0; border-bottom: 1px solid var(--ln); }
+}
+
+
+/* ── Niveaux de la grille de contributions (aplats pleins, §3) ────── */
+.da-heat0 { background: var(--s2); border-color: var(--ln); }
+.da-heat1 { background: color-mix(in srgb, var(--or) 28%, var(--s2)); border-color: transparent; }
+.da-heat2 { background: color-mix(in srgb, var(--or) 58%, var(--s2)); border-color: transparent; }
+.da-heat3 { background: var(--or); border-color: transparent; }
+.da-hover-or { transition: background-color var(--d-fast) ease; }
+.da-hover-or:hover { background: color-mix(in srgb, var(--or) 88%, white); }
+
+.da-heat-cell { height: 9px; width: 9px; }
+
+/* Mosaïque du Répertoire : aplats nommés, aucune valeur arbitraire. */
+.da-mint   { background: var(--av-2); }
+.da-plain-or { background: var(--or); }
+.da-cream  { background: var(--av-5); }
+.da-ochre  { background: var(--av-1); }
+.da-cobalt { background: var(--av-4); }
+.da-verm   { background: var(--av-3); }
+.da-heat-grid { display: grid; grid-template-columns: repeat(12, 9px); }
