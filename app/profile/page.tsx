@@ -418,7 +418,7 @@ export default function ProfilePage() {
               surface="activité"
             icon={<Icon name="flag" size={20} strokeWidth={1.5} />}
             action={
-              <PrimaryButton onClick={retry}>Re-tenter</PrimaryButton>
+              <PrimaryButton onClick={retry}>Réessayer</PrimaryButton>
             }
           />
         ) : (
@@ -434,6 +434,12 @@ export default function ProfilePage() {
       ) : (
         <>
           <div className="px-(--gutter)" data-tour="profile-header">
+            {/* Sur grand écran, l'identité tient la colonne de gauche et les
+                compteurs celle de droite : la largeur disponible servait
+                jusqu'ici à étirer des lignes de texte, pas à rapprocher deux
+                informations qu'on lit ensemble. */}
+            <div className="grid gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+            <div className="min-w-0">
             <div className="mt-4 mb-3 flex items-start gap-3.5">
               <Avatar name={profile.prenom} color={profile.avatar_color} size="lg" />
               <div className="min-w-0 flex-1 pt-0.5">
@@ -479,7 +485,9 @@ export default function ProfilePage() {
                   </span>
                 ))}
             </div>
+            </div>
 
+            <div className="lg:pt-4">
             <div className="mb-4 flex gap-7 border-t border-line-3 pt-3.5">
               <div>
                 <div className="tnum font-display text-20 font-bold leading-none">
@@ -500,7 +508,7 @@ export default function ProfilePage() {
                 <div className="label-micro mt-0.5 text-chalk-3">Suivis</div>
               </div>
             </div>
-            <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="mb-4 grid grid-cols-2 gap-2">
               {/* XP figurait ici ET dans la ligne d'identité au-dessus, en
                   orange dans les deux cas. Une mesure qu'on montre deux
                   fois n'est pas mise en avant, elle est dupliquée : le
@@ -556,6 +564,8 @@ export default function ProfilePage() {
                   {profileSummary.githubLogin ? `@${profileSummary.githubLogin}` : "Non relié"}
                 </div>
               </div>
+            </div>
+            </div>
             </div>
 
             <WovenBand tone="phosphor" className="mt-4" />

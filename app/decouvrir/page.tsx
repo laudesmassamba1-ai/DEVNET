@@ -188,7 +188,7 @@ function Hero({ data }: { data: Discover | null }) {
 
 function Sonar({ signals }: { signals: number }) {
   return (
-    <div aria-hidden className="relative size-52.5">
+    <div aria-hidden className="relative size-40 sm:size-52.5">
       <div className="absolute inset-0 rounded-[var(--radius-pill)] border border-line-2/80" />
       <div className="absolute inset-[15%] rounded-[var(--radius-pill)] border border-dashed border-line-2/70" />
       <div className="absolute inset-[32%] rounded-[var(--radius-pill)] border border-line-3/50" />
@@ -463,7 +463,7 @@ function Cercles({ cercles, joined }: { cercles: Community[]; joined: Set<string
         <Link
           key={c.id}
           href={`/communities/${c.slug}`}
-          className="group flex items-start justify-between gap-3 rounded-(--radius-card) card-flat p-3 transition-colors hover:border-line-3 hover:bg-surface-2/50"
+          className="group flex min-w-0 items-start justify-between gap-3 rounded-(--radius-card) card-flat p-3 transition-colors hover:border-line-3 hover:bg-surface-2/50"
         >
           <span className="grid size-9 place-items-center rounded-[var(--radius-pill)] card-flat-2 text-chalk-2">
             <Icon name={asIconName(c.icon, "globe")} size={16} />

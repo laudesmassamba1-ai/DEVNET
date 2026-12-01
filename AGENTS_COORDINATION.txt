@@ -587,3 +587,13 @@ Symptôme : `npm run build` → « Failed to collect configuration for /admin/[s
 Cause : Phosphor monte un React context à l'évaluation du module ; `components/AdminSettingsPanel.tsx` est un composant serveur sans `"use client"` et importait `Icon` → la bibliothèque de glyphs s'évaluait dans le graphe serveur. Lucide n'utilise pas de contexte, c'est l'appel Phosphor qui a révélé le défaut.
 Correction : `"use client"` en tête de `components/Icon.tsx` — la frontière est au point d'entrée unique, donc aucun écran n'a besoin de la déclarer pour ça. Build de prod vert.
 À noter pour toi : si tu remets une icône directement importée de la lib dans un composant serveur, le même plantage revient.
+[A] 2026-07-29 — mise en page : les six largeurs passent
+320 px tenait enfin. Trois causes, trois corrections :
+- `app/decouvrir/page.tsx` — les cartes « cercles » débordaient leur propre colonne de grille : un enfant de grille a `min-width:auto`, donc sa largeur minimale de contenu gagnait sur la piste. `min-w-0` sur le lien.
+- `app/decouvrir/page.tsx` — le sonar décoratif faisait 210 px fixes ; il prend 160 px sous `sm`.
+- `components/ProjectCodeView.tsx` — le groupe d'outils du dépôt ne pliait pas à 320 ; `flex-wrap`.
+- `app/ide/[project]/page.tsx` — idem pour la rangée d'actions de droite ; `flex-wrap justify-end`.
+- `components/PublicFooter.tsx` — la navigation légale (4 liens + Cookies) ne wrapait pas.
+- `components/CodeBlock.tsx` — l'en-tête du cadre (Exécuter / Ctrl ↵ / Copier) wrappe, et la puce `Ctrl ↵` s'efface sous 420 px.
+- `app/profile/page.tsx` — en-tête sur deux colonnes en grand écran (identité à gauche, compteurs et carte de détail à droite) ; « Re-tenter » → « Réessayer ».
+Garde `layout.spec` : 6/6 vertes (320, 360, 390, 430, 768, 1024). tsc, eslint, da-check, ux-scan, check-contrast, build de prod : verts.
