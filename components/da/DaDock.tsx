@@ -130,6 +130,7 @@ export function DaDock({
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
+              aria-label={item.label}
               className={`da-key ${active ? "da-key--on" : ""}`}
               data-t={item.label}
             >
@@ -147,6 +148,7 @@ export function DaDock({
         <button
           type="button"
           onClick={() => window.dispatchEvent(new Event(OPEN_POST_COMPOSER_EVENT))}
+          aria-label="Nouvelle publication"
           className="da-key da-key--primary"
           data-t="Nouvelle publication"
         >
@@ -162,6 +164,7 @@ export function DaDock({
           onClick={() => setMore((v) => !v)}
           aria-expanded={more}
           aria-haspopup="dialog"
+          aria-label="Plus d'entrées"
           className={`da-key ${more ? "da-key--on" : ""}`}
           data-t="Plus"
         >

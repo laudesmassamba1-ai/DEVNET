@@ -81,7 +81,7 @@
   --code-number: #A2A2A0;
   --code-function: #FFFFFF;
   --code-type: #D2D2CE;
-  --code-comment: #757573;
+  --code-comment: #8A8A88;
   --code-punct: #ADADAB;
 
   --hero-grid: color-mix(in srgb, var(--pi) 12%, var(--pp));
@@ -102,6 +102,14 @@
   /* Les contrôles natifs (sélecteurs, ascenseurs) suivent eux aussi le
      thème : sans cette ligne, ils restaient habillés en sombre. */
   color-scheme: light;
+
+  /* Les onze valeurs (`--v0…--v5`, `--w1…--w5`) ne sont redites qu'une
+     fois, dans le bloc sombre, et restent donc les mêmes en clair :
+     elles décrètent une échelle physique, pas un thème. Le dock est le
+     seul à les consommer directement — un objet d'encre posé sur la
+     page, noir dans les deux thèmes, comme une barre de console. Ce
+     n'est pas un reste : le choisir clair sur fond clair lui ôterait
+     sa seule raison d'être, le contraste de valeur. */
 
   /* En clair, la même échelle se lit à l'envers : le papier devient le
      fond, l'encre devient la valeur la plus haute de contraste. */
@@ -138,7 +146,7 @@
   --code-number: #A2A2A0;
   --code-function: #FFFFFF;
   --code-type: #D2D2CE;
-  --code-comment: #757573;
+  --code-comment: #8A8A88;
   --code-punct: #ADADAB;
 
   --hero-grid: color-mix(in srgb, #FFFFFF 12%, #0B0B0C);
