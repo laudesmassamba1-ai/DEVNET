@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Icon, type IconName } from "@/components/Icon";
+import { DaDock } from "@/components/da/DaDock";
 import { DaIcon } from "@/components/da/DaIcon";
 import { Kbd } from "@/components/ui/Kbd";
 import { useSession } from "@/hooks/useSession";
@@ -46,12 +47,11 @@ export function DaShell({
   action?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
   const router = useRouter();
   const search = useRef<HTMLInputElement>(null);
   /* Le hamburger sert à une seule chose : ranger ou rouvrir le panneau
      Répertoire, pour laisser la place à la lecture sur les petits écrans. */
-  const [dirOpen, setDirOpen] = useState(true);
+
   const { profile } = useSession();
   const [communities, setCommunities] = useState<Community[]>([]);
   /** Non-lus réels, une seule requête : cloche et répertoire s'accordent. */
@@ -85,10 +85,6 @@ export function DaShell({
   }, [profile?.id]);
 
   /** Le compteur du répertoire, et rien quand il n'y a rien à dire. */
-  function Count({ n }: { n: number }) {
-    if (n <= 0) return null;
-    return <span aria-hidden="true">[{n}]</span>;
-  }
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -138,17 +134,19 @@ export function DaShell({
          disparu, il est descendu en pied de colonne : c'est un état de la
          machine, pas une commande de l'utilisateur. */}
       <header className="da-topbar">
-        <button
-          type="button"
-          onClick={() => setDirOpen((v) => !v)}
-          aria-expanded={dirOpen}
-          aria-controls="da-dir"
-          aria-label={dirOpen ? "Ranger le menu" : "Ouvrir le menu"}
-          title={dirOpen ? "Ranger le menu" : "Ouvrir le menu"}
-          className="da-topbar__menu"
-        >
-          <DaIcon name="menu" size={18} />
-        </button>
+        {/* La marque reprend la première place de la barre : le hamburger
+            n'a plus de colonne à ranger, la navigation est devenue un
+            dock. */}
+        <Link href="/feed" className="da-topbar__brand" aria-label="DevNet, retour au fil">
+          <span className="da-brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32">
+              <rect width="32" height="32" rx="9" fill="var(--or)" />
+              <path d="M8 10l6 6-6 6M16 22h8" fill="none" stroke="var(--ink)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <span className="da-topbar__name">DevNet</span>
+        </Link>
+
         <form action="/search" role="search" className="da-topbar__search">
           <label htmlFor="da-topbar-search" className="sr-only">Rechercher sur DevNet</label>
           <Icon name="search" size={16} strokeWidth={1.6} className="text-chalk-4" />
@@ -195,106 +193,30 @@ export function DaShell({
         </div>
       </header>
 
-    <div className={`da-app ${dirOpen ? "" : "da-app--nodir"} ${rail ? "" : "da-app--norail"}`}>
-      {/* Colonne unique : la marque, les sections, les cercles épinglés,
-         puis la porte d'écriture. L'ancien rail d'icônes répétait ces
-         mêmes sections une deuxième fois. */}
-      <nav id="da-dir" className="da-dir" aria-label="Navigation principale">
-        <Link href="/feed" className="da-dir__brand" aria-label="DevNet, retour au fil">
-          <span className="da-brand__mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32">
-              <rect width="32" height="32" rx="9" fill="var(--or)" />
-              <path d="M8 10l6 6-6 6M16 22h8" fill="none" stroke="var(--ink)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
-          <span className="da-dir__brandname">DevNet</span>
-        </Link>
-        <p className="da-dir__label">Espaces</p>
-        <ul className="da-dir__nav">
-          {NAV.map((item) => {
-            const active =
-              pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const n =
-              item.href === "/notifications" ? unread.total
-              : item.href === "/messages" ? unread.message
-              : undefined;
-            return (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`da-dir__item ${active ? "da-dir__item--on" : ""}`}
-                >
-                  <span className="flex items-center gap-2">
-                    <DaIcon name={item.icon} size={16} />
-                    {item.label}
-                  </span>
-                  {n !== undefined && <Count n={n} />}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-
-        {communities.length > 0 && (
-          <p className="da-dir__label">Cercles épinglés</p>
-        )}
-        {communities.length > 0 && (
-          <ul className="da-dir__nav">
-            {communities.map((c) => (
-              <li key={c.id}>
-                <Link
-                  href={`/communities/${c.slug}`}
-                  className="da-dir__item da-dir__item--com"
-                >
-                  <span className="da-dir__cube" aria-hidden="true">
-                    {c.name.slice(0, 1).toUpperCase()}
-                  </span>
-                  <span className="min-w-0 truncate">{c.name}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {/* Aide, réglages, déconnexion : trois portes qui existaient dans
-           le rail d'icônes et qui n'ont pas de section dans « Espaces ». */}
-        <ul className="da-dir__nav da-dir__foot">
-          <li>
-            <Link href="/aide" className="da-dir__item" data-t="Aide">
-              <span className="flex items-center gap-2"><DaIcon name="help" size={16} />Aide</span>
-            </Link>
-          </li>
-          <li>
-            <button
-              type="button"
-              onClick={async () => {
-                await api.auth.signOut();
-                router.replace("/login");
-              }}
-              className="da-dir__item w-full"
-              data-t="Se déconnecter"
-            >
-              <span className="flex items-center gap-2"><DaIcon name="logout" size={16} />Se déconnecter</span>
-            </button>
-          </li>
-        </ul>
-
-        <button
-          type="button"
-          onClick={compose}
-          className="da-dir__publish"
-        >
-          <DaIcon name="edit" size={16} />
-          <span>Nouvelle publication</span>
-          <Kbd>N</Kbd>
-        </button>
-
-        <p className="da-dir__kernel" title="Moteur d'exécution des blocs de code">
-          <span className="da-live" aria-hidden="true" />
-          <span className="font-mono">noyau Python 3 · Pyodide</span>
-        </p>
-      </nav>
+    <div className={`da-app ${rail ? "" : "da-app--norail"}`}>
+      {/* La navigation n'est plus une colonne mais un dock : voir
+          `components/da/DaDock.tsx`. Le comptage reste réel. */}
+      <DaDock
+        items={NAV.map((item) => ({
+          href: item.href,
+          label: item.label,
+          icon: item.icon,
+          count:
+            item.href === "/notifications" ? unread.total
+            : item.href === "/messages" ? unread.message
+            : undefined,
+        }))}
+        communities={communities.map((c) => ({ slug: c.slug, name: c.name }))}
+        profile={profile ? { pseudo: profile.pseudo, prenom: profile.prenom, avatar_url: profile.avatar_url } : null}
+        onSignOut={async () => {
+          await api.auth.signOut();
+          router.replace("/login");
+        }}
+        extra={[
+          { href: "/aide", label: "Aide", icon: "help" },
+          { href: "/settings", label: "Paramètres", icon: "settings" },
+        ]}
+      />
 
       <main className="da-center">
         {/* La ligne d'onglet IDE (« DevNet / [Vue_] ») est retirée sur

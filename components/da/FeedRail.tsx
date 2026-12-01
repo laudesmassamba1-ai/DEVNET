@@ -49,9 +49,12 @@ export function FeedRail({
                 aria-label={view.label}
                 aria-pressed={density === view.value}
                 title={view.label}
+                /* La vue retenue s'inverse (blanc, encre) au lieu de
+                   prendre un fond gris : un état choisi n'est pas un
+                   état survolé. */
                 className={`flex size-8 items-center justify-center rounded-(--radius-chip) transition-colors ${
                   density === view.value
-                    ? "bg-surface-2 text-chalk"
+                    ? "bg-chalk text-void"
                     : "text-chalk-4 hover:text-chalk"
                 }`}
               >

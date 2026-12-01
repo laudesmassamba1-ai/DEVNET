@@ -619,7 +619,7 @@
   transition: background-color var(--d-fast) ease, color var(--d-fast) ease;
 }
 .da-dir__publish:hover { background: var(--or-hover); }
-.da-dir__publish:active { background: var(--tx); }
+.da-dir__publish:active { background: var(--w4); }
 .da-dir__publish kbd { margin-left: auto; }
 .da-dir__foot { margin-top: 12px; border-top: 1px solid var(--ln); padding-top: 8px; }
 .da-dir__kernel {
@@ -663,8 +663,8 @@ body:has(.da-app) {
      au lieu d'être fixé à 640 px, et des gouttières séparent les
      panneaux au lieu de les coller. Au-delà de 1720 px, on cesse
      d'étirer — la mesure de lecture a une limite. */
-  grid-template-columns: 252px minmax(0, 1fr) 320px;
-  column-gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  column-gap: 28px;
   justify-content: center;
   width: 100%;
   max-width: 1720px;
@@ -674,18 +674,17 @@ body:has(.da-app) {
 /* Répertoire rangé par le hamburger : la colonne disparaît, le centre
    reprend sa place. Le rail d'icônes reste, lui, accessible. */
 .da-app--nodir {
-  grid-template-columns: 0 minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) 320px;
 }
-/* Le hamburger range la colonne : une colonne de 0 px avec son filet
-   laisserait un trait vide au bord de l'écran. */
-.da-app--nodir > .da-dir { display: none; }
+/* La colonne latérale n'existe plus : le hamburger n'a plus rien à
+   ranger, il ouvre la recherche globale, qui est la porte qui manque. */
 .da-app--nodir .da-dir { display: none; }
 /* Vue sans rail de contexte : la colonne « Inspecteur » disparaît plutôt
    que de rester vide, et la lecture reprend la place. */
 .da-app--norail {
-  grid-template-columns: 252px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
 }
-.da-app--norail.da-app--nodir { grid-template-columns: 252px minmax(0, 1fr); }
+.da-app--norail.da-app--nodir { grid-template-columns: minmax(0, 1fr); }
 .da-app--norail .da-rail { display: none; }
 
 .da-side {
@@ -860,7 +859,9 @@ body:has(.da-app) {
 }
 /* Gouttière de 12 px : la cible tactile de 44 px du bouton « ⋯ » déborde de
    8 px sa carte (`-mr-2`) ; sans ce jeu, elle sortait de l'écran à 1024 px. */
-.da-center { min-width: 0; padding: 32px 12px 72px; }
+/* Le dock flotte en bas : la derniere publication doit pouvoir defiler
+   entierement au-dessus de lui, sinon la plus basse reste introuvable. */
+.da-center { min-width: 0; padding: 28px 12px 116px; }
 .da-rail { position: sticky; top: 0; height: 100dvh; overflow-y: auto; padding: 32px 8px 32px 0; }
 .da-mobile { display: none; }
 .da-rail__inner { padding-left: 4px; }
@@ -899,8 +900,8 @@ body:has(.da-app) {
 
 @media (max-width: 1179px) {
   .da-app { grid-template-columns: minmax(0, 1fr); column-gap: 20px; }
-  .da-app > .da-dir { display: none; }
   .da-app > .da-rail { display: none; }
+  .da-dock { display: none; }
   .da-dir, .da-rail { display: none; }
   .da-topbar__kernel { display: none; }
 }
@@ -1958,6 +1959,8 @@ input[type="search"]::-webkit-search-decoration {
     box-shadow: var(--shadow-sh-1);
     border-color: var(--color-line-3);
   }
+  /* À l'enclenchement, la carte se repose seulement : pas de fond qui
+     change, pas de teinte d'état. Le mouvement suffit. */
   &:active {
     transform: translate(1px, 1px);
     box-shadow: none;
@@ -2817,14 +2820,20 @@ a,
 
 
 /* ── Niveaux de la grille de contributions (aplats pleins, §3) ────── */
-.da-heat0 { background: var(--s2); border-color: var(--ln); }
-.da-heat1 { background: var(--heat-1); border-color: transparent; }
-.da-heat2 { background: var(--heat-2); border-color: transparent; }
-.da-heat3 { background: var(--heat-3); border-color: transparent; }
+.da-heat0 { background: var(--heat-0); }
+.da-heat1 { background: var(--heat-1); }
+.da-heat2 { background: var(--heat-2); }
+.da-heat3 { background: var(--heat-3); }
 .da-hover-or { transition: background-color var(--d-fast) ease; }
 .da-hover-or:hover { background: color-mix(in srgb, var(--or) 88%, white); }
 
-.da-heat-cell { height: 9px; width: 9px; }
+/* Le filet disparaît : la case se lit par sa valeur seule, bord comprise. */
+.da-heat-cell {
+  width: 11px;
+  height: 11px;
+  border: 0 !important;
+  border-radius: 2px;
+}
 
 /* Mosaïque du Répertoire : aplats nommés, aucune valeur arbitraire. */
 .da-mint   { background: var(--av-2); }
@@ -2833,7 +2842,18 @@ a,
 .da-ochre  { background: var(--av-1); }
 .da-cobalt { background: var(--av-4); }
 .da-verm   { background: var(--av-3); }
-.da-heat-grid { display: grid; grid-template-columns: repeat(12, 9px); }
+/* Grille d'activité : douze semaines en colonnes, sept jours en lignes.
+   Les carrés se touchent presque — 3 px d'espace, 2 px de rayon — parce
+   qu'une grille d'aération large transforme une mesure en motif décoratif.
+   Les jours vides gardent une valeur visible : une grille qui n'affiche
+   que l'actif ment sur la régularité. */
+.da-heat-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 11px);
+  gap: 3px;
+  justify-content: start;
+}
 
 /* ══════════════════════════════════════════════════════════════════
    REPRODUCTION DE LA MAQUETTE — rangée de contributions, outils du
@@ -3109,4 +3129,184 @@ a,
   }
   .da-topbar__account { flex: 1 1 auto; }
   .da-dir { top: 92px; height: calc(100dvh - 92px); }
+}
+
+/* ── Le dock ──────────────────────────────────────────────────────
+   Noir absolu, touches neutres, sélection inversée. Aucune teinte,
+   aucune lueur, aucun verre : ce qui est retenu devient blanc. */
+.da-dockwrap {
+  position: fixed;
+  z-index: var(--z-nav, 40);
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.da-dock {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 7px 8px;
+  border: 1px solid var(--v4);
+  border-radius: 16px;
+  background: var(--v0);
+}
+.da-dock__sep {
+  flex: none;
+  width: 1px;
+  height: 26px;
+  margin: 0 6px;
+  background: var(--v4);
+}
+.da-key {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 52px;
+  padding: 8px 10px 6px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--w2);
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+.da-key__ic {
+  position: relative;
+  display: block;
+  line-height: 0;
+  transition: transform 140ms var(--ease-spring, cubic-bezier(0.2, 0.8, 0.2, 1));
+}
+.da-key:hover .da-key__ic { transform: translateY(-1.5px); }
+/* Le libellé n'est pas animé en largeur : animer `max-width`, c'est
+   animer la mise en page, et la garde MO-02 l'interdit à juste titre —
+   neuf touches qui respoussent l'une après l'autre font trembler le
+   dock. Il apparaît, net, quand la touche est retenue ou survolée. */
+.da-key__label {
+  white-space: nowrap;
+  visibility: hidden;
+  opacity: 0;
+}
+.da-key:hover { color: var(--w5); border-color: var(--v5); }
+.da-key:hover .da-key__label { visibility: visible; opacity: 1; }
+/* La touche retenue s'inverse : blanc pur, encre noire. Pas de fond
+   gris, pas de filet d'accent — l'inversion est la valeur la plus
+   haute contre la plus basse, et elle ne se rate pas. */
+.da-key--on {
+  background: var(--w5);
+  color: var(--v0);
+  border-color: var(--w5);
+}
+.da-key--on .da-key__label { visibility: visible; opacity: 1; font-weight: 650; }
+.da-key--on:hover { background: var(--w4); border-color: var(--w4); color: var(--v0); }
+.da-key--primary {
+  background: var(--w5);
+  color: var(--v0);
+  font-weight: 650;
+}
+.da-key--primary .da-key__label { visibility: visible; opacity: 1; }
+.da-key--primary:hover { background: var(--w4); }
+.da-key--primary kbd {
+  /* Le raccourci se pose sous la touche, à côté du libellé : collé en
+     absolu dans un coin, il mangeait la moitié du mot « Publier ». */
+  position: static;
+  margin-top: -2px;
+  font-size: 12px;
+  padding: 0 3px;
+  border-color: rgba(0 0 0 / 25%);
+  background: transparent;
+  color: var(--v0);
+}
+.da-key--me { padding: 8px; }
+.da-key__n {
+  position: absolute;
+  top: -4px;
+  right: -7px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 2px solid var(--v0);
+  border-radius: 999px;
+  background: var(--w5);
+  color: var(--v0);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
+.da-dock__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 268px;
+  padding: 8px;
+  border: 1px solid var(--v4);
+  border-radius: 14px;
+  background: var(--v0);
+}
+.da-dock__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 9px;
+  border-radius: 9px;
+  color: var(--w3);
+  font-size: 13.5px;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+.da-dock__row:hover { color: var(--v0); background: var(--w5); }
+.da-dock__row--danger { color: var(--w2); }
+.da-dock__label {
+  margin: 8px 9px 2px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--w1);
+}
+.da-dock__cube {
+  display: flex;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--v5);
+  border-radius: 4px;
+  color: var(--w3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+/* ── Les fonds d'accent translucides, une fois pour toutes ─────────
+   `bg-signal/10`, `bg-or/12`, `bg-ok/10` : un aplat d'accent à 10 %
+   était la signature visuelle des interfaces générées — une couleur
+   faible posée derrière un texte pour le « signaler ». Dans un système
+   à deux matières, signaler se fait par un filet, une valeur ou une
+   place. Les washes deviennent donc un aplat d'encre relevée, et
+   gardent leur filet existant. */
+[class*="bg-signal/"],
+[class*="bg-or/"],
+[class*="bg-ok/"],
+[class*="bg-warn/"],
+[class*="bg-danger/"],
+[class*="bg-level/"],
+[class*="bg-phosphor/"] {
+  background-color: var(--s2);
+}
+
+/* Sous 1180 px, le dock se retire et la barre d'onglets du bas reprend
+   la main. La règle est posée après le style du dock : à spécificité
+   égale, c'est l'ordre qui décide, et un `display:none` écrit avant le
+   `display:flex` du composant ne cachait rien du tout. */
+@media (max-width: 1179px) {
+  .da-dockwrap { display: none; }
 }

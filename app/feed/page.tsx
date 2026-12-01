@@ -109,7 +109,11 @@ const COMPOSER_TOOL =
   "text-chalk-3 transition-colors duration-(--d-fast) " +
   "hover:border-signal hover:text-signal";
 
-const COMPOSER_TOOL_ON = "border-signal bg-signal/10 text-signal";
+/* Un outil enclenché s'inverse : bloc blanc, encre noire. Le fond
+   d'accent à 10 % de transparence était la « teinte d'état » typique
+   des interfaces générées — elle ne disait rien que la valeur seule
+   ne dise mieux. */
+const COMPOSER_TOOL_ON = "border-signal bg-signal text-void";
 
 export default function FeedPage() {
   const { profile } = useSession();

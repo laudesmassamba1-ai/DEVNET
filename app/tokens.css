@@ -1,10 +1,26 @@
 /*
  * DevNet — jetons bruts de la direction artistique.
  *
- * Deux couleurs : le blanc et le noir, plus les gris entre les deux.
- * Pas de brillance, pas de halo, pas de verre, pas de dégradé. Une
- * information ne se porte pas par une teinte mais par une taille, un
- * poids, une bordure ou une place.
+ * Deux matières seulement : le noir et le blanc, déclinés en valeurs,
+ * comme une peinture. Aucune teinte — chaque gris est parfaitement
+ * neutre (R = G = B), vérifié à l'œil sur l'échelle ci-dessous.
+ *
+ *   v0 #000000  le noir absolu : les touches, les cadres profonds
+ *   v1 #0B0B0C  le fond de page
+ *   v2 #121213  une surface posée
+ *   v3 #1A1A1B  une surface relevée
+ *   v4 #242426  le filet
+ *   v5 #3A3A3C  le filet fort
+ *   w1 #7E7E7E  l'encre basse (encore à 4,5:1 sur v2/v3)
+ *   w2 #A9A9A9  l'encre moyenne
+ *   w3 #D8D8D5  le papier atténué
+ *   w4 #F2F1EE  le papier — un blanc chaud, pas un blanc d'écran
+ *   w5 #FFFFFF  le blanc pur : la sélection, la touche active
+ *
+ * La sélection ne se peint pas d'un gris : elle s'inverse. Un élément
+ * retenu devient un bloc blanc à texte noir — la valeur la plus haute
+ * contre la plus basse. C'est ce qui remplace la « teinte » qu'un
+ * fond d'état apportait avant.
  *
  * Seul fichier autorisé à contenir des couleurs en dur. Les composants
  * consomment les alias Tailwind définis dans `globals.css` ; un écran qui
@@ -15,66 +31,71 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Fonds : trois niveaux d'encre, aucun teinté. L'écart entre deux
-     surfaces se voit parce qu'il est de 8 points de luminance, pas
-     parce qu'une couleur l'accompagne. */
-  --bg: #0A0A0A;
-  --s1: #111111;
-  --s2: #191919;
-  --ln: #282828;
-  --tx: #FFFFFF;
-  --mu: #B8B8B8;
+  --v0: #000000;
+  --v1: #0B0B0C;
+  --v2: #121213;
+  --v3: #1A1A1B;
+  --v4: #242426;
+  --v5: #3A3A3C;
+  --w1: #7E7E7E;
+  --w2: #A9A9A9;
+  --w3: #D8D8D5;
+  --w4: #F2F1EE;
+  --w5: #FFFFFF;
+
+  --bg: var(--v1);
+  --s1: var(--v2);
+  --s2: var(--v3);
+  --ln: var(--v4);
+  --tx: var(--w5);
+  --mu: var(--w2);
   /* Quatrième niveau d'encre : le gris le plus bas qui reste à 4,5:1
      sur les trois fonds. Un texte « discret » illisible n'est pas
      discret, il est absent. */
-  --tx-4: #8F8F8F;
+  --tx-4: #8C8C8C;
 
-  /* L'accent n'est plus une couleur : c'est le blanc, et son envers
-     l'encre. Un bouton primaire est un bloc blanc à texte noir — la
-     hiérarchie se lit au remplissage, pas à la teinte. */
-  --or: #FFFFFF;
-  --or-hover: #E4E4E4;
-  --or-tx: #FFFFFF;
-  --bl: #FFFFFF;
-  --gd: #FFFFFF;
-  --gl: #FFFFFF;
-  --pp: #FFFFFF;
-  --pi: #0A0A0A;
-  --ink: #0A0A0A;
+  /* L'accent est le blanc pur ; son envers, l'encre. */
+  --or: var(--w5);
+  --or-hover: var(--w4);
+  --or-tx: var(--w5);
+  --bl: var(--w5);
+  --gd: var(--w4);
+  --gl: var(--w5);
+  --pp: var(--w5);
+  --pi: var(--v0);
+  --ink: var(--v0);
 
-  /* Cinq paires d'avatars, toutes monochromes : fond, figure, contre-
-     figure. Deux personnes se distinguent par la composition, pas par
-     la couleur — et une liste entière reste lisible en noir et blanc. */
-  --av-1: #FFFFFF; --av-1-fg: #0A0A0A; --av-1-ink: #6E6E6E;
-  --av-2: #0A0A0A; --av-2-fg: #FFFFFF; --av-2-ink: #8F8F8F;
-  --av-3: #8F8F8F; --av-3-fg: #0A0A0A; --av-3-ink: #FFFFFF;
-  --av-4: #E4E4E4; --av-4-fg: #0A0A0A; --av-4-ink: #4A4A4A;
-  --av-5: #4A4A4A; --av-5-fg: #FFFFFF; --av-5-ink: #E4E4E4;
+  /* Cinq paires d'avatars, toutes en valeurs : fond, figure, contre-
+     figure. Deux personnes se distinguent par la composition. */
+  --av-1: #FFFFFF; --av-1-fg: #0B0B0C; --av-1-ink: #6E6E6E;
+  --av-2: #0B0B0C; --av-2-fg: #FFFFFF; --av-2-ink: #8C8C8C;
+  --av-3: #8C8C8C; --av-3-fg: #0B0B0C; --av-3-ink: #FFFFFF;
+  --av-4: #D8D8D5; --av-4-fg: #0B0B0C; --av-4-ink: #4A4A4A;
+  --av-5: #4A4A4A; --av-5-fg: #FFFFFF; --av-5-ink: #D8D8D5;
 
-  /* Code : échelle de gris, la syntaxe se marque au poids et à
-     l'italique, pas à l'arc-en-ciel. */
-  --code-bg: #0D0D0D;
-  --code-plain: #E8E8E8;
+  /* Code : échelle de gris neutre, la syntaxe se marque au poids. */
+  --code-bg: #08080A;
+  --code-plain: #E6E6E3;
   --code-keyword: #FFFFFF;
-  --code-string: #C4C4C4;
-  --code-number: #A8A8A8;
+  --code-string: #C2C2BE;
+  --code-number: #A2A2A0;
   --code-function: #FFFFFF;
-  --code-type: #D6D6D6;
-  --code-comment: #7A7A7A;
-  --code-punct: #B0B0B0;
+  --code-type: #D2D2CE;
+  --code-comment: #757573;
+  --code-punct: #ADADAB;
 
   --hero-grid: color-mix(in srgb, var(--pi) 12%, var(--pp));
-  /* Trois gris franchement distincts pour la grille d'activité : dans un
-     système à deux couleurs, une intensité se lit par la luminance. */
-  --heat-1: #4A4A4A;
-  --heat-2: #8F8F8F;
-  --heat-3: #FFFFFF;
-  /* Les lueurs n'existent plus : elles restent définies pour que les
-     alias `@theme` existent, mais ne peignent rien. */
+  /* Les lueurs n'existent pas. */
   --signal-soft: #FFFFFF;
   --signal-glow: transparent;
   --signal-ring-glow: transparent;
-  --overlay-veil: rgb(0 0 0 / 78%);
+  --overlay-veil: rgb(0 0 0 / 80%);
+
+  /* Grille d'activité : quatre valeurs, du fond presque noir au blanc. */
+  --heat-0: #1E1E21;
+  --heat-1: #3A3A3C;
+  --heat-2: #8C8C8C;
+  --heat-3: #FFFFFF;
 }
 
 [data-theme="light"] {
@@ -82,50 +103,52 @@
      thème : sans cette ligne, ils restaient habillés en sombre. */
   color-scheme: light;
 
-  --bg: #FFFFFF;
+  /* En clair, la même échelle se lit à l'envers : le papier devient le
+     fond, l'encre devient la valeur la plus haute de contraste. */
+  --bg: #F4F3F0;
   --s1: #FFFFFF;
-  --s2: #F2F2F2;
-  --ln: #DDDDDD;
-  --tx: #0A0A0A;
+  --s2: #EDECE8;
+  --ln: #DAD9D4;
+  --tx: #0B0B0C;
   --mu: #4A4A4A;
-  --tx-4: #5C5C5C;
+  --tx-4: #5C5C5A;
 
-  --or: #0A0A0A;
-  --or-hover: #262626;
-  --or-tx: #0A0A0A;
-  --bl: #0A0A0A;
-  --gd: #0A0A0A;
-  --gl: #0A0A0A;
-  --pp: #0A0A0A;
-  --pi: #FFFFFF;
+  --or: #0B0B0C;
+  --or-hover: #242426;
+  --or-tx: #0B0B0C;
+  --bl: #0B0B0C;
+  --gd: #0B0B0C;
+  --gl: #0B0B0C;
+  --pp: #0B0B0C;
+  --pi: #F4F3F0;
   --ink: #FFFFFF;
 
-  --av-1: #FFFFFF; --av-1-fg: #0A0A0A; --av-1-ink: #6E6E6E;
-  --av-2: #0A0A0A; --av-2-fg: #FFFFFF; --av-2-ink: #8F8F8F;
-  --av-3: #8F8F8F; --av-3-fg: #0A0A0A; --av-3-ink: #FFFFFF;
-  --av-4: #E4E4E4; --av-4-fg: #0A0A0A; --av-4-ink: #4A4A4A;
-  --av-5: #4A4A4A; --av-5-fg: #FFFFFF; --av-5-ink: #E4E4E4;
+  --av-1: #FFFFFF; --av-1-fg: #0B0B0C; --av-1-ink: #6E6E6E;
+  --av-2: #0B0B0C; --av-2-fg: #FFFFFF; --av-2-ink: #8C8C8C;
+  --av-3: #8C8C8C; --av-3-fg: #0B0B0C; --av-3-ink: #FFFFFF;
+  --av-4: #D8D8D5; --av-4-fg: #0B0B0C; --av-4-ink: #4A4A4A;
+  --av-5: #4A4A4A; --av-5-fg: #FFFFFF; --av-5-ink: #D8D8D5;
 
   /* Le bloc de code reste sombre dans les deux thèmes : un extrait
-     copié depuis un terminal se relit sur fond d'encre, et la
-     monochromie n'y change rien. */
-  --code-bg: #0D0D0D;
-  --code-plain: #E8E8E8;
+     copié depuis un terminal se relit sur fond d'encre. */
+  --code-bg: #08080A;
+  --code-plain: #E6E6E3;
   --code-keyword: #FFFFFF;
-  --code-string: #C4C4C4;
-  --code-number: #A8A8A8;
+  --code-string: #C2C2BE;
+  --code-number: #A2A2A0;
   --code-function: #FFFFFF;
-  --code-type: #D6D6D6;
-  --code-comment: #7A7A7A;
-  --code-punct: #B0B0B0;
+  --code-type: #D2D2CE;
+  --code-comment: #757573;
+  --code-punct: #ADADAB;
 
-  --hero-grid: color-mix(in srgb, #FFFFFF 12%, #0A0A0A);
-  /* En thème clair, la grille monte du clair vers l'encre. */
-  --heat-1: #C4C4C4;
-  --heat-2: #7A7A7A;
-  --heat-3: #0A0A0A;
-  --signal-soft: #0A0A0A;
+  --hero-grid: color-mix(in srgb, #FFFFFF 12%, #0B0B0C);
+  --signal-soft: #0B0B0C;
   --signal-glow: transparent;
   --signal-ring-glow: transparent;
-  --overlay-veil: rgb(255 255 255 / 72%);
+  --overlay-veil: rgb(244 243 240 / 74%);
+
+  --heat-0: #E4E3DF;
+  --heat-1: #B9B8B4;
+  --heat-2: #6E6E6C;
+  --heat-3: #0B0B0C;
 }

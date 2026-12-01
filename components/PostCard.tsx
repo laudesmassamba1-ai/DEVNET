@@ -248,6 +248,14 @@ export function PostCard({
             ) : (
               <div className="text-13 font-semibold">{name}</div>
             )}
+
+            {/* Sous 640 px la ligne de métadonnées repasse sous le nom :
+               posée à côté, elle écrasait l'identité au lieu de la
+               compléter. */}
+            <div className="mt-1 font-mono text-12 text-chalk-4 sm:hidden">
+              {meta ? `${meta} \u00b7 ` : ""}
+              {timeAgo(post.created_at)}
+            </div>
           </div>
 
           {/* Métadonnées à droite, comme sur la maquette : la filière,
@@ -259,11 +267,6 @@ export function PostCard({
               {timeAgo(post.created_at)}
             </span>
           </div>
-          <div className="mt-1 font-mono text-12 text-chalk-4 sm:hidden">
-            {meta ? `${meta} · ` : ""}
-            {timeAgo(post.created_at)}
-          </div>
-
           {/* Le menu des gestes rares vit dans l'en-tête, comme partout
               ailleurs : la barre d'actions reste une ligne de gestes
               quotidiens, et le déclencheur ne tombe jamais seul sur un

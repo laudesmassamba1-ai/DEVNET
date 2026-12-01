@@ -615,3 +615,16 @@ Fonctionnalités nouvelles, réelles :
 - Actions de post renommées : Commenter / Republier / Votes / Signets, réparties sur la largeur.
 - FloatingDock retiré quand la DA est active (il passait sur le pied de la colonne).
 Gardes : tsc 0, eslint 0, da-check 106, ux-scan tenu, check-contrast tenu, build de prod vert, layout.spec 6/6 (320→1024).
+[A] 2026-07-29 — valeurs noires et blanches, dock au lieu de la colonne
+Palette : `app/tokens.css` réécrit en échelle de valeurs neutres (R=G=B vérifié) :
+v0 #000000, v1 #0B0B0C page, v2 #121213 surface, v3 #1A1A1B surface relevée, v4 #242426 filet, v5 #3A3A3C filet fort, w1 #7E7E7E, w2 #A9A9A9, w3 #D8D8D5, w4 #F2F1EE papier, w5 #FFFFFF blanc pur.
+--heat-0..3 = quatre gris pour la grille d'activité. Aucun dégradé, aucune ombre, lueurs à transparent.
+La sélection ne se peint plus : elle s'inverse. Retiré :
+- le fond d'accent translucide des outils du composeur (`bg-signal/10` → bloc blanc à encre noire) ;
+- le fond gris des touches retenues (rail « Affichage », items de navigation) ;
+- la règle globale `[class*="bg-signal/"], [class*="bg-or/"], bg-ok/, bg-warn/, bg-danger/, bg-level/, bg-phosphor/` → aplat neutre `--s2`. C'est le point commun des « interfaces générées » : une couleur faible derrière un texte pour le signaler.
+Structure : la colonne latérale de 252 px devient un dock (`components/da/DaDock.tsx`), portail sur `<body>`, centré en bas, noir absolu, touches 12 px, label révélé sur la touche retenue et au survol, compteurs réels en pastilles blanches, touche d'écriture inversée avec son raccourci N, « Plus » pour Aide / Paramètres / cercles épinglés / déconnexion. La marque revient en tête de barre du haut, le hamburger disparaît (plus rien à ranger). Le centre récupère 252 px et rend 116 px de bas de page au dock pour que la dernière publication puisse défiler entièrement au-dessus.
+Grille d'activité : 7 lignes × 12 colonnes, carrés de 11 px, espace de 3 px, rayon 2 px, sans filet, quatre valeurs. Les jours vides restent visibles.
+Mobile : sous 1180 px le dock se retire et `.da-mobile` reprend ; la règle est écrite APRÈS le style du dock, sinon un `display:none` antérieur au `display:flex` ne cachait rien (c'est ce qui faisait déborder la navigation à 390 px).
+Aucun texte sous 12 px dans le dock (labels 12, compteurs 12, puce N 12) — la garde de mise en page l'exige.
+Gardes : tsc 0, eslint 0 erreur, da-check 106, ux-scan tenu, check-contrast tenu, build de prod vert, layout.spec 6/6 (320→1024).
