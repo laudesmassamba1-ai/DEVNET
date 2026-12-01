@@ -1264,7 +1264,7 @@ export default function FeedPage() {
               className="label-micro border border-or bg-or px-3 py-1.5 text-ink
                 transition-[filter] hover:brightness-110"
             >
-              {pendingNew === 1 ? "1 nouveau post" : `${pendingNew} nouveaux posts`}
+              {pendingNew === 1 ? "1 nouvelle publication" : `${pendingNew} nouvelles publications`}
             </button>
           </div>
         )}
@@ -1408,7 +1408,7 @@ export default function FeedPage() {
       <Sheet
         open={open}
         onClose={resetSheet}
-        title="Nouveau post"
+        title="Nouvelle publication"
         footer={
           <div className="flex gap-2.5">
             {busy ? (
