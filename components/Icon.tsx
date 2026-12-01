@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Point d'entrée unique des icônes.
  *

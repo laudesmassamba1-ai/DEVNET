@@ -582,3 +582,8 @@ Périmètre : AppShell, DaShell, FeedRail, PostCard, CodeBlock, ReactionPicker, 
 - Icônes cassées : « Exécuter » sans fond (--color-or absent du @theme, ajouté), « Publier » idem, chevrons → Caret*, hamburger → List, menu ⋯ → DotsThreeVertical ; étiquettes corrompues « Àrrêter » / « Éxécuter » → Interrompre / Exécuter.
 - Débordements corrigés : barre DA en flex (les 5 colonnes de grille sautaient le max-width), pied public (nav légale wraps), en-tête de cadre (wrap + puce Ctrl masquée sous 420 px), outils de ProjectCodeView et de l'IDE (wrap), sonar décoratif aria-hidden.
 Reste : /decouvrir à 320 px (SVG décoratif + rangée de pastilles à défilement horizontal) ; 4 échecs PWA préexistants ; motion.spec `.sonar-sweep` (classe non rendue).
+[A] build de prod cassé sur /admin — corrigé
+Symptôme : `npm run build` → « Failed to collect configuration for /admin/[section] », `(0 , v.createContext) is not a function`.
+Cause : Phosphor monte un React context à l'évaluation du module ; `components/AdminSettingsPanel.tsx` est un composant serveur sans `"use client"` et importait `Icon` → la bibliothèque de glyphs s'évaluait dans le graphe serveur. Lucide n'utilise pas de contexte, c'est l'appel Phosphor qui a révélé le défaut.
+Correction : `"use client"` en tête de `components/Icon.tsx` — la frontière est au point d'entrée unique, donc aucun écran n'a besoin de la déclarer pour ça. Build de prod vert.
+À noter pour toi : si tu remets une icône directement importée de la lib dans un composant serveur, le même plantage revient.
