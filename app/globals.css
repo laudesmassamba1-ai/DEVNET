@@ -4676,20 +4676,25 @@ a,
   }
 }
 
-/* 2 · La puce de nature s'allonge. « Code », « Projet », « Trouvaille »
-   se déploient de gauche à droite en s'installant — une étiquette qui
-   grossit d'un coup est une étiquette qui claque. */
+/* 2 · La puce de nature s'allonge — à l'entrée de la souris sur le post,
+   pas au chargement. On ouvre le fil : rien ne gigote. On entre dans une
+   publication : son étiquette « Code » se déploie de gauche à droite, comme une
+   languette qu'on tire. L'attention déclenche le geste.
+
+   `transform-origin: left` : elle s'allonge **vers la droite**, dans le sens de
+   la lecture, jamais depuis son milieu (une puce qui gonfle des deux côtés dit
+   « grossit », pas « se déploie »). */
 @keyframes da-puce-longue {
-  from { transform: scaleX(0.28); opacity: 0; }
-  to   { transform: scaleX(1); opacity: 1; }
+  from { transform: scaleX(0.32); opacity: 0.55; }
+  to { transform: scaleX(1); opacity: 1; }
 }
 .feed-post__kind {
   transform-origin: left center;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .feed-post__kind {
+  .feed-post:hover .feed-post__kind,
+  .feed-post:focus-within .feed-post__kind {
     animation: da-puce-longue var(--d-base) var(--ease-entrance) both;
-    animation-delay: var(--d-fast);
   }
 }
 
