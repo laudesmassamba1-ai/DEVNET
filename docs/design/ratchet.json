@@ -1,1 +1,15 @@
-{"couleur-en-dur": 106, "rayon-interdit": 20, "ombre": 29, "texte-sous-12": 0, "emoji": 51, "focus-supprime": 3, "mot-ia": 1, "degrade": 2, "animation-autonome": 6, "clignotement": 1}
+{
+  "couleur-en-dur": 106,
+  "rayon-interdit": 11,
+  "ombre": 27,
+  "texte-sous-12": 0,
+  "emoji": 51,
+  "focus-supprime": 3,
+  "mot-ia": 1,
+  "degrade": 2,
+  "animation-autonome": 6,
+  "clignotement": 1,
+  "ressort": 0,
+  "rayon-non-nul": 29,
+  "duree-litterale": 9
+}

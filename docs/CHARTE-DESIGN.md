@@ -255,6 +255,14 @@ Verbes à l'**infinitif**, **un mot quand c'est possible** :
 10. Aucune **animation de mise en page** (largeur, hauteur, marge animées).
 11. Aucun **ressort** : une courbe dont un contrôle sort de 0 à 1 est une erreur, pas un style.
 
+Les trois derniers items de cette liste ne sont plus de la bonne volonté :
+`da-check` compte les **ressorts** (plafonné à zéro), les **rayons non
+nuls** en CSS et les **durées littérales** hors de l'échelle. Un ressort
+réintroduit fait échouer la porte, pas la relecture. Vérifié en
+l'éprouvant : un fichier temporaire avec un `border-radius: 12px` et une
+courbe à dépassement rend `RÉGRESSION : ressort 0 → 1, rayon-non-nul
+29 → 30, duree-litterale 9 → 10`.
+
 ---
 
 ## 8. Mouvement

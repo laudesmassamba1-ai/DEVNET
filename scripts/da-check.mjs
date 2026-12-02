@@ -51,12 +51,36 @@ for (const file of ROOTS.flatMap((r) => walk(r))) {
   }
 }
 
+/* Trois compteurs qui ne se lisent pas ligne à ligne : ils comparent des
+   nombres. Écrits ici, ils ne peuvent plus revenir par ignorance. */
+const fichiersCSS = ROOTS.flatMap((r) => walk(r)).filter((f) => extname(f) === '.css');
+let ressorts = 0;
+let rayons = 0;
+let durees = 0;
+for (const file of fichiersCSS) {
+  const lignes = readFileSync(file, 'utf8').split('\n');
+  lignes.forEach((ligne, i) => {
+    // Un commentaire n'est pas une règle : la charte cite des valeurs pour
+    // dire qu'elles sont interdites, et le détecteur les relèverait.
+    const commentaire = /^\s*(\/\/|\/\*|\*)/.test(ligne) || /^\s*[^:]*`/.test(ligne);
+    for (const m of ligne.matchAll(/cubic-bezier\(([^)]*)\)/g)) {
+      const p4 = m[1].split(',').map((x) => Number(x.trim()));
+      if (p4.length === 4 && p4.slice(1).some((v) => v > 1 || v < 0)) ressorts++;
+    }
+    if (!commentaire && /border-radius:\s*[1-9]/.test(ligne)) rayons++;
+    if (!commentaire && /^\s*(transition|animation)[^;]*[^-\w]\d+ms/.test(ligne)) durees++;
+  });
+}
+counts.ressort = ressorts;
+counts['rayon-non-nul'] = rayons;
+counts['duree-litterale'] = durees;
+
 if (process.argv.includes('--init')) {
   const previous = existsSync(RATCHET)
     ? JSON.parse(readFileSync(RATCHET, 'utf8'))
     : {};
   const next = Object.fromEntries(
-    Object.keys(RULES).map((key) => [
+    Object.keys(counts).map((key) => [
       key,
       key in previous ? Math.min(previous[key], counts[key]) : counts[key],
     ]),
