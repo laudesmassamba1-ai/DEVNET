@@ -45,6 +45,7 @@ import type { PostWithAuthor } from "@/lib/types";
  */
 export function PostCard({
   post,
+  index,
   liked,
   onToggleLike,
   onOpenComments,
@@ -65,6 +66,8 @@ export function PostCard({
 }: {
   post: PostWithAuthor;
   liked: boolean;
+  /** Rang dans le fil, affiché dans la marge de titre. */
+  index?: number;
   onToggleLike?: (id: string) => void;
   /** Ouvre le fil de commentaires du post. */
   onOpenComments?: (id: string) => void;
@@ -159,6 +162,11 @@ export function PostCard({
   const pseudo = author?.pseudo ?? "";
   const meta = profileMeta(author?.filiere, author?.niveau);
 
+  /* La nature du contenu, dérivée de ce que la publication porte. C'est
+     la même légende que la gouttière : le nom de la chose, écrit. */
+  const kind = project ? "projet" : post.code || post.diff || post.output ? "code" : "texte";
+  const kindLabel = kind === "projet" ? "Projet" : kind === "code" ? "Code" : "Texte";
+
   const likes = useCount(post.likes ?? 0);
   const comments = useCount(post.comments ?? 0);
 
@@ -183,7 +191,47 @@ export function PostCard({
       */
       className={`${entranceClass} feed-post relative
         transition-colors duration-(--d-fast)`}
+      data-kind={kind}
     >
+      {/* ── La gouttière ──
+          Une bande de 5 px dont la texture dit ce qu'on va lire avant
+          qu'on l'ait lu : trait plein = code, double trait = projet,
+          filet doux = texte. C'est la seule pièce de l'app qu'aucune
+          autre n'a, et elle revient dans les rails, les onglets, les
+          blocs. */}
+      <div className="feed-post__gutter" aria-hidden="true" />
+
+      {/* ── La marge de titre ──
+          Index et vote y pendent, hors du rectangle de contenu. C'est ce
+          qui donne à la carte sa ligne de départ : le corps du texte
+          démarre 32 px plus à droite que l'en-tête. */}
+      <div className="feed-post__rail">
+        <Avatar
+          size="md"
+          handle={pseudo}
+          name={name}
+          src={author?.avatar_url}
+          className={`feed-post__avatar${author?.verified ? " ring-1 ring-level/50" : ""}`}
+        />
+        <div className="feed-post__index" aria-hidden="true">
+          {typeof index === "number" ? String(index).padStart(2, "0") : null}
+        </div>
+        <button
+          type="button"
+          onClick={() => onToggleLike?.(post.id)}
+          aria-pressed={liked}
+          aria-label={`${liked ? "Retirer mon vote" : "Voter pour cette publication"}, ${likes}`}
+          className={`feed-post__vote${liked ? " feed-post__vote--on" : ""}`}
+        >
+          <Motion key={String(liked)} role="pop" as="span" delay={0}>
+            <svg viewBox="0 0 17 11" width="17" height="11" aria-hidden="true">
+              <path d="M8.5 0L17 11H0z" fill="currentColor" />
+            </svg>
+          </Motion>
+          <span className="feed-post__vote-n tnum">{likes}</span>
+        </button>
+      </div>
+
       <div className="feed-post__content min-w-0">
         {/* ── Attribution des reprises historiques ──
             Les lignes `reposts` antérieures à la migration 086 réaffichent
@@ -209,77 +257,47 @@ export function PostCard({
           className="absolute inset-0 z-0"
           aria-label={`Ouvrir la publication de ${name}`}
         />
-        {/* ── En-tête ── */}
-        <Motion
-          role="rise"
-          className="mb-3 flex items-start gap-4"
-        >
-          <Avatar
-            size="xl"
-            handle={pseudo}
-            name={name}
-            src={author?.avatar_url}
-            className={author?.verified ? "ring-1 ring-level/50" : ""}
-          />
-          <div className="min-w-0 flex-1">
-            {pseudo ? (
-              <button
-                type="button"
-                onClick={() => onOpenProfile?.(pseudo)}
-                className="group/author -ml-0.5 flex min-h-(--h-tap) flex-col
-                  justify-center py-1 text-left"
-              >
-                <span className="inline-flex items-center gap-1.5 font-display text-19
-                  font-bold leading-tight transition-colors group-hover/author:text-signal">
-                  {name}
-                  {author?.verified && (
-                    <VerifiedBadge
-                      tier={badgeFor(author, author?.xp ?? 0)}
-                      size="inline"
-                    />
-                  )}
-                </span>
-                <span
-                  className="font-mono text-13 font-normal text-chalk-3
-                    transition-colors group-hover/author:text-signal/80"
-                >
-                  @{pseudo}
-                </span>
-              </button>
-            ) : (
-              <div className="text-13 font-semibold">{name}</div>
-            )}
-
-            {/* Sous 640 px la ligne de métadonnées repasse sous le nom :
-               posée à côté, elle écrasait l'identité au lieu de la
-               compléter. */}
-            <div className="mt-1 font-mono text-12 text-chalk-4 sm:hidden">
-              {meta ? `${meta} \u00b7 ` : ""}
-              {timeAgo(post.created_at)}
-            </div>
-          </div>
-
-          {/* Métadonnées à droite, comme sur la maquette : la filière,
-              l'année et la date ne sont pas l'identité de l'auteur, elles
-                la complètent. Sur mobile elles repassent sous le nom. */}
-          <div className="hidden shrink-0 items-center gap-2 pt-1 text-right sm:flex">
-            <span className="font-mono text-12 text-chalk-4">
-              {meta ? `${meta} · ` : ""}
-              {timeAgo(post.created_at)}
-            </span>
-          </div>
+        {/* ── En-tête ──
+            Une seule ligne de base : le nom, la nature, la date. Tout
+            part de la même verticale que le reste de l'en-tête — c'est ce
+            qui fait que le décalage du corps se lit comme une décision.
+            L'avatar, lui, est monté dans la marge de titre. */}
+        <Motion role="rise" className="feed-post__meta">
+          {pseudo ? (
+            <button
+              type="button"
+              onClick={() => onOpenProfile?.(pseudo)}
+              className="group/author relative z-10 inline-flex items-center gap-1.5
+                font-display font-bold leading-tight transition-colors
+                group-hover/author:text-signal"
+            >
+              {name}
+              {author?.verified && (
+                <VerifiedBadge tier={badgeFor(author, author?.xp ?? 0)} size="inline" />
+              )}
+            </button>
+          ) : (
+            <span className="font-display font-bold leading-tight">{name}</span>
+          )}
+          {pseudo ? (
+            <span className="feed-post__handle">@{pseudo}</span>
+          ) : null}
+          <span className="feed-post__kind">{kindLabel}</span>
+          <span className="feed-post__when">
+            {meta ? `${meta} · ` : ""}
+            {timeAgo(post.created_at)}
+          </span>
           {/* Le menu des gestes rares vit dans l'en-tête, comme partout
               ailleurs : la barre d'actions reste une ligne de gestes
-              quotidiens, et le déclencheur ne tombe jamais seul sur un
-              second rang. */}
+              quotidiens. */}
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
             aria-label="Plus d'actions sur cette publication"
             aria-haspopup="dialog"
-            className="relative z-10 -mr-2 inline-flex size-11 shrink-0
-              items-center justify-center rounded-(--radius-chip) text-chalk-4
-              transition-colors hover:bg-surface-2 hover:text-chalk"
+            className="feed-post__more relative z-10 inline-flex size-11 shrink-0
+              items-center justify-center text-chalk-4
+              transition-colors hover:text-chalk"
           >
             <Icon name="dots" size={16} />
           </button>
@@ -524,34 +542,10 @@ export function PostCard({
               </span>
             </button>
 
-            {/* « Aimer » se lit, le compteur suit : un coeur seul ne disait
-                pas ce qu'il fallait comprendre. */}
-            <button
-              type="button"
-              onClick={() => onToggleLike?.(post.id)}
-              aria-pressed={liked}
-              aria-label={`${liked ? "Retirer mon vote" : "Voter pour cette publication"}, ${likes}`}
-              className={`${ACTION} ${
-                liked
-                  ? "text-signal"
-                  : "text-chalk-3 hover:bg-surface-2 hover:text-chalk"
-              }`}
-            >
-              <Motion key={String(liked)} role="pop" as="span" delay={0}>
-                <Icon
-                  name="like"
-                  size={15}
-                  fill={liked ? "currentColor" : "none"}
-                  strokeWidth={liked ? 1.4 : 1.6}
-                />
-              </Motion>
-              <span aria-hidden="true" className="hidden text-12 sm:inline">
-                Votes
-              </span>
-              <span aria-hidden="true" className="tnum ml-1 text-12">
-                {likes}
-              </span>
-            </button>
+            {/* « Aimer » ne vit plus ici : le vote est monté dans la marge
+                de titre, en colonne, avec son compteur. Un geste qu'on
+                répète dix fois par minute mérite une place fixe, pas une
+                case dans une rangée d'actions. */}
 
             {/* La réaction est un badge collé au vote : c'est le même
                 geste d'approbation, dans la même main. Séparée, elle

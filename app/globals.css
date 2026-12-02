@@ -75,10 +75,12 @@
   /* Fond plein : aucune trame, aucun lavis, aucun halo. */
   --page-wash: none;
 
-  /* Syne pour les titres, Instrument Sans pour la lecture,
-     JetBrains Mono pour les données et les étiquettes. */
+  /* Space Grotesk pour les titres, Inter pour le texte courant,
+     JetBrains Mono pour les données et les étiquettes. La charte le
+     prescrit tel quel, et le changement est réel : le corps n'était pas
+     en Inter. Un grotesque de titre se relit mal sur trois lignes. */
   --font-display: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
-  --font-sans:    var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans:    var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono:    var(--font-jetbrains), ui-monospace, monospace;
 
   /* Aucune ombre : la profondeur vient des surfaces et des filets. */
@@ -829,7 +831,7 @@ body:has(.da-app) {
   transform: translate(-6px, -50%);
   transition: opacity 0.15s, transform 0.15s;
 }
-.da-nav__badge {
+.da-spine__badge {
   position: absolute;
   top: 4px;
   right: 2px;
@@ -956,38 +958,104 @@ body:has(.da-app) {
 }
 
 /* ── Hero DA : grille, formes peintes, titre géant ─────────────────── */
+/* ═══════════════════════════════════════════════════════════════
+   LA TÊTE DE FIL — l'écran de référence de la charte.
+   `components/ui/FeedHero.tsx`. Un cartouche de journal : sur-titre,
+   titre en section d'or, chapô, puis le seul filet de 4 px de l'écran.
+   ═══════════════════════════════════════════════════════════════ */
 .da-hero {
-  /* Une ligne, plus un poster : le fil commence aux statuts du jour, pas
-     à une bannière de 300 px qui repoussait la première publication sous
-     le bord de l'écran. */
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 2px 0 10px;
-}
-.da-hero__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  color: var(--tx);
-}
-.da-hero__title b {
-  color: var(--or);
-  font-weight: 700;
-}
-.da-hero__note {
-  margin: 0;
-  font-size: 13px;
-  color: var(--mu);
-}
-@media (max-width: 819px) {
-  .da-hero { flex-wrap: wrap; gap: 6px; }
-  .da-hero__title { font-size: 22px; }
+  padding: 24px 0 22px;
+  /* Le seul trait épais de l'écran. Les autres filets valent 3 (région),
+     2 (bloc) ou 1 (interne) : l'épaisseur dit à quelle échelle un trait
+     agit. Celui-ci sépare la tête du fil, c'est-à-dire deux plans. */
+  border-bottom: 4px solid var(--tx);
 }
 
+.da-hero__kick {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0 0 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--mu);
+}
+.da-hero__rule {
+  flex: 1;
+  height: 1px;
+  background: var(--ln);
+}
+
+/* La section d'or, pas un alignement heureux : le titre prend 61,8 %
+   de la mesure, le chapô les 38,2 % restants. */
+.da-hero__top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+}
+.da-hero__title {
+  flex: 0 0 61.8%;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(34px, 5.2vw, 47px);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.055em;
+  color: var(--tx);
+}
+.da-hero__title em {
+  font-style: normal;
+  color: var(--or);
+}
+.da-hero__side {
+  flex: 0 0 38.2%;
+  padding-top: 5px;
+}
+.da-hero__chapo {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--tx);
+}
+.da-hero__stats {
+  margin: 18px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mu);
+  font-variant-numeric: tabular-nums;
+}
+.da-hero__stats div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.da-hero__stats dt { order: 2; }
+.da-hero__stats dd {
+  order: 1;
+  margin: 0;
+  min-width: 3ch;
+  font-weight: 700;
+  color: var(--tx);
+}
+
+/* Sous 819 px, la section d'or se replie : le chapô passe sous le titre
+   et reprend toute la largeur. Une mesure coupée en deux dans 280 px
+   n'est plus une mesure. */
+@media (max-width: 819px) {
+  .da-hero__top { flex-direction: column; }
+  .da-hero__title { flex: 1 1 auto; }
+  .da-hero__side { flex: 1 1 auto; padding-top: 16px; }
+  .da-hero__stats { margin-top: 14px; flex-direction: row; flex-wrap: wrap; gap: 6px 18px; }
+  .da-hero__stats div { gap: 6px; }
+}
 
 @supports (animation-timing-function: linear(0, 1)) {
   :root {
@@ -3571,3 +3639,355 @@ a,
 .da-diff__stat--add { color: var(--color-diff-add-tx); }
 .da-diff__stat--del { color: var(--color-diff-del-tx); }
 .da-diff__meta { margin-left: auto; text-transform: none; color: var(--tx-4); }
+
+/* ═══════════════════════════════════════════════════════════════
+   LE RAIL (« LA TRANCHE ») ET LES ONGLETS — la navigation en deux étages.
+   `components/da/DaRail.tsx` (niveau 1) et `components/da/DaTabs.tsx`
+   (niveau 2). Voir `lib/nav.ts` pour l'arborescence et ses raisons.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Niveau 1 · la tranche ──────────────────────────────────────
+   Le plan le plus sombre de l'écran. Elle ne se confond pas avec la
+   page : elle en est la tranche. 72 px d'icônes seules, 208 px avec
+   les libellés quand la largeur le permet — un libellé coupé au
+   milieu d'un mot n'est pas un libellé. */
+.da-spine {
+  width: 72px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  background: var(--v0);
+  color: var(--w5);
+  border-right: 1px solid var(--v0);
+}
+
+.da-spine__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 64px;
+  padding: 0 21px;
+  color: var(--w5);
+  text-decoration: none;
+}
+.da-spine__mark { display: flex; line-height: 0; }
+.da-spine__brandname {
+  display: none;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.da-spine__list {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.da-spine__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 40px;
+  padding: 0 21px;
+  color: var(--w5);
+  text-decoration: none;
+  opacity: 0.44;
+  transition: opacity 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+.da-spine__item:hover { opacity: 0.9; }
+.da-spine__item--on { opacity: 1; }
+/* Le repère retenu : un filet dans la marge, pas un fond de sélection.
+   La couleur ne peint pas l'état ; elle le signale. */
+.da-spine__item--on::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 22px;
+  background: var(--rouge);
+}
+
+.da-spine__icon { display: flex; line-height: 0; flex: none; }
+.da-spine__label {
+  display: none;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.da-spine__n {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: var(--w2);
+}
+.da-spine__count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--w5);
+}
+
+.da-spine__foot {
+  margin-top: auto;
+  padding: 12px 0 18px;
+  display: flex;
+  justify-content: center;
+}
+/* La porte d'écriture. Le seul rouge du rail : elle demande quelque
+   chose, et une chose qui demande se voit. */
+.da-spine__door {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  background: var(--rouge);
+  color: var(--w5);
+  cursor: pointer;
+  transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+.da-spine__door:hover { background: var(--rouge-fort); }
+.da-spine__door:focus-visible {
+  outline: 2px solid var(--w5);
+  outline-offset: 2px;
+}
+
+/* Dès qu'il reste de la place, le rail se donne un libellé : la largeur
+   passe à 208 px et l'index monospace rejoint la marge de titre. */
+@media (min-width: 1280px) {
+  .da-spine { width: 208px; }
+  .da-spine__brandname { display: block; }
+  .da-spine__label { display: block; }
+  .da-spine__n { display: block; width: 20px; text-align: right; }
+  .da-spine__item { padding: 0 20px 0 16px; }
+  .da-spine__door {
+    width: 100%;
+    margin: 0 16px;
+    width: calc(100% - 32px);
+    justify-content: flex-start;
+    padding: 0 14px;
+    border-radius: 999px;
+  }
+  .da-spine__foot { padding: 12px 0 18px; }
+}
+
+/* ── Niveau 2 · les onglets de page ────────────────────────────
+   Posés sur la mesure du contenu, jamais sur toute la largeur : ils
+   se lisent comme un sur-titre de section, et jamais comme une
+   seconde barre de navigation collée à la première. */
+.da-tabs {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 10px;
+  margin-bottom: 20px;
+  border-bottom: 2px solid var(--tx);
+}
+.da-tabs__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.da-tabs__item {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 11px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--mu);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 140ms cubic-bezier(0.2, 0, 0, 1),
+              background-color 140ms cubic-bezier(0.2, 0, 0, 1);
+}
+.da-tabs__item:hover { color: var(--tx); }
+/* L'onglet retenu s'inverse : bloc d'encre, texte blanc. Une inversion
+   de valeur, jamais une teinte de fond. */
+.da-tabs__item--on {
+  background: var(--tx);
+  color: var(--bg);
+}
+.da-tabs__note {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tx-4);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   LA PUBLICATION — la maquette de référence, pièce par pièce.
+   `components/PostCard.tsx`. Trois pièces portent l'identité : la
+   gouttière qui dit ce qu'on va lire, la marge de titre où pendent
+   l'avatar, l'index et le vote, et le décalage de 32 px entre
+   l'en-tête et le corps.
+   ═══════════════════════════════════════════════════════════════ */
+.feed-post {
+  display: flex;
+  align-items: stretch;
+}
+
+/* ── La gouttière ──
+   5 px de texture, pas de couleur : trait plein = code, double trait =
+   projet, filet doux = texte. On sait ce qu'on va lire avant d'avoir lu
+   un mot. C'est la signature de l'app. */
+.feed-post__gutter {
+  width: 5px;
+  flex: none;
+}
+.feed-post[data-kind="code"] .feed-post__gutter {
+  background: var(--tx);
+}
+/* Le double trait se fait de deux filets, pas d'un dégradé : la charte
+   interdit les dégradés, et un motif n'en est pas moins fait de traits. */
+.feed-post[data-kind="projet"] .feed-post__gutter {
+  border-left: 1.5px solid var(--tx);
+  border-right: 1.5px solid var(--tx);
+}
+.feed-post[data-kind="texte"] .feed-post__gutter {
+  background: var(--ln);
+}
+
+/* ── La marge de titre ──
+   L'identité entière y pende : l'avatar, le rang, le vote. Le rectangle
+   de contenu reste pur — c'est ce qui donne au corps sa ligne de départ. */
+.feed-post__rail {
+  width: 76px;
+  flex: none;
+  padding: 22px 18px 22px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+}
+.feed-post__avatar {
+  margin-bottom: 14px;
+}
+.feed-post__index {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--tx-4);
+  line-height: 1;
+  margin-bottom: 16px;
+}
+.feed-post__vote {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 2px;
+  border: 0;
+  background: none;
+  color: var(--tx);
+  cursor: pointer;
+  transition: transform 240ms cubic-bezier(0.34, 1.4, 0.64, 1),
+              color 200ms linear;
+}
+.feed-post__vote:hover { transform: translateY(-3px); }
+.feed-post__vote:focus-visible {
+  outline: 2px solid var(--or);
+  outline-offset: 2px;
+}
+.feed-post__vote--on { color: var(--or); }
+.feed-post__vote-n {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Le rectangle de contenu ── */
+.feed-post__content {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 22px 0;
+}
+
+/* ── L'en-tête : une seule ligne de base ──
+   Il ne doit jamais se couper : le nom, la nature et la date partagent
+   une ligne. Le pseudo est la seule pièce qui cède de la place, par une
+   ellipse, et jamais la date — savoir quand c'est écrit est un besoin
+   plus grand que lire tout le pseudo. */
+.feed-post__meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-family: var(--font-display);
+  font-size: 13px;
+}
+.feed-post__meta > button:first-child {
+  flex: none;
+  white-space: nowrap;
+}
+.feed-post__handle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--tx-4);
+}
+/* La nature du contenu, en capitales d'encre. Ce n'est pas une pastille :
+   la charte a retiré les badges, et un mot suffit à nommer la chose. */
+.feed-post__kind {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--tx-2);
+}
+.feed-post__when {
+  margin-left: auto;
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tx-4);
+}
+.feed-post__more { margin-left: 2px; }
+
+/* ── Le décalage ──
+   Le corps démarre 32 px derrière l'en-tête, et tous deux s'arrêtent sur
+   le même bord droit. C'est ce partage du bord de fin qui fait que le
+   décalage se lit comme une décision plutôt que comme un raté. */
+.feed-post__body { padding-left: 32px; }
+[data-feed-density="compact"] .feed-post__body { padding-left: 32px; }
+
+/* Sous 700 px, la marge de titre se resserre et le décalage tombe : sur
+   320 px, 76 + 32 de marge laisseraient une colonne de lecture
+   illisible. La hiérarchie passe alors par l'échelle, pas par le retrait. */
+@media (max-width: 699px) {
+  .feed-post__rail { width: 52px; padding-right: 12px; }
+  .feed-post__body { padding-left: 0; }
+  [data-feed-density="compact"] .feed-post__body { padding-left: 0; }
+}

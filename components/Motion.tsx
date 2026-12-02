@@ -485,20 +485,59 @@ export function useInView<T extends HTMLElement = HTMLDivElement>({
       return;
     }
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true);
-          if (once) observer.disconnect();
-        } else if (!once) {
-          setInView(false);
-        }
-      },
-      { threshold, rootMargin },
-    );
+    let raf = 0;
+    // Remplacée dès que l'observateur est en place ; lue par `verifier`.
+    let range: () => void = () => {};
+
+    /* Le repère est mesuré, pas déduit de l'observateur.
+
+       Un défilement rapide, un saut d'ancre ou un changement de mise en
+       page peut faire passer une carte au-dessus du champ entre deux
+       cadres : l'observateur ne la voit jamais « dedans », et elle
+       resterait figée à `mo-pre`, donc invisible. Ici on demande une
+       seule chose — le haut de l'élément a-t-il franchi le bas du champ ?
+       — ce qui couvre le cas d'entrée comme le cas de dépassement. */
+    const dansLeChamp = () =>
+      el.getBoundingClientRect().top < window.innerHeight;
+
+    const verifier = () => {
+      if (dansLeChamp()) {
+        setInView(true);
+        if (once) range?.();
+      } else if (!once) {
+        setInView(false);
+      }
+    };
+
+    // Un rAF par rafale : sur un fil long, le défilement déclenche des
+    // dizaines d'évènements par seconde.
+    const surDefilement = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(verifier);
+    };
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setInView(true);
+        if (once) range?.();
+      } else if (!once) {
+        setInView(false);
+      }
+    }, { threshold, rootMargin });
+
+    range = () => {
+      window.removeEventListener("scroll", surDefilement);
+      window.removeEventListener("resize", surDefilement);
+      observer.disconnect();
+      cancelAnimationFrame(raf);
+    };
 
     observer.observe(el);
-    return () => observer.disconnect();
+    window.addEventListener("scroll", surDefilement, { passive: true });
+    window.addEventListener("resize", surDefilement, { passive: true });
+    verifier(); // déjà en vue au montage ?
+
+    return () => range();
   }, [threshold, rootMargin, once]);
 
   return {

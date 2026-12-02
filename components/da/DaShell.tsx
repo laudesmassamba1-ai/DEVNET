@@ -1,39 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
-import { Icon, type IconName } from "@/components/Icon";
-import { DaSidebar } from "@/components/da/DaSidebar";
+import { Icon } from "@/components/Icon";
+import { DaRail } from "@/components/da/DaRail";
+import { DaTabs } from "@/components/da/DaTabs";
 import { DaIcon } from "@/components/da/DaIcon";
 import { Kbd } from "@/components/ui/Kbd";
+import { RAIL, destinationActive } from "@/lib/nav";
 import { useSession } from "@/hooks/useSession";
-import { fetchCommunities } from "@/lib/communities";
 import { fetchUnreadSummary } from "@/lib/notifications";
 import { OPEN_POST_COMPOSER_EVENT } from "@/lib/ui-events";
-import { api } from "@/lib/api/client";
-import type { Community } from "@/lib/types";
-
-const NAV: { href: string; label: string; icon: IconName; n: string }[] = [
-  { href: "/feed", label: "Fil", icon: "feed", n: "01" },
-  { href: "/decouvrir", label: "Découvrir", icon: "compass", n: "02" },
-  { href: "/projects", label: "Projets", icon: "folder", n: "03" },
-  { href: "/github", label: "Dépôts", icon: "fork", n: "04" },
-  { href: "/groups", label: "Groupes", icon: "groups", n: "05" },
-  { href: "/messages", label: "Messages", icon: "messages", n: "06" },
-  { href: "/signets", label: "Signets", icon: "bookmark", n: "07" },
-  { href: "/notifications", label: "Notifications", icon: "notifications", n: "08" },
-  { href: "/profile", label: "Profil", icon: "profile", n: "09" },
-];
-
-const MOBILE: { href: string; label: string; icon: IconName }[] = [
-  { href: "/feed", label: "Fil", icon: "feed" },
-  { href: "/decouvrir", label: "Explorer", icon: "compass" },
-  { href: "/github", label: "Dépôts", icon: "fork" },
-  { href: "/messages", label: "Messages", icon: "messages" },
-  { href: "/profile", label: "Profil", icon: "profile" },
-];
 
 export function DaShell({
   rail,
@@ -47,7 +26,7 @@ export function DaShell({
   action?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const router = useRouter();
+  const pathname = usePathname();
   const search = useRef<HTMLInputElement>(null);
   /* Le hamburger ne fait qu'une chose : ranger la colonne, pour rendre
      toute la largeur à la lecture. */
@@ -56,22 +35,11 @@ export function DaShell({
      Répertoire, pour laisser la place à la lecture sur les petits écrans. */
 
   const { profile } = useSession();
-  const [communities, setCommunities] = useState<Community[]>([]);
-  /** Non-lus réels, une seule requête : cloche et répertoire s'accordent. */
+  /** Non-lus réels, une seule requête : la cloche de la barre du haut. */
   const [unread, setUnread] = useState<{ total: number; message: number }>({
     total: 0,
     message: 0,
   });
-
-  // Trois communautés les plus peuplées, en bas du rail (§7.1, façon Discord).
-  // Les effectifs viennent de la base ; rien n'est inventé.
-  useEffect(() => {
-    let alive = true;
-    fetchCommunities()
-      .then((list) => { if (alive) setCommunities(list.slice(0, 3)); })
-      .catch(() => { if (alive) setCommunities([]); });
-    return () => { alive = false; };
-  }, []);
 
   useEffect(() => {
     if (!profile?.id) return;
@@ -141,9 +109,9 @@ export function DaShell({
           type="button"
           onClick={() => setSideOpen((v) => !v)}
           aria-expanded={sideOpen}
-          aria-controls="da-side2"
-          aria-label={sideOpen ? "Ranger la colonne" : "Ouvrir la colonne"}
-          title={sideOpen ? "Ranger la colonne" : "Ouvrir la colonne"}
+          aria-controls="da-spine"
+          aria-label={sideOpen ? "Ranger le rail" : "Ouvrir le rail"}
+          title={sideOpen ? "Ranger le rail" : "Ouvrir le rail"}
           className="da-topbar__menu"
         >
           <DaIcon name="menu" size={18} />
@@ -196,40 +164,13 @@ export function DaShell({
       </header>
 
     <div className={`da-app ${sideOpen ? "" : "da-app--noside"} ${rail ? "" : "da-app--norail"}`}>
-      {/* Colonne de navigation : voir `components/da/DaSidebar.tsx`. */}
-      <DaSidebar
-        items={NAV.map((item) => ({
-          href: item.href,
-          label: item.label,
-          icon: item.icon,
-          count:
-            item.href === "/notifications" ? unread.total
-            : item.href === "/messages" ? unread.message
-            : undefined,
-          hot: item.href === "/messages" || item.href === "/notifications",
-        }))}
-        communities={communities.map((c) => ({ slug: c.slug, name: c.name }))}
-        profile={profile ? {
-          pseudo: profile.pseudo,
-          prenom: profile.prenom,
-          avatar_url: profile.avatar_url,
-          filiere: profile.filiere ?? null,
-        } : null}
-        onSignOut={async () => {
-          await api.auth.signOut();
-          router.replace("/login");
-        }}
-        secondary={[
-          { href: "/aide", label: "Aide", icon: "help" },
-          { href: "/settings", label: "Paramètres", icon: "settings" },
-        ]}
-        status={{ label: "noyau", value: "Python 3 · Pyodide" }}
-      />
+      {/* Le rail : cinq intentions, pas onze pages. Voir `lib/nav.ts`. */}
+      <DaRail counts={{ message: unread.message }} onCompose={compose} />
 
       <main className="da-center">
-        {/* La ligne d'onglet IDE (« DevNet / [Vue_] ») est retirée sur
-            demande de Laudes : elle ne redisait que la section active,
-            que le rail de gauche montre déjà. */}
+        {/* Niveau 2 : les sections de l'intention courante. La barre
+            n'existe que si l'intention en a — pas de rubrique morte. */}
+        <DaTabs node={destinationActive(pathname)} />
         {children}
       </main>
 
@@ -239,7 +180,7 @@ export function DaShell({
       </aside>
 
       <nav className="da-mobile" aria-label="Navigation mobile">
-        {MOBILE.slice(0, 2).map((item) => (
+        {RAIL.slice(0, 2).map((item) => (
           <Link
             key={item.href}
             href={item.href}
@@ -257,7 +198,7 @@ export function DaShell({
         >
           <DaIcon name="plus" size={18} />
         </button>
-        {MOBILE.slice(2).map((item) => (
+        {RAIL.slice(2).map((item) => (
           <Link
             key={item.href}
             href={item.href}
