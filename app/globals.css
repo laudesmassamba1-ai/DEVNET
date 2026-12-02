@@ -3964,15 +3964,19 @@ a,
   letter-spacing: 0.02em;
   color: var(--tx-4);
 }
-/* La nature du contenu, en capitales d'encre. Ce n'est pas une pastille :
-   la charte a retiré les badges, et un mot suffit à nommer la chose. */
+/* La nature du contenu : une puce d'encre, texte blanc, angles vifs. Les
+   angles vifs sont interdits pour ce qui se clique, pas pour ce qui se
+   lit — et l'écran de référence la porte pleine. Elle s'inverse avec le
+   thème, comme tout le reste. */
 .feed-post__kind {
   flex: none;
   font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--tx-2);
+  background: var(--tx);
+  color: var(--bg);
+  padding: 3px 8px 2px;
 }
 .feed-post__when {
   margin-left: auto;
