@@ -17,7 +17,7 @@ import { QuotedPostCard } from "./QuotedPostCard";
 import { Sheet } from "./Sheet";
 import { VerifiedBadge } from "./VerifiedBadge";
 import { badgeFor } from "@/lib/verification";
-import { profileMeta, timeAgo } from "@/lib/utils";
+import { timeAgo } from "@/lib/utils";
 import { splitContent } from "@/lib/text";
 import { InlineExternalLink } from "@/components/InlineExternalLink";
 import type { PostWithAuthor } from "@/lib/types";
@@ -160,7 +160,6 @@ export function PostCard({
   const author = post.author;
   const name = author?.prenom ?? "?";
   const pseudo = author?.pseudo ?? "";
-  const meta = profileMeta(author?.filiere, author?.niveau);
 
   /* La nature du contenu, dérivée de ce que la publication porte. C'est
      la même légende que la gouttière : le nom de la chose, écrit. */
@@ -271,7 +270,7 @@ export function PostCard({
                 font-display font-bold leading-tight transition-colors
                 group-hover/author:text-signal"
             >
-              {name}
+              <span className="feed-post__name">{name}</span>
               {author?.verified && (
                 <VerifiedBadge tier={badgeFor(author, author?.xp ?? 0)} size="inline" />
               )}
@@ -283,10 +282,7 @@ export function PostCard({
             <span className="feed-post__handle">@{pseudo}</span>
           ) : null}
           <span className="feed-post__kind">{kindLabel}</span>
-          <span className="feed-post__when">
-            {meta ? `${meta} · ` : ""}
-            {timeAgo(post.created_at)}
-          </span>
+          <span className="feed-post__when">{timeAgo(post.created_at)}</span>
           {/* Le menu des gestes rares vit dans l'en-tête, comme partout
               ailleurs : la barre d'actions reste une ligne de gestes
               quotidiens. */}

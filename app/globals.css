@@ -3941,8 +3941,17 @@ a,
   font-family: var(--font-display);
   font-size: 13px;
 }
+/* Le nom ne cède pas de place : c'est l'identité. Le pseudo, lui, est la
+   pièce qui s'efface en premier — il redit le nom. Le nom ne se rétracte
+   que lorsque la carte est assez étroite pour qu'il n'y ait plus rien
+   d'autre à retirer. */
 .feed-post__meta > button:first-child {
   flex: none;
+}
+.feed-post__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .feed-post__handle {
@@ -3990,4 +3999,22 @@ a,
   .feed-post__rail { width: 52px; padding-right: 12px; }
   .feed-post__body { padding-left: 0; }
   [data-feed-density="compact"] .feed-post__body { padding-left: 0; }
+}
+
+/* ── La ligne de métadonnées se compte selon sa propre largeur ──
+   Ce n'est pas la largeur de l'écran qui décide, c'est celle de la carte :
+   le fil est une colonne fluide. En dessous de 430 px de carte, le pseudo
+   tombe — il redit le nom. En dessous de 370 px, la nature écrite tombe
+   aussi : la gouttière la porte déjà, en texture. La date, elle, ne tombe
+   jamais : c'est la pièce qui dit si le fil est vivant. */
+.feed-post__content { container-type: inline-size; }
+@container (max-width: 430px) {
+  .feed-post__handle { display: none; }
+}
+@container (max-width: 370px) {
+  .feed-post__kind { display: none; }
+  .feed-post__meta { gap: 8px; }
+}
+@container (max-width: 380px) {
+  .feed-post__meta > button:first-child { flex: 0 1 auto; min-width: 0; }
 }
