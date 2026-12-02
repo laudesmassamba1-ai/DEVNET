@@ -35,7 +35,7 @@ export function LoadingLogo({
         <Logo size={px} className="h-full w-full opacity-80" />
         <span
           aria-hidden="true"
-          className="mo-spin absolute -inset-1 rounded-full border-2
+          className="mo-spin absolute -inset-1 border-2
             border-line-2 border-t-signal"
         />
       </span>

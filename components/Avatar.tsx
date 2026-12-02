@@ -49,11 +49,11 @@ export function Avatar({
     <div
       aria-hidden="true"
       className={`flex shrink-0 items-center justify-center overflow-hidden
-        /* Cadre circulaire : la maquette roundit toutes les figures
-           d'identité, de la rangée de contributions au rail. Une
-           composition géométrique reste lisible dans un disque ; un
-           carré posé à côté de trois disques jure. */
-        rounded-full border border-line bg-surface
+        /* Figure chanfreinée, jamais disque : la charte ne connaît qu'un
+           seul angle, droit, et coupe l'angle supérieur gauche de toute
+           figure d'identité au douzième de son côté. Le cercle était la
+           règle de l'itération d'avant ; elle est caduque. */
+        da-chanfrein border border-line bg-surface
         ${SIZE[size]} ${className}`}
     >
       {src ? (

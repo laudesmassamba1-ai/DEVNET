@@ -58,7 +58,7 @@ export function ContribStrip({
                   handle={me.pseudo}
                   name={me.prenom}
                   src={me.avatar_url}
-                  className="size-full rounded-full border-0"
+                  className="size-full border-0"
                 />
                 <span className="da-strip__dot" aria-hidden="true" />
               </span>
@@ -92,7 +92,7 @@ export function ContribStrip({
                     handle={c.author?.pseudo}
                     name={c.author?.prenom}
                     src={c.author?.avatar_url}
-                    className="size-full rounded-full border-0"
+                    className="size-full border-0"
                   />
                   <span className="da-strip__dot" aria-hidden="true" />
                 </span>

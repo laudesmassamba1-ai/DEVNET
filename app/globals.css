@@ -524,6 +524,26 @@
   .da-topbar__menu { display: flex; }
 }
 
+/* Le chanfrein, en utilitaire : n'importe quelle figure d'identité se
+   coupe un angle en haut à gauche, du côté ÷ φ³. La valeur se règle par
+   `--chanfrein` quand la figure sort de 34 px. Un clip-path ne se
+   combine pas avec un border-radius : les figures chanfreinées ne
+   portent donc aucun rayon. */
+.da-chanfrein {
+  /* 23,6 %, c'est 1 ÷ φ³ : la coupe se lit sur n'importe quelle figure,
+     de 20 à 34 px, sans qu'on ait à recalculer un pixel à chaque taille.
+     Les pourcentages d'un polygone se lisent sur la largeur et la
+     hauteur — sur un carré, la coupe reste à 45°. */
+  --chanfrein: 23.6%;
+  clip-path: polygon(
+    0 var(--chanfrein),
+    var(--chanfrein) 0,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
+}
+
 /* L'avatar : 34 px chanfreinés de 8 (côté ÷ φ³), l'angle coupé en haut à
    gauche comme la marque et comme les avatars du panneau. */
 .da-topbar__me {

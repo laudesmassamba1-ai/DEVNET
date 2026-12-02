@@ -180,7 +180,7 @@ export function DaDock({
               handle={profile.pseudo}
               name={profile.prenom}
               src={profile.avatar_url}
-              className="size-7 shrink-0 rounded-full border-0"
+              className="size-7 shrink-0 border-0"
             />
           </Link>
         )}
