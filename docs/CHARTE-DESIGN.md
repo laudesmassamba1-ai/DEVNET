@@ -253,10 +253,55 @@ Verbes à l'**infinitif**, **un mot quand c'est possible** :
 8. Aucun **contenu fabriqué**.
 9. Aucun **emoji décoratif** dans l'interface de l'app.
 10. Aucune **animation de mise en page** (largeur, hauteur, marge animées).
+11. Aucun **ressort** : une courbe dont un contrôle sort de 0 à 1 est une erreur, pas un style.
 
 ---
 
-## 8. Bons et mauvais exemples
+## 8. Mouvement
+
+**Le mouvement d'un instrument ne se remarque pas.** Il acquitte un geste,
+il ne l'illustre pas. Trois choses le règlent : la courbe, la durée,
+l'amplitude.
+
+**Deux courbes, pas une de plus.**
+
+| Intention | Courbe | Elle fait quoi |
+|---|---|---|
+| Un élément se déplace, change d'état | `cubic-bezier(0.2, 0, 0, 1)` | part vite, se pose longtemps |
+| Une couleur change (fond, filet, opacité) | `cubic-bezier(0.45, 0, 0.55, 1)` | aller-retour symétrique, discret |
+| Un contenu apparaît pour la première fois | `cubic-bezier(0.16, 1, 0.3, 1)` | décélération longue, sans rebond |
+
+**Aucune de ces courbes ne dépasse 1.** Un dépassement — la valeur qui
+sort de sa cible avant d'y revenir — est un ressort. Un ressort se voit,
+et ce qu'il dit est « jouet ». Une fiche qu'on pose sur un bureau ne
+rebondit pas trois fois. Concrètement, sont partis : `cubic-bezier(0.34,
+1.4, 0.64, 1)` sous la flèche de vote, `cubic-bezier(0.2, 0.9, 0.3, 1.2)`
+et sa rotation de −12° à l'allumage d'une intention, le survol qui montait
+à 1,18 puis redescendait par 0,96, et le tournoiement à 90° de l'icône
+d'écrire.
+
+**L'échelle des durées.** 90 ms (appui), 140 ms (survol, couleur), 180 ms
+(état, entrée), 200 ms (sortie lente), 300 ms (éclat d'une réaction),
+720 ms (le filet qui se trace). Une valeur hors de cette liste est une
+durée qu'on n'a pas choisie. Le `120ms` et le `160ms` qui traînaient sont
+rentrés dans l'échelle.
+
+**L'amplitude.** 1 px de translation au survol, 4 % de croissance, 6 px de
+déplacement pour une flèche. Un mouvement qui se lit depuis l'autre bout de
+la pièce n'est pas un retour d'état, c'est un spectacle.
+
+**Un état actif s'inverse, il ne bouge pas.** Le geste qui signale
+l'intention courante est le renversement encre/papier du cartouche, pas un
+transport. C'est pour ça que l'icône allumée ne fait plus la roue.
+
+**Et le mot par défaut.** Une transition à qui on n'a pas donné de courbe
+prenait `ease`, la courbe du navigateur — pas un choix, une absence de
+choix. Elle est fixée à la source (`--default-transition-timing-function`)
+: ce que personne ne règle ressemble à ce que tout le monde règle.
+
+---
+
+## 9. Bons et mauvais exemples
 
 ### ✓ Ce qui est bien
 
@@ -287,7 +332,7 @@ Méta                KOFFI · IL Y A 2 H       mono, capitales, gris méta
 
 ---
 
-## 9. Ce qui reste ouvert
+## 10. Ce qui reste ouvert
 
 Ces points ne sont pas tranchés. Ils ne sont pas des trous dans la charte : ce sont
 des décisions qui attendent leur moment.
@@ -299,7 +344,7 @@ des décisions qui attendent leur moment.
 
 ---
 
-## 10. Trajectoire
+## 11. Trajectoire
 
 | Étape | Contenu | Quand |
 |---|---|---|

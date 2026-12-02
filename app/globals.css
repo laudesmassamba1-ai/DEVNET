@@ -128,13 +128,20 @@
      bouton et le clignotement d'un curseur n'ont pas la même physique.
      On sépare donc cinq intention, chacune avec sa courbe.
 
-     entrance   — un contenu apparaît. Décélération longue, aucun rebond.
-     spring     — une surface est manipulée. Léger dépassement : la
-                  surface « se pose » comme une fiche posée sur un bureau.
-     continuous — mouvement de fond (respiration). Aller-retour symétrique.
-     timing     — rythme machine (curseur). En marches, jamais dégradé :
+     entrance — un contenu apparaît. Décélération longue, aucun rebond.
+     spring — une surface est manipulée. Elle se pose, elle ne revient
+                  pas sur sa cible : aucune de ces courbes ne dépasse 1.
+     continuous — mouvement de fond, et couleur qui change. Aller-retour
+                  symétrique, le seul cas où l'on part doucement.
+     timing — rythme machine (curseur). En marches, jamais dégradé :
                   un curseur qui s'estompe est un curseur de page web.
-     pop        — confirmation (compteur, badge). Dépassement franc.
+     pop — confirmation (compteur, badge). Franche, pas rebondie.
+
+     Aucune courbe ici ne dépasse 1. Un dépassement — la valeur qui sort
+     de sa cible avant d'y revenir — est un ressort, et un ressort se
+     voit : il dit « jouet ». Une interface qui se veut un instrument
+     pose ses gestes et n'en reparle plus. C'est la différence entre une
+     fiche qu'on pose sur un bureau et une balle qui rebondit dessus.
      ═══════════════════════════════════════════════════════════════ */
   --ease-entrance:  cubic-bezier(0.16, 1, 0.30, 1);
   --ease-spring:    cubic-bezier(0.2, 0, 0, 1);
@@ -150,6 +157,15 @@
      l'utilisateur retape. */
   --ease-snap:      cubic-bezier(0.16, 1, 0.3, 1);
 
+  /* Le geste par défaut de la maison. Tant que cette valeur n'était pas
+     posée, les mille cent quatre-vingt-quatre transitions que personne
+     n'avait réglées — la plupart venues des utilitaires Tailwind —
+     partaient en `ease`, la courbe du navigateur : pas un choix, une
+     absence de choix. Toute transition non déclarée suit donc la courbe
+     d'entrée, sur la durée du micro-feedback. */
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  --default-transition-duration: 140ms;
+
   /* ── Durées : une échelle courte, pas une liste de valeurs arbitraires ── */
   --d-instant:  90ms;   /* réaction immédiate (press) */
   --d-fast:    140ms;   /* micro-feedback (survol, toggle) */
@@ -160,7 +176,12 @@
   --d-story:  6000ms;   /* durée d'une story */
   --d-caret:  1060ms;   /* cadence du clignotement du curseur */
   --d-orbit:  1100ms;   /* une révolution complète (attente, chargement) */
-  --d-burst:   300ms;   /* éclat d'une réaction posée */
+  --d-burst: 300ms; /* éclat d'une réaction posée */
+  /* Le filet qui se trace sous un titre : un temps long, le seul du
+     système, parce qu'il ne répond à personne — il déclare une section.
+     Il était écrit 700 ms d'un côté, 760 ms de l'autre : deux durées
+     pour un seul geste. */
+  --d-trait: 720ms;
 
   /* ── Rythme de cascade ──
      La cascade est calculée en JavaScript (`Stagger`), pas en CSS : les
@@ -488,7 +509,7 @@
   color: var(--tx-4);
   font-family: var(--font-mono);
   font-size: 12px;
-  transition: border-color 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: border-color var(--d-fast) var(--ease-continuous);
 }
 .da-topbar__search:hover { border-color: var(--or); }
 .da-topbar__search:focus-within { border-color: var(--or); }
@@ -573,8 +594,9 @@
   border: 1px solid transparent;
   border-radius: var(--radius-chip);
   color: var(--mu);
-  transition: color var(--d-fast) ease, background-color var(--d-fast) ease,
-    border-color var(--d-fast) ease;
+  transition: color var(--d-fast) var(--ease-continuous),
+ background-color var(--d-fast) var(--ease-continuous),
+    border-color var(--d-fast) var(--ease-continuous);
 }
 .da-topbar__ic:hover { color: var(--tx); background: var(--s2); border-color: var(--ln); }
 .da-topbar__dot {
@@ -597,7 +619,7 @@
   border-radius: var(--radius-pill);
   color: var(--mu);
   background: var(--s2);
-  transition: border-color var(--d-fast) ease;
+  transition: border-color var(--d-fast) var(--ease-continuous);
 }
 .da-topbar__me:hover { border-color: var(--or); color: var(--tx); }
 
@@ -639,7 +661,8 @@
   color: var(--mu);
   font-size: 14px;
   font-weight: 550;
-  transition: background-color var(--d-fast) ease, color var(--d-fast) ease;
+  transition: background-color var(--d-fast) var(--ease-continuous),
+ color var(--d-fast) var(--ease-continuous);
 }
 .da-dir__item:hover { background: var(--s2); color: var(--tx); }
 .da-dir__item--on {
@@ -707,7 +730,7 @@
   letter-spacing: -0.01em;
   /* Aucune ombre, aucun halo : la porte d'écriture se repère à son
      remplissage blanc plein sur fond d'encre, pas à une lueur. */
-  transition: background-color var(--d-fast) ease, color var(--d-fast) ease;
+  transition: background-color var(--d-fast) var(--ease-continuous), color var(--d-fast) var(--ease-continuous);
 }
 .da-dir__publish:hover { background: var(--or-hover); }
 .da-dir__publish:active { background: var(--w4); }
@@ -731,18 +754,21 @@ body:has(.da-app) {
   color: var(--tx);
 }
 
-.da-ico { transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1), color 160ms ease; }
+.da-ico {
+ transition: transform var(--d-base) var(--ease-spring),
+ color var(--d-fast) var(--ease-continuous);
+}
 .da-nav:hover .da-ico,
 .da-dir__item:hover .da-ico { transform: translateY(-1px) rotate(-6deg) scale(1.08); }
-.da-nav--on .da-ico { animation: da-ico-pop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
-.da-dir__publish:hover .da-ico,
-.da-nav--publish:hover .da-ico { animation: da-ico-spin 560ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* Une intention qui s'allume ne fait pas la roue : l'icône monte de 0,92
+   à 1 en 180 ms, même courbe et même famille de durée que le reste. Le
+   tournoiement de 560 ms au survol et le dépassement de la courbe à 1,2
+   étaient les deux gestes de l'interface qui s'excusaient d'exister.
+   L'état d'une intention se lit par inversion, pas par mouvement. */
+.da-nav--on .da-ico { animation: da-ico-pop var(--d-base) var(--ease-spring); }
 @keyframes da-ico-pop {
-  0% { transform: scale(0.7) rotate(-12deg); }
-  100% { transform: none; }
-}
-@keyframes da-ico-spin {
-  to { transform: rotate(90deg); }
+ 0% { transform: scale(0.92); }
+ 100% { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .da-ico, .da-nav--on .da-ico, .da-dir__publish:hover .da-ico { animation: none; transition: none; transform: none; }
@@ -815,7 +841,8 @@ body:has(.da-app) {
   height: 40px;
   border-radius: var(--radius-chip);
   color: var(--mu);
-  transition: background-color 120ms, color 120ms;
+  transition: background-color var(--d-fast) var(--ease-continuous),
+ color var(--d-fast) var(--ease-continuous);
 }
 .da-nav:hover { background: var(--s2); color: var(--tx); }
 .da-nav--on { background: var(--s2); color: var(--tx); }
@@ -992,7 +1019,8 @@ body:has(.da-app) {
   color: var(--gd);
   font-family: var(--font-mono);
   font-size: 14px;
-  transition: border-color 120ms, color 120ms;
+  transition: border-color var(--d-fast) var(--ease-continuous),
+ color var(--d-fast) var(--ease-continuous);
 }
 .da-tag:hover { border-color: var(--or); color: var(--or); }
 .da-tile {
@@ -1080,7 +1108,7 @@ body:has(.da-app) {
   background: var(--bl);
   transform: scaleX(0);
   transform-origin: left center;
-  animation: da-trait 760ms cubic-bezier(0.16, 1, 0.3, 1) 120ms forwards;
+  animation: da-trait var(--d-trait) var(--ease-entrance) var(--d-fast) forwards;
 }
 
 .da-hero__kick {
@@ -1313,10 +1341,12 @@ body:has(.da-app) {
    est ce qui fait lire le mouvement comme une « réponse » et non comme
    une interpolation. */
 @keyframes hoverPop {
-  0%   { transform: scale(1); }
-  38%  { transform: scale(1.18); }
-  70%  { transform: scale(0.96); }
-  100% { transform: scale(1); }
+ /* Une seule excursion, et jamais sous la valeur de départ : monter à
+ 1,18 puis redescendre par 0,96, c'est deux secousses. Le geste monte,
+ il redescend — il ne tangue pas. */
+ 0% { transform: scale(1); }
+ 45% { transform: scale(1.06); }
+ 100% { transform: scale(1); }
 }
 
 /* ── Continus ── */
@@ -2953,7 +2983,7 @@ a,
 }
 
 .floating-dock-in {
-  animation: fd-rise 240ms var(--ease-spring) both;
+  animation: fd-rise var(--d-slow) var(--ease-spring) both;
 }
 
 .floating-dock-out {
@@ -2966,12 +2996,12 @@ a,
 }
 
 .floating-dock-bubble {
-  animation: fd-bubble 160ms var(--ease-spring) both;
+  animation: fd-bubble var(--d-base) var(--ease-spring) both;
 }
 
 .fd-icon-pulse {
   display: inline-flex;
-  animation: fd-icon 380ms var(--ease-spring) both;
+  animation: fd-icon var(--d-burst) var(--ease-spring) both;
 }
 /* Les trames décoratives (scanlines, hachures) ne sont plus un matériau :
    une surface pleine suffit. */
@@ -3025,7 +3055,7 @@ a,
 .da-heat1 { background: var(--heat-1); }
 .da-heat2 { background: var(--heat-2); }
 .da-heat3 { background: var(--heat-3); }
-.da-hover-or { transition: background-color var(--d-fast) ease; }
+.da-hover-or { transition: background-color var(--d-fast) var(--ease-continuous); }
 .da-hover-or:hover { background: color-mix(in srgb, var(--or) 88%, white); }
 
 /* Le filet disparaît : la case se lit par sa valeur seule, bord comprise. */
@@ -3095,7 +3125,7 @@ a,
   background: transparent;
   color: inherit;
   text-align: left;
-  transition: background-color var(--d-fast) ease;
+  transition: background-color var(--d-fast) var(--ease-continuous);
 }
 .da-strip__btn:hover { background: var(--s2); }
 .da-strip__av {
@@ -3155,8 +3185,8 @@ a,
   background: transparent;
   color: var(--mu);
   font-size: 13px;
-  transition: color var(--d-fast) ease, border-color var(--d-fast) ease,
-    background-color var(--d-fast) ease, transform var(--d-fast) ease;
+  transition: color var(--d-fast) var(--ease-continuous), border-color var(--d-fast) var(--ease-continuous),
+    background-color var(--d-fast) var(--ease-continuous), transform var(--d-fast) var(--ease-spring);
 }
 .da-tool:hover { color: var(--tx); border-color: var(--or); background: var(--s2); transform: translateY(-1px); }
 .da-tool:active { transform: translateY(0); }
@@ -3183,8 +3213,8 @@ a,
   color: var(--tx);
   font-size: 13px;
   font-weight: 600;
-  transition: border-color var(--d-fast) ease, background-color var(--d-fast) ease,
-    transform var(--d-fast) ease;
+  transition: border-color var(--d-fast) var(--ease-continuous), background-color var(--d-fast) var(--ease-continuous),
+    transform var(--d-fast) var(--ease-spring);
 }
 .da-runbar__btn:hover { border-color: var(--or); background: var(--s2); transform: translateY(-1px); }
 .da-runbar__btn:active { transform: translateY(0); }
@@ -3222,7 +3252,7 @@ a,
   background: transparent;
   color: inherit;
   text-align: left;
-  transition: background-color var(--d-fast) ease;
+  transition: background-color var(--d-fast) var(--ease-continuous);
 }
 .da-build:hover { background: var(--s2); }
 .da-build__name {
@@ -3389,9 +3419,9 @@ a,
   background: none;
   color: var(--tx-4);
   cursor: pointer;
-  transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1),
-              color 160ms cubic-bezier(0.2, 0, 0, 1),
-              border-color 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: background-color var(--d-fast) var(--ease-continuous),
+              color var(--d-fast) var(--ease-continuous),
+              border-color var(--d-fast) var(--ease-continuous);
 }
 .da-vue:hover { border-color: var(--bl); color: var(--tx); }
 .da-vue:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
@@ -3498,13 +3528,13 @@ a,
   color: var(--w2);
   font-size: 12px;
   letter-spacing: 0.01em;
-  transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+  transition: color var(--d-fast) var(--ease-continuous), background-color var(--d-fast) var(--ease-continuous), border-color var(--d-fast) var(--ease-continuous);
 }
 .da-key__ic {
   position: relative;
   display: block;
   line-height: 0;
-  transition: transform 140ms var(--ease-spring, cubic-bezier(0.2, 0.8, 0.2, 1));
+  transition: transform var(--d-fast) var(--ease-spring);
 }
 .da-key:hover .da-key__ic { transform: translateY(-1.5px); }
 /* Le libellé n'est pas animé en largeur : animer `max-width`, c'est
@@ -3583,7 +3613,7 @@ a,
   border-radius: 9px;
   color: var(--w3);
   font-size: 13.5px;
-  transition: color 120ms ease, background-color 120ms ease;
+  transition: color var(--d-fast) var(--ease-continuous), background-color var(--d-fast) var(--ease-continuous);
 }
 .da-dock__row:hover { color: var(--v0); background: var(--w5); }
 .da-dock__row--danger { color: var(--w2); }
@@ -3707,7 +3737,7 @@ a,
   color: var(--mu);
   font-size: 14px;
   font-weight: 550;
-  transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+  transition: color var(--d-fast) var(--ease-continuous), background-color var(--d-fast) var(--ease-continuous), border-color var(--d-fast) var(--ease-continuous);
 }
 
 .da-side2__item:hover { color: var(--tx); border-color: var(--ln); }
@@ -3756,7 +3786,7 @@ a,
   border: 1px solid var(--ln);
   border-radius: var(--radius-card);
   color: var(--mu);
-  transition: border-color 120ms ease;
+  transition: border-color var(--d-fast) var(--ease-continuous);
 }
 .da-side2__me:hover { border-color: var(--tx-4); }
 .da-side2__mename {
@@ -3791,7 +3821,7 @@ a,
   font-size: 13.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  transition: background-color 120ms ease;
+  transition: background-color var(--d-fast) var(--ease-continuous);
 }
 .da-side2__publish:hover { background: var(--w4); }
 .da-side2__publish kbd { margin-left: auto; }
@@ -3900,8 +3930,8 @@ a,
   color: var(--ink);
   opacity: 0.42;
   text-decoration: none;
-  transition: opacity 160ms cubic-bezier(0.2, 0, 0, 1),
-              transform 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: opacity var(--d-fast) var(--ease-continuous),
+              transform var(--d-fast) var(--ease-spring);
 }
 .da-spine__item:hover { opacity: 0.9; transform: translateY(-1px); }
 .da-spine__item:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; opacity: 1; }
@@ -3948,8 +3978,8 @@ a,
   color: var(--bl);
   border: 0;
   cursor: pointer;
-  transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1),
-              color 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: background-color var(--d-fast) var(--ease-continuous),
+              color var(--d-fast) var(--ease-continuous);
 }
 .da-spine__door:hover { background: var(--or); color: var(--w5); }
 .da-spine__door:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -4054,7 +4084,7 @@ a,
   position: relative;
   display: flex;
   align-items: stretch;
-  transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: background-color var(--d-fast) var(--ease-continuous);
 }
 .feed-post:hover { background: var(--s2); }
 
@@ -4071,7 +4101,7 @@ a,
   background: var(--bl);
   transform: scaleX(0);
   transform-origin: left center;
-  animation: da-trait 700ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: da-trait var(--d-trait) var(--ease-entrance) forwards;
 }
 .feed-post:last-of-type::after { display: none; }
 @keyframes da-trait { to { transform: scaleX(1); } }
@@ -4139,8 +4169,10 @@ a,
 .feed-post__vote svg { width: 17px; height: 11px; }
 .feed-post__vote .chev,
 .feed-post__vote .n {
-  transition: transform 240ms cubic-bezier(0.34, 1.4, 0.64, 1),
-              color 200ms linear;
+  /* Une flèche de vote se déplace, elle ne rebondit pas : la courbe à
+ dépassement faisait sortir la translation de sa cible puis revenir. */
+ transition: transform var(--d-fast) var(--ease-spring),
+ color var(--d-fast) var(--ease-continuous);
 }
 .feed-post__vote .chev { line-height: 0; }
 .feed-post__vote .n {
@@ -4270,9 +4302,9 @@ a,
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1),
-              color 160ms cubic-bezier(0.2, 0, 0, 1),
-              border-color 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: background-color var(--d-fast) var(--ease-continuous),
+              color var(--d-fast) var(--ease-continuous),
+              border-color var(--d-fast) var(--ease-continuous);
 }
 .feed-post__a:hover { background: var(--bl); color: var(--ink); }
 .feed-post__a:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
@@ -4394,7 +4426,7 @@ a,
   text-transform: uppercase;
   color: var(--tx-4);
   cursor: pointer;
-  transition: color 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: color var(--d-fast) var(--ease-continuous);
 }
 .da-notice__acte:hover { color: var(--or); }
 .da-notice__acte:disabled { opacity: 0.4; cursor: default; }
