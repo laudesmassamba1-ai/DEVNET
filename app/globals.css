@@ -408,9 +408,9 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 48px;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--ln);
+  height: 64px;
+ padding: 0 24px;
+ border-bottom: 1px solid var(--bl);
   background: var(--s1);
 }
 .da-topbar__menu {
@@ -675,8 +675,12 @@ body:has(.da-app) {
      au lieu d'être fixé à 640 px, et des gouttières séparent les
      panneaux au lieu de les coller. Au-delà de 1720 px, on cesse
      d'étirer — la mesure de lecture a une limite. */
-  grid-template-columns: 248px minmax(0, 1fr) 320px;
-  column-gap: 28px;
+  /* Les trois plans de la maquette, dans leur ordre : la tranche de 72 px,
+ la colonne de 833 px (dont 640 px de mesure de lecture), le panneau de
+ 275 px. Ils se touchent — c'est un filet de 3 px d'encre qui les sépare,
+ pas du vide : une frontière est un trait, pas une gouttière. */
+ grid-template-columns: 72px minmax(0, 833px) 275px;
+ column-gap: 0;
   justify-content: center;
   width: 100%;
   max-width: 1720px;
@@ -875,9 +879,21 @@ body:has(.da-app) {
 /* Le dock flotte en bas : la derniere publication doit pouvoir defiler
    entierement au-dessus de lui, sinon la plus basse reste introuvable. */
 .da-center { min-width: 0; padding: 28px 12px 116px; }
-.da-rail { position: sticky; top: 0; height: 100dvh; overflow-y: auto; padding: 32px 8px 32px 0; }
+/* Le troisième plan : 275 px de papier, collés à la colonne dont ils
+   commentent le contenu. La marge de gauche fait 48 px — 12 de
+   respiration contre le filet de 3 px, puis 36 de marge pendante où
+   pendent index et avatars. C'est ce chiffre de 36 qui a été raté deux
+   fois : sans lui, le panneau a deux bords gauches au lieu d'un. */
+.da-rail {
+  position: sticky;
+  top: 64px;
+  height: calc(100dvh - 64px);
+  overflow-y: auto;
+  background: var(--bg);
+  padding: 24px 32px 24px 48px;
+}
 .da-mobile { display: none; }
-.da-rail__inner { padding-left: 4px; }
+.da-rail__inner { padding-left: 0; }
 .da-rail__block { margin-top: 28px; padding-bottom: 24px; border-bottom: 1px solid var(--ln); }
 .da-label {
   color: var(--mu);
@@ -912,7 +928,10 @@ body:has(.da-app) {
 .da-tile__art { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 @media (max-width: 1179px) {
-  .da-app { grid-template-columns: minmax(0, 1fr); column-gap: 20px; }
+  /* Le panneau droit tombe en premier : il commente la colonne, il ne la
+     porte pas. La tranche, elle, reste — c'est la navigation, et 72 px
+     ne marchent pas sur la lecture. */
+  .da-app { grid-template-columns: 72px minmax(0, 1fr); column-gap: 0; }
   .da-app > .da-rail { display: none; }
   .da-app > .da-side2 { display: none; }
   .da-dir, .da-rail { display: none; }
@@ -964,14 +983,29 @@ body:has(.da-app) {
    titre en section d'or, chapô, puis le seul filet de 4 px de l'écran.
    ═══════════════════════════════════════════════════════════════ */
 .da-hero {
-  padding: 24px 0 22px;
-  /* Le seul trait épais de l'écran. Les autres filets valent 3 (région),
-     2 (bloc) ou 1 (interne) : l'épaisseur dit à quelle échelle un trait
-     agit. Celui-ci sépare la tête du fil, c'est-à-dire deux plans. */
-  border-bottom: 4px solid var(--tx);
+  /* 74 px à gauche : la gouttière de 5 et la marge de titre de 69 que
+     portent les publications en dessous. La tête et le fil partent donc
+     de la même verticale — c'est la règle qui a été ratée deux fois. */
+  position: relative;
+  padding: 28px 0 24px 74px;
+}
+/* Le seul trait épais de l'écran : 640 px de mesure, 4 px d'encre, posé
+   sur le bord du rectangle — jamais sur toute la largeur. Il se trace. */
+.da-hero::after {
+  content: "";
+  position: absolute;
+  left: 74px;
+  bottom: 0;
+  width: min(640px, calc(100% - 74px));
+  height: 4px;
+  background: var(--bl);
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: da-trait 760ms cubic-bezier(0.16, 1, 0.3, 1) 120ms forwards;
 }
 
 .da-hero__kick {
+  width: min(640px, 100%);
   display: flex;
   align-items: center;
   gap: 11px;
@@ -980,7 +1014,7 @@ body:has(.da-app) {
   font-size: 12px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--mu);
+  color: var(--tx-4);
 }
 .da-hero__rule {
   flex: 1;
@@ -996,7 +1030,7 @@ body:has(.da-app) {
   gap: 0;
 }
 .da-hero__title {
-  flex: 0 0 61.8%;
+  flex: 0 0 396px;
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(34px, 5.2vw, 47px);
@@ -1010,13 +1044,13 @@ body:has(.da-app) {
   color: var(--or);
 }
 .da-hero__side {
-  flex: 0 0 38.2%;
+  flex: 0 0 244px;
   padding-top: 5px;
 }
 .da-hero__chapo {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 14.5px;
+  font-size: 13.5px;
   line-height: 1.6;
   color: var(--tx);
 }
@@ -1110,12 +1144,15 @@ body:has(.da-app) {
   to   { opacity: 1; transform: none; }
 }
 
-/* `enterRise` porte la géométrie de l'entrée de panneau : le léger
-   `scale(0.985)` donne la impression qu'une surface se rapproche de
-   l'observateur, pas qu'elle glisse. */
+/* `enterRise` — le geste B de la maquette : l'apparition échelonnée. Elle
+   monte de 14 px, elle ne grandit pas. Un `scale` appliqué à une surface
+   qui tient l'écran entier rendait chaque pixel de la page faux de 1,5 %
+   (mesuré : 72 px de rail posés à 71, 833 de colonne à 821) et faisait
+   glisser le texte pendant la transformation. Une entrée d'échelle est une
+   animation de mise en page, et la charte n'en connaît aucune. */
 @keyframes enterRise {
-  from { opacity: 0; transform: translateY(16px) scale(0.985); }
-  to   { opacity: 1; transform: none; }
+ from { opacity: 0; transform: translateY(14px); }
+ to { opacity: 1; transform: none; }
 }
 
 @keyframes enterScale {
@@ -2425,71 +2462,23 @@ input[type="search"]::-webkit-search-decoration {
   z-index: 1;
 }
 
-[data-feed-density="comfortable"] .feed-post {
-  /* Une publication est une carte, pas une ligne de tableau : fond posé,
-     filet unique, coins francs, respiration. La respiration reste mesurée
-     — c'est le code qui doit avoir de la hauteur, pas le cadre. */
-  border: 1px solid var(--ln);
-  border-radius: var(--radius-card);
-  background: var(--s1);
-  box-shadow: none;
-  margin-bottom: 14px;
-  padding: 14px 16px 10px;
-}
-[data-feed-density="comfortable"] .feed-post:hover { border-color: var(--ln-strong, var(--mu)); }
-
-[data-feed-density="comfortable"] .feed-post__content {
-  padding-block: 2px 4px;
-  padding-inline: 0;
-}
-
-.feed-post__body { padding-left: 56px; }
-
-[data-feed-density="comfortable"] .feed-post__text {
-  max-width: 58ch;
-  font-size: 18px;
-  font-weight: 500;
+/* Les deux densités règlent le RYTHME, jamais le cadre. Un bord, un fond
+   et un rayon transformeraient la publication en carte posée sur la page :
+   l'écran de référence fait l'inverse — la carte est une bande du plan
+   blanc, fermée par son filet de 640 px, et seule une hauteur les sépare. */
+[data-feed-density="comfortable"] .feed-post__main { padding: 24px 0; }
+[data-feed-density="comfortable"] .feed-post__corps {
+  font-size: 14.5px;
   line-height: 1.6;
-  margin-bottom: 1.1rem;
 }
 
-[data-feed-density="compact"] .feed-post {
-  border: 1px solid var(--ln);
-  border-radius: var(--radius-card);
-  background: var(--s1);
-  box-shadow: none;
-  margin-bottom: 10px;
-  padding: 12px 14px 8px;
+[data-feed-density="compact"] .feed-post__main { padding: 14px 0; }
+[data-feed-density="compact"] .feed-post__corps {
+  font-size: 13.5px;
+  line-height: 1.5;
 }
-
-[data-feed-density="compact"] .feed-post__content {
-  padding-block: 16px 4px;
-  padding-inline: 0;
-}
-
-[data-feed-density="compact"] .feed-post__body { padding-left: 64px; }
-
-[data-feed-density="compact"] .feed-post__text {
-  margin-bottom: 0.45rem;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.55;
-  letter-spacing: -0.005em;
-}
-
-[data-feed-density="compact"] .feed-post__meta,
-[data-feed-density="compact"] .label-micro {
-  font-family: var(--font-mono, ui-monospace, monospace);
-}
-
-[data-feed-density="compact"] .feed-post__actions {
-  gap: 0.25rem;
-}
-
-[data-feed-density="compact"] .feed-post__actions button {
-  min-height: 44px;
-  border-radius: var(--radius-chip);
-}
+[data-feed-density="compact"] .feed-post__sujet { font-size: 23px; }
+[data-feed-density="compact"] .feed-post__acts { margin-top: 10px; }
 
 /* ── La coque sur téléphone ────────────────────────────────────────────
 
@@ -3176,27 +3165,145 @@ a,
 
 
 /* Ligne de sujet, rail droit : icône, nom, comptage dans une pastille. */
+/* ── Le panneau droit, sur la verticale de la maquette ──────────
+   Contenu à 953, index et avatars pendants à 917. Trois blocs, un seul
+   bord gauche pour les textes. */
+
+/* Un bloc : titre de 2 px d'encre (le rang « bloc » de l'échelle des
+   filets), puis ses lignes. 32 px entre deux blocs. */
+.da-blk { margin-bottom: 32px; }
+.da-blk:last-child { margin-bottom: 0; }
+.da-blk__ttl {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+  border-bottom: 2px solid var(--bl);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--tx-4);
+}
+.da-blk__ttl span { white-space: nowrap; }
+.da-blk__vide {
+  padding: 10px 0 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--tx-4);
+}
+.da-liste { list-style: none; margin: 0; padding: 0; }
+
+/* Une ligne : l'index pend hors du rectangle, le nom et le comptage
+   s'alignent sur la verticale du contenu. Ils partagent la ligne de base. */
 .da-tr {
   display: flex;
-  align-items: center;
-  gap: 9px;
+  align-items: baseline;
   width: 100%;
-  padding: 8px 4px;
+  min-height: 40px;
+  padding: 0;
   border-bottom: 1px solid var(--ln);
-  color: var(--mu);
-  transition: color var(--d-fast) ease, background-color var(--d-fast) ease;
+  color: inherit;
+  text-decoration: none;
 }
 .da-tr:last-child { border-bottom: 0; }
-.da-tr:hover { color: var(--tx); background: var(--s2); }
-.da-tr__name {
+.da-tr__ix {
+  flex: none;
+  width: 28px;
+  margin-left: -36px;
+  margin-right: 8px;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: var(--tx-4);
+  font-variant-numeric: tabular-nums;
+}
+.da-tr__nm {
   font-family: var(--font-display);
-  font-size: 14px;
-  font-weight: 550;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
   color: var(--tx);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
 }
+.da-tr:hover .da-tr__nm { transform: translateX(3px); }
+.da-tr__ct {
+  margin-left: auto;
+  padding-left: 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--tx-4);
+  font-variant-numeric: tabular-nums;
+  transition: color 200ms linear;
+}
+.da-tr:hover .da-tr__ct { color: var(--tx); }
+.da-tr:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+
+/* Une personne : le chanfrein pend à la même verticale que l'index.
+   28 px coupés à 7, soit le côté ÷ φ³. */
+.da-p {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  color: inherit;
+  text-decoration: none;
+}
+.da-p:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+.da-p__cham {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-left: -36px;
+  margin-right: 8px;
+  overflow: hidden;
+  border: 1px solid var(--bl);
+  clip-path: polygon(0 7px, 7px 0, 100% 0, 100% 100%, 0 100%);
+}
+.da-p__nm {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  line-height: 1.35;
+  color: var(--tx);
+}
+.da-p__m {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tx-4);
+}
+
+/* Le réglage de vue : la retenue s'inverse, elle ne se teinte pas. */
+.da-vue {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ln);
+  background: none;
+  color: var(--tx-4);
+  cursor: pointer;
+  transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1),
+              color 160ms cubic-bezier(0.2, 0, 0, 1),
+              border-color 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+.da-vue:hover { border-color: var(--bl); color: var(--tx); }
+.da-vue:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+.da-vue--on { background: var(--bl); border-color: var(--bl); color: var(--ink); }
 .da-rail__title {
   font-family: var(--font-display);
   font-size: 15px;
@@ -3647,158 +3754,175 @@ a,
    ═══════════════════════════════════════════════════════════════ */
 
 /* ── Niveau 1 · la tranche ──────────────────────────────────────
-   Le plan le plus sombre de l'écran. Elle ne se confond pas avec la
-   page : elle en est la tranche. 72 px d'icônes seules, 208 px avec
-   les libellés quand la largeur le permet — un libellé coupé au
-   milieu d'un mot n'est pas un libellé. */
+   72 px d'encre, icônes seules. La maquette ne fait pas de compromis
+   là-dessus : la tranche ne se déplie pas en panneau de libellés, parce
+   qu'une colonne qui porte des mots est une colonne qui se prend pour le
+   contenu. Les libellés passent à l'infobulle et au titre accessible.
+
+   Elle reste collée à l'écran : la porte d'écriture doit être à portée
+   quand on a descendu cent publications, pas en haut de la page. */
 .da-spine {
   width: 72px;
   flex: none;
+  position: sticky;
+  top: 64px;
+  align-self: start;
+  height: calc(100dvh - 64px);
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  background: var(--v0);
-  color: var(--w5);
-  border-right: 1px solid var(--v0);
+  align-items: center;
+  gap: 4px;
+  padding: 20px 0;
+  background: var(--bl);
+  color: var(--ink);
 }
 
+/* Le signe, en haut de la tranche. Dans la maquette la marque vit dans la
+   barre du haut ; ici la barre est partagée avec l'atelier, donc le
+   glyphes tient la tranche — mais à la taille d'une entrée, pas d'un
+   bandeau. */
 .da-spine__brand {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 12px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 64px;
-  padding: 0 21px;
-  color: var(--w5);
+  justify-content: center;
+  color: var(--ink);
   text-decoration: none;
 }
+.da-spine__brand:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
 .da-spine__mark { display: flex; line-height: 0; }
-.da-spine__brandname {
-  display: none;
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
+.da-spine__mark svg { width: 22px; height: 22px; }
+.da-spine__brandname { display: none; }
 
 .da-spine__list {
   list-style: none;
   margin: 0;
-  padding: 8px 0 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 4px;
 }
 
+/* Une entrée = 40 × 40, icône seule, à 42 % d'encre. La sélection ne se
+   teinte pas : l'icône passe à opacité pleine et un filet rouge de 3 × 22
+   se pend dans la marge, à -16 px. C'est tout ce que la couleur fait ici. */
 .da-spine__item {
   position: relative;
+  width: 40px;
+  height: 40px;
   display: flex;
   align-items: center;
-  gap: 14px;
-  height: 40px;
-  padding: 0 21px;
-  color: var(--w5);
+  justify-content: center;
+  color: var(--ink);
+  opacity: 0.42;
   text-decoration: none;
-  opacity: 0.44;
-  transition: opacity 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: opacity 160ms cubic-bezier(0.2, 0, 0, 1),
+              transform 160ms cubic-bezier(0.2, 0, 0, 1);
 }
-.da-spine__item:hover { opacity: 0.9; }
+.da-spine__item:hover { opacity: 0.9; transform: translateY(-1px); }
+.da-spine__item:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; opacity: 1; }
 .da-spine__item--on { opacity: 1; }
-/* Le repère retenu : un filet dans la marge, pas un fond de sélection.
-   La couleur ne peint pas l'état ; elle le signale. */
 .da-spine__item--on::after {
   content: "";
   position: absolute;
-  left: 0;
+  left: -16px;
   top: 50%;
   transform: translateY(-50%);
   width: 3px;
   height: 22px;
-  background: var(--rouge);
+  background: var(--or);
 }
-
 .da-spine__icon { display: flex; line-height: 0; flex: none; }
-.da-spine__label {
-  display: none;
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-.da-spine__n {
-  display: none;
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
-  color: var(--w2);
-}
-.da-spine__count {
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  color: var(--w5);
+.da-spine__icon svg { width: 19px; height: 19px; }
+.da-spine__label,
+.da-spine__n { display: none; }
+
+/* Le point de nouveauté : 6 px de rouge, en haut à droite de l'entrée.
+   Un chiffre dans la tranche serait illisible à 40 px ; le point dit
+   « il y a », le chiffre se lit dans la barre du haut. */
+.da-spine__dot {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--or);
 }
 
+/* La porte d'écriture. Blanche sur l'encre, jamais rouge : c'est le seul
+   moyen de la distinguer d'un onglet actif, qui est rouge. Elle vire au
+   rouge au survol — la couleur garde son rôle, demander quelque chose. */
 .da-spine__foot {
   margin-top: auto;
-  padding: 12px 0 18px;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
 }
-/* La porte d'écriture. Le seul rouge du rail : elle demande quelque
-   chose, et une chose qui demande se voit. */
 .da-spine__door {
+  width: 42px;
+  height: 42px;
+  margin-top: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  width: 42px;
-  height: 42px;
-  padding: 0;
+  background: var(--ink);
+  color: var(--bl);
   border: 0;
-  background: var(--rouge);
-  color: var(--w5);
   cursor: pointer;
-  transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1),
+              color 160ms cubic-bezier(0.2, 0, 0, 1);
 }
-.da-spine__door:hover { background: var(--rouge-fort); }
-.da-spine__door:focus-visible {
-  outline: 2px solid var(--w5);
-  outline-offset: 2px;
-}
-
-/* Dès qu'il reste de la place, le rail se donne un libellé : la largeur
-   passe à 208 px et l'index monospace rejoint la marge de titre. */
-@media (min-width: 1280px) {
-  .da-spine { width: 208px; }
-  .da-spine__brandname { display: block; }
-  .da-spine__label { display: block; }
-  .da-spine__n { display: block; width: 20px; text-align: right; }
-  .da-spine__item { padding: 0 20px 0 16px; }
-  .da-spine__door {
-    width: 100%;
-    margin: 0 16px;
-    width: calc(100% - 32px);
-    justify-content: flex-start;
-    padding: 0 14px;
-    border-radius: 999px;
-  }
-  .da-spine__foot { padding: 12px 0 18px; }
-}
+.da-spine__door:hover { background: var(--or); color: var(--w5); }
+.da-spine__door:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.da-spine__door svg { width: 19px; height: 19px; }
 
 /* ── Niveau 2 · les onglets de page ────────────────────────────
    Posés sur la mesure du contenu, jamais sur toute la largeur : ils
    se lisent comme un sur-titre de section, et jamais comme une
    seconde barre de navigation collée à la première. */
 .da-tabs {
+  position: relative;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
   padding-bottom: 10px;
   margin-bottom: 20px;
-  border-bottom: 2px solid var(--tx);
+}
+/* Le filet sous les onglets vaut 2 px — le rang « bloc » — et il mesure
+   640 px comme tout le reste : un trait qui traverse toute la colonne
+   séparerait deux régions qui n'existent pas. */
+.da-tabs::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--bl);
+}
+/* Sur l'écran de référence, la colonne ne porte pas de padding : les 74 px
+   viennent de la gouttière et de la marge de titre. Les blocs qui ne les
+   portent pas — les onglets, la tête de fil — vont donc chercher la
+   verticale du contenu. */
+.da-center--nu {
+  padding-left: 0;
+  padding-right: 0;
+  /* Le plan du milieu est blanc posé sur le papier, et sa frontière avec
+     le panneau est un trait de 3 px — le rang « région ». Pas de vide
+     entre les deux : une frontière est un trait. */
+  background: var(--s1);
+  border-right: 3px solid var(--bl);
+}
+.da-center--nu .da-tabs { padding-left: 74px; }
+.da-center--nu .da-tabs::after {
+  left: 74px;
+  width: min(640px, calc(100% - 74px));
 }
 .da-tabs__list {
   list-style: none;
@@ -3839,186 +3963,287 @@ a,
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   LA PUBLICATION — la maquette de référence, pièce par pièce.
-   `components/PostCard.tsx`. Trois pièces portent l'identité : la
-   gouttière qui dit ce qu'on va lire, la marge de titre où pendent
-   l'avatar, l'index et le vote, et le décalage de 32 px entre
-   l'en-tête et le corps.
+   LA PUBLICATION — l'écran de référence, repris mesure par mesure.
+   `components/PostCard.tsx`. Les verticales sont celles de la maquette :
+   la gouttière à 74, la marge de titre de 74 à 146, le rectangle de
+   contenu de 146 à 786 (640 px de mesure), le corps décalé à 178.
    ═══════════════════════════════════════════════════════════════ */
+
 .feed-post {
+  position: relative;
   display: flex;
   align-items: stretch;
+  transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1);
 }
+.feed-post:hover { background: var(--s2); }
 
-/* ── La gouttière ──
-   5 px de texture, pas de couleur : trait plein = code, double trait =
-   projet, filet doux = texte. On sait ce qu'on va lire avant d'avoir lu
-   un mot. C'est la signature de l'app. */
+/* Le filet de fin : 640 px d'encre à 1 px, posé sur la mesure, jamais
+   sur toute la largeur. Il se trace au lieu d'apparaître — un trait qui
+   se dessine dit « ici finit une publication ». */
+.feed-post::after {
+  content: "";
+  position: absolute;
+  left: 74px;
+  bottom: 0;
+  width: min(640px, 100% - 74px);
+  height: 1px;
+  background: var(--bl);
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: da-trait 700ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.feed-post:last-of-type::after { display: none; }
+@keyframes da-trait { to { transform: scaleX(1); } }
+
+/* ── La gouttière (74 → 77) ──
+   5 px de texture qui disent la nature de ce qu'on va lire, avant le
+   premier mot. Quatre natures, quatre textures : trait plein pour le
+   code, pointillé pour une trouvaille, double trait pour un projet,
+   filet doux pour du texte. Ce ne sont pas des décors — la maquette les
+   nomme « la texture = la nature ». */
 .feed-post__gutter {
   width: 5px;
   flex: none;
-}
-.feed-post[data-kind="code"] .feed-post__gutter {
-  background: var(--tx);
-}
-/* Le double trait se fait de deux filets, pas d'un dégradé : la charte
-   interdit les dégradés, et un motif n'en est pas moins fait de traits. */
-.feed-post[data-kind="projet"] .feed-post__gutter {
-  border-left: 1.5px solid var(--tx);
-  border-right: 1.5px solid var(--tx);
-}
-.feed-post[data-kind="texte"] .feed-post__gutter {
   background: var(--ln);
 }
+.feed-post[data-kind="code"] .feed-post__gutter { background: var(--bl); }
+.feed-post[data-kind="trouvaille"] .feed-post__gutter {
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--bl) 0 5px,
+    transparent 5px 10px
+  );
+}
+.feed-post[data-kind="projet"] .feed-post__gutter {
+  background: linear-gradient(
+    to right,
+    var(--bl) 0 1.5px,
+    transparent 1.5px 3.5px,
+    var(--bl) 3.5px 5px
+  );
+}
 
-/* ── La marge de titre ──
-   L'identité entière y pende : l'avatar, le rang, le vote. Le rectangle
-   de contenu reste pur — c'est ce qui donne au corps sa ligne de départ. */
+/* ── La marge de titre (77 → 146) ──
+   Elle ne porte que deux choses : le rang et le vote. Pas l'avatar — la
+   maquette l'a retiré de là, et un visage dans la marge concurrence le
+   nom. Les deux pièces s'alignent à droite sur x = 128, donc à 18 px du
+   bord du rectangle. */
 .feed-post__rail {
-  width: 76px;
-  flex: none;
-  padding: 22px 18px 22px 0;
+  flex: 0 0 69px;
+  padding: 24px 18px 0 0;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0;
-}
-.feed-post__avatar {
-  margin-bottom: 14px;
 }
 .feed-post__index {
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.14em;
-  color: var(--tx-4);
   line-height: 1;
+  letter-spacing: 0.12em;
+  color: var(--tx-4);
+  margin-top: 5px;
   margin-bottom: 16px;
+  font-variant-numeric: tabular-nums;
 }
 .feed-post__vote {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 3px 2px;
+  padding: 0;
   border: 0;
   background: none;
-  color: var(--tx);
+  color: var(--bl);
   cursor: pointer;
+}
+.feed-post__vote svg { width: 17px; height: 11px; }
+.feed-post__vote .chev,
+.feed-post__vote .n {
   transition: transform 240ms cubic-bezier(0.34, 1.4, 0.64, 1),
               color 200ms linear;
 }
-.feed-post__vote:hover { transform: translateY(-3px); }
-.feed-post__vote:focus-visible {
-  outline: 2px solid var(--or);
-  outline-offset: 2px;
-}
-.feed-post__vote--on { color: var(--or); }
-.feed-post__vote-n {
+.feed-post__vote .chev { line-height: 0; }
+.feed-post__vote .n {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
+  color: var(--tx);
   font-variant-numeric: tabular-nums;
+  margin-top: 2px;
 }
+.feed-post:hover .feed-post__vote .chev { transform: translateY(-3px); }
+.feed-post:hover .feed-post__vote .n { transform: translateY(-2px); }
+.feed-post__vote--on,
+.feed-post__vote--on .n { color: var(--or); }
+.feed-post__vote:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
 
-/* ── Le rectangle de contenu ── */
-.feed-post__content {
-  flex: 1 1 auto;
+/* ── Le rectangle de contenu (146 → 786) ──
+   640 px, et pas un de plus : c'est la mesure de lecture. Il est posé à
+   gauche de sa colonne, avec les 119 px de marge extérieure à droite —
+   74 : 119 = 1 : φ. Le texte n'est pas centré, il est posé. */
+.feed-post__main {
+  flex: 0 1 640px;
   min-width: 0;
-  padding: 22px 0;
+  padding: 24px 0;
 }
 
-/* ── L'en-tête : une seule ligne de base ──
-   Il ne doit jamais se couper : le nom, la nature et la date partagent
-   une ligne. Le pseudo est la seule pièce qui cède de la place, par une
-   ellipse, et jamais la date — savoir quand c'est écrit est un besoin
-   plus grand que lire tout le pseudo. */
-.feed-post__meta {
+/* ── La ligne du haut : nom, nature, date ──
+   Une seule ligne de base, à 146. Les trois pièces ne cèdent pas leur
+   place : elles sont `nowrap` et la nature est écrite, pas suggérée. */
+.feed-post__l1 {
   display: flex;
   align-items: baseline;
-  flex-wrap: nowrap;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.feed-post__l1 > * { flex: none; white-space: nowrap; }
+.feed-post__who {
   font-family: var(--font-display);
   font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  color: var(--tx);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
 }
-/* Le nom ne cède pas de place : c'est l'identité. Le pseudo, lui, est la
-   pièce qui s'efface en premier — il redit le nom. Le nom ne se rétracte
-   que lorsque la carte est assez étroite pour qu'il n'y ait plus rien
-   d'autre à retirer. */
-.feed-post__meta > button:first-child {
-  flex: none;
-}
-.feed-post__name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.feed-post__handle {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.02em;
-  color: var(--tx-4);
-}
-/* La nature du contenu : une puce d'encre, texte blanc, angles vifs. Les
+.feed-post__who:hover { color: var(--or); }
+.feed-post__who:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+/* La nature : une puce d'encre pleine, texte blanc, angles vifs. Les
    angles vifs sont interdits pour ce qui se clique, pas pour ce qui se
-   lit — et l'écran de référence la porte pleine. Elle s'inverse avec le
-   thème, comme tout le reste. */
+   lit. Elle s'inverse avec le thème. */
 .feed-post__kind {
-  flex: none;
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
-  background: var(--tx);
-  color: var(--bg);
-  padding: 3px 8px 2px;
+  background: var(--bl);
+  color: var(--ink);
+  padding: 2px 7px;
 }
 .feed-post__when {
   margin-left: auto;
-  flex: none;
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--tx-4);
 }
-.feed-post__more { margin-left: 2px; }
+
+/* ── Le titre de la publication ──
+   Il mène, le corps suit. 29 px, c'est le deuxième cran de l'échelle
+   d'affichage (18 → 29 → 47, × φ) : le texte s'arrête à 18, l'affichage
+   reprend à 29. Il reste à 146, sur le bord du rectangle. */
+.feed-post__sujet {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 29px;
+  letter-spacing: -0.045em;
+  line-height: 1.06;
+  margin-bottom: 12px;
+  overflow-wrap: break-word;
+  color: var(--tx);
+}
 
 /* ── Le décalage ──
-   Le corps démarre 32 px derrière l'en-tête, et tous deux s'arrêtent sur
-   le même bord droit. C'est ce partage du bord de fin qui fait que le
-   décalage se lit comme une décision plutôt que comme un raté. */
-.feed-post__body { padding-left: 32px; }
-[data-feed-density="compact"] .feed-post__body { padding-left: 32px; }
+   Le corps, le code et les actions démarrent 32 px derrière, et
+   s'arrêtent sur le même bord droit. C'est ce partage du bord de fin qui
+   fait que le décalage se lit comme une décision et non comme un raté. */
+.feed-post__txt { margin-left: 32px; min-width: 0; }
+.feed-post__corps {
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+  color: var(--tx);
+}
+.feed-post__corps code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  background: var(--bg);
+  padding: 1px 6px;
+}
 
-/* Sous 700 px, la marge de titre se resserre et le décalage tombe : sur
-   320 px, 76 + 32 de marge laisseraient une colonne de lecture
-   illisible. La hiérarchie passe alors par l'échelle, pas par le retrait. */
+/* ── Les actions ──
+   Trois hauteurs de geste, pas cinq icônes. Le premier est plein de
+   contour, le second et le troisième sont en veilleuse ; un projet mène
+   à son dépôt et ce geste-là prend le rouge — la couleur reste au
+   signal, jamais au décor. */
+.feed-post__acts {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.feed-post__a {
+  height: 30px;
+  padding: 0 15px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--bl);
+  background: none;
+  color: var(--tx);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1),
+              color 160ms cubic-bezier(0.2, 0, 0, 1),
+              border-color 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+.feed-post__a:hover { background: var(--bl); color: var(--ink); }
+.feed-post__a:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+.feed-post__a--ghost { border-color: var(--ln); color: var(--tx-4); }
+.feed-post__a--ghost:hover {
+  background: none;
+  border-color: var(--bl);
+  color: var(--tx);
+}
+.feed-post__a--hot { background: var(--or); border-color: var(--or); color: var(--ink); }
+.feed-post__a--hot:hover { background: var(--or-hover); border-color: var(--or-hover); }
+
+/* ── Le repli, sous la mesure ──
+   En dessous de 700 px de carte, la marge de titre se resserre et le
+   décalage tombe : 74 + 32 de marge sur 320 px laisseraient une colonne
+   de lecture illisible. La hiérarchie passe alors par l'échelle, pas par
+   le retrait. Rien ne déborde, rien n'est tronqué. */
 @media (max-width: 699px) {
-  .feed-post__rail { width: 52px; padding-right: 12px; }
-  .feed-post__body { padding-left: 0; }
-  [data-feed-density="compact"] .feed-post__body { padding-left: 0; }
+  .feed-post__rail { flex-basis: 52px; padding-right: 12px; }
+  .feed-post::after { left: 57px; }
+  .feed-post__txt { margin-left: 0; }
+  .feed-post__sujet { font-size: 23px; }
 }
 
-/* ── La ligne de métadonnées se compte selon sa propre largeur ──
-   Ce n'est pas la largeur de l'écran qui décide, c'est celle de la carte :
-   le fil est une colonne fluide. En dessous de 430 px de carte, le pseudo
-   tombe — il redit le nom. En dessous de 370 px, la nature écrite tombe
-   aussi : la gouttière la porte déjà, en texture. La date, elle, ne tombe
-   jamais : c'est la pièce qui dit si le fil est vivant. */
-.feed-post__content { container-type: inline-size; }
-@container (max-width: 430px) {
-  .feed-post__handle { display: none; }
+/* Les boutons d'action existants gardent leurs icônes et leurs compteurs,
+   mais prennent la forme du plan : 30 px de haut, un contour, un texte
+   qui s'inverse au survol. La bordure du dessus est retirée — c'est le
+   filet de fin de carte qui ferme la publication, pas un second trait. */
+.feed-post__acts .feed-post__a,
+.feed-post__acts button {
+  height: 30px;
+  padding: 0 15px;
+  border: 1px solid var(--ln);
+  background: none;
+  color: var(--tx-4);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
 }
-@container (max-width: 370px) {
-  .feed-post__kind { display: none; }
-  .feed-post__meta { gap: 8px; }
+.feed-post__acts button:hover {
+  border-color: var(--bl);
+  background: var(--bl);
+  color: var(--ink);
 }
-@container (max-width: 380px) {
-  .feed-post__meta > button:first-child { flex: 0 1 auto; min-width: 0; }
+
+/* Sur une petite largeur, la section d'or se dépile : 396 + 244 ne tient
+   pas, et une colonne de 74 px de marge sur 320 px est de la marge, pas
+   de la lecture. Le plan reste, la géométrie s'adapte. */
+@media (max-width: 819px) {
+  .da-hero { padding-left: 8px; padding-right: 8px; }
+  .da-hero::after { left: 8px; width: calc(100% - 16px); }
+  .da-hero__top { flex-wrap: wrap; }
+  .da-hero__title,
+  .da-hero__side { flex: 1 1 100%; }
 }

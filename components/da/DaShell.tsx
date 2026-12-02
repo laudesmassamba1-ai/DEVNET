@@ -167,7 +167,15 @@ export function DaShell({
       {/* Le rail : cinq intentions, pas onze pages. Voir `lib/nav.ts`. */}
       <DaRail counts={{ message: unread.message }} onCompose={compose} />
 
-      <main className="da-center">
+      <main
+          className={
+            // L'écran de référence ne met pas de padding sur sa colonne :
+            // la verticale du contenu vient de la gouttière et de la marge
+            // de titre. Le fil est le premier plan à porter cette mesure ;
+            // les autres pages suivront, une par une.
+            pathname === "/feed" ? "da-center da-center--nu" : "da-center"
+          }
+        >
         {/* Niveau 2 : les sections de l'intention courante. La barre
             n'existe que si l'intention en a — pas de rubrique morte. */}
         <DaTabs node={destinationActive(pathname)} />

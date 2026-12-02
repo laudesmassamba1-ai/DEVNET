@@ -8,9 +8,22 @@ import { heatmap, todayKey } from "@/lib/gamification";
 import type { StoryWithAuthor } from "@/lib/types";
 import type { FeedDensity } from "@/lib/ui-preferences";
 
-/** Les quatre niveaux de gris de la grille, en aplats pleins. */
+/** Les quatre niveaux de la grille, en aplats pleins. */
 const GRID_LEVEL = ["da-heat0", "da-heat1", "da-heat2", "da-heat3"];
 
+/**
+ * Le panneau droit — 275 px de papier posés à droite de la colonne.
+ *
+ * Trois blocs, dans l'ordre de ce qu'on vient chercher : ce qui monte,
+ * qui travaille, ce que j'ai fait. Chacun porte un titre de 2 px
+ * d'encre — le rang « bloc » de l'échelle des filets.
+ *
+ * Une seule règle tient l'ensemble, et c'est elle qui a été ratée deux
+ * fois sur les captures précédentes : **la marge pendante**. Les index et
+ * les avatars sortent du rectangle de contenu, de 36 px, et s'alignent
+ * tous sur la même verticale. Un texte qui ne tombe pas sur cette
+ * verticale est un défaut, pas une nuance.
+ */
 export function FeedRail({
   density,
   onDensity,
@@ -37,51 +50,26 @@ export function FeedRail({
 
   return (
     <div className="da-rail__inner">
-      <section className="da-rail__block" aria-labelledby="da-display">
-        <div className="flex items-center justify-between">
-          <h2 id="da-display" className="da-rail__title">Affichage</h2>
-          <div className="flex gap-0.5 rounded-(--radius-chip) border border-line bg-surface p-0.5">
-            {views.map((view) => (
-              <button
-                key={view.value}
-                type="button"
-                onClick={() => onDensity(view.value)}
-                aria-label={view.label}
-                aria-pressed={density === view.value}
-                title={view.label}
-                /* La vue retenue s'inverse (blanc, encre) au lieu de
-                   prendre un fond gris : un état choisi n'est pas un
-                   état survolé. */
-                className={`flex size-8 items-center justify-center rounded-(--radius-chip) transition-colors ${
-                  density === view.value
-                    ? "bg-chalk text-void"
-                    : "text-chalk-4 hover:text-chalk"
-                }`}
-              >
-                <DaIcon name={view.icon} size={16} />
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="da-rail__block" aria-labelledby="da-tags">
-        <h2 id="da-tags" className="da-rail__title">Sujets qui montent</h2>
+      <section className="da-blk" aria-labelledby="da-tags">
+        <h2 id="da-tags" className="da-blk__ttl">
+          <span>Sujets qui montent</span>
+          <span>7 j</span>
+        </h2>
         {tags.length === 0 ? (
-          <p className="mt-3 font-mono text-12 text-chalk-4">
-            Aucun tag pour l’instant.
-          </p>
+          <p className="da-blk__vide">Aucun tag pour l’instant.</p>
         ) : (
-          <ul className="mt-2 flex flex-col">
-            {tags.map((item) => (
+          <ul className="da-liste">
+            {tags.slice(0, 6).map((item, i) => (
               <li key={item.tag}>
                 <Link
                   href={`/search?tag=${encodeURIComponent(item.tag)}`}
                   className="da-tr"
                 >
-                  <DaIcon name="chart" size={14} />
-                  <span className="da-tr__name">#{item.tag}</span>
-                  <span className="da-pill">{item.count}</span>
+                  <span className="da-tr__ix" aria-hidden="true">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className="da-tr__nm">#{item.tag}</span>
+                  <span className="da-tr__ct">{item.count}</span>
                 </Link>
               </li>
             ))}
@@ -94,24 +82,35 @@ export function FeedRail({
           montre la dernière ligne de chacune ; ici on lit qui travaille,
           pas ce qu'ils ont écrit. */}
       {builders.length > 0 && (
-        <section className="da-rail__block" aria-labelledby="da-builders">
-          <h2 id="da-builders" className="da-rail__title">Bâtisseurs actifs</h2>
-          <ul className="mt-1 flex flex-col">
-            {builders.map((b) => (
+        <section className="da-blk" aria-labelledby="da-builders">
+          <h2 id="da-builders" className="da-blk__ttl">
+            <span>Bâtisseurs actifs</span>
+          </h2>
+          <ul className="da-liste">
+            {builders.slice(0, 5).map((b) => (
               <li key={b.authorId}>
                 <Link
                   href={`/u/${b.author?.pseudo ?? ""}`}
-                  className="da-build"
+                  className="da-p"
                   aria-label={`${b.author?.pseudo ?? "inconnu"}, ${b.count} publication${b.count > 1 ? "s" : ""} dans les 24 heures`}
                 >
-                  <Avatar
-                    handle={b.author?.pseudo}
-                    name={b.author?.prenom}
-                    src={b.author?.avatar_url}
-                    className="size-8 shrink-0 rounded-full border-0"
-                  />
-                  <span className="da-build__name">{b.author?.pseudo ?? "inconnu"}</span>
-                  <span className="da-build__dot" aria-hidden="true" />
+                  {/* Le chanfrein : 28 px d'avatar coupés à 7 px, soit le
+                      côté ÷ φ³. Un rond serait un avatar comme ailleurs ;
+                      un angle coupé est une signature. */}
+                  <span className="da-p__cham" aria-hidden="true">
+                    <Avatar
+                      handle={b.author?.pseudo}
+                      name={b.author?.prenom}
+                      src={b.author?.avatar_url}
+                      className="size-full rounded-none border-0"
+                    />
+                  </span>
+                  <span>
+                    <span className="da-p__nm">{b.author?.pseudo ?? "inconnu"}</span>
+                    <span className="da-p__m">
+                      {b.count} contribution{b.count > 1 ? "s" : ""}
+                    </span>
+                  </span>
                 </Link>
               </li>
             ))}
@@ -119,12 +118,39 @@ export function FeedRail({
         </section>
       )}
 
-      <section className="da-rail__block" aria-labelledby="da-heat">
-        <div className="flex items-baseline justify-between">
-          <h2 id="da-heat" className="da-rail__title">Activité de contribution</h2>
-          <span aria-hidden="true" className="font-mono text-12 text-chalk-4">12 sem.</span>
-        </div>
+      <section className="da-blk" aria-labelledby="da-heat">
+        <h2 id="da-heat" className="da-blk__ttl">
+          <span>Activité</span>
+          <span>21 × 13</span>
+        </h2>
         <DaHeatmap activeDays={activeDays} />
+      </section>
+
+      {/* Le réglage de vue ferme le panneau : c'est un outil, pas une
+          information. Placé en tête, il concurrentait ce qu'on vient
+          lire. */}
+      <section className="da-blk" aria-labelledby="da-display">
+        <h2 id="da-display" className="da-blk__ttl">
+          <span>Affichage</span>
+        </h2>
+        <div className="mt-2 flex gap-1">
+          {views.map((view) => (
+            <button
+              key={view.value}
+              type="button"
+              onClick={() => onDensity(view.value)}
+              aria-label={view.label}
+              aria-pressed={density === view.value}
+              title={view.label}
+              /* La vue retenue s'inverse (encre, texte blanc) au lieu de
+                 prendre un fond gris : un état choisi n'est pas un état
+                 survolé. */
+              className={`da-vue${density === view.value ? " da-vue--on" : ""}`}
+            >
+              <DaIcon name={view.icon} size={16} />
+            </button>
+          ))}
+        </div>
       </section>
     </div>
   );
@@ -132,14 +158,14 @@ export function FeedRail({
 
 /**
  * Grille d'activité du lecteur — les mêmes dates que la base.
- * Douze semaines, cases de 9 px. Les jours vides restent visibles : une
+ * Douze semaines, cases carrées. Les jours vides restent visibles : une
  * grille qui n'en montre que les cases actives ment sur la régularité.
  */
 function DaHeatmap({ activeDays }: { activeDays: string[] }) {
   const { cells } = useMemo(() => heatmap(activeDays, todayKey(), 12), [activeDays]);
-  const flat = useMemo(() => cells.flat().filter((c) => !c.future), [cells]);
+  const flat = useMemo(() => cells.flat().filter((c) => !c.future), [activeDays]);
   return (
-    <div className="da-heat-grid mt-3 justify-between gap-[3px]">
+    <div className="da-heat-grid mt-3 gap-[3px]">
       {flat.map((c) => (
         <span
           key={c.day}

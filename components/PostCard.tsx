@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Avatar } from "./Avatar";
 import { LinkPreviewCard } from "./LinkPreviewCard";
 import { CodeBlock } from "./CodeBlock";
 import { DiffBlock, OutputBlock } from "./DiffBlock";
@@ -18,7 +17,7 @@ import { Sheet } from "./Sheet";
 import { VerifiedBadge } from "./VerifiedBadge";
 import { badgeFor } from "@/lib/verification";
 import { timeAgo } from "@/lib/utils";
-import { splitContent } from "@/lib/text";
+import { splitContent, splitSujet } from "@/lib/text";
 import { InlineExternalLink } from "@/components/InlineExternalLink";
 import type { PostWithAuthor } from "@/lib/types";
 
@@ -161,10 +160,24 @@ export function PostCard({
   const name = author?.prenom ?? "?";
   const pseudo = author?.pseudo ?? "";
 
-  /* La nature du contenu, dérivée de ce que la publication porte. C'est
-     la même légende que la gouttière : le nom de la chose, écrit. */
-  const kind = project ? "projet" : post.code || post.diff || post.output ? "code" : "texte";
-  const kindLabel = kind === "projet" ? "Projet" : kind === "code" ? "Code" : "Texte";
+  /* Les quatre natures de contenu, dérivées de ce que la publication
+     porte réellement — la gouttière, la puce et le panneau lisent la même
+     chose : le code s'exécute, la trouvaille se découvre, le projet se
+     construit, le texte se dit. */
+  const kind = project
+    ? "projet"
+    : post.code || post.diff || post.output
+      ? "code"
+      : post.link_url
+        ? "trouvaille"
+        : "texte";
+  const kindLabel =
+    kind === "projet" ? "Projet" : kind === "code" ? "Code" : kind === "trouvaille" ? "Trouvaille" : "Texte";
+
+  /* Le sujet est la première ligne du texte, quand elle tient en un sujet
+     et qu'il reste quelque chose derrière. Pas de colonne `titre` : on
+     lit ce qui est déjà écrit, on n'invente pas une donnée. */
+  const { sujet, texte: corps } = splitSujet(post.text);
 
   const likes = useCount(post.likes ?? 0);
   const comments = useCount(post.comments ?? 0);
@@ -200,18 +213,12 @@ export function PostCard({
           blocs. */}
       <div className="feed-post__gutter" aria-hidden="true" />
 
-      {/* ── La marge de titre ──
-          Index et vote y pendent, hors du rectangle de contenu. C'est ce
-          qui donne à la carte sa ligne de départ : le corps du texte
-          démarre 32 px plus à droite que l'en-tête. */}
+      {/* ── La marge de titre (77 → 146) ──
+          Elle ne porte que deux choses : le rang et le vote. Pas
+          l'avatar — la maquette l'a retiré de là, et un visage dans la
+          marge concurrence le nom. Les deux pièces s'alignent à droite,
+          à 18 px du bord du rectangle. */}
       <div className="feed-post__rail">
-        <Avatar
-          size="md"
-          handle={pseudo}
-          name={name}
-          src={author?.avatar_url}
-          className={`feed-post__avatar${author?.verified ? " ring-1 ring-level/50" : ""}`}
-        />
         <div className="feed-post__index" aria-hidden="true">
           {typeof index === "number" ? String(index).padStart(2, "0") : null}
         </div>
@@ -222,16 +229,17 @@ export function PostCard({
           aria-label={`${liked ? "Retirer mon vote" : "Voter pour cette publication"}, ${likes}`}
           className={`feed-post__vote${liked ? " feed-post__vote--on" : ""}`}
         >
-          <Motion key={String(liked)} role="pop" as="span" delay={0}>
+          <Motion className="chev" key={String(liked)} role="pop" as="span" delay={0}>
             <svg viewBox="0 0 17 11" width="17" height="11" aria-hidden="true">
               <path d="M8.5 0L17 11H0z" fill="currentColor" />
             </svg>
           </Motion>
-          <span className="feed-post__vote-n tnum">{likes}</span>
+          <span className="n tnum">{likes}</span>
         </button>
       </div>
 
-      <div className="feed-post__content min-w-0">
+      {/* ── Le rectangle de contenu (146 → 786) ── */}
+      <div className="feed-post__main min-w-0">
         {/* ── Attribution des reprises historiques ──
             Les lignes `reposts` antérieures à la migration 086 réaffichent
             l'original avec « a republié ». Les republications créées depuis
@@ -256,50 +264,42 @@ export function PostCard({
           className="absolute inset-0 z-0"
           aria-label={`Ouvrir la publication de ${name}`}
         />
-        {/* ── En-tête ──
-            Une seule ligne de base : le nom, la nature, la date. Tout
-            part de la même verticale que le reste de l'en-tête — c'est ce
-            qui fait que le décalage du corps se lit comme une décision.
-            L'avatar, lui, est monté dans la marge de titre. */}
-        <Motion role="rise" className="feed-post__meta">
+        {/* ── La ligne du haut (146) ──
+            Nom, nature, date — une seule ligne de base, les trois pièces
+            ne cèdent pas leur place. Le pseudo n'y est pas : il redit le
+            nom, et la maquette ne le porte pas. Le menu des gestes rares
+            n'y est pas non plus : il descend en fin de carte, avec les
+            autres gestes. */}
+        <Motion role="rise" className="feed-post__l1">
           {pseudo ? (
             <button
               type="button"
               onClick={() => onOpenProfile?.(pseudo)}
-              className="group/author relative z-10 inline-flex items-center gap-1.5
-                font-display font-bold leading-tight transition-colors
-                group-hover/author:text-signal"
+              className="feed-post__who relative z-10 inline-flex items-center gap-1.5"
             >
-              <span className="feed-post__name">{name}</span>
+              {name}
               {author?.verified && (
                 <VerifiedBadge tier={badgeFor(author, author?.xp ?? 0)} size="inline" />
               )}
             </button>
           ) : (
-            <span className="font-display font-bold leading-tight">{name}</span>
+            <span className="feed-post__who">{name}</span>
           )}
-          {pseudo ? (
-            <span className="feed-post__handle">@{pseudo}</span>
-          ) : null}
           <span className="feed-post__kind">{kindLabel}</span>
           <span className="feed-post__when">{timeAgo(post.created_at)}</span>
-          {/* Le menu des gestes rares vit dans l'en-tête, comme partout
-              ailleurs : la barre d'actions reste une ligne de gestes
-              quotidiens. */}
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            aria-label="Plus d'actions sur cette publication"
-            aria-haspopup="dialog"
-            className="feed-post__more relative z-10 inline-flex size-11 shrink-0
-              items-center justify-center text-chalk-4
-              transition-colors hover:text-chalk"
-          >
-            <Icon name="dots" size={16} />
-          </button>
         </Motion>
 
-        <div className="feed-post__body">
+        {/* ── Le sujet ──
+            La première ligne du texte, quand elle tient en un sujet : le
+            même contrat que le message de commit. Elle mène à 146, le
+            corps la suit à 178. */}
+        {sujet ? (
+          <Motion role="rise" className="feed-post__sujet">
+            {sujet}
+          </Motion>
+        ) : null}
+
+        <div className="feed-post__txt">
 
         {/* ── Corps ──
             Le texte est rendu segment par segment, pas en HTML : un
@@ -316,10 +316,9 @@ export function PostCard({
             à recopier le pseudo. */}
         <Motion
           role="slide"
-          className="feed-post__text mb-3 text-18 leading-[1.6] break-words
-            whitespace-pre-wrap text-chalk"
+          className="feed-post__corps mb-3 break-words whitespace-pre-wrap"
         >
-          {splitContent(post.text).map((segment, i) =>
+          {splitContent(corps).map((segment, i) =>
             segment.href ? (
               <InlineExternalLink key={i} href={segment.href} text={segment.text} />
             ) : segment.tag ? (
@@ -500,7 +499,7 @@ export function PostCard({
         {/* ── Actions ── */}
         <Motion
           role="slide"
-          className="feed-post__actions mt-1 flex flex-wrap items-center justify-between gap-y-1 border-t border-line pt-2"
+          className="feed-post__acts justify-between"
         >
           <div className="flex items-center">
             <button

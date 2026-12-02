@@ -192,3 +192,43 @@ function splitWords(body: string): TextSegment[] {
 
   return segments;
 }
+/* ─────────────────────────────────────────────────────────────────────
+   Le sujet d'une publication — la première ligne, comme un message de
+   commit.
+   ───────────────────────────────────────────────────────────────────── */
+
+/** Au-delà, ce n'est plus un sujet : c'est un paragraphe qu'on aurait
+ *  coupé. Un message de commit se tient en 50–72 caractères ; on laisse
+ *  un peu d'air, pas un texte entier. */
+const SUJET_MAX = 90;
+
+export type Sujet = { sujet: string | null; texte: string };
+
+/**
+ * Sépare le sujet du corps, sans inventer de donnée.
+ *
+ * Le schéma n'a pas de colonne `titre`, et en ajouter une signifierait
+ * que le formulaire doive la remplir — donc que neuf publications sur dix
+ * naîtraient sans titre, et qu'il faudrait l'écrire à la main. L'usage du
+ * développeur, lui, a déjà cette forme : la première ligne d'un message
+ * de commit est son sujet, et le corps suit après une ligne blanche. On
+ * lit donc la même chose, là où elle est déjà écrite.
+ *
+ * Trois conditions, et pas une de moins : la première ligne est courte,
+ * il y a quelque chose après, et ce qui reste n'est pas vide. Une
+ * publication d'une seule ligne n'a pas de titre — elle n'en a pas
+ * besoin, et un titre répété mot pour mot sous lui serait du remplissage.
+ */
+export function splitSujet(texte: string | null | undefined): Sujet {
+  const brut = (texte ?? "").replace(/^\s+/, "");
+  const saut = brut.indexOf("\n");
+  if (saut < 0) return { sujet: null, texte: brut };
+
+  const premiere = brut.slice(0, saut).trim();
+  const reste = brut.slice(saut + 1).replace(/^\s+/, "");
+
+  if (!premiere || premiere.length > SUJET_MAX || !reste) {
+    return { sujet: null, texte: brut };
+  }
+  return { sujet: premiere, texte: reste };
+}

@@ -1,26 +1,28 @@
 /*
- * DevNet — jetons bruts de la direction artistique.
+ * DevNet — jetons de la direction artistique.
  *
- * Deux matières seulement : le noir et le blanc, déclinés en valeurs,
- * comme une peinture. Aucune teinte — chaque gris est parfaitement
- * neutre (R = G = B), vérifié à l'œil sur l'échelle ci-dessous.
+ * La charte fait loi (`docs/CHARTE-DESIGN.md`) : du papier, des traits,
+ * un seul rouge économe. Trois matières, pas une de plus.
  *
- *   v0 #000000  le noir absolu : les touches, les cadres profonds
- *   v1 #0B0B0C  le fond de page
- *   v2 #121213  une surface posée
- *   v3 #1A1A1B  une surface relevée
- *   v4 #242426  le filet
- *   v5 #3A3A3C  le filet fort
- *   w1 #7E7E7E  l'encre basse (encore à 4,5:1 sur v2/v3)
- *   w2 #A9A9A9  l'encre moyenne
- *   w3 #D8D8D5  le papier atténué
- *   w4 #F2F1EE  le papier — un blanc chaud, pas un blanc d'écran
- *   w5 #FFFFFF  le blanc pur : la sélection, la touche active
+ *   #EFEAE0  le papier — la page
+ *   #FFFFFF  le blanc  — le contenu posé
+ *   #0B0B0B  l'encre   — le code, les états inversés, les traits
  *
- * La sélection ne se peint pas d'un gris : elle s'inverse. Un élément
- * retenu devient un bloc blanc à texte noir — la valeur la plus haute
- * contre la plus basse. C'est ce qui remplace la « teinte » qu'un
- * fond d'état apportait avant.
+ * Un seul rouge, `#B3120F`. S'il est sur l'écran, il signale : la porte
+ * de publication, un vote actif, une action à prendre. Jamais un fond
+ * décoratif. Deux couleurs de plus existent — le bleu et l'ocre — mais
+ * elles vivent **uniquement dans les compositions** (grille d'activité,
+ * avatar, écran vide), où elles codent la nature du contenu. Elles ne
+ * touchent jamais le chrome.
+ *
+ * Les onze valeurs (`--v0`…`--v5`, `--w1`…`--w5`) décrètent une échelle
+ * physique, pas un thème : elles sont posées une fois et ne bougent pas.
+ * Chaque thème les relit à sa façon dans son propre bloc.
+ *
+ * Contrastes mesurés sur le papier `#EFEAE0` :
+ *   encre #0B0B0B   16,4:1   méta #4A4238   8,2:1
+ *   plancher #6E6558 4,8:1  rouge #B3120F   6,9:1 avec du blanc
+ * Le plancher est le plancher : rien ne descend sous 4,5:1.
  *
  * Seul fichier autorisé à contenir des couleurs en dur. Les composants
  * consomment les alias Tailwind définis dans `globals.css` ; un écran qui
@@ -29,72 +31,97 @@
 
 :root,
 [data-theme="dark"] {
+  /* ── L'échelle de la charte, posée une seule fois ─────────────
+     Le contrat de `app/tokens.css` : la matière commune vit dans le bloc
+     sombre ; le bloc clair ne redit que la lecture des rôles. La porte de
+     contraste (`scripts/check-contrast.mjs`) lit les deux blocs, pas un
+     troisième — en sortir l'échelle, c'est casser sa résolution. */
+  /* ── L'échelle de la charte ─────────────────────────────────────
+     Posée une fois, commune aux deux thèmes. */
+  --v0: #0B0B0B;   /* l'encre — le noir de la charte            */
+  --v1: #EFEAE0;   /* le papier — le fond de page               */
+  --v2: #FFFFFF;   /* le blanc — la surface posée               */
+  --v3: #FBFAF8;   /* le blanc chaud — une surface relevée      */
+  --v4: #D8D0C2;   /* le filet — la séparation                  */
+  --v5: #B8AE9E;   /* le filet fort                             */
+  --w1: #4A4238;   /* l'encre moyenne — la méta                 */
+  --w2: #6E6558;   /* l'encre basse — le plancher à 4,5:1       */
+  --w3: #E2DACC;   /* le papier atténué                         */
+  --w4: #F6F2EA;   /* le papier clair                           */
+  --w5: #FFFFFF;   /* le blanc pur                              */
+
+  /* ── La couleur de composition, rationnée ──────────────────────
+     Quatre natures de contenu, quatre plans. La gouttière d'une
+     publication en porte déjà la texture : ici elle reçoit sa teinte,
+     pour les compositions seules. */
+  --comp-code:      #0B0B0B;  /* encre    — ce qui s'exécute      */
+  --comp-projet:    #B3120F;  /* rouge    — ce qui se construit   */
+  --comp-trouvaille:#2C4A7C;  /* bleu     — ce qu'on a découvert  */
+  --comp-texte:     #C8912A;  /* ocre     — ce qui se dit         */
+
+  /* ── L'accent ──────────────────────────────────────────────────
+     Un seul rouge. Il n'est jamais un fond d'état : un état actif
+     s'inverse, il ne se teinte pas. */
+  --rouge: #B3120F;
+  --rouge-fort: #8F0E09;
+  --rouge-clair: #E4573F;   /* mesuré 5,4:1 en texte sur l'encre */
+
   color-scheme: dark;
 
-  --v0: #000000;
-  --v1: #0B0B0C;
-  --v2: #121213;
-  --v3: #1A1A1B;
-  --v4: #242426;
-  --v5: #3A3A3C;
-  --w1: #7E7E7E;
-  --w2: #A9A9A9;
-  --w3: #D8D8D5;
-  --w4: #F2F1EE;
-  --w5: #FFFFFF;
+  --bg: var(--v0);
+  --s1: #14120F;
+  --s2: #1D1A15;
+  --ln: #2E2A24;
+  --tx: var(--v1);
+  --mu: #A79C8B;
+  /* Quatrième niveau d'encre : le plus bas qui tient 4,5:1 sur les trois
+     fonds. Un texte « discret » illisible n'est pas discret, il est absent. */
+  --tx-4: #8F8474;
 
-  --bg: var(--v1);
-  --s1: var(--v2);
-  --s2: var(--v3);
-  --ln: var(--v4);
-  --tx: var(--w5);
-  --mu: var(--w2);
-  /* Quatrième niveau d'encre : le gris le plus bas qui reste à 4,5:1
-     sur les trois fonds. Un texte « discret » illisible n'est pas
-     discret, il est absent. */
-  --tx-4: #8C8C8C;
-
-  /* L'accent est le blanc pur ; son envers, l'encre. */
-  --or: var(--w5);
-  --or-hover: var(--w4);
-  --or-tx: var(--w5);
-  --bl: var(--w5);
-  --gd: var(--w4);
-  --gl: var(--w5);
-  --pp: var(--w5);
+  /* L'accent est le rouge dans les deux thèmes, mais pas le même rouge :
+   * sur l'encre, #B3120F ne tient que 2,82:1 — c'est un remplissage, pas
+   * une encre. Le rouge du sombre est mesuré pour le TEXTE (5,4:1).
+   * L'envers, lui, ne se teinte pas : il s'inverse. */
+  --or: var(--rouge-clair);
+  --or-hover: var(--rouge);
+  --or-tx: var(--rouge-clair);
+  --bl: var(--v1);
+  /* ok et warn restent neutres : la charte n'a qu'un rouge, et une
+     sémantique colorée en ajouterait trois. Seul danger porte l'accent. */
+  --gd: var(--v1);
+  --gl: var(--v1);
+  --pp: var(--s1);
   --pi: var(--v0);
+  /* Sur un remplissage rouge clair, l'encre est sombre. */
   --ink: var(--v0);
 
-  /* Cinq paires d'avatars, toutes en valeurs : fond, figure, contre-
-     figure. Deux personnes se distinguent par la composition. */
-  --av-1: #FFFFFF; --av-1-fg: #0B0B0C; --av-1-ink: #6E6E6E;
-  --av-2: #0B0B0C; --av-2-fg: #FFFFFF; --av-2-ink: #8C8C8C;
-  --av-3: #8C8C8C; --av-3-fg: #0B0B0C; --av-3-ink: #FFFFFF;
-  --av-4: #D8D8D5; --av-4-fg: #0B0B0C; --av-4-ink: #4A4A4A;
-  --av-5: #4A4A4A; --av-5-fg: #FFFFFF; --av-5-ink: #D8D8D5;
+  /* Cinq paires d'avatars. Deux personnes se distinguent par la
+     composition, pas par un fond pastel. Toutes à 4,5:1 minimum. */
+  --av-1: #FFFFFF; --av-1-fg: #0B0B0B; --av-1-ink: #6E6558;
+  --av-2: #0B0B0B; --av-2-fg: #FFFFFF; --av-2-ink: #B8AE9E;
+  --av-3: #B3120F; --av-3-fg: #FFFFFF; --av-3-ink: #F6D9D5;
+  --av-4: #2C4A7C; --av-4-fg: #FFFFFF; --av-4-ink: #C6D4E6;
+  --av-5: #EFEAE0; --av-5-fg: #0B0B0B; --av-5-ink: #6E6558;
 
   /* Code : la couleur porte une information, pas un habit.
-     Le noir et blanc règle la page — surfaces, filets, sélection — mais
-     un bloc de code sans coloration syntaxique est un bloc qu'on ne
-     scanne pas : mot-clé, chaîne, nombre et fonction se lisent alors
-     l'un après l'autre au lieu d'être reconnus d'un coup d'œil.
-     Palette d'éditeur, six teintes à faible saturation, toutes mesurées
-     sur le fond #08080A : 6,5:1 au minimum (le commentaire, le plus
-     discret), 16:1 pour le texte ordinaire. Aucune lueur, aucun fond
-     teinté : seule l'encre change.
+     La charte noire et blanche règle la PAGE — surfaces, filets,
+     sélection — mais un bloc de code sans coloration syntaxique est un
+     bloc qu'on ne scanne pas. Palette d'éditeur, six teintes mesurées
+     sur #08080A : 6,5:1 au minimum (le commentaire), 16:1 pour le texte
+     ordinaire. Aucune lueur, aucun fond teinté : seule l'encre change.
      Le panneau de code reste sombre dans les deux thèmes — c'est une
-     surface d'éditeur, pas une feuille — donc une seule palette sert
-     partout. */
+     surface d'éditeur, pas une feuille. */
   --code-bg: #08080A;
   --code-plain: #E6E6E3;
   --code-keyword: #FF7B72;   /* 7,9:1 — if, return, def, class */
   --code-string: #A5D6FF;    /* 13:1 — littéraux */
   --code-number: #79C0FF;    /* 10:1 — constantes */
   --code-function: #D2A8FF;  /* 10:1 — appels et définitions */
-  --code-type: #7EE787;      /* 13:1 — types, classes, mots-clés de structure */
+  --code-type: #7EE787;      /* 13:1 — types, classes */
   --code-prop: #FFDD88;      /* 15:1 — propriétés, attributs */
   --code-comment: #8B949E;   /* 6,5:1 — commentaires, numéros de ligne */
   --code-punct: #B9BDC1;     /* 10:1 — ponctuation, opérateurs */
+
   /* Diff : le vert et le rouge sont la convention du métier, pas une
      fantaisie. Le fond reste neutre ; seule la barre de gauche est
      teintée, et le signe se colore. */
@@ -103,25 +130,22 @@
   --diff-add-bg: rgb(134 229 143 / 9%);
   --diff-del-bg: rgb(255 155 145 / 9%);
   --diff-ctx: #8B949E;
-  /* Deux variantes pour les mêmes signes : sur le panneau d'encre, la
-     teinte claire se lit ; sur le papier, elle disparaît. Le comptage
-     d'un patch vit hors du panneau, sur la page — il prend donc les
-     encres sombres, mesurées sur le fond. */
   --diff-add-tx: #146C2E;
   --diff-del-tx: #A3271F;
 
   --hero-grid: color-mix(in srgb, var(--pi) 12%, var(--pp));
   /* Les lueurs n'existent pas. */
-  --signal-soft: #FFFFFF;
+  --signal-soft: var(--rouge);
   --signal-glow: transparent;
   --signal-ring-glow: transparent;
-  --overlay-veil: rgb(0 0 0 / 80%);
+  --overlay-veil: rgb(11 11 11 / 82%);
 
-  /* Grille d'activité : quatre valeurs, du fond presque noir au blanc. */
-  --heat-0: #1E1E21;
-  --heat-1: #3A3A3C;
-  --heat-2: #8C8C8C;
-  --heat-3: #FFFFFF;
+  /* Grille d'activité : quatre valeurs d'intensité, du fond au blanc.
+     Les teintes de nature (bleu, ocre) vivent dans `--comp-*`, pas ici. */
+  --heat-0: #201D18;
+  --heat-1: #3A352D;
+  --heat-2: #8A7F6E;
+  --heat-3: #EFEAE0;
 }
 
 [data-theme="light"] {
@@ -129,45 +153,38 @@
      thème : sans cette ligne, ils restaient habillés en sombre. */
   color-scheme: light;
 
-  /* Les onze valeurs (`--v0…--v5`, `--w1…--w5`) ne sont redites qu'une
-     fois, dans le bloc sombre, et restent donc les mêmes en clair :
-     elles décrètent une échelle physique, pas un thème. Le dock est le
-     seul à les consommer directement — un objet d'encre posé sur la
-     page, noir dans les deux thèmes, comme une barre de console. Ce
-     n'est pas un reste : le choisir clair sur fond clair lui ôterait
-     sa seule raison d'être, le contraste de valeur. */
+  /* En clair, l'échelle se lit dans son sens naturel : le papier est le
+     fond, l'encre est la valeur la plus haute de contraste. */
+  --bg: var(--v1);
+  --s1: var(--v2);
+  --s2: var(--v3);
+  --ln: var(--v4);
+  --tx: var(--v0);
+  --mu: var(--w1);
+  --tx-4: var(--w2);
 
-  /* En clair, la même échelle se lit à l'envers : le papier devient le
-     fond, l'encre devient la valeur la plus haute de contraste. */
-  --bg: #F4F3F0;
-  --s1: #FFFFFF;
-  --s2: #EDECE8;
-  --ln: #DAD9D4;
-  --tx: #0B0B0C;
-  --mu: #4A4A4A;
-  --tx-4: #5C5C5A;
-
-  --or: #0B0B0C;
-  --or-hover: #242426;
-  --or-tx: #0B0B0C;
-  --bl: #0B0B0C;
-  --gd: #0B0B0C;
-  --gl: #0B0B0C;
-  --pp: #0B0B0C;
-  --pi: #F4F3F0;
+  --or: var(--rouge);
+  --or-hover: var(--rouge-fort);
+  /* `--or-tx` porte deux rôles : encre d'accent sur la page (5,8:1) et
+     remplissage du bouton plein, sous `--ink` (7,0:1). */
+  --or-tx: var(--rouge);
+  --bl: var(--v0);
+  /* Les couleurs de composition (bleu, ocre) ne deviennent jamais du
+     texte : c'est la règle de la charte. ok et warn reprennent l'encre
+     moyenne ; seul danger porte le rouge. */
+  --gd: var(--w1);
+  --gl: var(--w1);
+  --pp: var(--v2);
+  --pi: var(--v1);
   --ink: #FFFFFF;
 
-  --av-1: #FFFFFF; --av-1-fg: #0B0B0C; --av-1-ink: #6E6E6E;
-  --av-2: #0B0B0C; --av-2-fg: #FFFFFF; --av-2-ink: #8C8C8C;
-  --av-3: #8C8C8C; --av-3-fg: #0B0B0C; --av-3-ink: #FFFFFF;
-  --av-4: #D8D8D5; --av-4-fg: #0B0B0C; --av-4-ink: #4A4A4A;
-  --av-5: #4A4A4A; --av-5-fg: #FFFFFF; --av-5-ink: #D8D8D5;
+  --av-1: #FFFFFF; --av-1-fg: #0B0B0B; --av-1-ink: #6E6558;
+  --av-2: #0B0B0B; --av-2-fg: #FFFFFF; --av-2-ink: #B8AE9E;
+  --av-3: #B3120F; --av-3-fg: #FFFFFF; --av-3-ink: #F6D9D5;
+  --av-4: #2C4A7C; --av-4-fg: #FFFFFF; --av-4-ink: #C6D4E6;
+  --av-5: #EFEAE0; --av-5-fg: #0B0B0B; --av-5-ink: #6E6558;
 
-  /* Le bloc de code reste sombre dans les deux thèmes : un extrait
-     copié depuis un terminal se relit sur fond d'encre. */
-  /* Le panneau de code est le même objet dans les deux thèmes : la
-     palette suit, à l'exception du commentaire, éclairci de rien — il
-     est déjà assez lisible sur fond d'encre. */
+  /* Le bloc de code est le même objet dans les deux thèmes. */
   --code-bg: #08080A;
   --code-plain: #E6E6E3;
   --code-keyword: #FF7B72;
@@ -183,17 +200,21 @@
   --diff-add-bg: rgb(134 229 143 / 9%);
   --diff-del-bg: rgb(255 155 145 / 9%);
   --diff-ctx: #8B949E;
+  /* Deux variantes pour les mêmes signes : sur le panneau d'encre, la
+     teinte claire se lit ; sur le papier, elle disparaît. Le comptage
+     d'un patch vit hors du panneau — il prend donc les encres sombres,
+     mesurées sur le fond. */
   --diff-add-tx: #146C2E;
   --diff-del-tx: #A3271F;
 
-  --hero-grid: color-mix(in srgb, #FFFFFF 12%, #0B0B0C);
-  --signal-soft: #0B0B0C;
+  --hero-grid: color-mix(in srgb, var(--pp) 12%, var(--pi));
+  --signal-soft: var(--rouge);
   --signal-glow: transparent;
   --signal-ring-glow: transparent;
-  --overlay-veil: rgb(244 243 240 / 74%);
+  --overlay-veil: rgb(239 234 224 / 76%);
 
-  --heat-0: #E4E3DF;
-  --heat-1: #B9B8B4;
-  --heat-2: #6E6E6C;
-  --heat-3: #0B0B0C;
+  --heat-0: #E2DACC;
+  --heat-1: #C2B7A4;
+  --heat-2: #8A7F6E;
+  --heat-3: #0B0B0B;
 }

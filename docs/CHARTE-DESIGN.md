@@ -68,6 +68,11 @@ Les valeurs sont en variables CSS ; les jetons de l'app les consomment par le no
 - **Le rouge ne sert jamais de texte de lecture.** Un paragraphe, un titre, une
   description : jamais en rouge.
 - **Aucun dégradé.** La couleur se pose en aplat, comme de l'encre sur une presse.
+  Seule exception, et elle est comptée : les **textures de la gouttière** — le
+  pointillé d'une trouvaille et le double trait d'un projet, sur 5 px de large.
+  Ce ne sont pas des fondus de couleur mais des **traits**, rendus avec la
+  seule syntaxe qui les fasse à cette échelle. Un dégradé qui adoucit un bord,
+  réchauffe un fond ou imite une lumière reste interdit.
 - **Aucune ombre portée, aucune lueur, aucun halo, aucun voile de verre.**
 - **Aucun fond teinté.** Le papier est `#EFEAE0`, point.
 - **La coloration syntaxique est une information, pas un habit.** Elle porte les couleurs
