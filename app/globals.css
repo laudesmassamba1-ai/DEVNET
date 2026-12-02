@@ -3917,14 +3917,16 @@ a,
   color: var(--ink);
 }
 
-/* Le groupe du bas : notifications et signets. Un vide de 40 px les
-   sépare des intentions — elles signalent un état, elles ne décrivent pas
-   une destination. */
-.da-spine__list--bas {
-  margin-top: 40px;
+/* La tranche se lit en **deux rangées** : les destinations en haut, ce qui
+   attend et la porte d'écriture au bas. Le `auto` absorbe le vide du
+   milieu et plaque le second groupe au pied — deux rangées franche, pas
+   une colonne d'icônes régulièrement espacées où le haut et le bas se
+   confondent. */
+.da-spine__list.da-spine__list--bas {
+  margin-top: auto;
 }
 .da-spine__foot,
-.da-spine__door { margin-top: auto; }
+.da-spine__door { margin-top: 0; }
 .da-spine__list {
   list-style: none;
   margin: 0;
@@ -4738,109 +4740,110 @@ a,
 /* ── Un geste par icône ─────────────────────────────────────────
    Les icônes sont pleines (charte §4). Un geste propre à chacune les
    rend reconnaissables sans les lire : la forme bouge comme ce qu'elle
-   désigne. Tous se déclenchent au survol ou à l'appui, durent dans
-   l'échelle, et retombent — aucun n'est une boucle.
+   désigne. Tous se déclenchent au survol, durent dans l'échelle, et
+   **retombent sur leur pose** — aucun n'est une boucle, aucun ne reste
+   figé dans une position de fuite.
 
-   Chaque geste respecte le même contrat : il ne déplace pas l'icône de
-   sa place (pas de layout animé), il ne change pas la couleur de la
-   page, et il est neutralisé en mouvement réduit. */
+   La famille est **harmonisée** : une seule amplitude douce pour tout le
+   monde (rotation ≤ 8°, échelle ≤ 1,08, glissement ≤ 3 px). Des gestes
+   d'amplitudes inégales donnent un rail nerveux et brouillon ; ici le
+   mouvement se ressemble d'une icône à l'autre, donc il se tait. Chaque
+   forme garde son **intention** — la cloche sonne, l'engrenage tourne —
+   dans le même volume de geste.
+
+   Contrat : ne déplace pas l'icône de sa place (pas de layout animé),
+   ne change pas la couleur, et neutralisé en mouvement réduit. */
 @media (prefers-reduced-motion: no-preference) {
-  /* La cloche sonne : elle oscille sur son anse. */
+  /* La cloche sonne : deux oscillations amorties sur son anse. */
   .da-ico--notifications:hover,
-  .da-ico--bell:hover { animation: da-g-cloche var(--d-base) var(--ease-continuous); }
+  .da-ico--bell:hover { animation: da-g-cloche var(--d-slow) var(--ease-continuous); }
   @keyframes da-g-cloche {
     0%, 100% { transform: rotate(0); }
-    22%      { transform: rotate(-13deg); }
-    52%      { transform: rotate(11deg); }
-    78%      { transform: rotate(-5deg); }
+    26% { transform: rotate(-8deg); }
+    58% { transform: rotate(6deg); }
+    82% { transform: rotate(-2deg); }
   }
 
-  /* Le signet se pose : il descend puis se cale. */
+  /* Le signet se pose : il descend d'un cran puis se cale. */
   .da-ico--bookmark:hover { animation: da-g-signet var(--d-base) var(--ease-entrance); }
   @keyframes da-g-signet {
-    0%   { transform: translateY(-3px); }
-    62%  { transform: translateY(1px); }
+    0% { transform: translateY(-3px); }
+    62% { transform: translateY(1px); }
     100% { transform: translateY(0); }
   }
 
-  /* L'engrenage tourne d'un cran. */
+  /* L'engrenage tourne d'un cran et s'y cale. */
   .da-ico--settings:hover { animation: da-g-engrenage var(--d-slow) var(--ease-continuous); }
   @keyframes da-g-engrenage {
-    to { transform: rotate(90deg); }
+    to { transform: rotate(60deg); }
   }
 
-  /* La bulle s'ouvre : elle gonfle d'un souffle. */
+  /* La bulle respire : elle s'ouvre d'un souffle et revient. */
   .da-ico--messages:hover,
   .da-ico--comment:hover { animation: da-g-bulle var(--d-base) var(--ease-entrance); }
   @keyframes da-g-bulle {
-    0%   { transform: scale(0.9); }
-    58%  { transform: scale(1.05); }
+    0% { transform: scale(0.95); }
+    58% { transform: scale(1.06); }
     100% { transform: scale(1); }
   }
 
-  /* Les chevrons du fil : la page tourne. */
+  /* Le fil avance d'une ligne et revient. */
   .da-ico--feed:hover { animation: da-g-feed var(--d-base) var(--ease-continuous); }
   @keyframes da-g-feed {
-    0%   { transform: translateY(0); }
-    46%  { transform: translateY(-3px); }
-    100% { transform: translateY(0); }
+    0%, 100% { transform: translateY(0); }
+    46% { transform: translateY(-3px); }
   }
 
   /* La branche se rejoint. */
   .da-ico--fork:hover,
   .da-ico--branch:hover { animation: da-g-branche var(--d-slow) var(--ease-entrance); }
   @keyframes da-g-branche {
-    0%   { transform: rotate(-11deg) scale(0.94); }
+    0% { transform: rotate(-8deg) scale(0.95); }
     100% { transform: rotate(0) scale(1); }
   }
 
-  /* Les cercles se resserrent. */
+  /* Les cercles se resserrent d'un souffle. */
   .da-ico--groups:hover { animation: da-g-cercle var(--d-base) var(--ease-entrance); }
   @keyframes da-g-cercle {
-    0%   { transform: scale(1); }
-    52%  { transform: scale(1.12); }
-    100% { transform: scale(1); }
+    0%, 100% { transform: scale(1); }
+    52% { transform: scale(1.08); }
   }
 
-  /* La loupe cherche : elle avance d'un pas. */
+  /* La loupe cherche : elle avance d'un pas puis revient. */
   .da-ico--search:hover { animation: da-g-loupe var(--d-base) var(--ease-continuous); }
   @keyframes da-g-loupe {
-    0%   { transform: translate(0, 0); }
-    42%  { transform: translate(2px, -2px); }
-    100% { transform: translate(0, 0); }
+    0%, 100% { transform: translate(0, 0); }
+    42% { transform: translate(2px, -2px); }
   }
 
   /* Le cœur se serre puis se pose. */
   .da-ico--heart:hover,
   .da-ico--like:hover { animation: da-g-coeur var(--d-base) var(--ease-entrance); }
   @keyframes da-g-coeur {
-    0%   { transform: scale(1); }
-    38%  { transform: scale(1.18); }
-    100% { transform: scale(1); }
+    0%, 100% { transform: scale(1); }
+    38% { transform: scale(1.12); }
   }
 
-  /* Le partage s'ouvre de part et d'autre. */
+  /* Le partage s'ouvre de part et d'autre, puis revient. */
   .da-ico--share:hover { animation: da-g-partage var(--d-base) var(--ease-continuous); }
   @keyframes da-g-partage {
-    0%   { transform: rotate(0) scale(1); }
-    50%  { transform: rotate(-8deg) scale(1.07); }
-    100% { transform: rotate(0) scale(1); }
+    0%, 100% { transform: rotate(0) scale(1); }
+    50% { transform: rotate(-6deg) scale(1.05); }
   }
 
-  /* Le crayon trace. */
+  /* Le crayon trace et se relève. */
   .da-ico--edit:hover,
   .da-ico--pen:hover { animation: da-g-crayon var(--d-slow) var(--ease-entrance); }
   @keyframes da-g-crayon {
-    0%   { transform: rotate(-8deg) translateY(2px); }
+    0% { transform: rotate(-6deg) translateY(2px); }
     100% { transform: rotate(0) translateY(0); }
   }
 
-  /* Le plus se déplie. */
+  /* Le plus se déplie d'un quart de tour, puis revient à la croix. */
   .da-ico--plus:hover { animation: da-g-plus var(--d-base) var(--ease-continuous); }
   @keyframes da-g-plus {
-    0%   { transform: rotate(0); }
-    60%  { transform: rotate(90deg); }
-    100% { transform: rotate(90deg); }
+    0%, 100% { transform: rotate(0); }
+    55% { transform: rotate(45deg); }
   }
 }
 

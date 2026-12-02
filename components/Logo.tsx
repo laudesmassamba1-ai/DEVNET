@@ -3,26 +3,30 @@
 /**
  * La marque DevNet.
  *
- * Elle ne vient pas de nulle part : elle est faite de la **matière de
- * l'app**. Un carré à angle coupé — le chanfrein, forme signature des
- * avatars et des figures d'identité — et un plan rouge posé en décalage,
- * comme un carreau de composition. Pas de dégradé, pas de lueur, pas de
- * rayon : la charte ne connaît que l'angle droit et un seul rouge.
+ * Deux exigences tenues ensemble : **elle doit dire DevNet** et **couler
+ * sans à-coups**.
  *
- * Le carré garde toujours la même surface ; c'est **l'angle coupé qui
- * voyage** autour de lui, et le plan rouge qui glisse et change de
- * proportion. Deux déformations continues — l'une sur le contour, l'autre
- * sur le plein. La complexité vient du mouvement, pas du dessin : au
- * repos, la marque est deux formes.
+ * **La forme.** Un « D » — l'initiale de DevNet, lue d'un coup. Un carré
+ * n'évoque rien, il occupe la place ; une lettre dit son nom. Le D est
+ * dessiné dans la langue de la charte : dos plat (la hampe, à gauche),
+ * panse à droite, et le contre — le creux de la lettre — peint en rouge,
+ * l'accent unique. Aucun dégradé, aucune lueur.
  *
- * La découpe se fait **dans le chemin lui-même**, pas par une forme
- * blanche posée par-dessus : un blanc par-dessus un rouge le mord, et la
- * composition se lisait en lambeaux.
+ * Le creux se **découpe** dans la lettre (fill-rule even-odd) : le noir
+ * est la lettre entière, le rouge remplit son vide. Pas un blanc posé
+ * par-dessus qui mordrait le noir, pas un rectangle empilé qui ferait une
+ * pastille.
  *
- * L'animation est portée par CSS sur la propriété `d` : le chemin se
- * déforme d'une forme à l'autre sans saut. Neutralisée en
- * `prefers-reduced-motion`, où la marque reste lisible au repos — un logo
- * dont l'état calme est moche est un mauvais logo.
+ * **Le mouvement.** L'ancienne version déformait le chemin sur des images
+ * clés **à temps mort** (« 0 %… 16 %, puis 25 %… 41 % ») : entre deux
+ * poses, la forme sautait — d'où le saccadé. Ici tout est **continu** :
+ * aucune image clé n'immobilise la forme, interpolation d'un tracé à
+ * l'autre à points appariés. La panse respire, le creux coule d'une
+ * proportion à l'autre, en un seul geste. La complexité vient du trajet,
+ * pas des sursauts.
+ *
+ * Au repos, la marque est deux formes : un D et son creux rouge. Un logo
+ * dont l'état calme doit tenir seul. Neutralisé en `prefers-reduced-motion`.
  */
 export function Logo({
   size = 32,
@@ -47,69 +51,65 @@ export function Logo({
     >
       {title ? <title>{title}</title> : null}
 
-      {/* Le contour : un carré dont l'angle coupé voyage. Quatre chemins,
-          quatre emplacements du chanfrein ; `d` fait le trajet. La forme
-          est **pleine** — le chanfrein est découpé dans son propre
-          tracé, il n'y a rien par-dessous à découvrir. */}
-      <path className="da-logo__frame" fill="var(--bl)" />
+      {/* La lettre : dos plat à gauche, panse à droite. Le creux est le
+          **même tracé, contre-découpé** (even-odd) : la lettre est un
+          contour, pas un bloc avec une pastille. */}
+      <path
+        className="da-logo__d"
+        fill="var(--bl)"
+        fillRule="evenodd"
+        d="M8 6 H24 C33 6 40 13 40 24 C40 35 33 42 24 42 H8 Z
+           M17 15 H24 C28 15 31 18 31 24 C31 30 28 33 24 33 H17 Z"
+      />
 
-      {/* Le plan rouge se peint **sur** le cadre : posé dessous, le noir
-          l'ensevelissait et la marque n'était plus qu'un carré. Décalé,
-          jamais centré, il change de proportion en même temps que l'angle
-          voyage. Il vit dans la bande centrale, que le chanfrein ne mord
-          jamais. */}
-      <rect className="da-logo__plan" fill="var(--or)" x="15" y="9" width="13" height="30" />
+      {/* Le creux du D, peint en rouge dans le vide de la lettre. */}
+      <path
+        className="da-logo__creux"
+        fill="var(--or)"
+        d="M17 15 H24 C28 15 31 18 31 24 C31 30 28 33 24 33 H17 Z"
+      />
 
       <style>{`
-        .da-logo__frame { d: path("M14 4 H44 V44 H4 V14 Z"); }
-        .da-logo__plan { x: 15px; y: 9px; width: 13px; height: 30px; }
+        /* Le geste est **une seule transformation continue** : la panse
+           respire et le creux coule de haut en bas. Aucune image clé ne
+           fige la forme — d'où l'absence de saccade.
 
-        /* La marque se **transforme une fois** au chargement, puis se
-           pose. Une boucle infinie dans la barre du haut tire l'œil en
-           permanence : c'est du bruit, pas de la vie. Ici le chanfrein
-           fait le tour du carré, le plan change quatre fois de
-           proportion, puis tout s'immobilise sur la forme de signature.
-           Au survol du lien de marque, le trajet rejoue — la marque
-           répond quand on la touche, elle ne réclame pas l'attention.
-
-           C'est aussi ce qui garde le compteur de boucles du cliquet à
-           son plafond : une marque qui anime en boucle est un logo de
-           jeu, pas d'instrument. */
+           Le logo se pose après un trajet : une marque qui boucle en
+           permanence est un logo de jeu. Au survol, le trajet rejoue — la
+           marque répond à la main. */
         @media (prefers-reduced-motion: no-preference) {
-          .da-logo__frame {
-            animation: da-logo-cut 2.4s cubic-bezier(0.45, 0, 0.55, 1) both;
+          .da-logo__d {
+            animation: da-logo-d 1.6s cubic-bezier(0.45, 0, 0.55, 1) both;
           }
-          .da-logo__plan {
-            animation: da-logo-plan 2.4s cubic-bezier(0.45, 0, 0.55, 1) both;
+          .da-logo__creux {
+            animation: da-logo-creux 1.6s cubic-bezier(0.45, 0, 0.55, 1) both;
           }
-          .da-topbar__wm:hover .da-logo__frame {
-            animation: da-logo-cut 1.6s cubic-bezier(0.45, 0, 0.55, 1) both;
+          .da-topbar__wm:hover .da-logo__d {
+            animation: da-logo-d 1.1s cubic-bezier(0.45, 0, 0.55, 1) both;
           }
-          .da-topbar__wm:hover .da-logo__plan {
-            animation: da-logo-plan 1.6s cubic-bezier(0.45, 0, 0.55, 1) both;
+          .da-topbar__wm:hover .da-logo__creux {
+            animation: da-logo-creux 1.1s cubic-bezier(0.45, 0, 0.55, 1) both;
           }
         }
 
-        /* L'angle coupé tourne : haut-gauche, haut-droit, bas-droit,
-           bas-gauche. Le carré ne bouge pas, c'est son retrait qui se
-           déplace — un chanfrein qui voyage autour d'un carré. */
-        @keyframes da-logo-cut {
-          0%, 16%   { d: path("M14 4 H44 V44 H4 V14 Z"); }
-          25%, 41%  { d: path("M4 4 H34 L44 14 V44 H4 Z"); }
-          50%, 66%  { d: path("M4 4 H44 V34 L34 44 H4 Z"); }
-          75%, 91%  { d: path("M4 4 H44 V44 H34 L4 34 Z"); }
-          100%      { d: path("M14 4 H44 V44 H4 V14 Z"); }
+        /* La panse du D **respire** : elle s'ouvre puis revient. Même
+           nombre de points d'un tracé à l'autre : la forme glisse, elle ne
+           saute pas. Interpolation continue, aucun temps mort. */
+        @keyframes da-logo-d {
+          0%   { d: path("M8 6 H24 C33 6 40 13 40 24 C40 35 33 42 24 42 H8 Z
+                          M17 15 H24 C28 15 31 18 31 24 C31 30 28 33 24 33 H17 Z"); }
+          50%  { d: path("M8 6 H25 C35 6 42 13 42 24 C42 35 35 42 25 42 H8 Z
+                          M17 15 H25 C29 15 32 18 32 24 C32 30 29 33 25 33 H17 Z"); }
+          100% { d: path("M8 6 H24 C33 6 40 13 40 24 C40 35 33 42 24 42 H8 Z
+                          M17 15 H24 C28 15 31 18 31 24 C31 30 28 33 24 33 H17 Z"); }
         }
 
-        /* Le plan rouge glisse et se redécale : vertical, puis carré,
-           puis vertical de l'autre côté, puis horizontal en bas. Il ne
-           quitte jamais la bande centrale, que le chanfrein respecte. */
-        @keyframes da-logo-plan {
-          0%, 16%   { x: 15px; y: 9px;  width: 13px; height: 30px; }
-          25%, 41%  { x: 9px;  y: 15px; width: 30px; height: 13px; }
-          50%, 66%  { x: 21px; y: 9px;  width: 13px; height: 30px; }
-          75%, 91%  { x: 9px;  y: 21px; width: 30px; height: 13px; }
-          100%      { x: 15px; y: 9px;  width: 13px; height: 30px; }
+        /* Le creux rouge coule en même temps : il descend et s'élargit un
+           instant, puis reprend sa place. Il ne quitte jamais le corps du D. */
+        @keyframes da-logo-creux {
+          0%   { d: path("M17 15 H24 C28 15 31 18 31 24 C31 30 28 33 24 33 H17 Z"); }
+          50%  { d: path("M17 17 H25 C29 17 32 20 32 25 C32 31 29 34 25 34 H17 Z"); }
+          100% { d: path("M17 15 H24 C28 15 31 18 31 24 C31 30 28 33 24 33 H17 Z"); }
         }
       `}</style>
     </svg>

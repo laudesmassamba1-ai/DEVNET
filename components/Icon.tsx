@@ -52,7 +52,7 @@ export function asIconName(
 }
 
 /** Épaisseur demandée -> graisse Phosphor. */
-function weightOf(strokeWidth: number, fill: string, size: number): IconWeight {
+function weightOf(strokeWidth: number, fill: string, size: number, name: string): IconWeight {
   /* La charte retient la famille **pleine** — « formes remplies, aucun
      contour » — pour les icônes de **15 à 19 px** (§4). C'est à cette
      taille que le remplissage se tient : une forme pleine garde son
@@ -68,6 +68,12 @@ function weightOf(strokeWidth: number, fill: string, size: number): IconWeight {
      la barre et des actions (15-19 px), pas les micro-glyphes en ligne.
      La taille fait partie du dessin, pas seulement de l'échelle. */
   if (fill !== "none" && fill !== "") return "fill";
+  /* Un `+` n'est pas une forme à remplir : c'est un symbole. En famille
+     pleine, le Plus de Phosphor devient un **carré arrondi évidé** d'un
+     `+` — un carreau d'encre, pas une croix. Il se lit en trait **gras** :
+     deux barres franches. Même exception pour le `-` et le `×`, ses frères
+     de symbole. */
+  if (name === "plus" || name === "minus" || name === "x" || name === "close") return "bold";
   if (size < 14) return "bold";
   return "fill";
 }
@@ -90,7 +96,7 @@ export function Icon({
     return (
       <Glyph
         size={size}
-        weight={weightOf(strokeWidth, fill, typeof size === "number" ? size : 16)}
+        weight={weightOf(strokeWidth, fill, typeof size === "number" ? size : 16, name)}
         className={`shrink-0 ${className}`}
         aria-hidden="true"
       />
