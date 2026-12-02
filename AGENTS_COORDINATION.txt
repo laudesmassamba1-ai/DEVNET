@@ -650,3 +650,19 @@ Deux jetons inventés corrigés : `--sf` (inexistant) et `--ink` — qui vaut **
 Cliquet : trois compteurs de plus, `ressort` plafonné à **0**, `rayon-non-nul` à 29 (surfaces hors DA : admin, dock mobile — comptés donc condamnés), `duree-litterale` à 9. Éprouvé en injectant un fichier temporaire : `RÉGRESSION : ressort 0 → 1, rayon-non-nul 29 → 30, duree-litterale 9 → 10`.
 Gardes : tsc 0, da-check OK, contraste tenu, ui-lint tenu, motion-check tenu, cliquet tenu, layout.spec 6/6, a11y-themes 8/8 (14/14 e2e). Commits : `3e53a2a` `629a548` `dfe483c` `66391a6` `802906a`.
 Effet de bord assumé : un clic d'épreuve a voté sur la publication 01 du compte courant ; remise à 0 vérifiée en direct.
+
+## Round 15 · Retours Laudes — la DA tenue dans l'app (2026-11-22, agent A)
+20 réclamations, toutes traitées en mesure. Commit `5f90a3d`.
+Barre du haut : pleine largeur (0→1009 vérifié), plus recentrée sur 1180. Marque redessinée dans la matière de l'app — carré à chanfrein + plan rouge décalé, **aucun rayon** (l'ancien `rx=8` violait la charte). La marque se transforme **une fois** au chargement (chanfrein qui voyage, plan qui change 4 fois de proportion) puis se pose ; rejoue au survol. Pas de boucle infinie (cliquet `animation-autonome` tenu à 6).
+Icônes : **famille pleine** (charte §4) — `weightOf` retourne `fill` pour tout, les traits fins faisaient de la bouillie à 16 px. Un **geste par icône** (`da-ico--<nom>`) : cloche oscille, engrenage tourne d'un cran, signet se pose, bulle s'ouvre, loupe cherche, cœur serre… tous courts, retombants, neutralisés en `prefers-reduced-motion`.
+Rail : 4 intentions groupées + vide franc + 3 utilitaires (Notifs, Signets, Paramètres) + porte d'écriture. **Profil retiré du rail** (l'avatar du haut y mène) — groupe du compte gardé pour ses onglets (`COMPTES` dans `lib/nav.ts`, résolu par `destinationActive`).
+Chiffres de tête : totaux de **communauté** mesurés (publications / cercles / dépôts ouverts), accordés, **sans fenêtre**. Retirés : « contributions · 24 h », « 12 sem. », « 4 sections », « 21 × 4 », « 7 j ».
+Split code/console retiré : le code est une plaque pleine largeur, la console passe dessous (`.da-codegrid` → block).
+4 lignes de gouttière distinctes par nature : plein (code), **double** (projet), pointillé (trouvaille), **simple** (texte). Le texte avait un aplat gris qui se lisait « pas de ligne ». Ratchet `degrade` 2→3 (les 3 textures de gouttière = exception documentée charte §2).
+Mouvement : durées **doublées** (210/320/460 ms) — trop rapide et saccadé avant. 4 gestes ajoutés : filet de publication **se trace** (fil qui se dessine), puce **s'allonge** (`da-puce-longue`), bouton **se remplit** de gauche à droite (`.da-rempli`), vote **fait monter** la carte (`data-rise`, `da-monte`).
+Thème : **un seul, le papier**. `data-theme="light"` en dur, script `devnet-theme` (suivi système) retiré. Charte « clair d'abord, le sombre viendra ». `a11y-themes` ne force plus qu'un thème (4/4).
+Type de compte étudiant/professionnel retiré : sélecteur d'inscription, étiquette paramètres, FAQ aide.
+Retiré : bouton « Exécuter » + `Ctrl ↵`, réglage d'affichage (compact/confortable) + sa préférence.
+Vérifié dans le DOM (fil, code, messages, profil) : 0 texte tronqué, 0 débordement, 0 élément collé.
+Portes : tsc 0, da-check OK, contraste tenu, ui-lint tenu, motion-check tenu, cliquet tenu, a11y 4/4, layout 6/6.
+Hors périmètre : `degrade: 3` au cliquet = les trois textures de gouttière, l'exception de la charte. Les 29 rayons non nuls restants sont hors surfaces DA (admin, dock mobile), comptés au cliquet.
