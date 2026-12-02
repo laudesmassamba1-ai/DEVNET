@@ -52,12 +52,23 @@ export function asIconName(
 }
 
 /** Épaisseur demandée -> graisse Phosphor. */
-function weightOf(strokeWidth: number, fill: string): IconWeight {
-  /* La charte retient la famille **pleine** : « formes remplies, aucun
-     contour ». Une icône au trait fin est une icône mal résolue à 16 px —
-     ses deux brins se collent et donnent de la bouillie. La forme pleine
-     reste nette, et elle survit au redimensionnement. Toute l'app passe
-     donc en `fill`, quel que soit le `strokeWidth` de l'écran appelant. */
+function weightOf(strokeWidth: number, fill: string, size: number): IconWeight {
+  /* La charte retient la famille **pleine** — « formes remplies, aucun
+     contour » — pour les icônes de **15 à 19 px** (§4). C'est à cette
+     taille que le remplissage se tient : une forme pleine garde son
+     intérieur lisible.
+
+     En dessous, le remplissage **se bouche** : une icône « copier » de
+     11 px, deux rectangles qui se chevauchent, devient un bloc plein —
+     la bouillie de pixels que la charte refuse. Sous 14 px, on garde donc
+     un trait **gras** : la forme reste découpée, donc lisible, sans
+     devenir un carré d'encre.
+
+     Ce n'est pas un compromis sur la règle : la règle vise les icônes de
+     la barre et des actions (15-19 px), pas les micro-glyphes en ligne.
+     La taille fait partie du dessin, pas seulement de l'échelle. */
+  if (fill !== "none" && fill !== "") return "fill";
+  if (size < 14) return "bold";
   return "fill";
 }
 
@@ -79,7 +90,7 @@ export function Icon({
     return (
       <Glyph
         size={size}
-        weight={weightOf(strokeWidth, fill)}
+        weight={weightOf(strokeWidth, fill, typeof size === "number" ? size : 16)}
         className={`shrink-0 ${className}`}
         aria-hidden="true"
       />

@@ -4064,8 +4064,11 @@ a,
 .da-tabs__item {
   display: inline-flex;
   align-items: center;
-  height: 26px;
-  padding: 0 11px;
+  /* Un onglet actif est un bloc d'encre : son mot doit y avoir de l'air
+     de haut en bas, pas toucher les bords. 26 px à 0 vertical donnait un
+     mot collé au cadre. */
+  min-height: 30px;
+  padding: 5px 13px;
   font-family: var(--font-display);
   font-size: 12px;
   font-weight: 600;
@@ -4272,7 +4275,12 @@ a,
   text-transform: uppercase;
   background: var(--bl);
   color: var(--ink);
-  padding: 2px 7px;
+  /* Le mot doit respirer dans son cartouche : 2 px de haut le collaient au
+     cadre noir. Et l'interlettrage de 0.22em ajoute un blanc **après** la
+     dernière lettre — on le retire du côté droit pour que le mot reste
+     centré au lieu de pencher à gauche. */
+  padding: 5px 10px;
+  margin-right: -0.22em;
 }
 .feed-post__when {
   margin-left: auto;
@@ -4830,3 +4838,20 @@ a,
     100% { transform: rotate(90deg); }
   }
 }
+
+/* ── De l'air dans les cadres de code ───────────────────────────
+   L'entête d'un bloc de code (nom de fichier, langage) et la sortie de
+   console avaient leur texte à nu contre le cadre. Un `px-3` de la
+   classe ne tenait pas face aux marges négatives de l'app : on force ici
+   le dégagement minimal. Un texte qui touche son cadre se lit mal et
+   donne cette impression de « collé » que la charte refuse. */
+figure[data-code-variant] > figcaption {
+  padding: 6px 12px !important;
+}
+
+.da-console__head { padding: 8px 12px 6px; }
+.da-console__body { padding: 8px 12px 12px; }
+.da-runbar { padding: 8px 12px; }
+/* La ligne de méta d'une publication (nom, puce, date) garde de l'air
+   autour d'elle pour ne pas toucher la gouttière ni le bord de mesure. */
+.feed-post__l1 { padding: 2px 0; }
