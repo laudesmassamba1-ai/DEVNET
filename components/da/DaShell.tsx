@@ -8,6 +8,7 @@ import { Icon } from "@/components/Icon";
 import { DaRail } from "@/components/da/DaRail";
 import { DaTabs } from "@/components/da/DaTabs";
 import { DaIcon } from "@/components/da/DaIcon";
+import { Logo } from "@/components/Logo";
 import { Kbd } from "@/components/ui/Kbd";
 import { RAIL, destinationActive } from "@/lib/nav";
 import { useSession } from "@/hooks/useSession";
@@ -120,7 +121,13 @@ export function DaShell({
           sonnent sur la tranche, les réglages s'ouvrent depuis le compte. */}
       <header className="da-topbar">
         <Link href="/feed" className="da-topbar__wm" aria-label="DevNet, retour au fil">
-          Dev<em>Net</em>
+          {/* La marque et le logotype : le chanfrein qui voyage, puis le
+              nom. La marque porte l'animation, le nom reste immobile —
+              on lit un nom, on ne le regarde pas bouger. */}
+          <Logo size={26} className="da-topbar__mark" />
+          <span className="da-topbar__name">
+            Dev<em>Net</em>
+          </span>
         </Link>
         <span className="da-topbar__vr" aria-hidden="true" />
         <span className="da-topbar__sn">{section}</span>
@@ -137,7 +144,7 @@ export function DaShell({
             ref={search}
             name="q"
             type="search"
-            placeholder="Rechercher un extrait, un d\u00e9p\u00f4t\u2026"
+            placeholder="Rechercher…"
             className="min-w-0 flex-1 bg-transparent"
           />
         </form>

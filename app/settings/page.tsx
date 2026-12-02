@@ -9,7 +9,6 @@ import { PwaInstallSection } from "@/components/settings/PwaInstallSection";
 import { useSession } from "@/hooks/useSession";
 import { Icon } from "@/components/Icon";
 import { Loading } from "@/components/Avatar";
-import { accountLabel } from "@/lib/utils";
 import {
   currentPushState,
   notificationState,
@@ -284,12 +283,6 @@ export default function SettingsPage() {
               <div>
                 <dt className="text-chalk-4">Pseudo</dt>
                 <dd className="mt-0.5 text-chalk">{profile?.pseudo ?? "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-chalk-4">Type de compte</dt>
-                <dd className="mt-0.5 text-chalk">
-                  {profile ? accountLabel(profile.account_type) : "—"}
-                </dd>
               </div>
               {/* La vérification n'est plus un simple Oui/Non : elle a un
                   état (demande en cours, refusée) et un endroit où on la

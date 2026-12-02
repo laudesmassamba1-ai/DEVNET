@@ -13,15 +13,11 @@ const FAQ: { theme: string; items: { q: string; a: string }[] }[] = [
     items: [
       {
         q: "Comment créer un compte ?",
-        a: "Depuis « Créer un compte », choisis étudiant ou professionnel, remplis tes informations puis ton profil technique. Un compte étudiant se crée en quelques secondes ; le compte professionnel donne accès aux capacités recruteur (badge vérifié, visibilité, messages entrants).",
+        a: "Depuis « Créer un compte », remplis tes informations puis ton profil technique.",
       },
       {
         q: "J’ai oublié mon mot de passe.",
         a: "Depuis l’écran de connexion, clique sur « Mot de passe oublié ? », saisis ton email, puis suis le lien reçu pour choisir un nouveau mot de passe.",
-      },
-      {
-        q: "Puis-je changer mon type de compte ?",
-        a: "Un étudiant qui devient professionnel conserve ses publications, ses groupes et sa réputation. Le changement se fait depuis les paramètres du compte.",
       },
     ],
   },

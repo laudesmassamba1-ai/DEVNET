@@ -154,26 +154,7 @@ export function CodeBlock({
         <span className={`label-micro ${headText}`}>{languageLabel}</span>
 
         <span className="ml-auto flex items-center gap-1">
-          {canRun && (
-            <button
-              type="button"
-              onClick={running ? stop : execute}
-              aria-busy={running || undefined}
-              className={`inline-flex min-h-(--h-tap) items-center gap-1.5
-                rounded-(--radius-chip) border-(--bw-thin) px-2
-                font-mono text-12 font-bold
-                transition-[color,border-color,background-color]
-                duration-(--d-fast) ease-(--ease-continuous)
-                active:translate-y-px
-                ${running
-                  ? "border-ok text-ok"
-                  : "border-or bg-or text-ink da-hover-or"}`}
-            >
-              <Icon name={running ? "stop" : "play"} size={11} strokeWidth={2.2} />
-              <span className="text-12">{running ? "Arrêter" : "Exécuter"}</span>
-              <Kbd>Ctrl ↵</Kbd>
-            </button>
-          )}
+          
           {lines.length > COLLAPSE_AFTER && (
             <button
               type="button"

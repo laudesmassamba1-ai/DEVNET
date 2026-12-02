@@ -34,8 +34,7 @@ const NATURES = [
 ] as const;
 
 export function FeedRail({
-  density,
-  onDensity,
+  
   tags,
   activeDays,
   natures = {},
@@ -44,8 +43,7 @@ export function FeedRail({
   compte = {},
   builders = [],
 }: {
-  density: FeedDensity;
-  onDensity: (value: FeedDensity) => void;
+  
   tags: { tag: string; count: number }[];
   /** Jours où le lecteur a publié (dates réelles de ses posts). */
   activeDays: string[];
@@ -67,22 +65,13 @@ export function FeedRail({
 }) {
   const total = Object.values(compte).reduce((a, b) => a + b, 0);
 
-  const views = [
-    { value: "comfortable", label: "Vue cartes", icon: "grid" },
-    { value: "compact", label: "Vue compacte", icon: "feed" },
-  ] as const;
-
-  /* Le nombre de cases que la grille va montrer : douze semaines de sept
-     jours, moins celles de l'avenir. Connu ici, il permet à la légende du
-     bloc de dire la géométrie réelle au lieu d'une formule recopiée. */
-  const cases = 12 * 7 - (new Date().getDay() + 6) % 7;
+  
 
   return (
     <div className="da-rail__inner">
       <section className="da-blk" aria-labelledby="da-tags">
         <h2 id="da-tags" className="da-blk__ttl">
           <span>Sujets qui montent</span>
-          <span>7 j</span>
         </h2>
         {tags.length === 0 ? (
           <p className="da-blk__vide">Aucun tag pour l’instant.</p>
@@ -150,10 +139,6 @@ export function FeedRail({
       <section className="da-blk" aria-labelledby="da-heat">
         <h2 id="da-heat" className="da-blk__ttl">
           <span>Activité</span>
-          {/* La légende dit la géométrie réelle de la grille, pas une
-              formule de maquette : 21 colonnes, autant de rangs que le
-              compte y tient. */}
-          <span>21 × {Math.max(1, Math.ceil(cases / 21))}</span>
         </h2>
         <DaHeatmap activeDays={activeDays} natures={natures} />
       </section>
@@ -188,32 +173,7 @@ export function FeedRail({
         </div>
       </section>
 
-      {/* Le réglage de vue ferme le panneau : c'est un outil, pas une
-          information. Placé en tête, il concurrentait ce qu'on vient
-          lire. */}
-      <section className="da-blk" aria-labelledby="da-display">
-        <h2 id="da-display" className="da-blk__ttl">
-          <span>Affichage</span>
-        </h2>
-        <div className="mt-2 flex gap-1">
-          {views.map((view) => (
-            <button
-              key={view.value}
-              type="button"
-              onClick={() => onDensity(view.value)}
-              aria-label={view.label}
-              aria-pressed={density === view.value}
-              title={view.label}
-              /* La vue retenue s'inverse (encre, texte blanc) au lieu de
-                 prendre un fond gris : un état choisi n'est pas un état
-                 survolé. */
-              className={`da-vue${density === view.value ? " da-vue--on" : ""}`}
-            >
-              <DaIcon name={view.icon} size={16} />
-            </button>
-          ))}
-        </div>
-      </section>
+      
     </div>
   );
 }

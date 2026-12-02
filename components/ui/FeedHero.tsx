@@ -21,31 +21,45 @@
  * et un chiffre partiel présenté comme un total est un mensonge.
  */
 export function FeedHero({
-  contributions,
-  personnes,
-  jours,
+  publications,
+  cercles,
+  depots,
 }: {
-  /** Contributions réelles des dernières 24 heures. */
-  contributions?: number;
-  /** Personnes réelles ayant publié sur la même fenêtre. */
-  personnes?: number;
-  /** Jours où le lecteur a publié, sur douze semaines. */
-  jours?: number;
+  /** Publications réelles du fil. */
+  publications?: number;
+  /** Cercles réellement rejoints. */
+  cercles?: number;
+  /** Dépôts réellement ouverts. */
+  depots?: number;
 }) {
   const date = new Intl.DateTimeFormat("fr-FR", {
     day: "numeric",
     month: "long",
   }).format(new Date());
 
+  /* Trois totaux, et pas une fenêtre : « publications », pas
+     « contributions · 24 h ». Un chiffre qu'il faut expliquer n'est pas
+     un repère, c'est une note de bas de page. La maquette en porte trois,
+     libellés seuls — ils se suffisent parce qu'ils disent des choses qui
+     se comptent toutes seules. */
+  /* Le libellé s'accorde : « 1 dépôt ouvert », pas « 1 dépôts ouverts ».
+     Un chiffre juste dans une phrase fausse n'est pas un chiffre propre. */
+  const pluriel = (n: number, un: string, plusieurs: string) => (n > 1 ? plusieurs : un);
   const stats: { valeur: number; label: string }[] = [];
-  if (typeof contributions === "number") {
-    stats.push({ valeur: contributions, label: "contributions · 24 h" });
+  if (typeof publications === "number") {
+    stats.push({
+      valeur: publications,
+      label: pluriel(publications, "publication", "publications"),
+    });
   }
-  if (typeof personnes === "number") {
-    stats.push({ valeur: personnes, label: "personnes · 24 h" });
+  if (typeof cercles === "number") {
+    stats.push({ valeur: cercles, label: pluriel(cercles, "cercle", "cercles") });
   }
-  if (typeof jours === "number") {
-    stats.push({ valeur: jours, label: "jours actifs · 12 sem." });
+  if (typeof depots === "number") {
+    stats.push({
+      valeur: depots,
+      label: `${pluriel(depots, "dépôt", "dépôts")} ${pluriel(depots, "ouvert", "ouverts")}`,
+    });
   }
 
   return (

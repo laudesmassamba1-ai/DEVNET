@@ -53,10 +53,12 @@ export function asIconName(
 
 /** Épaisseur demandée -> graisse Phosphor. */
 function weightOf(strokeWidth: number, fill: string): IconWeight {
-  if (fill !== "none" && fill !== "") return "fill";
-  if (strokeWidth <= 1.3) return "light";
-  if (strokeWidth <= 1.7) return "regular";
-  return "bold";
+  /* La charte retient la famille **pleine** : « formes remplies, aucun
+     contour ». Une icône au trait fin est une icône mal résolue à 16 px —
+     ses deux brins se collent et donnent de la bouillie. La forme pleine
+     reste nette, et elle survit au redimensionnement. Toute l'app passe
+     donc en `fill`, quel que soit le `strokeWidth` de l'écran appelant. */
+  return "fill";
 }
 
 export function Icon({

@@ -166,13 +166,18 @@
   --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   --default-transition-duration: 140ms;
 
-  /* ── Durées : une échelle courte, pas une liste de valeurs arbitraires ── */
-  --d-instant:  90ms;   /* réaction immédiate (press) */
-  --d-fast:    140ms;   /* micro-feedback (survol, toggle) */
-  --d-base:    180ms;
-  --d-slow:    200ms;
-  --d-enter:   180ms;
-  --d-scene:   200ms;
+  /* ── Durées : une échelle courte, pas une liste de valeurs arbitraires ──
+     Elles ont été doublées : à 140 ms, un survol se voyait à peine et un
+     déplacement d'un pixel donnait un hoquet. Un geste doit se **lire** —
+     assez long pour être su de l'œil, assez court pour ne jamais faire
+     attendre. C'est la différence entre un instrument et un jouet à
+     ressort : ni la vitesse brute, ni le rebond, mais le tempo juste. */
+  --d-instant: 120ms;   /* réaction immédiate (press) */
+  --d-fast:    210ms;   /* micro-feedback (survol, toggle) */
+  --d-base:    320ms;   /* un changement d'état */
+  --d-slow:    460ms;   /* un déplacement, une entrée */
+  --d-enter:   420ms;   /* un contenu qui apparaît */
+  --d-scene:   560ms;   /* une scène entière */
   --d-story:  6000ms;   /* durée d'une story */
   --d-caret:  1060ms;   /* cadence du clignotement du curseur */
   --d-orbit:  1100ms;   /* une révolution complète (attente, chargement) */
@@ -434,9 +439,15 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 64px;
- padding: 0 24px;
- border-bottom: 1px solid var(--bl);
+    height: 64px;
+  /* La barre va d'un bord de l'écran à l'autre. Elle était centrée sur le
+     plan de 1180 px : la marque tombait alors à 30 px de la tranche, et la
+     barre ne « parcourait » pas l'interface. Le mockup la pose pleine
+     largeur — elle est le bord haut de la composition, pas un meuble posé
+     dessus. Les 24 px de marge interne restent, pour que la marque ne
+     touche pas le bord. */
+  padding: 0 24px;
+  border-bottom: 1px solid var(--bl);
   background: var(--s1);
 }
 .da-topbar__menu {
@@ -3010,24 +3021,31 @@ a,
 }
 
 
-/* ── Vue split code + console (charte du Fil) ────────────────────── */
+/* ── Le bloc de code et sa console ───────────────────────────────
+   Plus de vue en deux colonnes. Un extrait de code est une **plaque** :
+   il occupe toute la mesure, il ne partage pas la place avec un volet.
+   La console, quand il y en a une, se pose **en dessous** — un état
+   d'exécution n'est pas un second poste de travail.
+
+   Le partage en deux colonnes donnait deux objets de 300 px dans un
+   cadre de 640 : le code se lisait dans un couloir, et la console dans
+   un cabinet. Un seul objet, une seule largeur. */
 .da-codegrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+  display: block;
   border-top: 1px solid var(--ln);
 }
-.da-codegrid > :first-child { border-right: 1px solid var(--ln); }
+.da-codegrid__console {
+  border-top: 1px solid var(--ln);
+}
 .da-codegrid__console {
   display: flex;
   flex-direction: column;
-  min-height: 280px;
   background: var(--s2);
 }
-/* Le volet de code garde la même hauteur que la console : deux colonnes
-   inégales donnaient l'impression d'un cadre cassé sous les petits
-   extraits. */
+/* Le code dicte sa hauteur : deux volets de même taille forçaient un
+   cadre vide sous les extraits courts. */
 .da-codegrid__code {
-  min-height: 280px;
+  max-height: 460px;
 }
 .da-console__head {
   padding: 6px 10px 4px;
@@ -3044,10 +3062,7 @@ a,
 .da-console__ok { color: var(--tx); }
 .da-console__err { color: var(--or); }
 
-@media (max-width: 899px) {
-  .da-codegrid { grid-template-columns: minmax(0, 1fr); }
-  .da-codegrid > :first-child { border-right: 0; border-bottom: 1px solid var(--ln); }
-}
+
 
 
 /* ── Niveaux de la grille de contributions (aplats pleins, §3) ────── */
@@ -3894,7 +3909,10 @@ a,
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 20px 0;
+  /* Le premier groupe (quatre intentions) est collé en haut ; le second
+     (ce qui attend) descend d'un vide franc, comme sur la maquette. La
+     tranche respire par blocs, pas par entrées régulièrement espacées. */
+  padding: 22px 0;
   background: var(--bl);
   color: var(--ink);
 }
@@ -4117,13 +4135,20 @@ a,
   flex: none;
   background: var(--ln);
 }
-.feed-post[data-kind="code"] .feed-post__gutter { background: var(--bl); }
-.feed-post[data-kind="trouvaille"] .feed-post__gutter {
-  background: repeating-linear-gradient(
-    to bottom,
-    var(--bl) 0 5px,
-    transparent 5px 10px
-  );
+/* Quatre natures, quatre lignes qui ne se confondent pas :
+   — code      : le plein. Tout le trait est d'encre, la masse brute.
+   — projet    : le **double**. Deux filets, comme les deux bords d'une
+                 pièce qu'on assemble.
+   — trouvaille: le **pointillé**. Une découverte se suit au fil, elle
+                 ne se lit pas d'un trait.
+   — texte     : le **simple**. Un filet centré — une ligne de voix.
+
+   Un projet et un texte ne peuvent pas partager un style de ligne : l'un
+   se construit, l'autre se dit. Le projet avait un double filet, le texte
+   un aplat gris — lequel se lisait comme « pas de ligne ». Désormais les
+   deux portent un trait, et c'est leur **nombre** qui les sépare. */
+.feed-post[data-kind="code"] .feed-post__gutter {
+  background: var(--bl);
 }
 .feed-post[data-kind="projet"] .feed-post__gutter {
   background: linear-gradient(
@@ -4131,6 +4156,21 @@ a,
     var(--bl) 0 1.5px,
     transparent 1.5px 3.5px,
     var(--bl) 3.5px 5px
+  );
+}
+.feed-post[data-kind="trouvaille"] .feed-post__gutter {
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--bl) 0 5px,
+    transparent 5px 10px
+  );
+}
+.feed-post[data-kind="texte"] .feed-post__gutter {
+  background: linear-gradient(
+    to right,
+    transparent 0 2px,
+    var(--bl) 2px 3px,
+    transparent 3px 5px
   );
 }
 
@@ -4443,10 +4483,7 @@ a,
    référence. Une barre plein écran avec un retrait de 24 px ne aligne
    rien — la marque tombait 30 px à gauche de la tranche. */
 .da-topbar {
-  width: 100%;
-  max-width: 1180px;
-  margin-inline: auto;
-}
+  }
 
 /* Les cases d'activité sont des carrés. Un rayon de 2 px sur une grille
    de 63 cases, c'est une grille de pastilles — et Mondrian n'a pas de
@@ -4583,3 +4620,213 @@ a,
   border-color: var(--bl);
 }
 .da-nat__t.is-on .da-nat__g--code { background: var(--bg); }
+
+/* ── La marque dans la barre du haut ───────────────────────────
+   Le lien de marque porte deux pièces : le chanfrein animé, puis le
+   nom. Le chanfrein a une marge franche de part et d'autre : une
+   marque qui touche son nom n'est pas une marque, c'est un préfixe. */
+.da-topbar__wm {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.da-topbar__mark {
+  flex: none;
+  /* La marque n'est pas un bouton : aucun rebond au survol, elle se
+     contente d'exister. */
+  transform: none !important;
+}
+
+/* ── Les gestes qui manquaient ──────────────────────────────────
+   Quatre mouvements demandés, tous de la même famille : une chose se
+   **remplit**, se **trace**, s'**étire** ou **monte**. Rien ne rebondit,
+   rien ne clignote. La vitesse vient de l'échelle (`--d-*`, doublée) et
+   la douceur de la courbe : une action doit se voir venir et se poser. */
+
+/* 1 · Le fil se dessine. Chaque filet de séparation se trace de la
+   gauche vers la droite, et le contenu se lève derrière. Un fil qui
+   apparaît d'un seul bloc est un fil qu'on charge ; un fil dont les
+   filets se tracent est un fil qu'on **monte**. */
+@keyframes da-trace-filet {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+.feed-post + .feed-post::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: var(--ln);
+  transform-origin: left center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .feed-post + .feed-post::before {
+    animation: da-trace-filet var(--d-slow) var(--ease-entrance) both;
+    animation-delay: inherit;
+  }
+}
+
+/* 2 · La puce de nature s'allonge. « Code », « Projet », « Trouvaille »
+   se déploient de gauche à droite en s'installant — une étiquette qui
+   grossit d'un coup est une étiquette qui claque. */
+@keyframes da-puce-longue {
+  from { transform: scaleX(0.28); opacity: 0; }
+  to   { transform: scaleX(1); opacity: 1; }
+}
+.feed-post__kind {
+  transform-origin: left center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .feed-post__kind {
+    animation: da-puce-longue var(--d-base) var(--ease-entrance) both;
+    animation-delay: var(--d-fast);
+  }
+}
+
+/* 3 · Un bouton se remplit de gauche à droite. L'aplat de survol n'apparaît
+   pas d'un bloc : il entre par la gauche, comme de l'encre qui monte dans
+   le papier. Vif — un survol doit répondre sans faire attendre. */
+.da-rempli {
+  position: relative;
+  overflow: hidden;
+}
+.da-rempli::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--s2);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--d-fast) var(--ease-entrance);
+  pointer-events: none;
+}
+.da-rempli:hover::before,
+.da-rempli:focus-visible::before,
+.da-rempli[aria-pressed="true"]::before {
+  transform: scaleX(1);
+}
+.da-rempli > * { position: relative; }
+
+/* 4 · Voter fait monter la publication. Le vote la fait remonter dans le
+   fil : la carte doit **monter** avec, sinon le lecteur ne voit pas le
+   lien entre son geste et l'ordre de lecture. Un soulèvement court, qui
+   se pose — pas un tremblement. */
+@keyframes da-monte {
+  0%   { transform: translateY(10px); }
+  55%  { transform: translateY(-3px); }
+  100% { transform: translateY(0); }
+}
+.feed-post[data-rise='1'] {
+  animation: da-monte var(--d-slow) var(--ease-entrance) both;
+}
+
+/* ── Un geste par icône ─────────────────────────────────────────
+   Les icônes sont pleines (charte §4). Un geste propre à chacune les
+   rend reconnaissables sans les lire : la forme bouge comme ce qu'elle
+   désigne. Tous se déclenchent au survol ou à l'appui, durent dans
+   l'échelle, et retombent — aucun n'est une boucle.
+
+   Chaque geste respecte le même contrat : il ne déplace pas l'icône de
+   sa place (pas de layout animé), il ne change pas la couleur de la
+   page, et il est neutralisé en mouvement réduit. */
+@media (prefers-reduced-motion: no-preference) {
+  /* La cloche sonne : elle oscille sur son anse. */
+  .da-ico--notifications:hover,
+  .da-ico--bell:hover { animation: da-g-cloche var(--d-base) var(--ease-continuous); }
+  @keyframes da-g-cloche {
+    0%, 100% { transform: rotate(0); }
+    22%      { transform: rotate(-13deg); }
+    52%      { transform: rotate(11deg); }
+    78%      { transform: rotate(-5deg); }
+  }
+
+  /* Le signet se pose : il descend puis se cale. */
+  .da-ico--bookmark:hover { animation: da-g-signet var(--d-base) var(--ease-entrance); }
+  @keyframes da-g-signet {
+    0%   { transform: translateY(-3px); }
+    62%  { transform: translateY(1px); }
+    100% { transform: translateY(0); }
+  }
+
+  /* L'engrenage tourne d'un cran. */
+  .da-ico--settings:hover { animation: da-g-engrenage var(--d-slow) var(--ease-continuous); }
+  @keyframes da-g-engrenage {
+    to { transform: rotate(90deg); }
+  }
+
+  /* La bulle s'ouvre : elle gonfle d'un souffle. */
+  .da-ico--messages:hover,
+  .da-ico--comment:hover { animation: da-g-bulle var(--d-base) var(--ease-entrance); }
+  @keyframes da-g-bulle {
+    0%   { transform: scale(0.9); }
+    58%  { transform: scale(1.05); }
+    100% { transform: scale(1); }
+  }
+
+  /* Les chevrons du fil : la page tourne. */
+  .da-ico--feed:hover { animation: da-g-feed var(--d-base) var(--ease-continuous); }
+  @keyframes da-g-feed {
+    0%   { transform: translateY(0); }
+    46%  { transform: translateY(-3px); }
+    100% { transform: translateY(0); }
+  }
+
+  /* La branche se rejoint. */
+  .da-ico--fork:hover,
+  .da-ico--branch:hover { animation: da-g-branche var(--d-slow) var(--ease-entrance); }
+  @keyframes da-g-branche {
+    0%   { transform: rotate(-11deg) scale(0.94); }
+    100% { transform: rotate(0) scale(1); }
+  }
+
+  /* Les cercles se resserrent. */
+  .da-ico--groups:hover { animation: da-g-cercle var(--d-base) var(--ease-entrance); }
+  @keyframes da-g-cercle {
+    0%   { transform: scale(1); }
+    52%  { transform: scale(1.12); }
+    100% { transform: scale(1); }
+  }
+
+  /* La loupe cherche : elle avance d'un pas. */
+  .da-ico--search:hover { animation: da-g-loupe var(--d-base) var(--ease-continuous); }
+  @keyframes da-g-loupe {
+    0%   { transform: translate(0, 0); }
+    42%  { transform: translate(2px, -2px); }
+    100% { transform: translate(0, 0); }
+  }
+
+  /* Le cœur se serre puis se pose. */
+  .da-ico--heart:hover,
+  .da-ico--like:hover { animation: da-g-coeur var(--d-base) var(--ease-entrance); }
+  @keyframes da-g-coeur {
+    0%   { transform: scale(1); }
+    38%  { transform: scale(1.18); }
+    100% { transform: scale(1); }
+  }
+
+  /* Le partage s'ouvre de part et d'autre. */
+  .da-ico--share:hover { animation: da-g-partage var(--d-base) var(--ease-continuous); }
+  @keyframes da-g-partage {
+    0%   { transform: rotate(0) scale(1); }
+    50%  { transform: rotate(-8deg) scale(1.07); }
+    100% { transform: rotate(0) scale(1); }
+  }
+
+  /* Le crayon trace. */
+  .da-ico--edit:hover,
+  .da-ico--pen:hover { animation: da-g-crayon var(--d-slow) var(--ease-entrance); }
+  @keyframes da-g-crayon {
+    0%   { transform: rotate(-8deg) translateY(2px); }
+    100% { transform: rotate(0) translateY(0); }
+  }
+
+  /* Le plus se déplie. */
+  .da-ico--plus:hover { animation: da-g-plus var(--d-base) var(--ease-continuous); }
+  @keyframes da-g-plus {
+    0%   { transform: rotate(0); }
+    60%  { transform: rotate(90deg); }
+    100% { transform: rotate(90deg); }
+  }
+}

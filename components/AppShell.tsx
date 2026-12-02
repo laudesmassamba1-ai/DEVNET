@@ -83,6 +83,7 @@ export function AppShell({
   wide = false,
   /** Coque DA à trois colonnes, sans barre supérieure. */
   da = false,
+  daTabs = true,
   /**
    * Immersif : la page occupe exactement le reste de la fenêtre, sans
    * défilement. C'est le mode de l'**IDE** — la coquille cesse d'être un
@@ -125,6 +126,8 @@ export function AppShell({
   action?: React.ReactNode;
   wide?: boolean;
   da?: boolean;
+  /** Faux quand la page place elle-même ses onglets de niveau 2. */
+  daTabs?: boolean;
   immersive?: boolean;
   rail?: React.ReactNode;
   publicView?: boolean;
@@ -237,7 +240,7 @@ export function AppShell({
   if (daFrame) {
     return (
       <StatusProvider>
-        <DaShell rail={rail} action={action}>
+        <DaShell rail={rail} action={action} tabs={daTabs}>
           {children}
         </DaShell>
       </StatusProvider>

@@ -9,7 +9,7 @@ import { Spinner } from "@/components/Avatar";
 import { Motion } from "@/components/Motion";
 import { api } from "@/lib/api/client";
 import { useSession } from "@/hooks/useSession";
-import { AVATARS, FILIERES, LANGAGES, NIVEAUX, type AccountType } from "@/lib/types";
+import { AVATARS, FILIERES, LANGAGES, NIVEAUX } from "@/lib/types";
 
 const TERMS_VERSION = "2026-10-16";
 
@@ -18,8 +18,7 @@ export default function Register() {
   const router = useRouter();
 
   const [step, setStep] = useState<1 | 2>(1);
-  const [accountType, setAccountType] = useState<AccountType>("student");
-  const [prenom, setPrenom] = useState("");
+    const [prenom, setPrenom] = useState("");
   const [pseudo, setPseudo] = useState("");
   const [email, setEmail] = useState("");
   const [filiere, setFiliere] = useState("");
@@ -82,8 +81,7 @@ export default function Register() {
           niveau,
           langages: [...langs],
           avatar_color: avatar,
-          account_type: accountType,
-          terms_accepted_at: termsAcceptedAt,
+                    terms_accepted_at: termsAcceptedAt,
           terms_version: TERMS_VERSION,
         },
       },
@@ -107,8 +105,7 @@ export default function Register() {
         niveau,
         langages: [...langs],
         avatar_color: avatar,
-        account_type: accountType,
-        verified: false,
+                verified: false,
       }, { onConflict: "id" });
     }
 
@@ -186,34 +183,7 @@ export default function Register() {
             <h2 className="mb-1 font-display text-26 font-bold tracking-[-0.03em]">
               Informations
             </h2>
-            {/* Les deux types de compte s'ouvrent comme deux volets
-                d'un sélecteur — c'est le choix structurant, donc il se
-                pose avant les champs. */}
-            <div className="mb-4">
-              <span className="label mb-1.5 block text-chalk">Type de compte</span>
-              <div className="grid grid-cols-2 gap-2">
-                {([
-                  ["student", "Étudiant"],
-                  ["professional", "Professionnel"],
-                ] as const).map(([value, label], i) => (
-                  <Motion key={value} role="rise" delay={520 + i * 55} as="div">
-                    <button
-                      type="button"
-                      onClick={() => setAccountType(value)}
-                      aria-pressed={accountType === value}
-                      className={`w-full rounded-(--radius-input) border px-3 py-2.5
-                        text-left transition-[background-color,border-color]
-                        duration-(--d-fast) ${accountType === value
-                          ? "border-signal bg-signal/10"
-                          : "border-line-2 bg-surface hover:border-line-3 hover:bg-surface-2"}`}
-                    >
-                      <span className="block text-sm font-bold">{label}</span>
-                    </button>
-                  </Motion>
-                ))}
-              </div>
-            </div>
-
+            
             <div className="mb-4 grid grid-cols-2 gap-2.5">
               <div>
                 <label htmlFor="prenom" className="label mb-1.5 block text-chalk">Prénom</label>

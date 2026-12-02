@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LinkPreviewCard } from "./LinkPreviewCard";
 import { natureDe } from "@/lib/ui/nature";
@@ -138,6 +138,32 @@ export function PostCard({
     typeof window === "undefined" ? "" : window.location.origin,
   );
 
+  /* Voter fait remonter la publication dans le fil. La carte doit monter
+     avec — sinon le geste n'a aucune conséquence visible et le lecteur
+     ne voit pas le lien entre son vote et l'ordre de lecture. Un état
+     transitoire qui retombe tout seul, pas une classe collée : le
+     mouvement dit « c'est fait », il ne reste pas. */
+  const [monte, setMonte] = useState(false);
+  const monteTimer = useRef<number | null>(null);
+  const monter = useCallback(() => {
+    setMonte(false);
+    requestAnimationFrame(() => setMonte(true));
+    if (monteTimer.current) window.clearTimeout(monteTimer.current);
+    monteTimer.current = window.setTimeout(() => setMonte(false), 700);
+  }, []);
+  useEffect(() => () => {
+    if (monteTimer.current) window.clearTimeout(monteTimer.current);
+  }, []);
+
+  /* Le clic de vote : il déclenche la montée puis passe la main. */
+  const voter = useCallback(
+    (id: string) => {
+      monter();
+      onToggleLike?.(id);
+    },
+    [monter, onToggleLike],
+  );
+
   /**
    * La feuille des gestes secondaires.
    *
@@ -199,6 +225,7 @@ export function PostCard({
       className={`${entranceClass} feed-post relative
         transition-colors duration-(--d-fast)`}
       data-kind={kind}
+      data-rise={monte ? "1" : undefined}
     >
       {/* ── La gouttière ──
           Une bande de 5 px dont la texture dit ce qu'on va lire avant
@@ -219,7 +246,7 @@ export function PostCard({
         </div>
         <button
           type="button"
-          onClick={() => onToggleLike?.(post.id)}
+          onClick={() => voter(post.id)}
           aria-pressed={liked}
           aria-label={`${liked ? "Retirer mon vote" : "Voter pour cette publication"}, ${likes}`}
           className={`feed-post__vote${liked ? " feed-post__vote--on" : ""}`}
@@ -501,7 +528,7 @@ export function PostCard({
               type="button"
               onClick={() => onOpenComments?.(post.id)}
               aria-label={`${comments} commentaire${comments === 1 ? "" : "s"} — ouvrir le fil`}
-              className={`${ACTION} text-chalk-3 hover:bg-surface-2 hover:text-chalk`}
+              className={`${ACTION} da-rempli text-chalk-3 hover:text-chalk`}
             >
               <Icon name="comment" size={15} strokeWidth={1.7} />
               <span aria-hidden="true" className="hidden text-12 sm:inline">
@@ -521,10 +548,8 @@ export function PostCard({
                   : "Enregistrer dans les signets"
               }
               title={bookmarked ? "Retirer des signets" : "Enregistrer"}
-              className={`${ACTION} ${
-                bookmarked
-                  ? "text-signal"
-                  : "text-chalk-3 hover:bg-surface-2 hover:text-chalk"
+              className={`${ACTION} da-rempli ${
+                bookmarked ? "text-signal" : "text-chalk-3 hover:text-chalk"
               }`}
             >
               <Motion key={String(bookmarked)} role="pop" as="span" delay={0}>

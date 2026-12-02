@@ -45,8 +45,9 @@ export type NavNode = {
   href: string;
   label: string;
   icon: IconName;
-  /** Index monospace, pendu dans la marge de titre. */
-  n: string;
+  /** Index monospace, pendu dans la marge de titre. Seul un nœud du rail
+      en a un : le groupe du compte n'est pas dans la tranche. */
+  n?: string;
   /** Absent quand l'intention n'a qu'une vue — c'est le cas le plus rare. */
   tabs?: NavTab[];
   /** Compteur réel uniquement ; `undefined` ne dessine rien. */
@@ -93,18 +94,24 @@ export const RAIL: NavNode[] = [
     n: "04",
     countKey: "message",
   },
-  {
-    href: "/profile",
-    label: "Profil",
-    icon: "profile",
-    n: "05",
-    tabs: [
-      { href: "/profile", label: "Profil", match: ["/profile", "/u"] },
-      { href: "/signets", label: "Signets", match: ["/signets"] },
-      { href: "/settings", label: "Paramètres", match: ["/settings"] },
-    ],
-  },
 ];
+
+/**
+ * Le groupe du compte — Profil, Signets, Paramètres. Il n'a **pas** de
+ * place dans la tranche : l'avatar, en haut de la barre et en bas de la
+ * tranche, y mène déjà. Ce nœud n'existe que pour que ses trois pages
+ * conservent leur barre de niveau 2.
+ */
+const COMPTES: NavNode = {
+  href: "/profile",
+  label: "Profil",
+  icon: "profile",
+  tabs: [
+    { href: "/profile", label: "Profil", match: ["/profile", "/u"] },
+    { href: "/signets", label: "Signets", match: ["/signets"] },
+    { href: "/settings", label: "Paramètres", match: ["/settings"] },
+  ],
+};
 
 /** Le menu du compte : ce qui ne mérite pas une place dans le rail. */
 export type AccountEntry = {
@@ -128,6 +135,7 @@ export type AccountEntry = {
 export const UTILITAIRES: { href: string; label: string; icon: IconName; countKey?: "notification" }[] = [
   { href: "/notifications", label: "Notifications", icon: "notifications", countKey: "notification" },
   { href: "/signets", label: "Signets", icon: "bookmark" },
+  { href: "/settings", label: "Paramètres", icon: "settings" },
 ];
 
 export const COMPTE: AccountEntry[] = [
@@ -151,14 +159,15 @@ export function chemin(pathname: string): string {
  */
 export function destinationActive(pathname: string): NavNode | undefined {
   const p = chemin(pathname);
-  return RAIL.find((node) => {
+  const couvre = (node: NavNode) => {
     const base = node.href;
     return p === base || p.startsWith(`${base}/`) ||
       (node.tabs ?? []).some((t) => (t.match ?? [t.href]).some((m) => {
         const cible = chemin(m);
         return p === cible || p.startsWith(`${cible}/`);
       }));
-  });
+  };
+  return RAIL.find(couvre) ?? (couvre(COMPTES) ? COMPTES : undefined);
 }
 
 /** L'onglet de niveau 2 retenu, le cas échéant. */

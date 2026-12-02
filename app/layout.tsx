@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Space_Grotesk as SpaceGrotesk } from "next/font/google";
+import { Inter, JetBrains_Mono, Space_Grotesk as SpaceGrotesk } from "next/font/google";
 import Script from "next/script";
 import { BackendGate } from "@/components/BackendGate";
 import { CookieConsent } from "@/components/CookieConsent";
@@ -37,6 +37,16 @@ const spaceGrotesk = SpaceGrotesk({
   weight: ["500", "600", "700"],
   variable: "--font-grotesk",
   preload: false,
+});
+
+/* Inter pour le texte courant — la charte le prescrit explicitement, et
+   c'est le seul vrai changement de police : Space Grotesk reste aux
+   titres, JetBrains Mono aux données. Un corps en grotesque de titre se
+   lit mal sur trois lignes. */
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-inter",
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -101,17 +111,17 @@ export default function RootLayout({
       // dit à Next de ne pas l'appliquer pendant une navigation de route,
       // sinon la page défile visiblement vers le haut à chaque clic.
       data-scroll-behavior="smooth"
-      data-theme="dark"
-      className={`${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
+      data-theme="light"
+      className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <body className="antialiased">
         <EquerreSprite />
         {/* Le thème suit le réglage du système, posé avant la peinture.
-            Aucun choix n'est stocké : il n'y a plus de sélecteur. */}
-        <Script id="devnet-theme" strategy="beforeInteractive">
-          {`(function(){var m=matchMedia("(prefers-color-scheme: light)");function s(){document.documentElement.dataset.theme=m.matches?"light":"dark"}s();m.addEventListener&&m.addEventListener("change",s)})();`}
-        </Script>
+        {/* Un seul thème : le papier. La charte dit « clair d'abord, le
+           sombre viendra accordé paire par paire » — et un thème qui suit
+           l'heure du système n'est pas un thème, c'est deux interfaces dont
+           l'une n'a jamais été dessinée. Rien à commuter. */}
         {/*
           Les médias vivent sur R2, pas sur le domaine de l'app : sans
           indication, le navigateur ne résout ce domaine qu'au moment de la

@@ -25,7 +25,11 @@ export function DaIcon({
       name={name}
       size={size}
       strokeWidth={strokeWidth}
-      className={`da-ico ${className}`}
+      /* `da-ico--<nom>` donne à chaque icône son propre geste : une
+         cloche qui oscille, un signet qui se remplit, un engrenage qui
+         tourne. Une seule animation partagée par toutes les icônes, c'est
+         un décoration ; une par caractère, c'est une intention. */
+      className={`da-ico da-ico--${name} ${className}`}
     />
   );
 }

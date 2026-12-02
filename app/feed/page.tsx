@@ -61,7 +61,6 @@ import { fetchCommunityFeed } from "@/lib/communities";
 import type { PostWithAuthor, StoryWithAuthor } from "@/lib/types";
 import type { Gif } from "@/lib/gifs";
 import { OPEN_POST_COMPOSER_EVENT } from "@/lib/ui-events";
-import { FEED_DENSITY_KEY, type FeedDensity } from "@/lib/ui-preferences";
 import { FeedRepositoryError, type FeedHydration } from "@/modules/feed";
 import { LANG_OPTIONS, readDraft, saveDraft } from "@/lib/feed-composer";
 import { mergePosts } from "@/lib/feed-posts";
@@ -166,14 +165,12 @@ export default function FeedPage() {
   /** Atelier visuel ouvert par-dessus la feuille de publication. */
   /** Texte des calques du statut en cours d'édition. */
   const [storyText, setStoryText] = useState("");
-  const [density, setDensity] = useState<FeedDensity>("comfortable");
   /* La nature affichée. « toutes » n'est pas un onglet de plus : c'est
      l'absence de filtre, et le carreau qui la commande est le carreau
      choisi, inversé. */
   const [nature, setNature] = useState<"toutes" | "code" | "projet" | "trouvaille" | "texte">(
     "toutes",
   );
-  const [densityReady, setDensityReady] = useState(false);
   const [busy, setBusy] = useState(false);
   /** Auteur dont on regarde la série de stories. */
   const [storyOpen, setStoryOpen] = useState<string | null>(null);
@@ -261,18 +258,7 @@ export default function FeedPage() {
     return () => window.removeEventListener(OPEN_POST_COMPOSER_EVENT, openComposer);
   }, [router]);
 
-  useEffect(() => {
-    const savedDensity = window.localStorage.getItem(FEED_DENSITY_KEY);
-    if (savedDensity === "compact" || savedDensity === "comfortable") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- préférence locale lue après hydratation
-      setDensity(savedDensity);
-    }
-    setDensityReady(true);
-  }, []);
 
-  useEffect(() => {
-    if (densityReady) window.localStorage.setItem(FEED_DENSITY_KEY, density);
-  }, [density, densityReady]);
 
   /** Portée du fil : tout le monde, les abonnements, ou les communautés. */
   const [scope, setScope] = useState<FeedScope | "communities">("all");
@@ -1055,6 +1041,39 @@ export default function FeedPage() {
   /* La règle des natures est une seule fois écrite : `natureDe`, dans
      `lib/ui/nature.ts`. */
 
+  /* Les trois totaux de la tête : publications, cercles, dépôts ouverts.
+     Mesurés, jamais estimés — un chiffre qu'on ne peut pas compter ne
+     s'affiche pas. Les dépôts viennent de la liste déjà chargée ; les deux
+     autres se comptent à part, une fois. */
+  const [comptePublications, setComptePublications] = useState<number | undefined>(undefined);
+  const [compteCercles, setCompteCercles] = useState<number | undefined>(undefined);
+  const [compteDepots, setCompteDepots] = useState<number | undefined>(undefined);
+  useEffect(() => {
+    if (!profile?.id) return;
+    let alive = true;
+    void (async () => {
+      /* Ce sont des totaux de la **communauté**, pas du lecteur : la tête
+         dit « ce qui se code », pas « ce que vous avez écrit ». On lit le
+         volume réel du fil, des cercles et des dépôts — trois chiffres
+         qu'on peut compter, donc trois chiffres qu'on montre. Un total
+         qu'on ne peut pas compter ne s'affiche pas : les trois restent
+         `undefined` tant que la base n'a pas répondu, jamais 0 par
+         défaut — un 0 inventé est un mensonge. */
+      const [toutesPublications, tousCercles, tousDepots] = await Promise.all([
+        api.from("posts").select("id", { count: "exact", head: true }),
+        api.from("groups").select("id", { count: "exact", head: true }),
+        api.from("projects").select("id", { count: "exact", head: true }),
+      ]);
+      if (!alive) return;
+      if (typeof toutesPublications.count === "number") setComptePublications(toutesPublications.count);
+      if (typeof tousCercles.count === "number") setCompteCercles(tousCercles.count);
+      if (typeof tousDepots.count === "number") setCompteDepots(tousDepots.count);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [profile?.id]);
+
   const compteNature = useMemo(() => {
     const c: Record<string, number> = {};
     for (const p of posts ?? []) {
@@ -1133,9 +1152,7 @@ export default function FeedPage() {
       path="~/fil"
       rail={
         <FeedRail
-          density={density}
-          onDensity={setDensity}
-          tags={trendingTags}
+                    tags={trendingTags}
           activeDays={activeDays}
         natures={natures}
         nature={nature}
@@ -1149,7 +1166,7 @@ export default function FeedPage() {
         />
       }
     >
-      <div data-feed-density={density}>
+      <div>
         {/*
           Deux volets, et **aucun écrasement**.
 
@@ -1172,9 +1189,9 @@ export default function FeedPage() {
         {/* L'onglet IDE est posé par la coque DA (une seule source pour
             toutes les vues) : le redire ici faisait deux onglets. */}
        <FeedHero
-          contributions={stories?.length}
-          personnes={contributors.length}
-          jours={activeDays.length}
+          publications={comptePublications}
+          cercles={compteCercles}
+          depots={compteDepots}
         />
 
        {/* Le niveau 2 est l'en-tête de la liste, pas une seconde barre de
