@@ -438,45 +438,99 @@
   letter-spacing: -0.02em;
   color: var(--tx);
 }
-.da-topbar__name {
+.da-topbar__wm {
+  flex: none;
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.045em;
+  line-height: 1;
   color: var(--tx);
+  text-decoration: none;
 }
-/* Sous 420 px, la puce « Ctrl ↵ » ne tient plus à côté d'« Exécuter » et
-   d'« Copier » : le raccourci reste actif, seule l'annonce graphique
-   s'efface. Mieux vaut un bouton un peu plus court qu'un cadre débordant. */
-@media (max-width: 420px) {
-  figure figcaption kbd { display: none; }
+.da-topbar__wm em { font-style: normal; color: var(--or); }
+/* Le filet vertical sépare la marque du nom de section : 1 px d'encre,
+   24 px de haut. Rien de plus — deux choses distinctes, pas deux blocs. */
+.da-topbar__vr {
+  flex: none;
+  width: 1px;
+  height: 24px;
+  background: var(--bl);
 }
+.da-topbar__sn {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--tx-4);
+}
+.da-topbar__sp { flex: 1 1 auto; min-width: 12px; }
 
+/* La recherche est un champ du plan, pas une pastille : 264 × 34, blanc
+   posé sur le papier, un contour d'encre. Elle vire au rouge au survol —
+   le rouge reste au geste, jamais au décor. */
 .da-topbar__search {
   display: flex;
-  flex: 1 1 160px;
+  flex: 0 1 264px;
   min-width: 0;
-  max-width: 420px;
-  margin-inline: auto;
   align-items: center;
   gap: 8px;
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--ln);
-  border-radius: var(--radius-chip);
-  background: var(--s2);
-  transition: border-color var(--d-fast) ease;
+  height: 34px;
+  padding: 0 14px;
+  background: var(--s1);
+  border: 1px solid var(--bl);
+  color: var(--tx-4);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  transition: border-color 160ms cubic-bezier(0.2, 0, 0, 1);
 }
+.da-topbar__search:hover { border-color: var(--or); }
 .da-topbar__search:focus-within { border-color: var(--or); }
-/* L'action propre à la page (nouveau projet, nouvelle conversation…) : elle
-   vit à droite de la barre, jamais cachée par le noyau. */
-.da-topbar__action {
-  display: flex;
+.da-topbar__search input {
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  color: var(--tx);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.da-topbar__search input::placeholder { color: var(--tx-4); }
+.da-topbar__search input:focus { outline: none; }
+
+/* Ranger l'inspecteur : un geste de confort en bout de barre, sans
+   contour. Un cadre autour d'une icône de service la ferait passer pour
+   une commande du fil. */
+.da-topbar__menu {
+  display: none;
   flex: none;
+  width: 32px;
+  height: 32px;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  border: 0;
+  background: none;
+  color: var(--tx-4);
+  cursor: pointer;
+}
+.da-topbar__menu:hover { color: var(--tx); }
+.da-topbar__menu:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+@media (max-width: 1179px) {
+  .da-topbar__menu { display: flex; }
 }
 
+/* L'avatar : 34 px chanfreinés de 8 (côté ÷ φ³), l'angle coupé en haut à
+   gauche comme la marque et comme les avatars du panneau. */
+.da-topbar__me {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--bl);
+  clip-path: polygon(0 8px, 8px 0, 100% 0, 100% 100%, 0 100%);
+}
+.da-topbar__me:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
 .da-topbar__account {
   display: flex;
   flex: none;
@@ -1054,6 +1108,10 @@ body:has(.da-app) {
   line-height: 1.6;
   color: var(--tx);
 }
+/* Les trois chiffres du cartouche : la valeur en gras, l'étiquette en
+   capitales, une ligne par mesure. Le monospace et les chiffres tabulaires
+   alignent les colonnes — un compteur qui bouge d'un pixel n'est pas une
+   mesure, c'est un ornement. */
 .da-hero__stats {
   margin: 18px 0 0;
   display: flex;
@@ -1063,9 +1121,14 @@ body:has(.da-app) {
   font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--mu);
+  color: var(--tx-4);
   font-variant-numeric: tabular-nums;
 }
+.da-hero__stats b {
+  color: var(--tx);
+  font-weight: 700;
+}
+
 .da-hero__stats div {
   display: flex;
   align-items: baseline;
@@ -3777,25 +3840,14 @@ a,
   color: var(--ink);
 }
 
-/* Le signe, en haut de la tranche. Dans la maquette la marque vit dans la
-   barre du haut ; ici la barre est partagée avec l'atelier, donc le
-   glyphes tient la tranche — mais à la taille d'une entrée, pas d'un
-   bandeau. */
-.da-spine__brand {
-  width: 40px;
-  height: 40px;
-  margin-bottom: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--ink);
-  text-decoration: none;
+/* Le groupe du bas : notifications et signets. Un vide de 40 px les
+   sépare des intentions — elles signalent un état, elles ne décrivent pas
+   une destination. */
+.da-spine__list--bas {
+  margin-top: 40px;
 }
-.da-spine__brand:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
-.da-spine__mark { display: flex; line-height: 0; }
-.da-spine__mark svg { width: 22px; height: 22px; }
-.da-spine__brandname { display: none; }
-
+.da-spine__foot,
+.da-spine__door { margin-top: auto; }
 .da-spine__list {
   list-style: none;
   margin: 0;
@@ -3856,13 +3908,6 @@ a,
 /* La porte d'écriture. Blanche sur l'encre, jamais rouge : c'est le seul
    moyen de la distinguer d'un onglet actif, qui est rouge. Elle vire au
    rouge au survol — la couleur garde son rôle, demander quelque chose. */
-.da-spine__foot {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
 .da-spine__door {
   width: 42px;
   height: 42px;
@@ -4246,4 +4291,40 @@ a,
   .da-hero__top { flex-wrap: wrap; }
   .da-hero__title,
   .da-hero__side { flex: 1 1 100%; }
+}
+
+/* ── Deux dernières pièces de l'écran de référence ─────────────
+   Le bandeau de code et la ligne d'actions. Les deux portent la même
+   correction : sur la mesure, un service ne se signale pas par un fond. */
+
+/* Le bandeau d'un bloc de code n'a pas de fond : une surface grise posée
+   sur l'encre ferait deux matières où la maquette n'a qu'un filet. Le nom
+   du fichier se lit en capitales, sur la couleur des commentaires — la
+   seule qui tienne 4,5:1 sur le plan sombre. */
+.feed-post figure > figcaption {
+  min-height: 0;
+  padding: 0 0 12px;
+  margin-bottom: 12px;
+  background: none;
+  border-bottom: 1px solid var(--ln);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--code-comment);
+}
+.feed-post figure > figcaption span {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--code-comment);
+}
+
+/* Sur la mesure, les actions sont des mots : « Commenter », « Enregistrer »,
+   « Partager ». L'icône ne reste que sur téléphone, là où le mot ne tient
+   plus — sous 640 px, les étiquettes s'effacent et le glyphes les remplace. */
+@media (min-width: 640px) {
+  .feed-post__acts svg { display: none; }
+  .feed-post__acts [aria-hidden="true"]:not(.hidden) { display: inline; }
 }

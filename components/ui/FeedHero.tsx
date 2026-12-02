@@ -7,36 +7,46 @@
  * Ce n'est pas une bannière : c'est un **cartouche de journal**. Trois
  * pièces, une seule règle.
  *
- *   Le sur-titre  posé sur la mesure, suivi d'un filet.
- *   Le titre      61,8 % de la mesure — la section d'or.
- *   Le chapô      les 38,2 % restants, soit `640 ÷ φ = 396` pour un
- *                 bloc de 640. Ce n'est pas un alignement heureux :
- *                 c'est une dérivation.
+ * Le sur-titre posé sur la mesure, suivi d'un filet.
+ * Le titre sur 396 px de la mesure de 640 — la section d'or.
+ * Le chapô sur les 244 px restants, soit `640 ÷ φ = 396`. Ce n'est pas un
+ * alignement heureux : c'est une dérivation.
  *
- * Sous le tout, un filet de **4 px** : le seul trait épais de l'écran.
- * Les autres filets valent 3 (région), 2 (bloc) ou 1 (interne). Un trait
- * n'est pas décoratif, son épaisseur dit à quelle échelle il agit.
+ * Sous le tout, un filet de **4 px** : le seul trait épais de l'écran. Les
+ * autres filets valent 3 (région), 2 (bloc) ou 1 (interne). Un trait n'est
+ * pas décoratif, son épaisseur dit à quelle échelle il agit.
  *
- * Les chiffres sont **mesurés ou absents**. Un total qu'on ne peut pas
- * compter ne s'affiche pas : une pastille arrondie sur un nombre inventé
- * est une promesse qu'on ne tiendra pas.
+ * Les chiffres sont **mesurés ou absents**, et l'étiquette dit la fenêtre
+ * qu'ils comptent : un total qu'on ne peut pas compter ne s'affiche pas,
+ * et un chiffre partiel présenté comme un total est un mensonge.
  */
 export function FeedHero({
-  publications,
-  cercles,
-  contributeurs,
+  contributions,
+  personnes,
+  jours,
 }: {
-  /** Nombre réel de publications chargées pour la période. */
-  publications?: number;
-  /** Nombre réel de cercles représentés dans le fil. */
-  cercles?: number;
-  /** Nombre réel de personnes ayant publié. */
-  contributeurs?: number;
+  /** Contributions réelles des dernières 24 heures. */
+  contributions?: number;
+  /** Personnes réelles ayant publié sur la même fenêtre. */
+  personnes?: number;
+  /** Jours où le lecteur a publié, sur douze semaines. */
+  jours?: number;
 }) {
   const date = new Intl.DateTimeFormat("fr-FR", {
     day: "numeric",
     month: "long",
   }).format(new Date());
+
+  const stats: { valeur: number; label: string }[] = [];
+  if (typeof contributions === "number") {
+    stats.push({ valeur: contributions, label: "contributions · 24 h" });
+  }
+  if (typeof personnes === "number") {
+    stats.push({ valeur: personnes, label: "personnes · 24 h" });
+  }
+  if (typeof jours === "number") {
+    stats.push({ valeur: jours, label: "jours actifs · 12 sem." });
+  }
 
   return (
     <section className="da-hero" aria-labelledby="feed-title">
@@ -61,26 +71,15 @@ export function FeedHero({
             Les publications de vos cercles, dans l’ordre du temps. Le vote
             fait remonter ce qui aide.
           </p>
-          <dl className="da-hero__stats">
-            {typeof publications === "number" ? (
-              <div>
-                <dt>Publications</dt>
-                <dd>{publications}</dd>
-              </div>
-            ) : null}
-            {typeof cercles === "number" ? (
-              <div>
-                <dt>Cercles</dt>
-                <dd>{cercles}</dd>
-              </div>
-            ) : null}
-            {typeof contributeurs === "number" ? (
-              <div>
-                <dt>Personnes</dt>
-                <dd>{contributeurs}</dd>
-              </div>
-            ) : null}
-          </dl>
+          {stats.length > 0 ? (
+            <p className="da-hero__stats">
+              {stats.map((stat) => (
+                <span key={stat.label}>
+                  <b>{stat.valeur}</b> {stat.label}
+                </span>
+              ))}
+            </p>
+          ) : null}
         </div>
       </div>
     </section>

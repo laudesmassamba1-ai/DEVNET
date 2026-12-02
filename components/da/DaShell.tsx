@@ -26,7 +26,12 @@ export function DaShell({
   action?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
+   const pathname = usePathname();
+  /* Le nom de section, lu dans l'arborescence : la barre du haut nomme
+     l'écran où l'on est, en capitales, comme le faisceau d'un journal.
+     C'est la tranche qui dit l'intention, la barre qui dit la page. */
+  const intention = destinationActive(pathname);
+  const section = (intention?.label ?? "Fil").toUpperCase();
   const search = useRef<HTMLInputElement>(null);
   /* Le hamburger ne fait qu'une chose : ranger la colonne, pour rendre
      toute la largeur à la lecture. */
@@ -104,68 +109,71 @@ export function DaShell({
          réglages, notifications, avatar. Le noyau d'exécution n'a pas
          disparu, il est descendu en pied de colonne : c'est un état de la
          machine, pas une commande de l'utilisateur. */}
+      {/* Barre du haut, telle que la maquette la pose : à gauche la marque
+          et le nom de la section courante, séparés d'un filet ; à droite la
+          recherche et l'avatar. Trois choses, pas cinq. Les réglages et les
+          notifications ne sont pas des commandes du fil : les notifications
+          sonnent sur la tranche, les réglages s'ouvrent depuis le compte. */}
       <header className="da-topbar">
-        <button
-          type="button"
-          onClick={() => setSideOpen((v) => !v)}
-          aria-expanded={sideOpen}
-          aria-controls="da-spine"
-          aria-label={sideOpen ? "Ranger le rail" : "Ouvrir le rail"}
-          title={sideOpen ? "Ranger le rail" : "Ouvrir le rail"}
-          className="da-topbar__menu"
-        >
-          <DaIcon name="menu" size={18} />
-        </button>
+        <Link href="/feed" className="da-topbar__wm" aria-label="DevNet, retour au fil">
+          Dev<em>Net</em>
+        </Link>
+        <span className="da-topbar__vr" aria-hidden="true" />
+        <span className="da-topbar__sn">{section}</span>
+
+        <span className="da-topbar__sp" />
+
+        {action && <div className="da-topbar__action">{action}</div>}
 
         <form action="/search" role="search" className="da-topbar__search">
           <label htmlFor="da-topbar-search" className="sr-only">Rechercher sur DevNet</label>
-          <Icon name="search" size={16} strokeWidth={1.6} className="text-chalk-4" />
+          <Icon name="search" size={13} strokeWidth={1.8} />
           <input
             id="da-topbar-search"
             ref={search}
             name="q"
             type="search"
-            placeholder="Rechercher un extrait, un dépôt, un dev…"
-            className="min-w-0 flex-1 bg-transparent text-13 text-chalk placeholder:text-chalk-4"
+            placeholder="Rechercher un extrait, un d\u00e9p\u00f4t\u2026"
+            className="min-w-0 flex-1 bg-transparent"
           />
-          <Kbd>⌘K</Kbd>
         </form>
-        {/* Sous 480 px, le champ ne tient plus à côté du groupe de
-           compte : la recherche devient une porte, pas un meuble qu'on
-           coupe. */}
+
+        {/* Sous 480 px, le champ ne tient plus : la recherche devient une
+            porte, pas un meuble qu'on coupe. */}
         <Link href="/search" className="da-topbar__searchlink" aria-label="Rechercher">
           <Icon name="search" size={17} strokeWidth={1.8} />
         </Link>
-        <div className="da-topbar__account">
-          {action && <div className="da-topbar__action">{action}</div>}
-          <Link href="/settings" className="da-topbar__ic" aria-label="Paramètres" data-t="Paramètres">
-            <DaIcon name="settings" size={17} />
-          </Link>
-          <Link
-            href="/notifications"
-            className="da-topbar__ic da-topbar__ic--bell"
-            aria-label={unread.total > 0 ? `Notifications, ${unread.total} non lues` : "Notifications"}
-            data-t="Notifications"
-          >
-            <DaIcon name="notifications" size={17} />
-            {unread.total > 0 && <span className="da-topbar__dot" aria-hidden="true" />}
-          </Link>
-          <Link href="/profile" className="da-topbar__me" aria-label="Mon profil" data-t="Mon profil">
-            <Avatar
-              handle={profile?.pseudo}
-              name={profile?.prenom}
-              src={profile?.avatar_url}
-              size="sm"
-              className="size-8 rounded-(--radius-pill)"
-            />
-            <DaIcon name="chevron-down" size={12} />
-          </Link>
-        </div>
+
+        {/* Ranger l'inspecteur : un geste de confort, donc en bout de
+            barre et sans contour — ce n'est pas une commande du fil. */}
+        <button
+          type="button"
+          onClick={() => setSideOpen((v) => !v)}
+          aria-expanded={sideOpen}
+          aria-controls="da-spine"
+          aria-label={sideOpen ? "Ranger l'inspecteur" : "Ouvrir l'inspecteur"}
+          title={sideOpen ? "Ranger l'inspecteur" : "Ouvrir l'inspecteur"}
+          className="da-topbar__menu"
+        >
+          <DaIcon name="menu" size={16} />
+        </button>
+
+        {/* L'avatar se coupe à 8 px, comme partout ici : le chanfrein vaut
+            côté ÷ \u03c6\u00b3. Il mène au compte, où vivent les réglages. */}
+        <Link href="/profile" className="da-topbar__me" aria-label="Mon profil" data-t="Mon profil">
+          <Avatar
+            handle={profile?.pseudo}
+            name={profile?.prenom}
+            src={profile?.avatar_url}
+            size="sm"
+            className="size-full rounded-none border-0"
+          />
+        </Link>
       </header>
 
     <div className={`da-app ${sideOpen ? "" : "da-app--noside"} ${rail ? "" : "da-app--norail"}`}>
       {/* Le rail : cinq intentions, pas onze pages. Voir `lib/nav.ts`. */}
-      <DaRail counts={{ message: unread.message }} onCompose={compose} />
+      <DaRail counts={{ message: unread.message, notification: unread.total }} onCompose={compose} />
 
       <main
           className={

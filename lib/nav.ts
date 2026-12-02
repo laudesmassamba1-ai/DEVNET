@@ -1,0 +1,174 @@
+import type { IconName } from "@/components/Icon";
+
+/**
+ * L'arborescence de DevNet.
+ *
+ * Le problème : 37 routes, et une colonne qui essayait de toutes les
+ * nommer. Onze entrées de navigation, dont « Découvrir » qui n'ouvrait
+ * rien de différent du fil. Une colonne qui liste des pages est une
+ * colonne qui n'a pas de pensée.
+ *
+ * La règle retenue : **le rail porte des intentions, pas des pages.**
+ * Ce qu'on vient faire, pas ce qui existe. Tout le reste s'emboîte —
+ * dans la page, à l'étage d'en dessous.
+ *
+ *   Niveau 1 · le rail         cinq intentions + la porte d'écriture
+ *   Niveau 2 · les onglets     les sections d'une intention
+ *   Niveau 3 · dans la page    des sections qui s'ouvrent, des boutons
+ *   Le chrome · barre du haut  recherche, cloche, compte
+ *
+ * Où sont passées les onze entrées :
+ *
+ *   Découvrir     → le panneau droit (sujets, bâtisseurs) + la recherche.
+ *                   C'est du contenu, pas une destination.
+ *   Signets       → Profil · Signets
+ *   Paramètres    → Profil · Paramètres
+ *   Notifications → la cloche de la barre du haut, qui ouvre un panneau.
+ *   Aide          → le menu du compte
+ *   Recherche     → le champ de la barre du haut
+ *   Communautés   → Cercles · Communautés
+ *   Projets       → Code · Projets
+ *   Admin, Modération → le menu du compte, si le rôle les ouvre
+ *
+ * Un onglet de niveau 2 ne nomme jamais un sous-dossier : il nomme une
+ * section qu'on comprend sans l'avoir ouverte.
+ */
+
+export type NavTab = {
+  href: string;
+  label: string;
+  /** Routes qui rallument cet onglet, sous-pages comprises. */
+  match?: string[];
+};
+
+export type NavNode = {
+  href: string;
+  label: string;
+  icon: IconName;
+  /** Index monospace, pendu dans la marge de titre. */
+  n: string;
+  /** Absent quand l'intention n'a qu'une vue — c'est le cas le plus rare. */
+  tabs?: NavTab[];
+  /** Compteur réel uniquement ; `undefined` ne dessine rien. */
+  countKey?: "message" | "unread";
+};
+
+export const RAIL: NavNode[] = [
+  {
+    href: "/feed",
+    label: "Fil",
+    icon: "feed",
+    n: "01",
+    tabs: [
+      { href: "/feed", label: "Mixte", match: ["/feed"] },
+      { href: "/feed?tri=populaire", label: "Populaire" },
+      { href: "/feed?tri=suivis", label: "Suivis" },
+      { href: "/feed?tri=recents", label: "Récents" },
+    ],
+  },
+  {
+    href: "/github",
+    label: "Code",
+    icon: "fork",
+    n: "02",
+    tabs: [
+      { href: "/github", label: "Dépôts", match: ["/github", "/ide", "/preview-code"] },
+      { href: "/projects", label: "Projets", match: ["/projects"] },
+    ],
+  },
+  {
+    href: "/groups",
+    label: "Cercles",
+    icon: "groups",
+    n: "03",
+    tabs: [
+      { href: "/groups", label: "Groupes", match: ["/groups"] },
+      { href: "/communities", label: "Communautés", match: ["/communities"] },
+    ],
+  },
+  {
+    href: "/messages",
+    label: "Messages",
+    icon: "messages",
+    n: "04",
+    countKey: "message",
+  },
+  {
+    href: "/profile",
+    label: "Profil",
+    icon: "profile",
+    n: "05",
+    tabs: [
+      { href: "/profile", label: "Profil", match: ["/profile", "/u"] },
+      { href: "/signets", label: "Signets", match: ["/signets"] },
+      { href: "/settings", label: "Paramètres", match: ["/settings"] },
+    ],
+  },
+];
+
+/** Le menu du compte : ce qui ne mérite pas une place dans le rail. */
+export type AccountEntry = {
+  href?: string;
+  label: string;
+  icon: IconName;
+  /** Réservé à un rôle ; sinon l'entrée n'existe pas. */
+  role?: "admin" | "moderateur";
+  /** Une action plutôt qu'un lien. */
+  action?: "signOut";
+};
+
+/**
+ * Le groupe du bas de la tranche : ce qui attend, ce qu'on a gardé.
+ *
+ * Ces deux entrées ne sont pas des intentions — on ne vient pas « faire
+ * des notifications ». Elles pendent sous un vide de 40 px, comme sur
+ * l'écran de référence, parce qu'elles signalent un état et ne décrivent
+ * pas une destination.
+ */
+export const UTILITAIRES: { href: string; label: string; icon: IconName; countKey?: "notification" }[] = [
+  { href: "/notifications", label: "Notifications", icon: "notifications", countKey: "notification" },
+  { href: "/signets", label: "Signets", icon: "bookmark" },
+];
+
+export const COMPTE: AccountEntry[] = [
+  { href: "/profile", label: "Profil", icon: "profile" },
+  { href: "/signets", label: "Signets", icon: "bookmark" },
+  { href: "/settings", label: "Paramètres", icon: "settings" },
+  { href: "/aide", label: "Aide", icon: "help" },
+  { href: "/admin", label: "Console", icon: "shield", role: "admin" },
+  { href: "/moderation", label: "Modération", icon: "flag", role: "moderateur" },
+  { action: "signOut", label: "Déconnexion", icon: "logout" },
+];
+
+/** Le chemin sans la chaîne de requête ni les sous-pages profondes. */
+export function chemin(pathname: string): string {
+  return pathname.split("?")[0];
+}
+
+/**
+ * La destination du rail qui s'allume. Une sous-page rallume son
+ * intention : `/ide/mon-projet` éclaire « Code », pas « Profil ».
+ */
+export function destinationActive(pathname: string): NavNode | undefined {
+  const p = chemin(pathname);
+  return RAIL.find((node) => {
+    const base = node.href;
+    return p === base || p.startsWith(`${base}/`) ||
+      (node.tabs ?? []).some((t) => (t.match ?? [t.href]).some((m) => {
+        const cible = chemin(m);
+        return p === cible || p.startsWith(`${cible}/`);
+      }));
+  });
+}
+
+/** L'onglet de niveau 2 retenu, le cas échéant. */
+export function ongletActif(node: NavNode | undefined, pathname: string): NavTab | undefined {
+  if (!node?.tabs) return undefined;
+  const p = chemin(pathname);
+  return node.tabs.find((t) =>
+    (t.match ?? [t.href]).some((m) => {
+      const cible = chemin(m);
+      return p === cible || p.startsWith(`${cible}/`);
+    }),
+  );
+}

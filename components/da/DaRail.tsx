@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { DaIcon } from "@/components/da/DaIcon";
-import { RAIL, destinationActive, type NavNode } from "@/lib/nav";
+import { RAIL, UTILITAIRES, destinationActive, type NavNode } from "@/lib/nav";
 
 /**
  * Le rail — niveau 1 de la navigation.
@@ -28,7 +28,7 @@ export function DaRail({
   counts,
   onCompose,
 }: {
-  counts: { message?: number };
+  counts: { message?: number; notification?: number };
   onCompose: () => void;
 }) {
   const pathname = usePathname();
@@ -36,22 +36,6 @@ export function DaRail({
 
   return (
     <nav id="da-spine" className="da-spine" aria-label="Navigation principale">
-      <Link href="/feed" className="da-spine__brand" aria-label="DevNet, retour au fil">
-        <span className="da-spine__mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32" width="26" height="26">
-            <path
-              d="M6 8l7 8-7 8M17 24h9"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </span>
-        <span className="da-spine__brandname">DevNet</span>
-      </Link>
-
       <ul className="da-spine__list">
         {RAIL.map((node) => {
           const on = actif?.href === node.href;
@@ -69,7 +53,7 @@ export function DaRail({
                 </span>
                 <span className="da-spine__label">{node.label}</span>
                 {typeof count === "number" && count > 0 ? (
-                  <span className="da-spine__count">{count}</span>
+                  <span className="da-spine__dot" aria-hidden="true" />
                 ) : null}
               </Link>
             </li>
@@ -77,12 +61,38 @@ export function DaRail({
         })}
       </ul>
 
-      <div className="da-spine__foot">
-        <button type="button" onClick={onCompose} className="da-spine__door">
-          <DaIcon name="plus" size={19} />
-          <span className="da-spine__label">Publier</span>
-        </button>
-      </div>
+      {/* Le vide, puis le groupe du bas : ce qui attend et ce qu'on a
+          gardé. Elles signalent un état, elles ne décrivent pas une
+          destination — c'est pour ça qu'elles ne sont pas dans la liste. */}
+      <ul className="da-spine__list da-spine__list--bas">
+        {UTILITAIRES.map((node) => {
+          const on = actif?.href === node.href;
+          const count = node.countKey === "notification" ? counts.notification : undefined;
+          return (
+            <li key={node.href}>
+              <Link
+                href={node.href}
+                className={`da-spine__item${on ? " da-spine__item--on" : ""}`}
+                aria-current={on ? "page" : undefined}
+                title={node.label}
+              >
+                <span className="da-spine__icon" aria-hidden="true">
+                  <DaIcon name={node.icon} size={19} />
+                </span>
+                <span className="da-spine__label">{node.label}</span>
+                {typeof count === "number" && count > 0 ? (
+                  <span className="da-spine__dot" aria-hidden="true" />
+                ) : null}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+
+      <button type="button" onClick={onCompose} className="da-spine__door" title="Publier">
+        <span className="sr-only">Publier</span>
+        <DaIcon name="plus" size={19} />
+      </button>
     </nav>
   );
 }

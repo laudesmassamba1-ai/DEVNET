@@ -1112,7 +1112,11 @@ export default function FeedPage() {
         <div className="w-full min-w-0 flex-1">
         {/* L'onglet IDE est posé par la coque DA (une seule source pour
             toutes les vues) : le redire ici faisait deux onglets. */}
-        <FeedHero />
+       <FeedHero
+          contributions={stories?.length}
+          personnes={contributors.length}
+          jours={activeDays.length}
+        />
 
         {/* Les statuts du jour sont la rangée de pilules unique plus bas
             (ContribStrip) : deux rangées pour la même donnée doublaient la
@@ -1340,10 +1344,11 @@ export default function FeedPage() {
         )}
 
         {/* Chaque publication est séparée par un filet, sans défilement infini. */}
-        {posts?.map((p) => (
+        {posts?.map((p, i) => (
           <PostCard
             key={p.id}
             post={p}
+            index={i + 1}
             meId={profile?.id ?? null}
             liked={likedIds.includes(p.id)}
             reaction={reactions[p.id] ?? null}

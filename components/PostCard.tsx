@@ -514,41 +514,6 @@ export function PostCard({
               </span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => onRepost?.(post.id)}
-              aria-pressed={reposted}
-              aria-label={`${
-                reposted
-                  ? "Retirer cette publication de ton fil"
-                  : "Republier dans mon fil"
-              }${post.reposts ? `, ${post.reposts}` : ""}`}
-              className={`${ACTION} ${
-                reposted
-                  ? "text-ok"
-                  : "text-chalk-3 hover:bg-surface-2 hover:text-chalk"
-              }`}
-            >
-              <Motion key={String(reposted)} role="rotate" as="span" delay={0}>
-                <Icon name="repost" size={15} strokeWidth={1.7} />
-              </Motion>
-              <span aria-hidden="true" className="hidden text-12 sm:inline">
-                Republier
-              </span>
-            </button>
-
-            {/* « Aimer » ne vit plus ici : le vote est monté dans la marge
-                de titre, en colonne, avec son compteur. Un geste qu'on
-                répète dix fois par minute mérite une place fixe, pas une
-                case dans une rangée d'actions. */}
-
-            {/* La réaction est un badge collé au vote : c'est le même
-                geste d'approbation, dans la même main. Séparée, elle
-                flottait au milieu de la barre sans rien attacher. */}
-            <ReactionPicker
-              mine={reaction ?? null}
-              onPick={(emoji) => onReact?.(post.id, emoji)}
-            />
           </div>
           <div className="ml-auto flex flex-wrap items-center">
             <button
@@ -576,7 +541,7 @@ export function PostCard({
                 />
               </Motion>
               <span aria-hidden="true" className="hidden text-12 sm:inline">
-                Signets
+                Enregistrer
               </span>
             </button>
 
@@ -590,6 +555,32 @@ export function PostCard({
 
         <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Actions">
           <div className="grid gap-1 px-(--gutter) pb-2">
+            {/* Les deux gestes d'approbation ont quitté la ligne
+                d'actions — trois mots sur la mesure, pas cinq — sans
+                disparaître : ils restent à portée, dans la feuille. */}
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                onRepost?.(post.id);
+              }}
+              aria-pressed={reposted}
+              className={`${MENU_ROW}${reposted ? " text-signal" : ""}`}
+            >
+              <Icon name="repost" size={15} strokeWidth={1.7} />
+              {reposted ? "Retirer de mon fil" : "Republier dans mon fil"}
+            </button>
+            <div className={MENU_ROW}>
+              <span className="mr-1">Réagir</span>
+              <ReactionPicker
+                mine={reaction ?? null}
+                onPick={(emoji) => {
+                  setMenuOpen(false);
+                  onReact?.(post.id, emoji);
+                }}
+              />
+            </div>
+
             {meId ? (
               <button
                 type="button"
