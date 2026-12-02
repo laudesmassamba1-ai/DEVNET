@@ -18,8 +18,12 @@ export function DaShell({
   rail,
   action,
   children,
+  tabs = true,
 }: {
   rail?: React.ReactNode;
+  /** Faux : la page rend elle-même ses onglets de niveau 2, à la place qui
+     lui revient. Le cartouche d'un journal ne se commande pas par-dessus. */
+  tabs?: boolean;
   /** L'action propre à la page (nouveau projet, nouvelle conversation…).
      Elle existe donc reste visible : c'est ce qui manquait quand la DA
      était imposée sans reprendre la barre d'actions classique. */
@@ -186,12 +190,14 @@ export function DaShell({
         >
         {/* Niveau 2 : les sections de l'intention courante. La barre
             n'existe que si l'intention en a — pas de rubrique morte. */}
-        <DaTabs node={destinationActive(pathname)} />
+        {/* Le niveau 2 ne se pose pas au-dessus d'un cartouche de journal :
+            la page qui en a un le réclame elle-même, à la place qui lui
+            revient — ici, sous la tête de fil. */}
+        {tabs ? <DaTabs node={destinationActive(pathname)} /> : null}
         {children}
       </main>
 
       <aside className="da-rail" aria-label="Inspecteur du fil" hidden={!rail}>
-        <p className="da-dir__label" aria-hidden="true">Inspecteur</p>
         {rail}
       </aside>
 

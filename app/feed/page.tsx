@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
+import { DaTabs } from "@/components/da/DaTabs";
+import { destinationActive } from "@/lib/nav";
 import { Avatar, EmptyState, Loading, PrimaryButton, Spinner } from "@/components/Avatar";
 import { BuildPipeline } from "@/components/BuildPipeline";
 import { CodeBlock } from "@/components/CodeBlock";
@@ -120,6 +122,7 @@ export default function FeedPage() {
 
   const toast = useToast();
   const router = useRouter();
+  const pathname = usePathname();
 
   // Une page de fil déjà visitée se peint avant la requête. Le cache est
   // mémoire et ne vit pas côté serveur : au premier chargement complet il
@@ -1118,6 +1121,10 @@ export default function FeedPage() {
           jours={activeDays.length}
         />
 
+       {/* Le niveau 2 est l'en-tête de la liste, pas une seconde barre de
+           navigation : il se pose sous le cartouche, sur la mesure. */}
+       <DaTabs node={destinationActive(pathname)} />
+
         {/* Les statuts du jour sont la rangée de pilules unique plus bas
             (ContribStrip) : deux rangées pour la même donnée doublaient la
             ligne de lecture sans rien ajouter. La visionneuse reste
@@ -1125,139 +1132,24 @@ export default function FeedPage() {
 
         {/* La publication s'ouvre dans la feuille depuis l'action en tête du fil. */}
 
+        {/* Une ligne, pas une carte : la notice dit un état du jeu de
+            données, ce n'est pas un objet à manier. Elle prend la
+            verticale du corps et un filet au-dessus. Et elle vouvoie — la
+            charte ne tutoie personne. */}
         {posts !== null && hasSamples && (
-          <Motion
-            role="slide"
-            delay={420}
-            className="mb-3 flex items-center gap-2 rounded-(--radius-input) border
-              border-line bg-surface/60 px-3 py-2"
-          >
-            <Icon name="package" size={14} strokeWidth={1.8} className="shrink-0 text-chalk-4" />
-            <p className="label-micro min-w-0 flex-1 leading-[1.5] text-chalk-4">
-              Publications d&apos;exemple, pour découvrir. Elles ne comptent pas dans ta progression.
+          <Motion role="slide" delay={420}>
+            <p className="da-notice">
+              <span>
+                Publications d&apos;exemple, pour découvrir. Elles ne comptent
+                pas dans votre progression.
+              </span>
+              <button type="button" onClick={unseed} disabled={seeding} className="da-notice__acte">
+                Tout retirer
+              </button>
             </p>
-            <button
-              type="button" onClick={unseed} disabled={seeding}
-              className="label-micro shrink-0 border border-line-2 px-2 py-1
-                text-chalk-3 transition-colors hover:border-danger hover:text-danger
-                disabled:opacity-40"
-            >
-              Tout retirer
-            </button>
           </Motion>
         )}
 
-        <Motion role="fade" delay={20}>
-          <ContribStrip
-            contributors={contributors}
-            me={profile}
-            onOpen={(authorId) => setStoryOpen(authorId)}
-            onPublish={profile ? () => setOpenStoryCompose(true) : undefined}
-          />
-        </Motion>
-
-        {/* ── Portée du fil ──
-            Quatre vues, un même emplacement. Le sélecteur ne porte que ça :
-            une recherche ou un tri resteraient ici, et ce bandeau n'a pas
-            la place de les héberger. Ils ont leur propre écran. */}
-        <Motion role="fade" delay={40}>
-          <div
-            role="tablist"
-            aria-label="Portée du fil"
-            data-tour="feed-scope"
-            onKeyDown={(e) => {
-              /* Un role="tablist" doit être parcourable aux flèches : sans
-                 ce gestionnaire, les quatre portées sont atteignables au Tab
-                 (donc quatre arrêts pour rien) et aucune ne se choisit à la
-                 flèche. On suit le modèle WAI-ARIA des onglets. */
-              const order = ["all", "for-you", "followed", "communities"];
-              if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-              const items = Array.from(
-                e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
-              );
-              const i = items.indexOf(document.activeElement as HTMLButtonElement);
-              if (i < 0) return;
-              e.preventDefault();
-              const next =
-                e.key === "ArrowRight"
-                  ? (i + 1) % items.length
-                  : (i - 1 + items.length) % items.length;
-              items[next].focus();
-              setScopeAndReset(order[next] as FeedScope | "communities");
-            }}
-            className="sticky top-0 z-[5] mb-3 -mx-4 flex items-center justify-start gap-0 overflow-x-auto border-b border-line-2 bg-[var(--bg)] px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {([
-              ["all", "Tout"],
-              ["for-you", "Pour toi"],
-              ["followed", "Abonnements"],
-              ["communities", "Communautés"],
-            ] as [FeedScope | "communities", string][]).map(([value, label]) => (
-              <button
-                key={value}
-                role="tab"
-                type="button"
-                aria-selected={scope === value}
-                tabIndex={scope === value ? 0 : -1}
-                onClick={() => setScopeAndReset(value)}
-                className={`-mb-px flex min-h-(--h-tap) shrink-0 items-center whitespace-nowrap tab-underline px-2 py-2 text-15
-                  font-medium transition-colors duration-(--d-fast) sm:px-3.5
-                  ${scope === value
-                    ? "text-chalk"
-                    : "text-chalk-3 hover:text-chalk"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </Motion>
-
-        {/* Publication rapide : le champ n'écrit pas ici, il ouvre le
-            composeur existant (une seule source de vérité pour publier). */}
-        <Motion role="fade" delay={80}>
-          <div className="mb-3 rounded-(--radius-card) border border-line bg-surface">
-            <div className="flex items-center gap-3 px-3.5 pt-3.5 pb-2">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-(--radius-chip) border border-line-2 text-chalk-2">
-                <Icon name="edit" size={15} strokeWidth={1.8} />
-              </span>
-              <input
-                type="text"
-                readOnly
-                aria-label="Quoi de neuf ? Ouvre la publication"
-                placeholder="Écris là, la publication s’ouvre ici…"
-                onClick={() => window.dispatchEvent(new Event(OPEN_POST_COMPOSER_EVENT))}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    window.dispatchEvent(new Event(OPEN_POST_COMPOSER_EVENT));
-                  }
-                }}
-                className="min-w-0 flex-1 cursor-text bg-transparent text-15 font-medium text-chalk placeholder:text-chalk-4"
-              />
-            </div>
-            {/* Quatre portes, chacune nommée : une icône seule ne dit pas
-                ce qu'elle attache. « Sortie de terminal » et « Diff Git »
-                ouvrent le composeur sur le champ correspondant. */}
-            <div className="da-tools">
-              {([
-                ["code", "Bloc de code", "code"],
-                ["terminal", "Sortie de terminal", "terminal"],
-                ["branch", "Diff Git", "diff"],
-                ["image", "Média", "image"],
-              ] as const).map(([icon, label, kind]) => (
-                <button
-                  key={kind}
-                  type="button"
-                  onClick={() => window.dispatchEvent(new CustomEvent(OPEN_POST_COMPOSER_EVENT, { detail: { kind } }))}
-                  className="da-tool"
-                >
-                  <Icon name={icon} size={14} strokeWidth={1.8} />
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </Motion>
 
         {pendingNew > 0 && (
           <div className="mb-3 flex justify-center">

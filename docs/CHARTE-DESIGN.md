@@ -128,27 +128,33 @@ si l'on change une valeur, on remesure.
 
 ## 4. Formes
 
+**Un seul angle : droit.** L'écran de référence ne connaît pas le rayon.
+Une surface posée, un trait qui la borne, et c'est tout. Ce qui doit être
+rond ne porte pas un rayon : c'est un disque assumé, et il y en a un —
+le point de nouveauté de 6 px sur la tranche.
+
 | Élément | Règle |
 |---|---|
-| **Boutons** | Pastille (rayon maximal) · hauteur 31 px · padding 15 px horizontal |
-| **Champs de recherche** | Pastille · hauteur 30 px · bordure 1 px `--da-filet` |
-| **Blocs de code** | Rayon 7 px · fond `--da-code-bg` |
-| **Icônes** | Famille **pleine** (formes remplies, aucun contour) · 15-16 px · jamais de contour |
-| **Séparations** | Filet fin de **1 px** `--da-filet` + espace vertical |
-| **Cartes** | **Il n'y en a pas.** Une seule surface blanche ; les blocs y sont posés et séparés par un filet |
-| **Avatars** | Cercle parfait · compositions géométriques monochromes |
-| **Rayons restants** | 6 px pour les petits blocs, 14 px pour les surfaces qui en portent une |
+| **Boutons** | Angle droit · hauteur 30 px · padding 15 px horizontal · contour 1 px |
+| **Champs de recherche** | Angle droit · hauteur 34 px · fond de surface · contour 1 px d'encre |
+| **Blocs de code** | Angle droit — une **plaque** d'encre, bord à bord avec son retrait · fond `--code-bg` |
+| **Icônes** | Famille **pleine** (formes remplies, aucun contour) · 15-19 px · jamais de contour |
+| **Séparations** | Filet d'un des quatre rangs : 4 plan · 3 région · 2 bloc · 1 interne |
+| **Cartes** | **Il n'y en a pas.** Une publication est une bande du plan blanc, fermée par son filet de 640 px |
+| **Avatars** | **Chanfrein** : l'angle coupé en haut à gauche, de côté ÷ φ³ (28 px → 7, 34 px → 8). Jamais le cercle |
+| **Puces d'état** | Le point de 6 px, disque, rouge — la seule forme ronde de l'interface |
 
-### Règles de forme
+### Pourquoi l'angle droit
 
-- **Aucun carré à angles vifs pour un contrôle.** Si ça se clique, c'est une pastille.
-- **Aucun trait épais.** Le trait de 3 px n'existe pas dans cette charte. La nervosité
-  vient du contraste de valeur, pas de l'épaisseur.
-- **L'icône pleine est une décision, pas un goût** : un contour fin se dilue sur le
-  papier chaud ; une forme pleine tient à toute taille.
-- **Un état actif s'inverse** (bloc d'encre, texte blanc), il ne se teinte pas.
+Un rayon est une **mollesse** : il dit « ceci est une carte, une pastille,
+une interface d'application ». L'angle droit dit « ceci est une
+composition » — un plan, un trait, un texte. C'est la différence entre une
+interface générée et une page montée.
 
----
+Le chanfrein, lui, n'est pas un arrondi : c'est un **angle retiré**, et il
+est calculé (côté ÷ φ³). Il fait l'avatar sans le rendre mou.
+
+### Règles de forme---
 
 ## 5. Structure
 

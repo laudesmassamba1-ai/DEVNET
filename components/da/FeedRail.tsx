@@ -48,6 +48,11 @@ export function FeedRail({
     { value: "compact", label: "Vue compacte", icon: "feed" },
   ] as const;
 
+  /* Le nombre de cases que la grille va montrer : douze semaines de sept
+     jours, moins celles de l'avenir. Connu ici, il permet à la légende du
+     bloc de dire la géométrie réelle au lieu d'une formule recopiée. */
+  const cases = 12 * 7 - (new Date().getDay() + 6) % 7;
+
   return (
     <div className="da-rail__inner">
       <section className="da-blk" aria-labelledby="da-tags">
@@ -121,7 +126,10 @@ export function FeedRail({
       <section className="da-blk" aria-labelledby="da-heat">
         <h2 id="da-heat" className="da-blk__ttl">
           <span>Activité</span>
-          <span>21 × 13</span>
+          {/* La légende dit la géométrie réelle de la grille, pas une
+              formule de maquette : 21 colonnes, autant de rangs que le
+              compte y tient. */}
+          <span>21 × {Math.max(1, Math.ceil(cases / 21))}</span>
         </h2>
         <DaHeatmap activeDays={activeDays} />
       </section>

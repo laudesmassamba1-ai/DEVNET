@@ -222,10 +222,15 @@
   --breakpoint-wide:  90rem;  /* 1440 px */
 
   /* Quatre rayons, pas plus : étiquette, contrôle, bloc, point. */
-  --radius-chip:  8px;
-  --radius-input: 12px;
-  --radius-card:  16px;
-  --radius-pill:  999px;
+  /* Les rayons sont à zéro. L'écran de référence ne connaît qu'une forme :
+   l'angle droit. Ce qui doit être rond ne porte pas un rayon mais un
+   `border-radius: 50%` assumé — le point de nouveauté de 6 px sur la
+   tranche, seule forme ronde de l'interface. Boutons, champs, plaques de
+   code : trois signes que l'itération précédente a laissés passer. */
+ --radius-chip:  0px;
+  --radius-input: 0px;
+  --radius-card:  0px;
+  --radius-pill:  0px;
 
   /* ── Lueurs et anneaux (DS-01) ──────────────────────────────────
      Ces valeurs vivaient dans des `style` de composants. Une lueur est
@@ -3004,11 +3009,14 @@ a,
 .da-hover-or:hover { background: color-mix(in srgb, var(--or) 88%, white); }
 
 /* Le filet disparaît : la case se lit par sa valeur seule, bord comprise. */
+/* Case d activité : un carré, pas une tuile de 11 px. La grille fait 21
+   colonnes dans les 195 px du panneau, gap de 2 px — 7,4 px de côté. Des
+   cases fixes débordaient du rectangle de contenu. */
 .da-heat-cell {
-  width: 11px;
-  height: 11px;
-  border: 0 !important;
-  border-radius: 2px;
+ width: auto;
+ aspect-ratio: 1;
+ height: auto;
+ border: 0 !important;
 }
 
 /* Mosaïque du Répertoire : aplats nommés, aucune valeur arbitraire. */
@@ -3023,12 +3031,13 @@ a,
    qu'une grille d'aération large transforme une mesure en motif décoratif.
    Les jours vides gardent une valeur visible : une grille qui n'affiche
    que l'actif ment sur la régularité. */
+/* 21 × 13 : deux nombres de Fibonacci, et 21 colonnes qui remplissent
+   exactement la mesure du panneau. */
 .da-heat-grid {
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(7, 11px);
-  gap: 3px;
-  justify-content: start;
+ display: grid;
+ grid-template-columns: repeat(21, minmax(0, 1fr));
+ gap: 2px;
+ padding-top: 16px;
 }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -3964,7 +3973,14 @@ a,
   background: var(--s1);
   border-right: 3px solid var(--bl);
 }
-.da-center--nu .da-tabs { padding-left: 74px; }
+.da-center--nu .da-tabs {
+  /* 74 à gauche pour rejoindre la verticale du contenu, 119 à droite pour
+     que la note de fin tombe sur le bord de la mesure (786) et non au bord
+     de la colonne. Un chiffre qui déborde de la mesure est un chiffre qui
+     n'est plus dans la composition. */
+  padding-left: 74px;
+  padding-right: 119px;
+}
 .da-center--nu .da-tabs::after {
   left: 74px;
   width: min(640px, calc(100% - 74px));
@@ -4328,3 +4344,57 @@ a,
   .feed-post__acts svg { display: none; }
   .feed-post__acts [aria-hidden="true"]:not(.hidden) { display: inline; }
 }
+
+/* La notice d'exemple : une ligne de méta sur la verticale du corps, un
+   filet au-dessus, un verbe à droite. Pas de contour, pas de fond, pas
+   de rayon — un état du jeu de données n'est pas un objet à manier. */
+.da-notice {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 8px 0 8px 110px;
+  border-top: 1px solid var(--ln);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--tx-4);
+}
+.da-notice__acte {
+  margin-left: auto;
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tx-4);
+  cursor: pointer;
+  transition: color 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+.da-notice__acte:hover { color: var(--or); }
+.da-notice__acte:disabled { opacity: 0.4; cursor: default; }
+.da-notice__acte:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+
+/* Le bloc de code n'a pas d'angle arrondi : il est posé dans la colonne
+   comme une plaque, bord à bord avec son retrait de 32 px. Un rayon de
+   16 px le ferait flotter. */
+.feed-post figure,
+.feed-post pre { border-radius: 0; }
+
+/* La barre du haut sert la composition, pas la fenêtre : ses 24 px de
+   marge se posent sur le bord du premier plan, comme dans le cadre de
+   référence. Une barre plein écran avec un retrait de 24 px ne aligne
+   rien — la marque tombait 30 px à gauche de la tranche. */
+.da-topbar {
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+}
+
+/* Les cases d'activité sont des carrés. Un rayon de 2 px sur une grille
+   de 63 cases, c'est une grille de pastilles — et Mondrian n'a pas de
+   pastilles. */
+.da-heat-cell { border-radius: 0; }
