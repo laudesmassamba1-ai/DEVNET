@@ -1,0 +1,300 @@
+# DevNet — Charte de design
+
+*Version 1 · établie le 22 novembre 2026 · établie à partir de 10 questions d'identité,
+6 ambiances, 6 palettes, 6 combinaisons de polices, 12 familles de formes,
+4 structures d'écran, 4 tons de voix, 3 assemblages complets.*
+
+**Règle d'usage** : cette charte est relue **avant chaque nouvel écran**. Si une décision
+de design contredit une ligne d'ici, c'est la décision qui est fausse. La charte ne se
+relève pas au fil de l'eau — on la modifie en haut de page, avec la date.
+
+---
+
+## 1. Ce que c'est
+
+Un **réseau social pour développeurs**. On y publie du code, on y fait la pub de ses
+projets, on y rencontre des devs, on y discute, on y collabore sur un dépôt, et on y
+rigole. Un lieu de vie, pas un outil.
+
+**Public** : aucun segment. Étudiant, professionnel, entreprise, curieux de
+l'informatique — tout le monde dans le même fil, à égalité.
+
+**Deux choses ne se perdent jamais** : la **communauté** (elle passe avant la fonctionnalité)
+et la **sobriété** (l'app ne crie jamais).
+
+---
+
+## 2. Couleurs
+
+Une palette à **cinq rôles**, pas à cinq couleurs. Chaque rôle a un usage et un seul.
+Les valeurs sont en variables CSS ; les jetons de l'app les consomment par le nom du rôle.
+
+```css
+:root {
+  /* 1 · Fond — la page elle-même. Ne sert jamais de texte. */
+  --da-fond:     #EFEAE0;
+
+  /* 2 · Surface — ce qui est posé sur le fond : blocs, champs, panneaux. */
+  --da-surface:  #FFFFFF;
+
+  /* 3 · Encre — le texte principal, et les filets marqués. */
+  --da-encre:    #0B0B0B;
+
+  /* 4 · Accent — une seule raison d'exister : signaler ce qui agit ou
+     ce qui est actif. Jamais de décor. Jamais deux accents à la fois. */
+  --da-accent:   #B3120F;
+
+  /* 5 · Méta — horodatage, compteurs, libellés secondaires, filets fins. */
+  --da-meta:     #6E6558;
+
+  /* Filet de séparation — la version fine du trait. */
+  --da-filet:    #D8D0C2;
+
+  /* Bloc de code — surface d'éditeur. Elle reste sombre dans les deux
+     thèmes : c'est un objet, pas une page. */
+  --da-code-bg:  #0B0B0B;
+  --da-code-tx:  #E6E6E3;
+}
+```
+
+### Règles de couleur
+
+- **Le rouge s'économise.** S'il est sur l'écran, il veut dire quelque chose.
+  Un écran sans rouge est un écran calme ; un écran avec un rouge est un écran qui signale.
+- **Un seul rouge par écran.** Si deux rouges se disputent l'attention, l'un d'eux devient
+  noir ou gris méta. *Exception assumée : l'écran de référence (structure 2) en porte
+  deux — la porte de publication et le vote actif — parce qu'ils n'apparaissent jamais
+  en même temps dans le champ de vision.*
+- **Le rouge ne sert jamais de texte de lecture.** Un paragraphe, un titre, une
+  description : jamais en rouge.
+- **Aucun dégradé.** La couleur se pose en aplat, comme de l'encre sur une presse.
+- **Aucune ombre portée, aucune lueur, aucun halo, aucun voile de verre.**
+- **Aucun fond teinté.** Le papier est `#EFEAE0`, point.
+- **La coloration syntaxique est une information, pas un habit.** Elle porte les couleurs
+  de code suivantes, mesurées sur `#0B0B0B` : mot-clé `#FF7B72` (7,9:1) · chaîne
+  `#A5D6FF` (13:1) · nombre `#79C0FF` (10:1) · fonction `#D2A8FF` (10:1) · type
+  `#7EE787` (13:1) · commentaire `#8B949E` (6,5:1) · ponctuation `#B9BDC1` (10:1).
+  Seule l'encre change ; le fond reste noir.
+
+### Contraste
+
+Toute paire texte/fond est mesurée. **4,5:1 minimum** pour le texte courant,
+**3:1** pour le grand texte et les contours. Les valeurs ci-dessus sont conformes ;
+si l'on change une valeur, on remesure.
+
+### Thème
+
+**Clair d'abord.** Le sombre viendra, accordé paire par paire — pas avant.
+
+---
+
+## 3. Polices
+
+| Rôle | Police | Usage |
+|---|---|---|
+| **Titre** | **Space Grotesk** | Titres de publication, titres de bloc, noms |
+| **Texte** | **Inter** | Corps de texte, libellés, boutons |
+| **Mono** | **JetBrains Mono** | Code, métadonnées, compteurs, étiquettes |
+
+### Échelle
+
+| Élément | Taille | Graisse | Interlettrage |
+|---|---|---|---|
+| Titre de publication | 19 px | 700 | −0,03 em |
+| Titre de bloc | 13 px | 700 | −0,015 em |
+| Corps de texte | 13 px | 400 | 0 |
+| Nom d'auteur | 12,5 px | 700 | −0,015 em |
+| Bouton | 13 px | 600 | −0,01 em |
+| Méta / horodatage | 9,5 px (mono) | 400 | +0,05 em |
+| Étiquette de section | 9 px (mono) | 500 | +0,16 em, capitales |
+
+### Règles de typographie
+
+- **Le corps de texte est en Inter.** Space Grotesk pour un paragraphe long fatigue.
+- **Le mono est réservé aux données** : code, chiffres, horodatages, étiquettes.
+- **Interligne du corps : 1,6 à 1,68.** En dessous de 1,5, un paragraphe se serre ;
+  au-dessus de 1,8, il se disloque.
+- **On ne descend pas sous 12 px** pour du texte lisible. Les méta en mono descendent
+  à 9 px parce qu'ils sont traités comme des données, pas comme du texte.
+- **Les ligatures sont désactivées dans le code** (`font-variant-ligatures: none`) :
+  un `!==` barré se lit comme du code désactivé.
+
+---
+
+## 4. Formes
+
+| Élément | Règle |
+|---|---|
+| **Boutons** | Pastille (rayon maximal) · hauteur 31 px · padding 15 px horizontal |
+| **Champs de recherche** | Pastille · hauteur 30 px · bordure 1 px `--da-filet` |
+| **Blocs de code** | Rayon 7 px · fond `--da-code-bg` |
+| **Icônes** | Famille **pleine** (formes remplies, aucun contour) · 15-16 px · jamais de contour |
+| **Séparations** | Filet fin de **1 px** `--da-filet` + espace vertical |
+| **Cartes** | **Il n'y en a pas.** Une seule surface blanche ; les blocs y sont posés et séparés par un filet |
+| **Avatars** | Cercle parfait · compositions géométriques monochromes |
+| **Rayons restants** | 6 px pour les petits blocs, 14 px pour les surfaces qui en portent une |
+
+### Règles de forme
+
+- **Aucun carré à angles vifs pour un contrôle.** Si ça se clique, c'est une pastille.
+- **Aucun trait épais.** Le trait de 3 px n'existe pas dans cette charte. La nervosité
+  vient du contraste de valeur, pas de l'épaisseur.
+- **L'icône pleine est une décision, pas un goût** : un contour fin se dilue sur le
+  papier chaud ; une forme pleine tient à toute taille.
+- **Un état actif s'inverse** (bloc d'encre, texte blanc), il ne se teinte pas.
+
+---
+
+## 5. Structure
+
+**Mobile d'abord.** Le bureau obéit aux mêmes règles que le téléphone.
+
+```
+MOBILE                          BUREAU
+┌──────────────┐                ┌────┬──────────────────┬──────────────┐
+│  DevNet   (◦) │                │ ◦  │                  │              │
+├──────────────┤                │ ◦  │      FIL         │   SUJETS     │
+│              │                │ ◦  │                  │  BATISSEURS  │
+│     FIL      │                │ ◦  │   (large, centré)│  ACTIVITÉ    │
+│              │                │────│                  │              │
+│  (plein)     │                │ (+)│                  │              │
+│              │                └────┴──────────────────┴──────────────┘
+│              │
+├──────────────┤                Rail d'icônes fin · fil · panneau droit
+│ (◦)(◦)(+)(◦) │                avec les trois blocs de droite.
+└──────────────┘
+ barre flottante
+```
+
+- **Le rail gauche est un rail d'icônes**, pas une colonne de 248 px. Libellés visibles
+  à partir de 1280 px, icônes seules en dessous.
+- **La porte de publication est toujours visible** : rouge, dans le rail (bureau) ou dans
+  la barre flottante (mobile).
+- **La barre d'onglets mobile est flottante**, encadrée, séparée du bord.
+- **Le panneau droit porte trois blocs** : sujets qui montent, bâtisseurs actifs,
+  activité de contribution.
+- **On n'empile pas deux barres avant le contenu.** Si un écran demande un bandeau, des
+  filtres et une barre d'onglets, il y en a une de trop.
+- **La densité est une qualité.** L'écran de référence montre deux publications et demie ;
+  on ne force pas le défilement.
+
+---
+
+## 6. La voix
+
+**Vouvoiement.** L'app s'adresse à l'utilisateur, pas à un pote.
+
+**Ton de base : neutre institutionnel.** Un fait, pas une émotion. Phrase courte.
+Aucun adjectif.
+
+**Touches éditoriales** — et seulement là — sur **l'accueil, les écrans vides et les
+notifications** : les moments où l'app a la place d'écrire juste.
+
+### Vocabulaire des boutons
+
+Verbes à l'**infinitif**, **un mot quand c'est possible** :
+
+`Publier` · `Enregistrer` · `Annuler` · `Supprimer` · `Réessayer` · `Commenter` ·
+`Partager` · `Conserver` · `Renoncer`
+
+*Ne jamais écrire :* « Cliquez ici », « Valider », « OK », « Suivant » sans contexte.
+
+### Modèles de textes
+
+| Situation | Texte | Sous-texte |
+|---|---|---|
+| Erreur d'envoi | La publication n'a pas pu être envoyée. | Vérifiez votre connexion, puis réessayez. |
+| Écran vide | Votre fil attend sa première publication. | Quelques cercles suffisent à le mettre en mouvement. |
+| Notification | Koffi a commenté votre publication. | *(aperçu du commentaire)* |
+| Bienvenue | Votre compte est prêt. | Indiquez ce que vous codez : le fil s'ajuste dès la première publication. |
+| Suppression | Supprimer définitivement cette publication ? | Les commentaires et les votes seront supprimés avec elle. |
+
+### Mots interdits
+
+`Oups` · `Oops` · `Whoops` · `Super !` · `Génial !` · `Bravo` · `Félicitations` ·
+`Profitez` · `Plongez` · `Découvrez` · `Révolutionnez` · `Boostez` · `N'hésitez pas` ·
+`Il semblerait` · `Malheureusement` · « Une erreur est survenue » ·
+« Quelque chose s'est mal passé » · `Magique` · `Intelligent` · `Puissant` ·
+`Superchargez` · `Sans effort` · `Expérience fluide` · `Pensé pour vous`
+
+### Règles de voix
+
+- **L'app ne ment jamais.** Pas de fausse notification, pas de faux compte, pas de
+  statistique inventée, pas de contenu fabriqué — même pour être sympathique.
+- **L'humour vit dans le contenu des utilisateurs**, jamais dans la bouche de la plateforme.
+- **On explique, on ne s'excuse pas.** Un message d'erreur dit ce qui s'est passé et
+  quoi faire maintenant.
+- **Le texte dit ce qu'on peut faire**, pas ce qui a raté.
+
+---
+
+## 7. Interdits — la liste courte
+
+À relire avant chaque écran :
+
+1. Aucun **dégradé**.
+2. Aucune **ombre portée**, aucune **lueur**, aucun **halo**, aucun **verre**.
+3. Aucune **couleur de fond teintée**.
+4. Aucun **mot de la liste interdite**.
+5. Aucun **texte sous 12 px** — sauf les méta monospace.
+6. Aucun **trait épais** (3 px et plus).
+7. Aucun **état actif teinté** : ça s'inverse ou ça ne change pas.
+8. Aucun **contenu fabriqué**.
+9. Aucun **emoji décoratif** dans l'interface de l'app.
+10. Aucune **animation de mise en page** (largeur, hauteur, marge animées).
+
+---
+
+## 8. Bons et mauvais exemples
+
+### ✓ Ce qui est bien
+
+```
+Bouton principal    [ Publier ]              pastille, fond accent, encre blanche
+Bouton secondaire   [ Commenter ]            pastille, contour fin
+Erreur              La publication n'a pas  fait + action
+                    pu être envoyée.
+                    Vérifiez votre connexion,
+                    puis réessayez.
+Séparation          ───────────────────────  filet de 1 px
+État actif          ▮ Fil ▮                  bloc d'encre, texte blanc
+Méta                KOFFI · IL Y A 2 H       mono, capitales, gris méta
+```
+
+### ✗ Ce qui est mal
+
+```
+✗ [ SUPER PUBLIÉ ! 🎉 ]            exclamation + emoji + allongement
+✗ « Oups, une erreur est survenue »  mot interdit + texte qui ne dit rien
+✗ [■■■■■] bouton à angles vifs       si ça se clique, c'est une pastille
+✗ ombre douce sous une carte         il n'y a pas de cartes, pas d'ombres
+✗ dégradé bleu → violet              aucun dégradé, et le violet n'existe pas ici
+✗ onglet actif en rouge sur rouge     un état actif s'inverse
+✗ "Cliquez ici pour continuer"       infinitif, un mot
+✗ un compte qui parle en son nom     la plateforme ne s'invite pas dans le fil
+```
+
+---
+
+## 9. Ce qui reste ouvert
+
+Ces points ne sont pas tranchés. Ils ne sont pas des trous dans la charte : ce sont
+des décisions qui attendent leur moment.
+
+- **Le nom du produit** : DevNet, acté. À réexaminer seulement avant une communication publique.
+- **Le modèle économique** : repoussé à l'étape 3 de la trajectoire (réseau à grande échelle).
+- **Le thème sombre** : viendra accordé paire par paire.
+- **Les trois retouches de l'écran de référence** : à recueillir.
+
+---
+
+## 10. Trajectoire
+
+| Étape | Contenu | Quand |
+|---|---|---|
+| 1. Socle communautaire | Le fil, le code, les votes, les profils | Maintenant |
+| 2. Surcouche outils / produit | Ce qui rend l'app utile au quotidien | Ensuite |
+| 3. Réseau à grande échelle | Croissance publique, modèle économique | Plus tard |
+
+**Contraintes n°1** : temps, argent, serveurs, qualité, design. Le produit doit être
+beau et solide sans coûter une fortune en infrastructure.
