@@ -4352,8 +4352,10 @@ a,
   display: flex;
   align-items: baseline;
   gap: 12px;
-  margin: 0 0 12px;
-  padding: 8px 0 8px 110px;
+  /* La ligne se tient dans la mesure : texte à 178 (le corps), bord de fin
+     à 786. 106 et 119 se lisent depuis le bord de la colonne, posée à 72. */
+  margin: 0 119px 12px 106px;
+  padding: 8px 0;
   border-top: 1px solid var(--ln);
   font-family: var(--font-mono);
   font-size: 12px;

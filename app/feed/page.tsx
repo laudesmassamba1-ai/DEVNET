@@ -1078,6 +1078,7 @@ export default function FeedPage() {
   return (
     <AppShell
       da
+      daTabs={false}
       path="~/fil"
       rail={
         <FeedRail
