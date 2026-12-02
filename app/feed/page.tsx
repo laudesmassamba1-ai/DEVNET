@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { DaTabs } from "@/components/da/DaTabs";
+import { natureDe } from "@/lib/ui/nature";
 import { destinationActive } from "@/lib/nav";
 import { Avatar, EmptyState, Loading, PrimaryButton, Spinner } from "@/components/Avatar";
 import { BuildPipeline } from "@/components/BuildPipeline";
@@ -166,6 +167,12 @@ export default function FeedPage() {
   /** Texte des calques du statut en cours d'édition. */
   const [storyText, setStoryText] = useState("");
   const [density, setDensity] = useState<FeedDensity>("comfortable");
+  /* La nature affichée. « toutes » n'est pas un onglet de plus : c'est
+     l'absence de filtre, et le carreau qui la commande est le carreau
+     choisi, inversé. */
+  const [nature, setNature] = useState<"toutes" | "code" | "projet" | "trouvaille" | "texte">(
+    "toutes",
+  );
   const [densityReady, setDensityReady] = useState(false);
   const [busy, setBusy] = useState(false);
   /** Auteur dont on regarde la série de stories. */
@@ -1043,6 +1050,25 @@ export default function FeedPage() {
   // Un auteur par personne, calculé une seule fois par changement de stories.
   const contributors = useMemo(() => groupStoriesByAuthor(stories ?? []), [stories]);
 
+  /* Une seule règle pour nommer une nature, appliquée à la carte, au
+     panneau et au filtre. Écrite trois fois, elle divergerait trois fois. */
+  /* La règle des natures est une seule fois écrite : `natureDe`, dans
+     `lib/ui/nature.ts`. */
+
+  const compteNature = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const p of posts ?? []) {
+      const n = natureDe(p, Boolean(postProjects.get(p.id)));
+      c[n] = (c[n] || 0) + 1;
+    }
+    return c;
+  }, [posts]);
+
+  const dansLaNature = useMemo(
+    () => (posts ?? []).filter((p) => nature === "toutes" || natureDe(p, Boolean(postProjects.get(p.id))) === nature),
+    [posts, nature],
+  );
+
   /**
    * Jours actifs du lecteur, pour la grille « Contributions » du rail
    * droit. Une seule requête, un seul champ : la grille ne dit rien de
@@ -1061,29 +1087,25 @@ export default function FeedPage() {
       try {
         const result = await api
           .from("posts")
-          .select("created_at, kind, link_url, project_id")
+          .select("created_at, has_code, code, diff, output, link_url, project_id")
           .eq("author_id", profile.id)
           .order("created_at", { ascending: false })
           .limit(400);
         if (!alive) return;
         const rows = (result.data ?? []) as {
           created_at: string;
-          kind?: string | null;
-          link_url?: string | null;
+          has_code?: boolean;
+          code?: string;
+          diff?: string;
+          output?: string;
+          link_url?: string;
           project_id?: string | null;
         }[];
         const compte: Record<string, Record<string, number>> = {};
         for (const row of rows) {
           const jour = String(row.created_at).slice(0, 10);
           if (!/^\d{4}-\d{2}-\d{2}$/.test(jour)) continue;
-          const nature =
-            row.kind === "repo"
-              ? "code"
-              : row.link_url
-                ? "trouvaille"
-                : row.project_id
-                  ? "projet"
-                  : "texte";
+          const nature = natureDe(row, Boolean(row.project_id));
           (compte[jour] ||= {})[nature] = ((compte[jour] || {})[nature] || 0) + 1;
         }
         setActiveDays(Object.keys(compte));
@@ -1116,6 +1138,9 @@ export default function FeedPage() {
           tags={trendingTags}
           activeDays={activeDays}
         natures={natures}
+        nature={nature}
+        onNature={setNature}
+        compte={compteNature}
           builders={contributors.map((c) => ({
             authorId: c.authorId,
             author: c.author,
@@ -1267,7 +1292,7 @@ export default function FeedPage() {
         )}
 
         {/* Chaque publication est séparée par un filet, sans défilement infini. */}
-        {posts?.map((p, i) => (
+        {dansLaNature.map((p, i) => (
           <PostCard
             key={p.id}
             post={p}

@@ -4460,3 +4460,126 @@ a,
 .da-heat-cell.n-projet { background: var(--comp-projet); }
 .da-heat-cell.n-trouvaille { background: var(--comp-trouvaille); }
 .da-heat-cell.n-texte { background: var(--comp-texte); }
+
+/* ── Le panneau des natures ─────────────────────────────────────
+   Quatre carreaux, quatre formes, quatre couleurs de composition.
+   C'est le panneau Mondrian de la référence, avec une différence :
+   ici un carreau commande quelque chose. Une composition qui ne
+   sert qu'à regarder est de la tapisserie, et la tapisserie se
+   retire à la première purge.
+
+   `--s1` est la surface haute, `--bl` l'encre retournée du thème : le
+   carreau choisi s'inverse avec les deux, et l'inversion marche aussi
+   bien en papier qu'en noir.
+
+   Les formes se découpent au clip-path — jamais au rayon : un
+   demi-disque obtenu par `border-radius: 50%` ferait remonter un
+   arrondi dans une interface qui n'en a plus. Les épaisseurs du
+   carreau « texte » viennent de l'échelle des filets (1, 2, 3, 4). */
+.da-nat {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin-top: 16px;
+}
+.da-nat__t {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  padding: 0;
+  background: var(--s1);
+  border: 1px solid var(--ln);
+  cursor: pointer;
+  transition: border-color var(--d-fast) var(--ease-continuous);
+}
+.da-nat__t:hover { border-color: var(--or); }
+.da-nat__t:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+.da-nat__g {
+  position: absolute;
+  inset: 0 0 23px 0;
+}
+.da-nat__g--code {
+  background: var(--comp-code);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.da-nat__g--projet {
+  background: var(--comp-projet);
+  clip-path: circle(50% at 50% 100%);
+}
+.da-nat__g--trouvaille {
+  background: var(--comp-trouvaille);
+  clip-path: circle(100% at 0 0);
+}
+.da-nat__g--texte {
+  background: var(--s1);
+}
+.da-nat__g--texte::before,
+.da-nat__g--texte::after {
+  content: "";
+  position: absolute;
+  background: var(--comp-texte);
+}
+.da-nat__g--texte::before {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1px;
+}
+.da-nat__g--texte::after {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 3px;
+  margin-top: -1px;
+}
+.da-nat__n,
+.da-nat__c {
+  position: absolute;
+  bottom: 0;
+  height: 22px;
+  line-height: 22px;
+  background: var(--s1);
+  border-top: 1px solid var(--ln);
+  color: var(--tx);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.da-nat__n {
+  /* Le nom prend toute la largeur de la bande : « Trouvaille » en
+     monospace 12 px fait 72 px, et un cartouche de 26 px réservé au
+     compte la tronquait. Le compte se met dans son propre carré, en
+     haut à droite du plan — un carré de plus dans une composition,
+     c'est encore une composition. */
+  left: 0;
+  right: 0;
+  padding: 0 6px;
+  text-transform: uppercase;
+}
+.da-nat__c {
+  top: 0;
+  bottom: auto;
+  right: 0;
+  min-width: 24px;
+  padding: 0 5px;
+  text-align: right;
+  color: var(--tx);
+  background: var(--s1);
+  border-left: 1px solid var(--ln);
+  border-bottom: 1px solid var(--ln);
+}
+/* L'état choisi s'inverse : le fond devient encre, le cartouche de
+   légende suit. Le triangle « code » passerait inaperçu sur l'encre,
+   il prend le papier — la forme reste, c'est elle qui dit la nature. */
+.da-nat__t.is-on {
+  background: var(--bl);
+  border-color: var(--bl);
+}
+.da-nat__t.is-on .da-nat__n,
+.da-nat__t.is-on .da-nat__c {
+  background: var(--bl);
+  color: var(--bg);
+  border-color: var(--bl);
+}
+.da-nat__t.is-on .da-nat__g--code { background: var(--bg); }

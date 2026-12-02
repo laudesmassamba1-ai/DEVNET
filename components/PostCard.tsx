@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LinkPreviewCard } from "./LinkPreviewCard";
+import { natureDe } from "@/lib/ui/nature";
 import { CodeBlock } from "./CodeBlock";
 import { DiffBlock, OutputBlock } from "./DiffBlock";
 import { Icon, asIconName } from "./Icon";
@@ -164,13 +165,7 @@ export function PostCard({
      porte réellement — la gouttière, la puce et le panneau lisent la même
      chose : le code s'exécute, la trouvaille se découvre, le projet se
      construit, le texte se dit. */
-  const kind = project
-    ? "projet"
-    : post.code || post.diff || post.output
-      ? "code"
-      : post.link_url
-        ? "trouvaille"
-        : "texte";
+  const kind = natureDe(post, Boolean(project));
   const kindLabel =
     kind === "projet" ? "Projet" : kind === "code" ? "Code" : kind === "trouvaille" ? "Trouvaille" : "Texte";
 

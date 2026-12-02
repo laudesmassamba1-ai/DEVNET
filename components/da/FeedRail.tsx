@@ -24,12 +24,24 @@ const GRID_LEVEL = ["da-heat0", "da-heat1", "da-heat2", "da-heat3"];
  * tous sur la même verticale. Un texte qui ne tombe pas sur cette
  * verticale est un défaut, pas une nuance.
  */
+/* Les quatre natures, dans l'ordre de la charte : ce qui s'exécute, ce
+   qui se construit, ce qu'on a découvert, ce qui se dit. */
+const NATURES = [
+  { value: "code", label: "Code" },
+  { value: "projet", label: "Projet" },
+  { value: "trouvaille", label: "Trouvaille" },
+  { value: "texte", label: "Texte" },
+] as const;
+
 export function FeedRail({
   density,
   onDensity,
   tags,
   activeDays,
   natures = {},
+  nature = "toutes",
+  onNature,
+  compte = {},
   builders = [],
 }: {
   density: FeedDensity;
@@ -40,6 +52,12 @@ export function FeedRail({
   /** Nature dominante de chaque jour actif : la grille se compose avec
      les quatre couleurs de composition, elle ne gradue pas en gris. */
   natures?: Record<string, string>;
+  /** La nature filtrée, « toutes » par défaut. Le panneau de natures est
+     un filtre, pas une légende : il change ce qui se lit dans la colonne. */
+  nature?: "toutes" | "code" | "trouvaille" | "projet" | "texte";
+  onNature?: (value: "toutes" | "code" | "trouvaille" | "projet" | "texte") => void;
+  /** Combien de publications de chaque nature dans le fil. */
+  compte?: Record<string, number>;
   /** Personnes qui ont publié dans les 24 heures, avec leur comptage réel. */
   builders?: {
     authorId: string;
@@ -47,6 +65,8 @@ export function FeedRail({
     count: number;
   }[];
 }) {
+  const total = Object.values(compte).reduce((a, b) => a + b, 0);
+
   const views = [
     { value: "comfortable", label: "Vue cartes", icon: "grid" },
     { value: "compact", label: "Vue compacte", icon: "feed" },
@@ -136,6 +156,36 @@ export function FeedRail({
           <span>21 × {Math.max(1, Math.ceil(cases / 21))}</span>
         </h2>
         <DaHeatmap activeDays={activeDays} natures={natures} />
+      </section>
+
+      {/* Les quatre natures de contenu, en quatre carreaux. C'est le
+          panneau Mondrian de la référence — mais un carreau qui ne fait
+          rien est de la tapisserie : chacun filtre le fil. La couleur du
+          plan se lit sur la forme, et le carreau choisi s'inverse, comme
+          tout état actif ici. */}
+      <section className="da-blk" aria-labelledby="da-natures">
+        <h2 id="da-natures" className="da-blk__ttl">
+          <span>Natures</span>
+          <span>{total}</span>
+        </h2>
+        <div className="da-nat" role="group" aria-label="Filtrer le fil par nature de contenu">
+          {NATURES.map((n) => {
+            const on = nature === n.value;
+            return (
+              <button
+                key={n.value}
+                type="button"
+                className={`da-nat__t${on ? " is-on" : ""}`}
+                aria-pressed={on}
+                onClick={() => onNature?.(on ? "toutes" : n.value)}
+              >
+                <span className={`da-nat__g da-nat__g--${n.value}`} aria-hidden="true" />
+                <span className="da-nat__n">{n.label}</span>
+                <span className="da-nat__c">{compte[n.value] ?? 0}</span>
+              </button>
+            );
+          })}
+        </div>
       </section>
 
       {/* Le réglage de vue ferme le panneau : c'est un outil, pas une
