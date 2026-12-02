@@ -29,6 +29,7 @@ export function FeedRail({
   onDensity,
   tags,
   activeDays,
+  natures = {},
   builders = [],
 }: {
   density: FeedDensity;
@@ -36,6 +37,9 @@ export function FeedRail({
   tags: { tag: string; count: number }[];
   /** Jours où le lecteur a publié (dates réelles de ses posts). */
   activeDays: string[];
+  /** Nature dominante de chaque jour actif : la grille se compose avec
+     les quatre couleurs de composition, elle ne gradue pas en gris. */
+  natures?: Record<string, string>;
   /** Personnes qui ont publié dans les 24 heures, avec leur comptage réel. */
   builders?: {
     authorId: string;
@@ -131,7 +135,7 @@ export function FeedRail({
               compte y tient. */}
           <span>21 × {Math.max(1, Math.ceil(cases / 21))}</span>
         </h2>
-        <DaHeatmap activeDays={activeDays} />
+        <DaHeatmap activeDays={activeDays} natures={natures} />
       </section>
 
       {/* Le réglage de vue ferme le panneau : c'est un outil, pas une
@@ -169,17 +173,39 @@ export function FeedRail({
  * Douze semaines, cases carrées. Les jours vides restent visibles : une
  * grille qui n'en montre que les cases actives ment sur la régularité.
  */
-function DaHeatmap({ activeDays }: { activeDays: string[] }) {
+/* La grille d'activité n'est pas un dégradé d'intensité : c'est une
+   composition, et ses couleurs disent les natures de contenu du jour. Un
+   jour sans rien garde la couleur du filet. C'est la règle de la charte —
+   la couleur code, elle ne décore pas — appliquée au seul endroit du
+   panneau où elle a une place. */
+const NATURE_CLASS: Record<string, string> = {
+  code: "n-code",
+  projet: "n-projet",
+  trouvaille: "n-trouvaille",
+  texte: "n-texte",
+};
+
+function DaHeatmap({
+  activeDays,
+  natures,
+}: {
+  activeDays: string[];
+  natures: Record<string, string>;
+}) {
   const { cells } = useMemo(() => heatmap(activeDays, todayKey(), 12), [activeDays]);
   const flat = useMemo(() => cells.flat().filter((c) => !c.future), [activeDays]);
   return (
-    <div className="da-heat-grid mt-3 gap-[3px]">
-      {flat.map((c) => (
-        <span
-          key={c.day}
-          className={`da-heat-cell border ${GRID_LEVEL[c.level]}`}
-        />
-      ))}
+    <div className="da-heat-grid mt-3">
+      {flat.map((c) => {
+        const nature = natures[c.day];
+        return (
+          <span
+            key={c.day}
+            className={`da-heat-cell ${nature ? (NATURE_CLASS[nature] ?? "") : ""}`}
+            title={nature ? `${c.day} · ${nature}` : c.day}
+          />
+        );
+      })}
     </div>
   );
 }

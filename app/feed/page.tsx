@@ -1049,6 +1049,11 @@ export default function FeedPage() {
    * plus que les dates de publication — tout compteur vient de la base.
    */
   const [activeDays, setActiveDays] = useState<string[]>([]);
+  /* La nature dominante de chaque jour actif, pour que la grille parle la
+     langue des quatre natures au lieu d'une échelle de gris : le dépôt est
+     du code, le lien une trouvaille, le projet un projet, le reste du
+     texte. Même règle que sur la carte, prise à la même source. */
+  const [natures, setNatures] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!profile?.id) return;
     let alive = true;
@@ -1056,16 +1061,40 @@ export default function FeedPage() {
       try {
         const result = await api
           .from("posts")
-          .select("created_at")
+          .select("created_at, kind, link_url, project_id")
           .eq("author_id", profile.id)
           .order("created_at", { ascending: false })
           .limit(400);
         if (!alive) return;
-        const rows = (result.data ?? []) as { created_at: string }[];
-        const days = rows
-          .map((row) => String(row.created_at).slice(0, 10))
-          .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
-        setActiveDays([...new Set(days)]);
+        const rows = (result.data ?? []) as {
+          created_at: string;
+          kind?: string | null;
+          link_url?: string | null;
+          project_id?: string | null;
+        }[];
+        const compte: Record<string, Record<string, number>> = {};
+        for (const row of rows) {
+          const jour = String(row.created_at).slice(0, 10);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(jour)) continue;
+          const nature =
+            row.kind === "repo"
+              ? "code"
+              : row.link_url
+                ? "trouvaille"
+                : row.project_id
+                  ? "projet"
+                  : "texte";
+          (compte[jour] ||= {})[nature] = ((compte[jour] || {})[nature] || 0) + 1;
+        }
+        setActiveDays(Object.keys(compte));
+        setNatures(
+          Object.fromEntries(
+            Object.entries(compte).map(([jour, par]) => [
+              jour,
+              Object.entries(par).sort((a, b) => b[1] - a[1])[0][0],
+            ]),
+          ),
+        );
       } catch {
         /* la grille reste vide : aucune fausse donnée */
       }
@@ -1086,6 +1115,7 @@ export default function FeedPage() {
           onDensity={setDensity}
           tags={trendingTags}
           activeDays={activeDays}
+        natures={natures}
           builders={contributors.map((c) => ({
             authorId: c.authorId,
             author: c.author,

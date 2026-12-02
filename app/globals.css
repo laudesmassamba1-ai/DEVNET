@@ -4400,3 +4400,11 @@ a,
    de 63 cases, c'est une grille de pastilles — et Mondrian n'a pas de
    pastilles. */
 .da-heat-cell { border-radius: 0; }
+
+/* Les quatre couleurs de composition, appliquées à la grille d'activité :
+   chaque case porte la nature dominante du jour. Jamais ces couleurs ne
+   sortent de la composition — elles ne colorent ni un fond, ni un texte. */
+.da-heat-cell.n-code { background: var(--comp-code); }
+.da-heat-cell.n-projet { background: var(--comp-projet); }
+.da-heat-cell.n-trouvaille { background: var(--comp-trouvaille); }
+.da-heat-cell.n-texte { background: var(--comp-texte); }
