@@ -173,7 +173,11 @@ export function Motion({
   return createElement(
     as,
     {
-      className: `${ROLE_CLASS[role]} ${className}`.trim() || undefined,
+      // Une entrée n'est jamais imbriquée dans une autre : un élément
+      // animé ne transporte pas d'opacité vers ses enfants. Voir le
+      // commentaire de la classe CSS « une entrée par surface ».
+      className: `${role === "none" ? "mo-anchor" : ROLE_CLASS[role]} ${className}`
+        .trim() || undefined,
       style: { ...style, animationDelay: `${ms}ms` },
       // `attrs` est étalé **avant** le reste : un `id` ou un `title`
       // passé ici doit gagner sur la valeur par défaut du composant, et
@@ -543,8 +547,8 @@ export function useInView<T extends HTMLElement = HTMLDivElement>({
   return {
     ref,
     inView,
-    /** Classes à poser : masqué avant l'entrée, animé après. */
-    className: inView ? ROLE_CLASS.rise : "mo-pre",
+    /** Classes à poser : masqué avant l'entrée, ancrée après. */
+    className: inView ? "mo-anchor" : "mo-pre",
     delay,
   };
 }

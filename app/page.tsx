@@ -103,7 +103,7 @@ export default async function LandingPage() {
 
       <section className="relative border-b border-line-2 pt-14 pb-20 sm:pt-20 sm:pb-28 px-5">
         <div className="mx-auto max-w-7xl">
-          <div className="grid gap-12 px-5 sm:px-0 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-16">
+          <div className="grid gap-12 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-16">
             <div>
               <p className="font-mono text-12 text-chalk-4 uppercase tracking-widest">
                 réseau des développeurs africains

@@ -66,6 +66,7 @@ mérité).
 | `mo-shimmer` | feedback | Chargement (squelette) : un reflet balaie le bloc de gauche à droite — la direction dit *où regarder*, la pulsation seule ne dit rien. Indicateur de chargement uniquement. |
 | `mo-scan` | feedback | Chargement (balayage). |
 | `mo-pre` | — | Neutralise l'animation avant hydratation. |
+| `mo-anchor` | — | Annule explicitement l'animation héritée : un élément posé dans le flux (ancre, filet) ne participe pas au mouvement de son parent. |
 
 ## Règles tenues par `verify:ui`
 

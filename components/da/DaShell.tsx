@@ -119,10 +119,8 @@ export function DaShell({
           notifications ne sont pas des commandes du fil : les notifications
           sonnent sur la tranche, les réglages s'ouvrent depuis le compte. */}
       <header className="da-topbar">
-        {/* La marque et le nom ne sont plus deux pièces voisines : c'est
-            un seul objet. Le carré vient prendre la place du « D », le mot
-            se referme, puis la lettre redevient le carré et la bille roule
-            dedans. Voir `components/da/DaBrand.tsx`. */}
+        {/* La marque et le nom restent deux pièces voisines : le signe
+            se transforme, le nom ne bouge pas. Voir `components/da/DaBrand.tsx`. */}
         <DaBrand />
         <span className="da-topbar__vr" aria-hidden="true" />
         <span className="da-topbar__sn">{section}</span>
@@ -208,10 +206,12 @@ export function DaShell({
           <Link
             key={item.href}
             href={item.href}
-            className="da-mobile__item"
             aria-label={item.label}
+            aria-current={pathname.startsWith(item.href) ? "page" : undefined}
+            className={`da-mobile__item ${pathname.startsWith(item.href) ? "da-mobile__item--on" : ""}`}
           >
             <DaIcon name={item.icon} size={18} />
+            <span className="da-mobile__label">{item.label}</span>
           </Link>
         ))}
         <button
@@ -226,10 +226,12 @@ export function DaShell({
           <Link
             key={item.href}
             href={item.href}
-            className="da-mobile__item"
             aria-label={item.label}
+            aria-current={pathname.startsWith(item.href) ? "page" : undefined}
+            className={`da-mobile__item ${pathname.startsWith(item.href) ? "da-mobile__item--on" : ""}`}
           >
             <DaIcon name={item.icon} size={18} />
+            <span className="da-mobile__label">{item.label}</span>
           </Link>
         ))}
       </nav>

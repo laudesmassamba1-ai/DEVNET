@@ -20,6 +20,7 @@ import { AdminSettingsPanel } from "@/components/AdminSettingsPanel";
 import { AdminPlatform } from "@/components/AdminPlatform";
 import { AdminTeam } from "@/components/AdminTeam";
 import { ADMIN_MODULES, type AdminModuleKey } from "@/lib/admin-modules";
+import { isDemoMode } from "@/lib/backend";
 
 /**
  * Quel composant rend quel module.
@@ -62,9 +63,14 @@ export default async function AdminSectionPage({
 
   const render = RENDERERS[moduleInfo.key];
 
+// Pas de session serveur en démonstration : les modules qui lisent la
+// base s'arrêtent sur une explication, jamais sur une erreur brute.
+const demo = isDemoMode();
+
   return (
-    <AppShell title={`Administration · ${moduleInfo.label}`} path={`~/admin/${section}`}>
-      <AdminConsoleNav active={moduleInfo.key} />
+    <AppShell title={moduleInfo.label} path={`~/admin/${section}`} wide>
+      <div className="mx-auto w-full max-w-[960px]">
+        <AdminConsoleNav active={moduleInfo.key} />
       <header className="border-b border-line-2 px-(--gutter) py-5">
         <p className="font-mono text-12 text-chalk-4">
           {moduleInfo.priority} ·{" "}
@@ -79,26 +85,30 @@ export default async function AdminSectionPage({
         </h1>
       </header>
 
-      {render ? (
-        render()
-      ) : (
-        <section
-          role="status"
-          className="mx-(--gutter) my-5 border-l-2 border-line-3
-            bg-surface-2 px-4 py-4"
-        >
-          <h2 className="font-display text-base font-semibold">
-            Données non disponibles
-          </h2>
-          <p className="mt-2 max-w-prose text-13 leading-relaxed text-chalk-2">
-            {moduleInfo.reason}
-          </p>
-          <p className="mt-3 text-12 text-chalk-4">
-            Aucun chiffre de démonstration ni aucune action d&apos;administration
-            n&apos;est présenté comme réel.
-          </p>
-        </section>
-      )}
+{render && !demo ? (
+  render()
+  ) : (
+  <section
+    role="status"
+    className="mx-(--gutter) my-5 border-l-2 border-line-3 bg-surface-2 px-4 py-4"
+  >
+    <h2 className="font-display text-base font-semibold">
+      {demo && render
+        ? "Module non instrumenté en démonstration"
+        : "Données non disponibles"}
+    </h2>
+    <p className="mt-2 max-w-prose text-13 leading-relaxed text-chalk-2">
+      {demo && render
+        ? "La démonstration n'ouvre pas de session serveur : ce module lit et écrit la base, il reste donc hors de portée. Le fil, les projets et les messages restent entièrement navigables."
+        : moduleInfo.reason}
+    </p>
+    <p className="mt-3 text-12 text-chalk-4">
+      Aucun chiffre de démonstration ni aucune action d'administration
+      n'est présenté comme réel.
+    </p>
+  </section>
+)}
+      </div>
     </AppShell>
   );
 }

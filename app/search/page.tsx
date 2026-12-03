@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
-import { AppShell, IconButton } from "@/components/AppShell";
+import { AppShell } from "@/components/AppShell";
 import { ContextRail, RailRow, RailSection } from "@/components/ContextRail";
 import { Avatar, EmptyState, Loading, PrimaryButton } from "@/components/Avatar";
 import { CommentsPanel } from "@/components/CommentsPanel";
@@ -235,7 +235,6 @@ function SearchScreen() {
           </RailSection>
         </ContextRail>
       }
-      action={<IconButton label="Profil" name="profile" onClick={() => router.push("/profile")} />}
     >
       <div className="px-(--gutter) pt-3">
         {/* ── Champ de saisie ──

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { LinkPreviewCard } from "./LinkPreviewCard";
 import { natureDe } from "@/lib/ui/nature";
 import { CodeBlock } from "./CodeBlock";
-import { DiffBlock, OutputBlock } from "./DiffBlock";
+import { DiffBlock } from "./DiffBlock";
 import { Icon, asIconName } from "./Icon";
 import { Motion, useCount, useInView } from "./Motion";
 import { ReactionPicker } from "./ReactionPicker";
@@ -21,6 +21,20 @@ import { timeAgo } from "@/lib/utils";
 import { splitContent, splitSujet } from "@/lib/text";
 import { InlineExternalLink } from "@/components/InlineExternalLink";
 import type { PostWithAuthor } from "@/lib/types";
+
+/**
+ * Les deux encre du signet.
+ *
+ * La classe de survol n'est **pas** écrite ici : l'aplat et l'encre du
+ * survol sont décidés ensemble par `.da-rempli`, d'après `data-invert`.
+ * Un bouton qui déclarerait sa couleur de survol à côté ferait deux
+ * règles pour un seul geste — c'est là que les boutons devenaient
+ * illisibles : l'une remplissait, l'autre ne recolorait pas.
+ */
+const BOOKMARK = {
+  on: "text-signal",
+  off: "text-chalk-3",
+} as const;
 
 /**
  * Vidéo jointe à une publication.
@@ -468,21 +482,15 @@ export function PostCard({
         {/* ── Code : s'insère après le texte, à sa place dans la lecture. ── */}
         {post.has_code && (
           <Motion role="scale">
-            <CodeBlock code={post.code} lang={post.lang} variant="paper" lineNumbers executable />
+            <CodeBlock code={post.code} lang={post.lang} variant="paper" lineNumbers />
           </Motion>
         )}
 
-        {/* ── Sortie et patch : deux pièces jointes réelles ──
-            Elles viennent de la base (migration 087), collées depuis une
-            exécution ou un `git diff`. Rien n'est simulé ici : sans
-            champ, rien ne se dessine. */}
-        {post.output && (
-          <Motion role="fade">
-            <OutputBlock output={post.output} />
-          </Motion>
-        )}
-
-        {post.diff && (
+        {/* ── Le patch est une pièce jointe réelle, collée depuis un
+ `git diff`. Rien n'est simulé ici : sans champ, rien ne se dessine.
+ La sortie console, elle, ne s'affiche plus dans une publication :
+ le code se lit, il ne se rejoue pas dans le fil. */}
+ {post.diff && (
           <Motion role="fade">
             <DiffBlock patch={post.diff} />
           </Motion>
@@ -528,7 +536,10 @@ export function PostCard({
               type="button"
               onClick={() => onOpenComments?.(post.id)}
               aria-label={`${comments} commentaire${comments === 1 ? "" : "s"} — ouvrir le fil`}
-              className={`${ACTION} da-rempli text-chalk-3 hover:text-chalk`}
+              /* L'encre et l'aplat du survol se décident ensemble, dans
+                 `.da-rempli` : ce bouton ne déclare donc pas sa couleur de
+                 survol, il déclare seulement ce qu'il est — neutre. */
+              className={`${ACTION} da-rempli text-chalk-3`}
             >
               <Icon name="comment" size={15} strokeWidth={1.7} />
               <span aria-hidden="true" className="hidden text-12 sm:inline">
@@ -548,9 +559,11 @@ export function PostCard({
                   : "Enregistrer dans les signets"
               }
               title={bookmarked ? "Retirer des signets" : "Enregistrer"}
-              className={`${ACTION} da-rempli ${
-                bookmarked ? "text-signal" : "text-chalk-3 hover:text-chalk"
-              }`}
+              /* `data-invert` dit à l'aplat de survol quelle encre il doit
+                 porter : la teintée tant que le bouton est enclenché, celle
+                 de la page sinon — c'est l'inversion, pas une couleur locale. */
+              data-invert={bookmarked ? "mark" : "neutral"}
+              className={`${ACTION} da-rempli $BOOKMARK[bookmarked ? "on" : "off"]`}
             >
               <Motion key={String(bookmarked)} role="pop" as="span" delay={0}>
                 <Icon

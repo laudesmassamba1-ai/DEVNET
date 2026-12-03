@@ -8,7 +8,10 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-dvh flex-col px-5">
+    // La barre mobile reste posée sur une page absente : sans elle, on
+    // tombait dans un cul-de-sac, sans autre moyen de revenir qu’un
+    // bouton. La marge basse lui rend sa place.
+    <main className="flex min-h-dvh flex-col px-5 pb-[calc(96px+env(safe-area-inset-bottom))] sm:pb-0">
       <div className="flex flex-1 items-center justify-center">
         <div className="w-full max-w-[460px] text-center">
           <p className="label prompt-label text-signal">Erreur 404</p>

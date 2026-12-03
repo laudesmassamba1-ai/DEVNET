@@ -1,13 +1,24 @@
 "use client";
 
-import { Logo } from "@/components/Logo";
+import { BrandMorph } from "@/components/da/DaBrand";
 
 /* ================================================================
-   LOGO DE CHARGEMENT — la marque, un anneau, rien de plus.
+   LOGO DE CHARGEMENT — la marque elle-même, qui s'écrit.
 
-   Le logo plat reste immobile ; seul l'anneau tourne pour dire que le
-   travail avance. Pas de construction en boucle, pas d'éclat, pas de
-   clignotement : un chargement n'est pas un spectacle.
+   Un anneau qui tourne dit « attendez » dans toutes les applications ;
+   il ne dit rien de DevNet. Ici c'est le signe qui travaille : le carré
+   s'ouvre en chevrons, se resserre en dièse, se redresse en crochets,
+   se creuse en accolades, s'arrondit en parenthèses — puis revient au
+   carré. Le geste de la barre du haut, en boucle, à la taille du
+   chargement : une application qui charge montre d'abord ce qu'elle est.
+
+   C'est le même dessin, pas une imitation : `BrandMorph` est la
+   géométrie de `DaBrand`, exportée. Un chargement ne peut pas montrer
+   la marque posée — il exprime une durée — mais il ne montre jamais
+   autre chose qu'elle.
+
+   En mouvement réduit, le signe reste au carré : c'est encore le logo,
+   simplement immobile.
    ================================================================ */
 
 type LoadingLogoSize = "sm" | "md";
@@ -31,14 +42,7 @@ export function LoadingLogo({
       role="status"
       aria-label={ariaLabel}
     >
-      <span className="relative inline-flex" style={{ width: px, height: px }}>
-        <Logo size={px} className="h-full w-full opacity-80" />
-        <span
-          aria-hidden="true"
-          className="mo-spin absolute -inset-1 border-2
-            border-line-2 border-t-signal"
-        />
-      </span>
+      <BrandMorph size={px} className="da-brandm--charge" />
     </span>
   );
 }

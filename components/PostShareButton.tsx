@@ -26,17 +26,19 @@ export function PostShareButton({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Partager cette publication"
-        title="Partager"
-        className="inline-flex min-h-(--h-tap) items-center gap-1.5
+      <button type="button"
+        /* Le partage suit la même grammaire que les autres gestes de la
+           ligne : `.da-rempli` décide de l'aplat et de l'encre ensemble.
+           Un fond propre n'en inversait que la moitié — le bouton restait
+           gris sur du papier gris, le seul qui ne s'inversait pas. */
+        className="da-rempli inline-flex min-h-(--h-tap) items-center gap-1.5
           rounded-(--radius-chip) px-3 text-chalk-3
-          transition-[color,background-color] duration-(--d-fast)
-          hover:bg-surface-2 hover:text-chalk active:translate-y-px"
+          active:translate-y-px"
       >
         <Icon name="share" size={18} strokeWidth={1.6} />
+        {/* Le mot accompagne l'icône comme sur les deux autres gestes :
+            une ligne d'actions dont un seul bouton n'a pas de libellé se
+            lit comme un bouton qui en manque. */}
         <span aria-hidden="true" className="hidden text-12 sm:inline">
           Partager
         </span>

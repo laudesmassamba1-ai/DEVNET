@@ -117,8 +117,9 @@ export default function AdminPage() {
   const admin = profile?.is_admin === true;
 
   return (
-    <AppShell title="Administration" path="~/admin">
-      <AdminConsoleNav active="accounts" />
+    <AppShell title="Administration" path="~/admin" wide>
+      <div className="mx-auto w-full max-w-[960px]">
+        <AdminConsoleNav active="accounts" />
       <Motion
         role="slide"
         className="border-b-(--bw-heavy) border-line-2 px-(--gutter) py-4"
@@ -133,12 +134,16 @@ export default function AdminPage() {
         {/* Les onglets sont des onglets d'éditeur : même géométrie que
             ceux du profil public, pour que l'application n'ait qu'un seul
             geste à apprendre. */}
-        <div role="tablist" className="mt-3 flex gap-5">
+        <div
+          role="tablist"
+          className="da-fade-r -mx-(--gutter) mt-3 flex gap-4 overflow-x-auto px-(--gutter)
+            [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0"
+        >
           {([
-            ["overview", "Vue d’ensemble"],
-            ["files", "Vérifications"],
-            ["comptes", "Comptes"],
-          ] as const).map(([key, label]) => (
+            ["overview", "Vue d’ensemble", "Vue"],
+            ["files", "Vérifications", "Vérifs"],
+            ["comptes", "Comptes", "Comptes"],
+          ] as const).map(([key, label, court]) => (
             <button
               key={key}
               type="button"
@@ -147,13 +152,14 @@ export default function AdminPage() {
               aria-controls="admin-tabpanel"
               aria-selected={tab === key}
               onClick={() => setTab(key)}
-              className={`tab-underline pb-1.5 font-mono text-12 font-bold
+              className={`tab-underline shrink-0 whitespace-nowrap pb-1.5 font-mono text-12 font-bold
                 uppercase tracking-[0.12em] transition-colors
                 duration-(--d-fast) ${
                   tab === key ? "text-chalk" : "text-chalk-4 hover:text-chalk-2"
                 }`}
             >
-              {label}
+              <span className="sm:hidden">{court}</span>
+              <span className="hidden sm:inline">{label}</span>
             </button>
           ))}
         </div>
@@ -308,6 +314,7 @@ export default function AdminPage() {
               )}
             </Stagger>
           ))}
+        </div>
         </div>
       </div>
     </AppShell>

@@ -67,6 +67,8 @@ export function CodeBlock({
 }) {
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [more, setMore] = useState(false);
   const toast = useToast();
   const [run, setRun] = useState<RunOutcome>(IDLE);
   const controllerRef = useRef<AbortController | null>(null);
@@ -104,7 +106,30 @@ export function CodeBlock({
       });
   }, [canRun, code, lang, running]);
 
-  useEffect(() => () => controllerRef.current?.abort(), []);
+  /* Le code long défile horizontalement : sans indice, la dernière
+   colonne se coupe net au bord et le texte semble tronqué. Une
+   mesure continue dit s'il reste du contenu à droite ; le voile
+   CSS ne s'affiche qu'alors, et s'efface au bout du défilement. */
+useEffect(() => {
+  const el = scrollRef.current;
+  if (!el) return;
+  const measure = () =>
+    setMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 1);
+  measure();
+  const resize = new ResizeObserver(measure);
+  resize.observe(el);
+  const mutation = new MutationObserver(measure);
+  mutation.observe(el, { childList: true, subtree: true, characterData: true });
+  el.addEventListener("scroll", measure, { passive: true });
+  window.addEventListener("resize", measure);
+  return () => {
+    resize.disconnect();
+    mutation.disconnect();
+    el.removeEventListener("scroll", measure);
+    window.removeEventListener("resize", measure);
+  };
+}, []);
+useEffect(() => () => controllerRef.current?.abort(), []);
 
   const key = normalizeLang(lang);
   // L'étiquette dit le langage **écrit**, pas la grammaire de coloration :
@@ -171,22 +196,25 @@ export function CodeBlock({
               type="button"
               onClick={copy}
               aria-label={copied ? "Copié" : "Copier le code"}
+              /* Le libellé se lit sur le panneau de code, pas sur la page :
+                 sur fond encre il prend l'encre du terminal, non l'encre
+                 basse mesurée pour le papier — il tombait à 1,05:1. */
               className={`inline-flex min-h-(--h-tap) items-center gap-1
                 border-(--bw-thin) px-1.5
                 transition-[color,border-color,background-color]
                 duration-(--d-fast) ease-(--ease-continuous)
                 active:translate-y-px
-                ${copied
-                  ? "border-ok text-ok"
-                  : dark
-                    ? "border-line-2/30 text-chalk/70 hover:border-signal hover:text-signal"
-                    : "border-line-2 text-chalk-2 hover:border-line-3 hover:text-chalk"}`}
-            >
-              {/* L'icône est remplacée, pas agrandie : une icône qui
-                  grossit parle de taille, pas de l'action accomplie. */}
-              {copied
-                ? <Icon name="check" size={11} strokeWidth={2.6} />
-                : <Icon name="copy" size={11} />}
+            ${copied
+              ? "border-ok text-ok"
+              : dark
+                ? `border-line-2/30 ${headText} hover:border-signal hover:text-signal`
+                : "border-line-2 text-chalk-2 hover:border-line-3 hover:text-chalk"}`}
+          >
+          {/* L'icône est remplacée, pas agrandie : une icône qui
+              grossit parle de taille, pas de l'action accomplie. */}
+        {copied
+          ? <Icon name="check" size={11} strokeWidth={2.6} />
+          : <Icon name="copy" size={11} />}
               <span className="label-micro text-12">
                 {copied ? "Copié" : "Copier"}
               </span>
@@ -228,7 +256,8 @@ export function CodeBlock({
           reste exactement ce qu'il était — pleine largeur. */}
       <div className={canRun ? "da-codegrid" : undefined}>
       <div
-        className={canRun ? "da-codegrid__code overflow-auto" : "overflow-auto"}
+        className={(canRun ? "da-codegrid__code " : "") + "da-code-scroll overflow-auto" + (more ? " da-code-scroll--more" : "")}
+          ref={scrollRef}
         tabIndex={0}
         role="region"
         /* La zone défilante doit un nom UNIQUE : deux blocs `role="region"`

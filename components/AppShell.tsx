@@ -197,15 +197,16 @@ export function AppShell({
           <div className="flex items-center gap-2">
             <Link
               href="/register"
-              className="inline-flex h-(--h-tap) items-center rounded-(--radius-input)
-                px-3 font-mono text-12 text-chalk-2 hover:text-signal"
+              className="inline-flex h-(--h-tap) items-center whitespace-nowrap rounded-(--radius-input)
+                px-2 font-mono text-11 text-chalk-2 hover:text-signal max-[359px]:hidden sm:px-3 sm:text-12"
             >
-              Créer un compte
+              <span className="sm:hidden">S’inscrire</span>
+              <span className="hidden sm:inline">Créer un compte</span>
             </Link>
             <Link
               href="/login"
-              className="inline-flex h-(--h-tap) items-center rounded-(--radius-input)
-                border border-signal bg-signal px-4 font-mono text-12 font-bold text-void"
+              className="inline-flex h-(--h-tap) items-center whitespace-nowrap rounded-(--radius-input)
+                border border-signal bg-signal px-3 font-mono text-11 font-bold text-void sm:px-4 sm:text-12"
             >
               Se connecter
             </Link>

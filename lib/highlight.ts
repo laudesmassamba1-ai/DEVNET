@@ -32,6 +32,8 @@ interface LangSpec {
   lineComment?: string[];
   /** Paire de délimiteurs de commentaire multi-lignes. */
   blockComment?: [string, string];
+  /** Seconde paire, pour un fichier qui mêle deux syntaxes (HTML + CSS). */
+  blockCommentAlt?: [string, string];
   /** Chaînes délimitées par un caractère simple (`"` ou `'`). */
   quotes: string[];
   /** Chaîne multi-lignes (Python `"""`), à tester avant `quotes`. */
@@ -41,6 +43,8 @@ interface LangSpec {
   builtins?: Set<string>;
   /** Mots qui introduisent un type : le mot suivant est colorié `type`. */
   typeIntroducers: string[];
+  /** Classes et identifiants CSS : `.rail`, `#fil` valent un sélecteur. */
+  selector?: boolean;
 }
 
 const PY = [
@@ -147,6 +151,7 @@ function spec(
     keywords: new Set(s.keywords),
     builtins: new Set(s.builtins ?? []),
     typeIntroducers: s.typeIntroducers ?? [],
+    selector: s.selector ?? false,
   };
 }
 
@@ -190,6 +195,98 @@ const BUILTIN_RUST = [
 const BUILTIN_C = [
   "printf", "scanf", "malloc", "calloc", "free", "memcpy", "strlen", "strcmp",
   "printf", "puts", "realloc", "memset",
+];
+
+/* Balisage : le scanner maison ne lit pas de grammaire HTML, il éclaire
+   les mots qui portent du sens. Les balises prennent l'encre des mots-clés,
+   les attributs l'encre des appels, les guillemets restent des chaînes. */
+const HTML = [
+  "html", "head", "body", "main", "header", "footer", "nav", "section",
+  "article", "aside", "div", "span", "p", "a", "button", "form", "input",
+  "textarea", "select", "option", "label", "img", "picture", "source",
+  "video", "audio", "canvas", "svg", "path", "line", "circle", "rect", "g",
+  "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "table", "thead",
+  "tbody", "tfoot", "tr", "td", "th", "pre", "code", "kbd", "blockquote",
+  "strong", "em", "small", "time", "details", "summary", "dialog", "template",
+  "script", "style", "link", "meta", "title", "br", "hr", "iframe",
+];
+
+const HTML_ATTR = [
+  "class", "className", "id", "href", "src", "srcSet", "alt", "type", "name",
+  "value", "placeholder", "role", "rel", "target", "width", "height",
+  "style", "title", "aria-label", "aria-hidden", "aria-current", "data-tour",
+  "viewBox", "fill", "stroke", "strokeWidth", "strokeLinecap", "strokeLinejoin",
+  "onClick", "onChange", "onSubmit", "onFocus", "onPointerEnter", "disabled",
+  "checked", "selected", "hidden", "loading", "decoding", "colSpan", "rowSpan",
+];
+
+const CSS_WORDS = [
+  "media", "supports", "keyframes", "import", "font-face", "layer",
+  "container", "property", "page", "charset", "namespace", "from", "to",
+  "and", "or", "not", "only", "screen", "print", "hover", "focus",
+  "focus-visible", "active", "root", "before", "after", "is", "where", "has",
+  "min-width", "max-width",
+];
+
+const CSS_PROPS = [
+  "display", "position", "inset", "top", "right", "bottom", "left", "z-index",
+  "width", "height", "min-width", "max-width", "min-height", "max-height",
+  "margin", "margin-top", "margin-right", "margin-bottom", "margin-left",
+  "padding", "padding-top", "padding-right", "padding-bottom", "padding-left",
+  "border", "border-top", "border-right", "border-bottom", "border-left",
+  "border-radius", "border-color", "border-width", "border-style", "outline",
+  "background", "background-color", "background-image", "background-size",
+  "background-position", "color", "font", "font-family", "font-size",
+  "font-weight", "font-style", "line-height", "letter-spacing", "text-align",
+  "text-transform", "text-decoration", "text-overflow", "white-space",
+  "overflow", "overflow-x", "overflow-y", "opacity", "visibility", "transform",
+  "transform-origin", "transition", "transition-property", "transition-duration",
+  "transition-timing-function", "animation", "animation-name",
+  "animation-duration", "animation-delay", "animation-timing-function",
+  "animation-iteration-count", "animation-direction", "animation-play-state",
+  "flex", "flex-direction", "flex-wrap", "flex-grow", "flex-shrink",
+  "flex-basis", "align-items", "align-content", "align-self",
+  "justify-content", "justify-items", "justify-self", "gap", "row-gap",
+  "column-gap", "grid", "grid-template-columns", "grid-template-rows",
+  "grid-column", "grid-row", "grid-area", "grid-auto-flow", "place-items",
+  "place-content", "box-shadow", "box-sizing", "cursor", "pointer-events",
+  "object-fit", "object-position", "aspect-ratio", "scrollbar-width",
+  "backdrop-filter", "filter", "clip-path", "content", "fill", "stroke",
+  "stroke-width", "stroke-linecap", "stroke-linejoin",
+];
+
+const CSS_VALUES = [
+  "none", "flex", "grid", "block", "inline", "inline-flex", "inline-block",
+  "contents", "absolute", "relative", "fixed", "sticky", "static", "hidden",
+  "visible", "auto", "inherit", "initial", "unset", "revert", "transparent",
+  "solid", "dashed", "dotted", "center", "space-between", "space-around",
+  "space-evenly", "stretch", "start", "end", "baseline", "column", "row",
+  "wrap", "nowrap", "cover", "contain", "pointer", "capitalize", "uppercase",
+  "lowercase", "ellipsis", "serif", "sans-serif", "monospace",
+];
+
+const JSON_WORDS = ["true", "false", "null"];
+
+const SHELL = [
+  "if", "then", "else", "elif", "fi", "for", "while", "until", "do", "done",
+  "case", "esac", "in", "function", "select", "time", "coproc", "return",
+  "break", "continue", "exit", "export", "local", "readonly", "declare",
+  "unset", "shift", "source", "alias", "set", "trap", "wait", "test",
+];
+
+const BUILTIN_SH = [
+  "echo", "printf", "cd", "pwd", "ls", "cat", "head", "tail", "grep", "sed",
+  "awk", "find", "xargs", "cut", "sort", "uniq", "wc", "touch", "mkdir",
+  "rm", "cp", "mv", "chmod", "chown", "curl", "wget", "git", "npm", "pnpm",
+  "yarn", "npx", "node", "deno", "bun", "python", "python3", "pip", "uv",
+  "docker", "kubectl", "make", "brew", "sudo", "ssh", "scp", "tar", "zip",
+  "unzip", "jq", "psql", "supabase", "vercel",
+];
+
+const CSHARP = [
+  ...C_FAMILY, "using", "namespace", "foreach", "await", "async", "var",
+  "string", "bool", "decimal", "object", "record", "init", "when", "params",
+  "out", "is", "as", "get", "set", "readonly", "partial", "yield",
 ];
 
 /**
@@ -299,13 +396,50 @@ const LANGS: Record<string, LangSpec> = {
     typeIntroducers: ["struct", "union", "enum", "class"],
   }),
   cpp: spec({
-    lineComment: ["//"],
-    blockComment: ["/*", "*/"],
-    quotes: ['"', "'"],
-    keywords: [...C_FAMILY, "template", "typename", "using", "namespace", "public", "private"],
-    builtins: [...BUILTIN_C, "std", "cout", "cin", "endl", "string", "vector", "unique_ptr"],
-    typeIntroducers: ["class", "struct", "enum"],
-  }),
+ lineComment: ["//"],
+ blockComment: ["/*", "*/"],
+ quotes: ['"', "'"],
+ keywords: [...C_FAMILY, "template", "typename", "using", "namespace", "public", "private"],
+ builtins: [...BUILTIN_C, "std", "cout", "cin", "endl", "string", "vector", "unique_ptr"],
+ typeIntroducers: ["class", "struct", "enum"],
+}),
+html: spec({
+ blockComment: ["<!--", "-->"],
+ blockCommentAlt: ["/*", "*/"],
+ quotes: ['"', "'"],
+ keywords: [...HTML, ...CSS_PROPS, ...CSS_WORDS],
+ builtins: [...HTML_ATTR, ...CSS_VALUES],
+ typeIntroducers: [],
+ selector: true,
+}),
+css: spec({
+ blockComment: ["/*", "*/"],
+ quotes: ['"', "'"],
+ keywords: [...CSS_PROPS, ...CSS_WORDS],
+ builtins: CSS_VALUES,
+ typeIntroducers: [],
+ selector: true,
+}),
+json: spec({
+ quotes: ['"'],
+ keywords: JSON_WORDS,
+ typeIntroducers: [],
+}),
+bash: spec({
+ lineComment: ["#"],
+ quotes: ['"', "'"],
+ keywords: SHELL,
+ builtins: BUILTIN_SH,
+ typeIntroducers: [],
+}),
+csharp: spec({
+ lineComment: ["//"],
+ blockComment: ["/*", "*/"],
+ quotes: ['"', "'"],
+ keywords: CSHARP,
+ builtins: ["Console", "WriteLine", "ReadLine", "Math", "DateTime", "List", "Dictionary", "String", "Enumerable"],
+ typeIntroducers: ["class", "interface", "struct", "enum", "record"],
+}),
 };
 
 /**
@@ -319,7 +453,7 @@ export function normalizeLang(input: string | null | undefined): string {
 
   // « C / C++ » et assimilés : on prend le premier langage nommé.
   const first = raw.split("/")[0].trim();
-  const cleaned = first.replace(/^\w#/, "").replace(/\s*\(.*\)$/, "").trim();
+  const cleaned = first.replace(/\s*\(.*\)$/, "").trim();
 
   if (LANGS[cleaned]) return cleaned;
 
@@ -331,9 +465,9 @@ export function normalizeLang(input: string | null | undefined): string {
     golang: "go",
     rs: "rust",
     kt: "kotlin",
-    "c++": "cpp", "c#": "cpp", cs: "cpp", "objective-c": "cpp",
-    htm: "html", html: "text", css: "text", scss: "text", json: "text",
-    bash: "text", sh: "text", shell: "text", zsh: "text",
+    "c++": "cpp", cpp: "cpp", "c#": "csharp", csharp: "csharp", cs: "csharp", "objective-c": "cpp",
+    htm: "html", html: "html", xml: "html", svg: "html", vue: "html", svelte: "html", astro: "html", css: "css", scss: "css", sass: "css", less: "css", json: "json", jsonc: "json", json5: "json",
+    bash: "bash", sh: "bash", shell: "bash", zsh: "bash", fish: "bash", console: "bash", terminal: "bash", "html/css": "html",
     text: "text", plaintext: "text", "": "text",
   };
 
@@ -392,11 +526,14 @@ function readLineComment(code: string, i: number, s: LangSpec): Step | null {
 
 /** Commentaire multi-lignes : fermé ou non, jamais tronqué au hasard. */
 function readBlockComment(code: string, i: number, s: LangSpec): Step | null {
-  if (!s.blockComment || !code.startsWith(s.blockComment[0], i)) return null;
-  const [open, close] = s.blockComment;
-  const at = code.indexOf(close, i + open.length);
-  const stop = at === -1 ? code.length : at + close.length;
-  return step("comment", code.slice(i, stop), stop);
+  for (const pair of [s.blockComment, s.blockCommentAlt]) {
+    if (!pair || !code.startsWith(pair[0], i)) continue;
+    const [open, close] = pair;
+    const at = code.indexOf(close, i + open.length);
+    const stop = at === -1 ? code.length : at + close.length;
+    return step("comment", code.slice(i, stop), stop);
+  }
+  return null;
 }
 
 /** Chaîne multi-lignes Python : testée **avant** les guillemets simples. */
@@ -496,6 +633,10 @@ function readWord(code: string, i: number, s: LangSpec, isSql: boolean): Step | 
   while (k < code.length && (code[k] === " " || code[k] === "\t")) k++;
 
   const word = code.slice(i, j);
+  /* CSS : un mot collé à `.` ou `#` nomme une classe ou un identifiant,
+     pas une valeur. Le sélecteur prend la couleur des types. */
+  const prev = code[i - 1];
+  if (s.selector && (prev === "." || prev === "#")) return step("type", word, j);
   return step(wordType(word, code.slice(k), s, isSql), word, j);
 }
 

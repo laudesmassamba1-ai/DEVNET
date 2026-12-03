@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Loading } from "@/components/Avatar";
 import { SafetySettingsForm } from "@/components/SafetySettingsForm";
 import { useToast } from "@/components/Toast";
 import { formatDate } from "@/lib/utils";
+import { isDemoMode } from "@/lib/backend";
 
 /**
  * Protection du compte : ce que je bloque, ce que je mets en sourdine, et
@@ -61,6 +63,7 @@ async function read(): Promise<Payload> {
 
 export function ProtectionPanel() {
   const toast = useToast();
+const demo = isDemoMode();
   const [data, setData] = useState<Payload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -68,13 +71,18 @@ export function ProtectionPanel() {
   const [message, setMessage] = useState("");
 
   const load = useCallback(async () => {
+if (demo) {
+  setData({ blocks: [], mutes: [], sanctions: [], appeals: [] });
+  setError(null);
+  return;
+}
     try {
       setData(await read());
       setError(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "lecture impossible");
     }
-  }, []);
+}, [demo]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- chargement initial, pas une synchronisation
@@ -143,7 +151,21 @@ export function ProtectionPanel() {
         )}
       </section>
 
-      <SafetySettingsForm />
+{demo ? (
+  <section className="px-4 py-5">
+    <p className="max-w-prose text-13 leading-relaxed text-chalk-2">
+      Démonstration — cet écran lit et écrit les blocages, les
+      sourdines et les recours côté serveur. Aucune session serveur
+      n'est ouverte ici : le fil, les projets et les messages
+      restent entièrement navigables.
+    </p>
+    <Link href="/settings" className="mt-3 inline-flex min-h-(--h-tap) items-center font-mono text-12 text-signal underline-sweep">
+      retour aux paramètres
+    </Link>
+  </section>
+) : (
+  <SafetySettingsForm />
+)}
 
       {data && (
         <section className="px-4 py-5" aria-labelledby="protect-blocks">

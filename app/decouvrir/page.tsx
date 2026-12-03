@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { AppShell, IconButton } from "@/components/AppShell";
+import { AppShell } from "@/components/AppShell";
 import { ContextRail, RailRow, RailSection } from "@/components/ContextRail";
 import { Avatar, EmptyState, Loading } from "@/components/Avatar";
 import { CodeBlock } from "@/components/CodeBlock";
@@ -27,7 +26,6 @@ const FORCE_DEMO = process.env.NEXT_PUBLIC_FORCE_DEMO === "true";
 
 export default function DiscoverPage() {
   const { profile, loading: sessionLoading } = useSession();
-  const router = useRouter();
   const [data, setData] = useState<Discover | null>(null);
 
   useEffect(() => {
@@ -73,13 +71,6 @@ export default function DiscoverPage() {
             </p>
           </RailSection>
         </ContextRail>
-      }
-      action={
-        <IconButton
-          label="Rechercher un développeur"
-          name="search"
-          onClick={() => router.push("/search")}
-        />
       }
     >
       <div className="px-(--gutter) pb-10 pt-3">

@@ -56,8 +56,8 @@ export function avatarSpec(seed: string, color?: string | null) {
     ...pair,
     /* Six figures, et un miroir : 12 apparences par paire, assez pour
        qu'une liste de vingt profils ne se répète pas à l'identique. */
-    composition: (h >> 8) % 6,
-    flip: ((h >> 13) & 1) === 1,
+    composition: (h >>> 8) % 6,
+    flip: ((h >>> 13) & 1) === 1,
   };
 }
 

@@ -14,6 +14,12 @@ const nextConfig: NextConfig = {
   compress: true,
   poweredByHeader: false,
   /*
+   * La pastille « Compiling » de Next se pose en bas à droite, au-dessus
+   * de la barre du bas sur téléphone et du champ de recherche sur bureau :
+   * elle n'appartient pas à l'interface et n'existe qu'en développement.
+   */
+  devIndicators: false,
+  /*
    * `@napi-rs/image` charge un binaire natif : il doit rester externe au
    * bundle (comme `sharp` l'était), sinon Turbopack ne peut pas placer
    * l'asset `.node` dans un chunk ESM. L'adaptateur `vendor/sharp` en dépend

@@ -217,4 +217,10 @@
   --heat-1: #C2B7A4;
   --heat-2: #8A7F6E;
   --heat-3: #0B0B0B;
+
+  /* L'encre des fondus de défilement (da-fade-r, da-code-scroll--more) :
+     un masque n'a pas de couleur, il a un canal alpha. La valeur est
+     déclarée une fois ici pour que la peinture de l'app reste sans
+     couleur en dur. */
+  --masque-encre: #000;
 }

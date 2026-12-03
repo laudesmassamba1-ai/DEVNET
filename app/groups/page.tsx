@@ -337,9 +337,9 @@ function GroupRow({ g, joined, onJoin }: {
         </span>
       </span>
       <div className="min-w-0 flex-1">
-        <div className="text-15 font-bold">{g.name}</div>
+        <div className="line-clamp-2 break-words text-15 font-bold sm:line-clamp-1">{g.name}</div>
         {g.description ? (
-          <div className="mt-0.5 truncate text-12 text-chalk-3">{g.description}</div>
+          <div className="mt-0.5 line-clamp-2 text-12 text-chalk-3 sm:line-clamp-1">{g.description}</div>
         ) : null}
         <div className="mt-0.5 font-mono text-12 uppercase tracking-[0.08em] text-chalk-4">
           {count} membre{count > 1 ? "s" : ""}

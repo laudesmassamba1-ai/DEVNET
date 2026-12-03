@@ -342,14 +342,38 @@ export default function NotificationsPage() {
             ))}
         </div>
 
-        {/* ── Filtres ──
+        <div className="mb-3 sm:hidden">
+ <label htmlFor="notif-filter" className="sr-only">
+ Type de notification
+ </label>
+ <select
+ id="notif-filter"
+ value={filter}
+ onChange={(e) => setFilter(e.target.value as Filter)}
+ className="h-11 w-full min-w-0 rounded-(--radius-chip) border
+ border-line-2 bg-surface pl-2.5 pr-7 font-mono text-12 text-chalk-2
+ shadow-sh-1 focus:border-signal"
+ >
+ <option value="all">
+ Tout{unreadTotal > 0 ? ` · ${unreadTotal}` : ""}
+ </option>
+ {NOTIFICATION_KINDS.map((k) => (
+ <option key={k} value={k}>
+ {KIND_LABEL[k]}
+ {unread?.byKind[k] ? ` · ${unread.byKind[k]}` : ""}
+ </option>
+ ))}
+ </select>
+ </div>
+
+ {/* ── Filtres ──
             Les compteurs viennent de la même requête que la cloche,
             donc « non lus » ne veut pas dire deux choses selon l'écran
             où on le lit. */}
         <div
           role="tablist"
           aria-label="Type de notification"
-          className="mb-3 flex flex-wrap gap-x-1 gap-y-0.5 border-b border-line-2"
+className="mb-3 hidden gap-x-0.5 border-b border-line-2 sm:flex sm:flex-wrap"
         >
           {([["all", "Tout"], ...NOTIFICATION_KINDS.map((k) => [k, KIND_LABEL[k]])] as [
             Filter,
@@ -363,7 +387,7 @@ export default function NotificationsPage() {
                 type="button"
                 aria-selected={filter === value}
                 onClick={() => setFilter(value)}
-                className={`-mb-px flex min-h-(--h-tap) shrink-0 items-center tab-underline px-3 py-2 text-14
+                className={`-mb-px flex min-h-(--h-tap) shrink-0 items-center whitespace-nowrap tab-underline px-2.5 py-2 text-14
                   font-medium transition-colors
                   duration-(--d-fast)
                   ${filter === value

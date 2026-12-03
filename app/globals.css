@@ -182,6 +182,9 @@
   --d-caret:  1060ms;   /* cadence du clignotement du curseur */
   --d-orbit:  1100ms;   /* une révolution complète (attente, chargement) */
   --d-burst: 300ms; /* éclat d'une réaction posée */
+ --d-trace: 1050ms; /* tracé du signe DevNet */
+ --d-node: 820ms; /* pose de la pastille du signe */
+ --d-node-delay: 260ms; /* temps mort avant la pastille */
   /* Le filet qui se trace sous un titre : un temps long, le seul du
      système, parce qu'il ne répond à personne — il déclare une section.
      Il était écrit 700 ms d'un côté, 760 ms de l'autre : deux durées
@@ -795,12 +798,12 @@ body:has(.da-app) {
  la colonne de 833 px (dont 640 px de mesure de lecture), le panneau de
  275 px. Ils se touchent — c'est un filet de 3 px d'encre qui les sépare,
  pas du vide : une frontière est un trait, pas une gouttière. */
- grid-template-columns: 72px minmax(0, 833px) 275px;
+ grid-template-columns: 72px minmax(0, 833px) minmax(275px, 1fr);
  column-gap: 0;
-  justify-content: center;
+  justify-content: stretch;
   width: 100%;
-  max-width: 1720px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
   padding: 0;
 }
 /* Répertoire rangé par le hamburger : la colonne disparaît, le centre
@@ -1007,10 +1010,26 @@ body:has(.da-app) {
   height: calc(100dvh - 64px);
   overflow-y: auto;
   background: var(--bg);
+  min-width: 0;
   padding: 24px 32px 24px 48px;
 }
 .da-mobile { display: none; }
 .da-rail__inner { padding-left: 0; }
+
+/* Au-delà de 1560 px, le panneau a la place de deux colonnes : les
+   quatre blocs se lisent par paires au lieu de laisser un grand vide sous
+   une pile étroite. La mesure de chaque colonne reste tenable, et le
+   panneau remplit la largeur que la coque lui donne désormais. */
+@media (min-width: 1560px) {
+  .da-app > .da-rail { padding-right: clamp(32px, 4vw, 72px); }
+  .da-rail__inner {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    column-gap: 40px;
+  }
+  .da-rail__inner > .da-blk { margin-bottom: 32px; }
+}
 .da-rail__block { margin-top: 28px; padding-bottom: 24px; border-bottom: 1px solid var(--ln); }
 .da-label {
   color: var(--mu);
@@ -1057,7 +1076,10 @@ body:has(.da-app) {
 }
 
 @media (max-width: 819px) {
-  .da-app { display: block; padding: 0 16px; }
+  /* Le plan blanc prend la largeur entière : aucun liseré de papier ne
+     borde le contenu sur téléphone. Les retraits de lecture vivent dans
+     les composants, pas dans une marge extérieure qui rognait la page. */
+  .da-app { display: block; padding: 0; }
   .da-topbar__name { display: none; }
   .da-side, .da-rail { display: none; }
   .da-center { padding: 16px 0 96px; }
@@ -1074,14 +1096,37 @@ body:has(.da-app) {
     background: var(--s1);
   }
   .da-mobile__item {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 4px;
     color: var(--mu);
     font-family: var(--font-mono);
     font-size: 12px;
+  }
+  .da-mobile__label {
+  /* 12 px, comme la barre qu'elle remplace : un libellé de 10 px est
+     illisible, et la règle « aucun texte sous 12 px » ne s'ouvre pas
+     pour une commodité de grille. À 12 px, « Messages » tient dans sa
+     colonne de 64 px en monospace. */
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+  .da-mobile__item--on {
+    color: var(--or);
+  }
+  .da-mobile__item--on::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 26px;
+    height: 2px;
+    background: var(--or);
+    transform: translateX(-50%);
   }
   .da-mobile__publish {
     display: flex;
@@ -1096,9 +1141,9 @@ body:has(.da-app) {
 
 /* ── Hero DA : grille, formes peintes, titre géant ─────────────────── */
 /* ═══════════════════════════════════════════════════════════════
-   LA TÊTE DE FIL — l'écran de référence de la charte.
-   `components/ui/FeedHero.tsx`. Un cartouche de journal : sur-titre,
-   titre en section d'or, chapô, puis le seul filet de 4 px de l'écran.
+ LA TÊTE DE FIL — l'écran de référence de la charte.
+ `components/ui/FeedHero.tsx`. Le titre en section d'or, puis le seul
+ filet de 4 px de l'écran.
    ═══════════════════════════════════════════════════════════════ */
 .da-hero {
   /* 74 px à gauche : la gouttière de 5 et la marge de titre de 69 que
@@ -1122,26 +1167,8 @@ body:has(.da-app) {
   animation: da-trait var(--d-trait) var(--ease-entrance) var(--d-fast) forwards;
 }
 
-.da-hero__kick {
-  width: min(640px, 100%);
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  margin: 0 0 16px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--tx-4);
-}
-.da-hero__rule {
-  flex: 1;
-  height: 1px;
-  background: var(--ln);
-}
 
-/* La section d'or, pas un alignement heureux : le titre prend 61,8 %
-   de la mesure, le chapô les 38,2 % restants. */
+/* La section d'or : le titre occupe seul la tête, sur la mesure. */
 .da-hero__top {
   display: flex;
   align-items: flex-start;
@@ -1161,63 +1188,15 @@ body:has(.da-app) {
   font-style: normal;
   color: var(--or);
 }
-.da-hero__side {
-  flex: 0 0 244px;
-  padding-top: 5px;
-}
-.da-hero__chapo {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: 13.5px;
-  line-height: 1.6;
-  color: var(--tx);
-}
-/* Les trois chiffres du cartouche : la valeur en gras, l'étiquette en
-   capitales, une ligne par mesure. Le monospace et les chiffres tabulaires
-   alignent les colonnes — un compteur qui bouge d'un pixel n'est pas une
-   mesure, c'est un ornement. */
-.da-hero__stats {
-  margin: 18px 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--tx-4);
-  font-variant-numeric: tabular-nums;
-}
-.da-hero__stats b {
-  color: var(--tx);
-  font-weight: 700;
-}
 
-.da-hero__stats div {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.da-hero__stats dt { order: 2; }
-.da-hero__stats dd {
-  order: 1;
-  margin: 0;
-  min-width: 3ch;
-  font-weight: 700;
-  color: var(--tx);
-}
 
-/* Sous 819 px, la section d'or se replie : le chapô passe sous le titre
-   et reprend toute la largeur. Une mesure coupée en deux dans 280 px
-   n'est plus une mesure. */
+/* Sous 819 px, le titre prend la largeur entière. */
 @media (max-width: 819px) {
   .da-hero__top { flex-direction: column; }
   .da-hero__title { flex: 1 1 auto; }
-  .da-hero__side { flex: 1 1 auto; padding-top: 16px; }
-  .da-hero__stats { margin-top: 14px; flex-direction: row; flex-wrap: wrap; gap: 6px 18px; }
-  .da-hero__stats div { gap: 6px; }
 }
 
+/* ── Palette de code, variante « terminal » ──────────────────────
 /* ── Palette de code, variante « terminal » ──────────────────────
    Contexte d'isolation forte : lecture longue, fond plus profond que
    la surface, contraste poussé d'un cran.                          */
@@ -1761,6 +1740,10 @@ body:has(.da-app) {
 
 /* Douze pixels, sans imposer de line-height : le texte de 12 px doit
    garder l'interligne de son contexte, pas celui d'une classe Tailwind. */
+@utility text-11 {
+  font-size: 0.6875rem;
+}
+
 @utility text-12 {
   font-size: 0.8125rem;
 }
@@ -2008,6 +1991,25 @@ input[type="search"]::-webkit-search-decoration {
 @utility mo-scale  { animation: enterScale var(--d-enter) var(--ease-spring)   backwards; }
 @utility mo-rotate { animation: rotateIn   var(--d-enter) var(--ease-spring)   backwards; }
 @utility mo-grow   { animation: growX      var(--d-enter) var(--ease-entrance) backwards; }
+/* ── Une entrée par surface ────────────────────────────────────────
+   Une animation d'opacité n'est pas une propriété locale : le parent
+   multiplie la sienne avec celle de chacun de ses enfants. Trois
+   entrées imbriquées — la carte, sa ligne de tête, ses actions —
+   donnaient 0,58 × 0,58 × 0,38 ≈ 0,13 : la publication était un
+   fantôme pendant la première seconde et demie. Le premier élément
+   animé sous une surface en cours d'entrée s'ancre donc : il arrive
+   avec elle, sans rejouer le fondu. */
+@utility mo-anchor { animation: none; }
+
+/* ── Un rang qui déborde le dit ────────────────────────────────────
+   Les onglets et les filtres défilent horizontalement plutôt que de se
+   casser sur deux lignes. Le fondu de 18 px sur le bord droit est la
+   seule affordance nécessaire : il montre qu'il reste quelque chose,
+   sans ajouter de flèche ni de barre de défilement. */
+@utility da-fade-r {
+  -webkit-mask-image: linear-gradient(to right, var(--masque-encre) 0, var(--masque-encre) calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to right, var(--masque-encre) 0, var(--masque-encre) calc(100% - 18px), transparent 100%);
+}
 
 /* Le shimmer : un reflet qui balaie un squelette de gauche à droite.
    La pulsation (`mo-pulse`) dit « attends » sans dire où regarder ; le
@@ -3038,6 +3040,22 @@ a,
 .da-codegrid__code {
   max-height: 460px;
 }
+
+/* Le code qui déborde s'arrête sur un voile, pas sur une coupe :
+   la dernière colonne se devine, le texte ne semble plus tronqué. */
+/* Sur les écrans larges, un rail de filtres tient sans défiler :
+   le voile et le défilement horizontal disparaissent. */
+@media (min-width: 640px) {
+  .da-no-fade {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+.da-code-scroll--more {
+  -webkit-mask-image: linear-gradient(to right, var(--masque-encre) calc(100% - 22px), transparent);
+  mask-image: linear-gradient(to right, var(--masque-encre) calc(100% - 22px), transparent);
+}
 .da-console__head {
   padding: 6px 10px 4px;
   border-bottom: 1px solid var(--ln);
@@ -4053,7 +4071,16 @@ a,
   display: flex;
   align-items: baseline;
   gap: 8px;
+  /* Un paquet d'onglets ne se coupe pas : au besoin, le rang défile.
+     Le rang glisse toute la largeur et s'arrête sous le filet ; la
+     barre de défilement reste invisible. */
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
+.da-tabs__list::-webkit-scrollbar { display: none; }
+.da-tabs__list > li { flex: none; }
 .da-tabs__item {
   display: inline-flex;
   align-items: center;
@@ -4308,6 +4335,7 @@ a,
   font-family: var(--font-sans);
   font-size: 14.5px;
   line-height: 1.6;
+  min-width: 0;
   overflow-wrap: break-word;
   color: var(--tx);
 }
@@ -4347,7 +4375,11 @@ a,
               color var(--d-fast) var(--ease-continuous),
               border-color var(--d-fast) var(--ease-continuous);
 }
-.feed-post__a:hover { background: var(--bl); color: var(--ink); }
+.feed-post__a:hover {
+  background: var(--bl);
+  color: var(--ink);
+  border-color: var(--bl);
+}
 .feed-post__a:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
 .feed-post__a--ghost { border-color: var(--ln); color: var(--tx-4); }
 .feed-post__a--ghost:hover {
@@ -4355,8 +4387,20 @@ a,
   border-color: var(--bl);
   color: var(--tx);
 }
-.feed-post__a--hot { background: var(--or); border-color: var(--or); color: var(--ink); }
-.feed-post__a--hot:hover { background: var(--or-hover); border-color: var(--or-hover); }
+/* Le plein rouge porte l'encre posée sur lui, pas celle du thème :
+   l'encre de la page et l'encre du rouge ne sont pas la même. `--ink` est
+   le blanc du thème clair (4,9:1 sur le rouge) et en thème sombre la seule
+   encre chaude — c'est la palette qui le décide, pas ce bouton. */
+.feed-post__a--hot {
+  background: var(--or);
+  border-color: var(--or);
+  color: var(--ink);
+}
+.feed-post__a--hot:hover {
+  background: var(--or-hover);
+  border-color: var(--or-hover);
+  color: var(--ink);
+}
 
 /* ── Le repli, sous la mesure ──
    En dessous de 700 px de carte, la marge de titre se resserre et le
@@ -4384,22 +4428,33 @@ a,
   font-family: var(--font-display);
   font-size: 12px;
   font-weight: 600;
+  /* Le liseré de cible tactile appartient au geste, pas à la lecture :
+     il est retiré pour que le bouton n'occupe que le mot ou l'icône. */
+  min-height: 0;
+  min-width: 0;
 }
-.feed-post__acts button:hover {
-  border-color: var(--bl);
-  background: var(--bl);
-  color: var(--ink);
+/* La ligne d'actions est une seule grammaire : trois gestes de même
+   poids, chacun sur son aplat au survol. Le cadre, lui, est constant —
+   un contour qui apparaîtrait au passage ferait sauter le bouton. */
+.feed-post__acts .da-rempli { border-color: var(--ln); }
+.feed-post__acts .da-rempli[data-invert="mark"][aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--or) 34%, transparent);
 }
-
-/* Sur une petite largeur, la section d'or se dépile : 396 + 244 ne tient
-   pas, et une colonne de 74 px de marge sur 320 px est de la marge, pas
-   de la lecture. Le plan reste, la géométrie s'adapte. */
+/* Un signet posé est un état enclenché, pas un effet de survol : il est
+   déjà sur son aplat (data-invert="mark"), l'aplat de survol ne vient donc
+   pas le recouvrir d'un second ton et effacer le rouge. */
+.feed-post__acts .da-rempli[data-invert="mark"][aria-pressed="true"]::before {
+  transform: scaleX(0);
+}
+/* L'inversion elle-même vit dans `.da-rempli` : un seul endroit décide de
+   l'aplat ET de l'encre. Deux mécanismes pour un seul geste, c'est ce qui
+   rendait certains boutons négatifs et d'autres pas. */
+/* Sur une petite largeur, le titre prend toute la largeur : une colonne
+   de 74 px de marge sur 320 px est de la marge, pas de la lecture. */
 @media (max-width: 819px) {
   .da-hero { padding-left: 8px; padding-right: 8px; }
   .da-hero::after { left: 8px; width: calc(100% - 16px); }
-  .da-hero__top { flex-wrap: wrap; }
-  .da-hero__title,
-  .da-hero__side { flex: 1 1 100%; }
+  .da-hero__title { flex: 1 1 100%; }
 }
 
 /* ── Deux dernières pièces de l'écran de référence ─────────────
@@ -4496,7 +4551,7 @@ a,
 /* Les cases d'activité sont des carrés. Un rayon de 2 px sur une grille
    de 63 cases, c'est une grille de pastilles — et Mondrian n'a pas de
    pastilles. */
-.da-heat-cell { border-radius: 0; }
+.da-heat-cell { border-radius: 0; background: var(--heat-0); }
 
 /* Les quatre couleurs de composition, appliquées à la grille d'activité :
    chaque case porte la nature dominante du jour. Jamais ces couleurs ne
@@ -4630,23 +4685,17 @@ a,
 .da-nat__t.is-on .da-nat__g--code { background: var(--bg); }
 
 /* ── La marque dans la barre du haut ───────────────────────────
-   Le mot se replie dans le carré, puis le carré le réécrit : un trait
-   noir sort de son bord droit et découvre « Dev » ; la bille saute,
-   atterrit au début de « Net » et balaie la ligne rouge qui découvre
-   les trois lettres. Elle finit en point, rentre et roule dans le
-   carré. Aucun décor : seulement le signe, le mot et le temps. */
+   Le carré et sa bille sont deux moitiés continues. Elles s'ouvrent en
+   chevrons, se referment en crochets, se creusent en accolades, puis
+   s'arrondissent en parenthèses — et reviennent au carré. Le nom reste
+   immobile à côté du signe : aucun mot n'entre dans le mouvement. */
 .da-brandm {
-  --brand-fly-start: 52px;
-  --brand-fly-end: 84px;
-  --brand-fly-y: 5px;
-  --brand-fly-1: 18px;
-  --brand-fly-2: 44px;
-  --brand-fly-3: 21px;
   position: relative;
   display: inline-flex;
   align-items: center;
+  gap: 9px;
   height: 26px;
-  padding-left: 37px;
+  flex: none;
   color: var(--tx);
   font-family: var(--font-display);
   font-size: 18px;
@@ -4655,188 +4704,38 @@ a,
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
-  overflow: visible;
 }
 .da-brandm__mark {
-  position: absolute;
-  left: 4px;
-  top: 50%;
-  z-index: 2;
-  width: 18px;
-  height: 18px;
-  box-sizing: border-box;
-  transform: translateY(-50%);
-  border: 3.5px solid var(--bl);
-  border-radius: 5px;
-  background: var(--s1);
+  display: block;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  overflow: visible;
 }
-/* L'onde carrée du départ : la bille sort, le signe respire une fois. */
-.da-brandm__mark::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border: 1px solid var(--bl);
-  border-radius: 6px;
-  opacity: 0;
-  pointer-events: none;
+.da-brandm__ink,
+.da-brandm__accent {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.da-brandm__ball {
-  position: absolute;
-  left: 5.5px;
-  top: 5.5px;
-  z-index: 4;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--or);
-  will-change: transform;
-}
-.da-brandm__word {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: baseline;
-}
-.da-brandm__part {
-  position: relative;
-  display: inline-block;
-}
-.da-brandm__dev,
-.da-brandm__net {
-  display: inline-block;
-  clip-path: inset(0 0 0 0);
-  transition: clip-path var(--d-base) var(--ease-entrance);
-}
+.da-brandm__ink { stroke: var(--bl); }
+.da-brandm__accent { stroke: var(--or); }
+.da-brandm__word { display: inline-flex; align-items: baseline; }
 .da-brandm__net { color: var(--or); }
-
-/* Les deux traits de plume. Le trait noir part du bord du carré, le
-   rouge du début de « Net » ; tous deux grandissent vers la droite. */
-.da-brandm__trace {
-  position: absolute;
-  bottom: -2px;
-  height: 1.5px;
-  border-radius: 1px;
-  opacity: 0;
-  transform: scaleX(0);
-  transform-origin: left center;
-  pointer-events: none;
-  transition:
-    transform var(--d-base) var(--ease-entrance),
-    opacity var(--d-fast) var(--ease-continuous);
+.da-brandm:focus-visible {
+  outline: 2px solid var(--or);
+  outline-offset: 6px;
 }
-.da-brandm__trace--ink {
-  left: -15px;
-  right: 0;
-  background: var(--bl);
+@media (max-width: 819px) {
+  .da-brandm { width: 26px; gap: 0; }
+  .da-brandm__word { display: none; }
 }
-.da-brandm__trace--red {
-  left: 0;
-  right: 0;
-  background: var(--or);
+/* Le signe du chargement : c'est la marque, donc elle se pose sur la page
+   à sa vraie couleur — l'encre du papier, l'accent du réseau. */
+.da-brandm--charge {
+  display: block;
+  overflow: visible;
 }
-
-/* Le repli : les lettres sont avalées par la gauche, vers le carré. */
-.da-brandm--repli .da-brandm__dev,
-.da-brandm--bille .da-brandm__dev { clip-path: inset(0 100% 0 0); }
-.da-brandm--repli .da-brandm__net,
-.da-brandm--bille .da-brandm__net,
-.da-brandm--dev .da-brandm__net,
-.da-brandm--vol .da-brandm__net { clip-path: inset(0 100% 0 0); }
-
-/* L'écriture : le trait précède les lettres, puis les lettres restent. */
-.da-brandm--dev .da-brandm__dev {
-  clip-path: inset(0 0 0 0);
-  transition: clip-path var(--d-slow) var(--ease-entrance);
-}
-.da-brandm--dev .da-brandm__trace--ink {
-  opacity: 1;
-  transform: scaleX(1);
-  transition:
-    transform var(--d-slow) var(--ease-entrance),
-    opacity var(--d-fast) var(--ease-continuous);
-}
-.da-brandm--vol .da-brandm__trace--ink,
-.da-brandm--net .da-brandm__trace--ink,
-.da-brandm--souffle .da-brandm__trace--ink { opacity: 0; }
-.da-brandm--net .da-brandm__net {
-  clip-path: inset(0 0 0 0);
-  transition: clip-path var(--d-slow) var(--ease-entrance) 140ms;
-}
-.da-brandm--net .da-brandm__trace--red {
-  opacity: 1;
-  transform: scaleX(1);
-  transition:
-    transform var(--d-slow) var(--ease-entrance) 140ms,
-    opacity var(--d-fast) var(--ease-continuous) 140ms;
-}
-.da-brandm--souffle .da-brandm__trace--red,
-.da-brandm--roule .da-brandm__trace--red { opacity: 0; }
-.da-brandm--souffle .da-brandm__trace--red { transition: opacity var(--d-base) var(--ease-entrance) 120ms; }
-.da-brandm--repos .da-brandm__trace {
-  transform: scaleX(0);
-  opacity: 0;
-  transition: none;
-}
-
-/* Le carré respire pendant qu'il écrit ; l'onde marque le saut. */
-.da-brandm--dev .da-brandm__mark {
-  animation: da-brandm-breathe var(--d-slow) var(--ease-spring);
-}
-@keyframes da-brandm-breathe {
-  0%, 100% { transform: translateY(-50%) scale(1); }
-  55% { transform: translateY(-50%) scale(1.035); }
-}
-.da-brandm--vol .da-brandm__mark::after {
-  animation: da-brandm-escape 380ms var(--ease-entrance) both;
-}
-@keyframes da-brandm-escape {
-  0% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.65); }
-}
-
-/* La bille tourne dans le carré, puis saute et écrit. La trajectoire
-   du saut dépend de la position mesurée de « Net ». */
-.da-brandm--bille .da-brandm__ball {
-  animation: da-brandm-roll 500ms linear both;
-}
-.da-brandm--dev .da-brandm__ball {
-  animation: da-brandm-roll var(--d-slow) linear both;
-}
-.da-brandm--roule .da-brandm__ball {
-  animation: da-brandm-roll 800ms linear both;
-}
-@keyframes da-brandm-roll {
-  0%, 100% { transform: translate(0, 0); }
-  25% { transform: translate(-6px, 0); }
-  50% { transform: translate(-6px, -6px); }
-  75% { transform: translate(0, -6px); }
-}
-.da-brandm--vol .da-brandm__ball,
-.da-brandm--net .da-brandm__ball,
-.da-brandm--souffle .da-brandm__ball {
-  animation: da-brandm-flight 1500ms linear both;
-}
-@keyframes da-brandm-flight {
-  0% { transform: translate(0, 0) scale(1); }
-  6% { transform: translate(0, 1px) scale(1.3, 0.72); }
-  14% { transform: translate(var(--brand-fly-1), calc(var(--brand-fly-y) - 28px)) scale(0.9, 1.08); }
-  26% { transform: translate(var(--brand-fly-2), calc(var(--brand-fly-y) - 14px)) scale(1); }
-  34% { transform: translate(var(--brand-fly-start), var(--brand-fly-y)) scale(1.1, 0.9); }
-  40% { transform: translate(var(--brand-fly-start), var(--brand-fly-y)) scale(1); }
-  68% { transform: translate(var(--brand-fly-end), var(--brand-fly-y)) scale(1); }
-  76% { transform: translate(var(--brand-fly-end), calc(var(--brand-fly-y) - 9px)) scale(1.12); }
-  88% { transform: translate(var(--brand-fly-3), calc(var(--brand-fly-y) - 26px)) scale(1); }
-  100% { transform: translate(0, 0) scale(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .da-brandm__dev,
-  .da-brandm__net { clip-path: none !important; transition: none !important; }
-  .da-brandm__trace { display: none !important; }
-  .da-brandm__mark,
-  .da-brandm__mark::after { animation: none !important; }
-  .da-brandm__ball { animation: none !important; transform: none !important; }
-}
-
 /* La marque dans la barre du haut, ancienne composition. Conservée pour
    les autres barres qui n'empruntent pas encore le mouvement. */
 .da-topbar__wm {
@@ -4897,6 +4796,7 @@ a,
 .feed-post__kind {
   transform-origin: left center;
 }
+
 @media (prefers-reduced-motion: no-preference) {
   .feed-post:hover .feed-post__kind,
   .feed-post:focus-within .feed-post__kind {
@@ -4906,16 +4806,34 @@ a,
 
 /* 3 · Un bouton se remplit de gauche à droite. L'aplat de survol n'apparaît
    pas d'un bloc : il entre par la gauche, comme de l'encre qui monte dans
-   le papier. Vif — un survol doit répondre sans faire attendre. */
+   le papier. Vif — un survol doit répondre sans faire attendre.
+
+   L'aplat et l'encre se décident **ensemble, ici**, d'après ce que le
+   bouton *est*, jamais d'après la couleur qu'il avait par hasard :
+
+   - `data-invert="mark"` — un état enclenché. L'aplat monte, l'encre se
+     teinte : le signal reste lisible dessus.
+   - `data-invert="solid"` — un bouton déjà plein de rouge. L'aplat du
+     survol le recouvre, l'encre devient donc celle du papier et non celle
+     du rouge. Sans cette règle, le bouton gardait l'encre du rouge par-
+     dessus l'aplat du papier : une ligne noire sur du blanc.
+   - sans marque — un bouton neutre : l'aplat monte, l'encre passe à celle
+     de la page. Rien ne change, c'est l'inversion.
+
+   Couper ce geste en deux — un survol qui remplit ici, un survol qui
+   recolore là — c'est exactement ce qui produisait des boutons illisibles. */
 .da-rempli {
   position: relative;
   overflow: hidden;
+  transition: color var(--d-fast) var(--ease-continuous);
 }
 .da-rempli::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--s2);
+  /* La surface inversée : l'encre du papier, pas le gris de la page.
+     C'est sur elle que doit se lire l'encre inversée, et sur elle seule. */
+  background: var(--bl);
   transform: scaleX(0);
   transform-origin: left center;
   transition: transform var(--d-fast) var(--ease-entrance);
@@ -4925,6 +4843,21 @@ a,
 .da-rempli:focus-visible::before,
 .da-rempli[aria-pressed="true"]::before {
   transform: scaleX(1);
+}
+.da-rempli:hover,
+.da-rempli:focus-visible,
+.da-rempli[aria-pressed="true"] {
+  color: var(--ink);
+}
+.da-rempli[data-invert="mark"]:hover,
+.da-rempli[data-invert="mark"]:focus-visible,
+.da-rempli[data-invert="mark"][aria-pressed="true"] {
+  color: var(--or-tx, var(--or));
+}
+.da-rempli[data-invert="solid"]:hover,
+.da-rempli[data-invert="solid"]:focus-visible,
+.da-rempli[data-invert="solid"][aria-pressed="true"] {
+  color: var(--tx);
 }
 .da-rempli > * { position: relative; }
 
@@ -5087,16 +5020,176 @@ figure[data-code-variant] > figcaption {
   .da-center--nu .da-tabs__item { padding-left: 7px; padding-right: 7px; }
 }
 
-/* La marque ne part pas en voyage sur téléphone : le nom y est masqué,
-   il n'y a pas de mot à rejoindre. Le carré et sa bille restent. */
+/* ═══════════════════════════════════════════════════════════════
+   TÉLÉPHONE — LE FIL PLEIN CADRE
+   Le plan blanc occupe la largeur entière, sans liseré de papier ni
+   filet de colonne. La gouttière de nature longe la tranche ; les
+   métadonnées de la publication passent en ligne haute, au-dessus du
+   texte, pour que la lecture commence sur la même verticale que la
+   tête de fil. Les médias et le code vont d'un bord à l'autre : c'est
+   la surface de lecture qui gagne, pas une marge décorative.
+   ═══════════════════════════════════════════════════════════════ */
 @media (max-width: 819px) {
-  .da-brandm { width: 26px; padding-left: 0; }
-  .da-brandm__word,
-  .da-brandm__trace { display: none; }
-  .da-brandm__mark,
-  .da-brandm__mark::after { animation: none !important; }
-  .da-brandm__ball {
-    animation: none !important;
-    transform: none !important;
+  :root { --mob-gutter: clamp(16px, 3.2vw, 24px); }
+  .da-topbar {
+    padding-left: max(var(--mob-gutter), env(safe-area-inset-left));
+    padding-right: max(var(--mob-gutter), env(safe-area-inset-right));
+  }
+
+  .da-center {
+    padding-left: 0;
+    padding-right: 0;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  /* Le filet de 3 px séparait la colonne de l'inspecteur sur bureau. Sur
+     téléphone, il ne sépare plus rien : il rogne la page d'un côté. */
+  .da-center--nu { border-right: 0; }
+
+  .da-hero {
+    padding: 22px var(--mob-gutter) 20px;
+  }
+  .da-hero::after {
+    left: var(--mob-gutter);
+    width: calc(100% - var(--mob-gutter) * 2);
+  }
+ .da-hero__title {
+   font-size: clamp(38px, 11.8vw, 48px);
+   line-height: 0.94;
+   letter-spacing: -0.055em;
+ }
+  /* La rangée d'onglets arrive au bord du plan : sans gouttière, le
+     premier mot touchait la tranche sur téléphone. */
+  .da-center--nu .da-tabs {
+    padding-left: var(--mob-gutter);
+    padding-right: var(--mob-gutter);
+  }
+  .da-center--nu .da-tabs::after {
+    left: var(--mob-gutter);
+    width: calc(100% - var(--mob-gutter) * 2);
+  }
+  .da-center--nu .da-tabs__list {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .da-center--nu .da-tabs__item {
+    width: 100%;
+    min-height: 38px;
+    justify-content: center;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .da-center--nu .da-tabs__note { display: none; }
+
+  /* La publication n'a plus de colonne de marge : la gouttière est un
+     liseré de 4 px sur la tranche, et le rang rejoint le vote sur une
+     ligne de méta pleine largeur. */
+  .feed-post {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 var(--mob-gutter);
+  }
+  .feed-post__gutter {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    height: auto;
+  }
+  .feed-post__rail {
+    grid-row: 1;
+    width: 100%;
+    min-height: 34px;
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 15px 0 0;
+  }
+  .feed-post__index {
+    order: 1;
+    margin: 0;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+  }
+  .feed-post__vote {
+    order: 2;
+    min-height: 32px;
+    margin-left: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+    padding: 0 2px 0 8px;
+  }
+  .feed-post__vote .n {
+    margin-top: 0;
+    font-size: 12px;
+  }
+  .feed-post__main {
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+    flex: none;
+    padding: 8px 0 18px;
+  }
+  .feed-post__l1 {
+    min-width: 0;
+    gap: 7px;
+    margin-bottom: 8px;
+    padding: 0;
+  }
+  /* Un nom long cède avant la date : la ligne garde ses trois pièces,
+     mais c'est la signature qui se tronque, jamais le repère de temps
+     qui sort de l'écran. */
+  .feed-post__who {
+    min-width: 0;
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .feed-post__when {
+    flex: none;
+    margin-left: auto;
+    margin-right: -0.14em;
+    font-size: 12px;
+  }
+  .feed-post__sujet {
+    margin-bottom: 10px;
+    font-size: 26px;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+  }
+  .feed-post__txt { margin-left: 0; }
+  .feed-post__corps {
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .feed-post__acts {
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .feed-post__acts .feed-post__a,
+  .feed-post__acts button {
+    padding-left: 13px;
+    padding-right: 13px;
+  }
+  .feed-post::after {
+    left: 0;
+    width: 100%;
+  }
+
+  /* Le code et les médias sont la matière du fil : ils prennent toute
+     la largeur, sans rayon ni bord latéral. Le texte garde sa gouttière,
+     l'image n'en perd pas un. */
+  .feed-post__txt > :is(.mo-scale, .mo-fade):has(figure, img, video) {
+    margin-left: calc(var(--mob-gutter) * -1);
+    margin-right: calc(var(--mob-gutter) * -1);
+  }
+  .feed-post__txt :is(figure, img, video) {
+    width: 100% !important;
+    max-width: none !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-radius: 0 !important;
   }
 }

@@ -46,7 +46,11 @@ function main() {
     ["postgresql", "sql"],
     ["golang", "go"],
     ["rs", "rust"],
-    ["HTML/CSS", "text"],
+    ["HTML/CSS", "html"],
+  ["CSS", "css"],
+  ["C#", "csharp"],
+  ["Bash", "bash"],
+  ["JSON", "json"],
     ["", "text"],
     ["Klingon", "text"],
   ];
@@ -177,6 +181,27 @@ function main() {
     .some((v) => v.includes("\\\"y")));
   check("résultat non vide pour du texte",
     types(highlight("bonjour", "python")).has("plain"));
+
+  // ── HTML/CSS : un extrait CSS sous l'étiquette « HTML/CSS » ──
+  const css = highlight(".rail {\n  display: flex; /* au lieu des marges */\n  gap: var(--gutter);\n}", "HTML/CSS");
+  check("HTML/CSS : la classe .rail est un sélecteur",
+    values(css, "type").includes("rail"), css);
+  check("HTML/CSS : display est une propriété",
+    values(css, "keyword").includes("display"), css);
+  check("HTML/CSS : le commentaire CSS est reconnu",
+    values(css, "comment").some((v) => v.includes("au lieu des marges")), css);
+  check("HTML/CSS : var reste un appel",
+    values(css, "function").includes("var"), css);
+
+  const html = highlight("<div class=\"rail\">x</div>", "HTML/CSS");
+  check("HTML/CSS : la balise div reste un mot-clé",
+    values(html, "keyword").includes("div"), html);
+  check("HTML/CSS : l'attribut class reste une native",
+    values(html, "function").includes("class"), html);
+
+  check("C# : Console et class sont reconnus",
+    values(highlight("class A { Console.WriteLine(x); }", "csharp"), "function").includes("Console") &&
+    values(highlight("class A {}", "csharp"), "keyword").includes("class"));
 
   // ── Rapport ──
   console.log(`\n${passed} vérification(s) passée(s), ${failures.length} échec(s)\n`);

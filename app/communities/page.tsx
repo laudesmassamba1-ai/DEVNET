@@ -260,13 +260,13 @@ function CommunityRow({ c, joined, onJoin }: {
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="truncate font-bold">{c.name}</span>
+          <span className="line-clamp-2 break-words font-bold sm:line-clamp-1">{c.name}</span>
           <span className="shrink-0 rounded-(--radius-chip) border border-line-3 px-1.5 py-0.5
             text-12 font-bold uppercase tracking-[0.12em] text-chalk-3">
             {VISIBILITY_LABEL[c.visibility]}
           </span>
         </div>
-        <p className="mt-0.5 line-clamp-1 text-12 text-chalk-4">{c.description}</p>
+        <p className="mt-0.5 line-clamp-2 text-12 text-chalk-4 sm:line-clamp-1">{c.description}</p>
       </div>
       {joined ? (
         <span className="text-chalk-4"><Icon name="chevron-right" size={16} /></span>

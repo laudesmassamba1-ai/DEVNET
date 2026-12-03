@@ -533,7 +533,12 @@ export default function PublicProfilePage({
           publications pour juger, il cherche la preuve d'un travail. */}
       <div className="px-(--gutter) py-4">
         <WovenBand tone="phosphor" className="mb-3" />
-        <div role="tablist" aria-label="Contenu du profil" className="mb-3 flex gap-0 border-b border-line-2">
+        <div
+            role="tablist"
+            aria-label="Contenu du profil"
+            className="da-fade-r -mx-(--gutter) mb-3 flex gap-0 overflow-x-auto border-b border-line-2
+              px-(--gutter) [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0"
+          >
           {([
             ["preuves", "Preuves"],
             ["posts", "Publications"],
@@ -545,7 +550,7 @@ export default function PublicProfilePage({
               type="button"
               aria-selected={tab === value}
               onClick={() => setTab(value)}
-              className={`tab-underline px-3.5 py-2 font-mono text-12
+              className={`tab-underline shrink-0 whitespace-nowrap px-3.5 py-2 font-mono text-12
                 font-bold uppercase tracking-[0.12em] transition-colors
                 duration-(--d-fast)
                 ${tab === value

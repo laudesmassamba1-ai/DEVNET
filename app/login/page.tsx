@@ -250,7 +250,7 @@ function LoginForm() {
           {isDemo && !demoPick && (
             <Motion role="rise" className="mb-4">
               <p className="mb-2 label-micro text-chalk-4">Comptes disponibles</p>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2">
                 {DEMO_USERS.filter((u) => !u.is_admin).slice(0, 6).map((u, i) => (
                   <button
                     key={u.id}
@@ -266,15 +266,15 @@ function LoginForm() {
                     style={{ animationDelay: `${cascade(i, 40, 400)}ms` }}
                   >
                     <Avatar name={u.prenom} color={u.avatar_color} size="sm" />
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="truncate font-display text-sm font-bold text-chalk">
                         @{u.pseudo}
                       </p>
                       <p className="truncate label-micro text-chalk-4">
-                        {u.followers > 0 ? `${u.followers} abonnés` : "neau"}
+                        {u.followers > 0 ? `${u.followers} abonnés` : "aucun abonné"}
                       </p>
                       {u.verified && (
-                        <span className="mt-0.5 inline-flex items-center gap-1 label-micro text-12 uppercase text-signal">
+                        <span className="mt-0.5 flex min-w-0 items-center gap-1 label-micro text-12 uppercase text-signal">
                           <Icon name="verified" size={9} />
                           vérifié
                         </span>
@@ -292,7 +292,7 @@ function LoginForm() {
               {DEMO_ADMINS.length > 0 && (
                 <div className="mt-4">
                   <p className="mb-2 label-micro text-chalk-4">Administration</p>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2">
                     {DEMO_ADMINS.map((u, i) => (
                       <button
                         key={u.id}
@@ -304,12 +304,12 @@ function LoginForm() {
                         style={{ animationDelay: `${cascade(i + 6, 40, 400)}ms` }}
                       >
                         <Avatar name={u.prenom} color={u.avatar_color} size="sm" />
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <p className="truncate font-display text-sm font-bold text-chalk">
                             @{u.pseudo}
                           </p>
                           <p className="truncate label-micro text-chalk-4">{u.ville}</p>
-                          <span className="mt-0.5 inline-flex items-center gap-1 label-micro text-12 uppercase text-info">
+                          <span className="mt-0.5 flex min-w-0 items-center gap-1 label-micro text-12 uppercase text-info">
                             <Icon name="lock" size={9} />
                             administration
                           </span>

@@ -597,8 +597,8 @@ export function MonacoCodeEditor({
       />
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 border-t border-line-3/70 bg-surface-3/40 px-2.5 py-1">
-        <span className="label-micro text-chalk-4 tnum">{language}</span>
+      <div className="flex shrink-0 items-center gap-2 border-t border-line-3/70 bg-(--color-code-bg) px-2.5 py-1.5">
+        <span className="label-micro text-chalk-3 tnum">{language}</span>
         <span aria-hidden="true" className="text-chalk-4/50">·</span>
         <span className="label-micro text-chalk-4 tnum">
           {lineCount(value)} {lineCount(value) > 1 ? "lignes" : "ligne"}

@@ -731,7 +731,7 @@ export default function IdePage() {
                     className="mo-press mt-3 inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border border-signal px-3 btn-action text-signal"
                   >
                     <Icon name="plus" size={11} strokeWidth={2} />
-                    Çréer un fichier
+                    Créer un fichier
                   </button>
                 </div>
               )}
@@ -762,7 +762,7 @@ export default function IdePage() {
             className="flex min-h-0 min-w-0 flex-1 flex-col"
           >
             {/* ── Actions haut ── */}
-            <div className="flex flex-wrap items-center gap-2 border-b border-line-3 bg-surface-2/40 px-2.5 py-2">
+            <div className="da-fade-r da-no-fade flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-line-3 bg-surface-2/40 px-2.5 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible">
               <div className="flex items-center gap-1.5">
                 <select
                   value={branch}
@@ -796,7 +796,7 @@ export default function IdePage() {
                 )}
               </div>
 
-              <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+              <div className="flex shrink-0 items-center justify-end gap-1.5 sm:ml-auto sm:flex-wrap">
                 {compactIde && (
                   <button
                     type="button"
@@ -869,7 +869,7 @@ export default function IdePage() {
                   className="mo-press inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border border-line-3 px-2.5 btn-action text-chalk-3 hover:border-danger hover:text-danger disabled:opacity-40"
                 >
                   <Icon name="trash" size={11} strokeWidth={2} />
-                  Éffacer
+                  Effacer
                 </button>
                 <button
                   type="button"
@@ -878,7 +878,7 @@ export default function IdePage() {
                   className="mo-press inline-flex h-8 items-center gap-1.5 rounded-(--radius-chip) border border-line-3 px-2.5 btn-action text-chalk-3 hover:border-signal hover:text-signal disabled:opacity-40"
                 >
                   <Icon name="plus" size={11} strokeWidth={2} />
-                  Çommit
+                  Commit
                 </button>
               </div>
             </div>
@@ -913,9 +913,11 @@ export default function IdePage() {
             </div>
 
             {/* ── Sortie ── */}
+            {outcome.status !== "idle" && (
             <div className="border-t border-line-3 bg-surface-2/40 px-2.5 py-2">
               <RunOutput outcome={outcome} />
             </div>
+            )}
           </div>
 
           {/* ── Fil d'équipe ── */}

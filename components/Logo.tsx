@@ -83,13 +83,13 @@ export function Logo({
            devient un jouet. */
         @media (prefers-reduced-motion: no-preference) {
           .da-logo__frame {
-            animation: da-logo-trace 1.05s var(--ease-entrance) both;
+            animation: da-logo-trace var(--d-trace) var(--ease-entrance) both;
           }
           .da-logo__node {
-            animation: da-logo-node 820ms var(--ease-entrance) 260ms both;
+            animation: da-logo-node var(--d-node) var(--ease-entrance) var(--d-node-delay) both;
           }
           .da-topbar__wm:hover .da-logo__node {
-            animation: da-logo-node-hover 560ms var(--ease-spring) both;
+            animation: da-logo-node-hover var(--d-enter) var(--ease-spring) both;
           }
         }
 

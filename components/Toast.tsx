@@ -63,7 +63,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {/* Sous la barre supérieure, jamais sur elle : un toast qui
           recouvre le titre d'une feuille ou le bouton « Publier » force
           à attendre trois secondes pour lire ce qu'on fait. */}
-      <div className="pointer-events-none fixed inset-x-0 top-[calc(var(--h-topbar)+0.75rem)] z-[9999] flex flex-col items-center gap-2">
+      <div className="pointer-events-none fixed inset-x-0 top-[calc(var(--h-topbar)+0.75rem)] z-[9999] flex flex-col items-center gap-2 px-4 sm:px-(--gutter)">
         {items.map((t) => (
           <div
             key={t.id}
@@ -73,7 +73,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             // toast » trouve le bandeau et conclut qu'aucune confirmation
             // n'a été affichée — un échec inventé par le sélecteur.
             data-toast={t.kind}
-            className={`depth-panel pointer-events-auto whitespace-nowrap rounded-(--radius-input) border
+            className={`depth-panel pointer-events-auto max-w-full rounded-(--radius-input) text-pretty border
               border-line-3 bg-surface px-4 py-2 text-sm font-bold tracking-wide text-chalk
               ${t.kind === "err" ? "border-danger" : "border-ok"}
               ${leaving.has(t.id)

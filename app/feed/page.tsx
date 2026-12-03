@@ -1041,38 +1041,6 @@ export default function FeedPage() {
   /* La règle des natures est une seule fois écrite : `natureDe`, dans
      `lib/ui/nature.ts`. */
 
-  /* Les trois totaux de la tête : publications, cercles, dépôts ouverts.
-     Mesurés, jamais estimés — un chiffre qu'on ne peut pas compter ne
-     s'affiche pas. Les dépôts viennent de la liste déjà chargée ; les deux
-     autres se comptent à part, une fois. */
-  const [comptePublications, setComptePublications] = useState<number | undefined>(undefined);
-  const [compteCercles, setCompteCercles] = useState<number | undefined>(undefined);
-  const [compteDepots, setCompteDepots] = useState<number | undefined>(undefined);
-  useEffect(() => {
-    if (!profile?.id) return;
-    let alive = true;
-    void (async () => {
-      /* Ce sont des totaux de la **communauté**, pas du lecteur : la tête
-         dit « ce qui se code », pas « ce que vous avez écrit ». On lit le
-         volume réel du fil, des cercles et des dépôts — trois chiffres
-         qu'on peut compter, donc trois chiffres qu'on montre. Un total
-         qu'on ne peut pas compter ne s'affiche pas : les trois restent
-         `undefined` tant que la base n'a pas répondu, jamais 0 par
-         défaut — un 0 inventé est un mensonge. */
-      const [toutesPublications, tousCercles, tousDepots] = await Promise.all([
-        api.from("posts").select("id", { count: "exact", head: true }),
-        api.from("groups").select("id", { count: "exact", head: true }),
-        api.from("projects").select("id", { count: "exact", head: true }),
-      ]);
-      if (!alive) return;
-      if (typeof toutesPublications.count === "number") setComptePublications(toutesPublications.count);
-      if (typeof tousCercles.count === "number") setCompteCercles(tousCercles.count);
-      if (typeof tousDepots.count === "number") setCompteDepots(tousDepots.count);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [profile?.id]);
 
   const compteNature = useMemo(() => {
     const c: Record<string, number> = {};
@@ -1188,11 +1156,7 @@ export default function FeedPage() {
         <div className="w-full min-w-0 flex-1">
         {/* L'onglet IDE est posé par la coque DA (une seule source pour
             toutes les vues) : le redire ici faisait deux onglets. */}
-       <FeedHero
-          publications={comptePublications}
-          cercles={compteCercles}
-          depots={compteDepots}
-        />
+ <FeedHero />
 
        {/* Le niveau 2 est l'en-tête de la liste, pas une seconde barre de
            navigation : il se pose sous le cartouche, sur la mesure. */}

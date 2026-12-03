@@ -400,16 +400,6 @@ export default function ProfilePage() {
   return (
     <AppShell
       title="Profil"
-      action={
-        <div className="flex items-center gap-2">
-          <IconButton label="Voir mon profil public" name="eye"
-            onClick={() => profile?.pseudo && router.push(`/u/${profile.pseudo}`)} />
-          <IconButton label="Revoir la visite guidée" name="help"
-            onClick={startTour} />
-          <IconButton label="Modifier le profil" name="edit"
-            onClick={() => setEditing((v) => !v)} />
-        </div>
-      }
     >
       {sessionLoading || !profile ? (
         failed ? (
@@ -443,7 +433,7 @@ export default function ProfilePage() {
             <div className="mt-4 mb-3 flex items-start gap-3.5">
               <Avatar name={profile.prenom} color={profile.avatar_color} size="lg" />
               <div className="min-w-0 flex-1 pt-0.5">
-                <h2 className="font-display text-3xl font-bold tracking-[-0.035em] leading-tight">
+                <h2 className="truncate font-display text-3xl font-bold tracking-[-0.035em] leading-tight max-[359px]:text-[26px]">
                   {profile.prenom}
                 </h2>
                 <div className="mt-0.5 mb-2 text-14 text-chalk-3">
@@ -467,6 +457,14 @@ export default function ProfilePage() {
                     )}
                 </div>
               </div>
+            <div className="flex shrink-0 items-center gap-1.5 pt-1">
+              <IconButton label="Voir mon profil public" name="eye"
+                onClick={() => profile?.pseudo && router.push(`/u/${profile.pseudo}`)} />
+              <IconButton label="Revoir la visite guidée" name="help"
+                onClick={startTour} />
+              <IconButton label="Modifier le profil" name="edit"
+                onClick={() => setEditing((v) => !v)} />
+            </div>
             </div>
 
             <p className={`mb-4 max-w-[62ch] text-15 leading-[1.65] ${profile.bio ? "text-chalk-2" : "text-chalk-4 italic"}`}>

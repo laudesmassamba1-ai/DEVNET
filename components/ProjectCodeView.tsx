@@ -343,7 +343,7 @@ export function ProjectCodeView({
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="label prompt-label text-chalk-3">Explorateur</p>
           <div className="flex items-center gap-1">
-            <span className="tnum rounded-(--radius-chip) border border-line-3 px-1.5 py-0.5 font-mono text-11 text-chalk-4">
+            <span className="tnum rounded-(--radius-chip) border border-line-3 px-1.5 py-0.5 font-mono text-12 text-chalk-4">
               {files?.length ?? 0}
             </span>
             <button
@@ -469,7 +469,7 @@ export function ProjectCodeView({
                   <p className="truncate font-mono text-12 text-chalk" title={current.path}>
                     {current.path}
                   </p>
-                  <p className="mt-0.5 flex items-center gap-1.5 font-mono text-11 text-chalk-4 max-sm:whitespace-nowrap">
+                  <p className="mt-0.5 flex items-center gap-1.5 font-mono text-12 text-chalk-4 max-sm:whitespace-nowrap">
                     <span aria-hidden="true" className="size-1.5 rounded-full bg-signal/70" />
                     ligne {cursorLine}
                     {dirty && <span className="text-signal">· non enregistré</span>}

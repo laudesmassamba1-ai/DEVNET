@@ -93,35 +93,25 @@ export function CookieConsent() {
       aria-modal="false"
       aria-labelledby="cookie-title"
       aria-describedby="cookie-description"
-      className="fixed inset-x-0 bottom-0 z-(--z-toast) border-t border-line-2 bg-surface p-4 shadow-sh-2 sm:p-5"
+      className="fixed inset-x-0 bottom-0 z-(--z-toast) max-h-[calc(100dvh-1rem)] overflow-y-auto border-t border-line-2 bg-surface p-3.5 shadow-sh-2 sm:p-5"
     >
       <div className="mx-auto max-w-[980px]">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="max-w-[68ch]">
-            <h2 id="cookie-title" className="font-display text-lg font-bold text-chalk">
-              Cookies et stockage local
-            </h2>
-            <p id="cookie-description" className="mt-1.5 text-13 leading-relaxed text-chalk-2">
-              DevNet utilise le stockage nécessaire à la session, à la densité
-              d’affichage et au mode hors ligne. Tu peux aussi autoriser des préférences
-              durables et une mesure d&apos;audience anonyme. Aucun cookie
-              publicitaire n&apos;est posé.{" "}
-              <Link
-                href="/confidentialite#cookies"
-                className="text-signal underline underline-offset-2"
-              >
-                En savoir plus
-              </Link>
-            </p>
-          </div>
-          <span className="rounded-(--radius-chip) border border-line-2 px-2 py-1 font-mono text-12 text-chalk-4">
-            choix conservé sur cet appareil
-          </span>
+        <div className="max-w-[68ch]">
+          <h2 id="cookie-title" className="font-display text-base font-bold text-chalk sm:text-lg">
+            Cookies et stockage local
+          </h2>
+          <p id="cookie-description" className="mt-1 text-12 leading-snug text-chalk-2 sm:mt-1.5 sm:text-13 sm:leading-relaxed">
+            <span className="hidden sm:inline">DevNet utilise le stockage nécessaire à la session, à la densité d’affichage et au mode hors ligne. Tu peux aussi autoriser des préférences durables et une mesure d&apos;audience anonyme. Aucun cookie publicitaire n&apos;est posé.</span>
+            <span className="sm:hidden">DevNet garde ta session et tes préférences sur cet appareil. Aucune publicité, aucun pisteur tiers.</span>{" "}
+            <Link href="/confidentialite#cookies" className="text-signal underline underline-offset-2">
+              En savoir plus
+            </Link>
+          </p>
         </div>
 
         {custom && (
-          <div className="mt-4 grid gap-2 border-y border-line-2 py-3 sm:grid-cols-3">
-            <label className="flex items-start gap-2.5 rounded-(--radius-input) border border-line-2 p-3">
+          <div className="mt-3 grid gap-2 border-y sm:mt-4 border-line-2 py-3 sm:grid-cols-3">
+            <label className="flex items-start gap-2.5 rounded-(--radius-input) border border-line-2 p-2.5 sm:p-3">
               <input type="checkbox" checked disabled className="mt-0.5 size-4 accent-signal" />
               <span>
                 <span className="block text-13 font-semibold text-chalk">Nécessaire</span>
@@ -130,7 +120,7 @@ export function CookieConsent() {
                 </span>
               </span>
             </label>
-            <label className="flex items-start gap-2.5 rounded-(--radius-input) border border-line-2 p-3">
+            <label className="flex items-start gap-2.5 rounded-(--radius-input) border border-line-2 p-2.5 sm:p-3">
               <input
                 type="checkbox"
                 checked={preferences}
@@ -144,7 +134,7 @@ export function CookieConsent() {
                 </span>
               </span>
             </label>
-            <label className="flex items-start gap-2.5 rounded-(--radius-input) border border-line-2 p-3">
+            <label className="flex items-start gap-2.5 rounded-(--radius-input) border border-line-2 p-2.5 sm:p-3">
               <input
                 type="checkbox"
                 checked={analytics}
@@ -161,12 +151,12 @@ export function CookieConsent() {
           </div>
         )}
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-4">
           <button
             type="button"
             onClick={() => decide(true, true)}
-            className="inline-flex h-(--h-tap) items-center justify-center rounded-(--radius-input)
-              bg-signal px-4 text-13 font-bold text-void shadow-sh-2 transition-transform
+            className="inline-flex h-10 sm:h-(--h-tap) items-center justify-center rounded-(--radius-input)
+              bg-signal px-3.5 text-12 sm:px-4 sm:text-13 font-bold text-void shadow-sh-2 transition-transform
               duration-(--d-fast) active:scale-[0.97]"
           >
             Tout accepter
@@ -174,8 +164,8 @@ export function CookieConsent() {
           <button
             type="button"
             onClick={() => decide(false, false)}
-            className="inline-flex h-(--h-tap) items-center justify-center rounded-(--radius-input)
-              border border-line-3 bg-surface px-4 text-13 font-semibold text-chalk
+            className="inline-flex h-10 sm:h-(--h-tap) items-center justify-center rounded-(--radius-input)
+              border border-line-3 bg-surface px-3.5 text-12 sm:px-4 sm:text-13 font-semibold text-chalk
               transition-colors hover:border-signal"
           >
             Tout refuser
@@ -184,8 +174,8 @@ export function CookieConsent() {
             <button
               type="button"
               onClick={() => decide(preferences, analytics)}
-              className="inline-flex h-(--h-tap) items-center justify-center rounded-(--radius-input)
-                border border-signal px-4 text-13 font-semibold text-signal
+              className="inline-flex h-10 sm:h-(--h-tap) items-center justify-center rounded-(--radius-input)
+                border border-signal px-3.5 text-12 sm:px-4 sm:text-13 font-semibold text-signal
                 transition-colors hover:bg-signal/10"
             >
               Enregistrer mes choix
@@ -194,7 +184,7 @@ export function CookieConsent() {
             <button
               type="button"
               onClick={() => setCustom(true)}
-              className="inline-flex min-h-11 items-center px-2 font-mono text-12 text-chalk-3 underline-sweep hover:text-chalk"
+              className="inline-flex min-h-10 items-center px-1.5 font-mono text-11 sm:min-h-11 sm:px-2 sm:text-12 text-chalk-3 underline-sweep hover:text-chalk"
             >
               Personnaliser
             </button>
