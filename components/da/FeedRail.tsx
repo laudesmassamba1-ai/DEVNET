@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { Avatar } from "@/components/Avatar";
 import { DaIcon } from "@/components/da/DaIcon";
+import { FollowButton } from "@/components/FollowButton";
+import { asIconName } from "@/components/Icon";
 import { heatmap, todayKey } from "@/lib/gamification";
-import type { StoryWithAuthor } from "@/lib/types";
+import type { Community, Project, StoryWithAuthor, UserLite } from "@/lib/types";
 import type { FeedDensity } from "@/lib/ui-preferences";
 
 /** Les quatre niveaux de la grille, en aplats pleins. */
@@ -33,7 +35,7 @@ const NATURES = [
   { value: "texte", label: "Texte" },
 ] as const;
 
-export function FeedRail({
+export const FeedRail = memo(function FeedRail({
   
   tags,
   activeDays,
@@ -42,6 +44,10 @@ export function FeedRail({
   onNature,
   compte = {},
   builders = [],
+  suggestions = [],
+  cercles = [],
+  ateliers = [],
+  me = null,
 }: {
   
   tags: { tag: string; count: number }[];
@@ -62,8 +68,20 @@ export function FeedRail({
     author: StoryWithAuthor["author"];
     count: number;
   }[];
+  /** Personnes proposées au suivi — jamais celles qui viennent de publier. */
+  suggestions?: UserLite[];
+  /** Cercles lisibles, les plus peuplés d'abord. */
+  cercles?: Community[];
+  /** Ateliers qui recrutent (migration 027). */
+  ateliers?: Project[];
+  /** Identité du lecteur, pour les boutons « Suivre ». */
+  me?: string | null;
 }) {
   const total = Object.values(compte).reduce((a, b) => a + b, 0);
+  const builderIds = new Set(builders.map((b) => b.authorId));
+  const suggestionsUtiles = suggestions
+    .filter((p) => !builderIds.has(p.id))
+    .slice(0, 4);
 
   
 
@@ -136,6 +154,109 @@ export function FeedRail({
         </section>
       )}
 
+      {/* ── Les ateliers qui recrutent ──
+          Un atelier sans personne est un dossier fermé. Le rail montre
+          ceux qui disent chercher, avec ce qu'ils demandent : c'est le
+          seul endroit du fil où l'on voit un projet avant d'y entrer. */}
+      {ateliers.length > 0 && (
+        <section className="da-blk" aria-labelledby="da-ateliers">
+          <h2 id="da-ateliers" className="da-blk__ttl">
+            <span>Ateliers qui recrutent</span>
+            <span>{ateliers.length}</span>
+          </h2>
+          <ul className="da-liste">
+            {ateliers.map((p) => (
+              <li key={p.id}>
+                <Link href={`/projects/${p.id}`} className="da-p">
+                  <span className="da-p__cham grid place-items-center bg-surface-2 text-13" aria-hidden="true">
+                    <DaIcon name={asIconName(p.emoji, "layers")} size={14} strokeWidth={1.8} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="da-p__nm">{p.name}</span>
+                    <span className="da-p__m">
+                      {p.demand_languages.length > 0
+                        ? p.demand_languages.slice(0, 2).join(" · ")
+                        : "Toutes les mains"}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* ── Les cercles ──
+          Le fil est public ; un cercle a une porte. Ces trois lignes
+          disent lesquelles sont ouvertes, et combien de personnes y
+          sont déjà — un chiffre réel, pas une promesse d'audience. */}
+      {cercles.length > 0 && (
+        <section className="da-blk" aria-labelledby="da-cercles">
+          <h2 id="da-cercles" className="da-blk__ttl">
+            <span>Cercles à rejoindre</span>
+            <span>{cercles.length}</span>
+          </h2>
+          <ul className="da-liste">
+            {cercles.slice(0, 4).map((c) => (
+              <li key={c.id}>
+                <Link href={`/communities/${c.slug}`} className="da-p">
+                  <span className="da-p__cham grid place-items-center bg-surface-2 text-chalk-3" aria-hidden="true">
+                    <DaIcon name={asIconName(c.icon, "globe")} size={14} strokeWidth={1.8} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="da-p__nm">{c.name}</span>
+                    <span className="da-p__m">
+                      {c.member_count} membre{c.member_count > 1 ? "s" : ""}
+                      {" · "}
+                      {c.visibility === "public" ? "ouvert" : c.visibility === "restricted" ? "sur demande" : "privé"}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* ── Les personnes à suivre ──
+          Le suivi est le seul geste qui change le fil de demain. On
+          propose donc des noms qu'il ne suit pas encore, jamais ceux
+          qui viennent de publier — ils sont déjà dans « Bâtisseurs ». */}
+      {suggestionsUtiles.length > 0 && (
+        <section className="da-blk" aria-labelledby="da-suivre">
+          <h2 id="da-suivre" className="da-blk__ttl">
+            <span>À suivre</span>
+            <span>Suggéré</span>
+          </h2>
+          <ul className="da-liste">
+            {suggestionsUtiles.map((p) => (
+              <li key={p.id} className="da-p gap-2">
+                <Link href={`/u/${p.pseudo}`} className="flex min-w-0 flex-1 items-center">
+                  <span className="da-p__cham" aria-hidden="true">
+                    <Avatar
+                      handle={p.pseudo}
+                      name={p.prenom}
+                      src={p.avatar_url}
+                      className="size-full rounded-none border-0"
+                    />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="da-p__nm">{p.prenom}</span>
+                    <span className="da-p__m truncate">@{p.pseudo}</span>
+                  </span>
+                </Link>
+                <FollowButton
+                  me={me}
+                  targetId={p.id}
+                  targetPseudo={p.pseudo}
+                  variant="compact"
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="da-blk" aria-labelledby="da-heat">
         <h2 id="da-heat" className="da-blk__ttl">
           <span>Activité</span>
@@ -173,10 +294,12 @@ export function FeedRail({
         </div>
       </section>
 
-      
+
+
+
     </div>
   );
-}
+});
 
 /**
  * Grille d'activité du lecteur — les mêmes dates que la base.

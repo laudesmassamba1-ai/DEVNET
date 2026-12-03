@@ -1009,6 +1009,13 @@ body:has(.da-app) {
   top: 64px;
   height: calc(100dvh - 64px);
   overflow-y: auto;
+  /* Le panneau tient plus que la hauteur d'un écran : la dernière
+     ligne s'efface au bord au lieu d'être coupée net sous un titre
+     qui semblait seul. Un fondu est une indication de lecture, pas un
+     ornement — sans lui, le rail avait l'air de s'arrêter au hasard. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent 100%);
+  overscroll-behavior-y: contain;
   background: var(--bg);
   min-width: 0;
   padding: 24px 32px 24px 48px;
@@ -1645,11 +1652,23 @@ body:has(.da-app) {
 
   ::selection { background: var(--color-signal); color: var(--color-void); }
 
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: var(--color-page); }
-  ::-webkit-scrollbar-thumb { background: var(--color-line-3); border-radius: 999px; }
-  ::-webkit-scrollbar-thumb:hover { background: var(--color-signal); }
-  * { scrollbar-width: thin; scrollbar-color: var(--color-line-3) var(--color-page); }
+ /* ── Pas de barre de défilement visible ────────────────────────────
+  Une application ne montre pas son mécanisme : le contenu glisse, le
+  doigt et la molette suffisent. On garde le défilement natif intact —
+  rien n'est bloqué, seule la barre s'efface. scrollbar-width couvre
+  Firefox, -ms-overflow-style les anciens moteurs, et la règle
+  ::-webkit-scrollbar Chrome, Safari et Edge. */
+ * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scrollbar-color: transparent transparent;
+ }
+
+ *::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+ }
 
   img, video, canvas {
     image-rendering: auto;
@@ -3403,6 +3422,17 @@ a,
   text-decoration: none;
 }
 .da-p:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+.da-p__nm,
+.da-p__cham { transition: color var(--d-fast) var(--ease-continuous),
+ border-color var(--d-fast) var(--ease-continuous); }
+@media (hover: hover) {
+  /* La réaction suit le lien, pas la ligne : le bouton « Suivre » posé
+     à côté ne doit pas allumer le nom qu'il ne mène pas encore. */
+  a.da-p:hover .da-p__nm,
+  .da-p > a:hover .da-p__nm { color: var(--or); }
+  a.da-p:hover .da-p__cham,
+  .da-p > a:hover .da-p__cham { border-color: var(--or); }
+}
 .da-p__cham {
   flex: none;
   width: 28px;

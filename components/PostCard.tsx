@@ -209,10 +209,15 @@ export function PostCard({
   const kindLabel =
     kind === "projet" ? "Projet" : kind === "code" ? "Code" : kind === "trouvaille" ? "Trouvaille" : "Texte";
 
-  /* Le sujet est la première ligne du texte, quand elle tient en un sujet
-     et qu'il reste quelque chose derrière. Pas de colonne `titre` : on
-     lit ce qui est déjà écrit, on n'invente pas une donnée. */
-  const { sujet, texte: corps } = splitSujet(post.text);
+  /* Le titre, quand il existe, prend la place du sujet. Sinon on
+     retombe sur la première ligne du texte — les publications
+     antérieures à la migration 088 gardent exactement leur dessin. Un
+     titre explicite ne retire surtout pas la première ligne du corps :
+     elle a été écrite pour être lue, pas pour servir de doublon. */
+  const titreExplicite = post.title?.trim() || null;
+  const { sujet, texte } = splitSujet(post.text);
+  const titre = titreExplicite ?? sujet;
+  const corps = titreExplicite ? post.text : texte;
 
   const likes = useCount(post.likes ?? 0);
   const comments = useCount(post.comments ?? 0);
@@ -329,9 +334,9 @@ export function PostCard({
             La première ligne du texte, quand elle tient en un sujet : le
             même contrat que le message de commit. Elle mène à 146, le
             corps la suit à 178. */}
-        {sujet ? (
-          <Motion role="rise" className="feed-post__sujet">
-            {sujet}
+        {titre ? (
+          <Motion as="h2" role="rise" className="feed-post__sujet">
+            {titre}
           </Motion>
         ) : null}
 

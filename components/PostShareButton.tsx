@@ -27,6 +27,7 @@ export function PostShareButton({
   return (
     <>
       <button type="button"
+        aria-label={title ? `Partager — ${title}` : "Partager cette publication"}
         /* Le partage suit la même grammaire que les autres gestes de la
            ligne : `.da-rempli` décide de l'aplat et de l'encre ensemble.
            Un fond propre n'en inversait que la moitié — le bouton restait

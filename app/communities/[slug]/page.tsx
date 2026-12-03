@@ -41,6 +41,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
   const [likedIds, setLikedIds] = useState<string[]>([]);
   const [commentsFor, setCommentsFor] = useState<string | null>(null);
 
+  const [title, setTitle] = useState("");
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -116,11 +117,12 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
 
   async function publish() {
     if (!community || !profile) return;
-    if (!draft.trim()) return toast("Écris quelque chose", "err");
+    if (!title.trim() && !draft.trim()) return toast("Écris un titre ou un message", "err");
 
     setBusy(true);
     const { error } = await api.from("posts").insert({
       author_id: profile.id,
+      title: title.trim(),
       text: draft.trim(),
       has_code: false,
       code: "",
@@ -130,6 +132,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
     setBusy(false);
     if (error) return toast(`Erreur : ${error.message}`, "err");
 
+    setTitle("");
     setDraft("");
     toast("Publié");
     await loadPosts(community.id);
@@ -270,6 +273,21 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
         {/* Composeur : seulement là où la RLS autorise l'écriture. */}
         {canPost && (
           <div className="mb-4">
+            <label htmlFor="community-post-title" className="sr-only">
+              Titre facultatif de la publication
+            </label>
+            <input
+              id="community-post-title"
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              maxLength={120}
+              placeholder="Titre facultatif"
+              className="mb-2 h-(--h-tap) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5
+                text-15 font-semibold tracking-tight shadow-sh-1 placeholder:font-normal
+                placeholder:tracking-normal placeholder:text-chalk-4
+                focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
+            />
             <textarea
               aria-label="Publier un message dans la communauté"
               value={draft} onChange={(e) => setDraft(e.target.value)}

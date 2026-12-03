@@ -131,7 +131,7 @@ export async function searchPosts(query: string): Promise<SearchResult<PostWithA
   const { data, error } = await api
     .from("posts")
     .select("*, author:users!posts_author_id_fkey(id, prenom, pseudo, avatar_color, account_type, verified, filiere, niveau)")
-    .or(`text.ilike.${pattern},code.ilike.${pattern}`)
+    .or(`title.ilike.${pattern},text.ilike.${pattern},code.ilike.${pattern}`)
     .order("created_at", { ascending: false })
     .limit(POSTS_LIMIT);
 

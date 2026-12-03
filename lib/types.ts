@@ -155,6 +155,8 @@ export interface Post {
   niveau?: string;
   author_type?: string;
   text: string;
+  /** Titre facultatif (migration 088). Vide quand la publication n'en a pas. */
+  title?: string;
   has_code: boolean;
   code: string;
   lang: string;

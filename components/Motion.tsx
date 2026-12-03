@@ -131,7 +131,7 @@ export interface MotionProps {
    * outline, soit l'animation d'entrée — et le premier est invisible pour
    * la personne qui navigue au clavier ou au lecteur d'écran.
    */
-  as?: "div" | "span" | "section" | "article" | "li" | "header" | "figure" | "form" | "h1" | "main";
+  as?: "div" | "span" | "section" | "article" | "li" | "header" | "figure" | "form" | "h1" | "h2" | "h3" | "main";
   className?: string;
   style?: React.CSSProperties;
   /** Accessibilité : lu par les lecteurs d'écran. */

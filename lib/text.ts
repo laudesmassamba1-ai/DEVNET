@@ -45,7 +45,16 @@ export interface TextSegment {
  * espace ou guillemet. La ponctuation finale n'en fait pas partie
  * (« voir https://x.dev/a. » ne désigne pas « …/a. »).
  */
-const URL_WORD = /https?:\/\/[^\s<>"'`\u2019\u00ab\u00bb]+/gi;
+/*
+ * Trois écritures mènent au même endroit : le schéma complet, le
+ * préfixe \`www.\` et le domaine nu. Le domaine nu n'est reconnu que sur
+ * une fin connue : sans cette borne, \`Next.js\`, \`Node.js\` et
+ * \`package.json\` deviendraient des liens. Le regard arrière refuse un
+ * mot ou une arobase juste avant, pour ne pas couper un courriel en
+ * deux et en faire un site qui n'existe pas.
+ */
+const URL_WORD =
+  /(?<![\w@-])(?:https?:\/\/[^\s<>"'`\u2019\u00ab\u00bb]+|www\.[^\s<>"'`\u2019\u00ab\u00bb]+|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|org|net|dev|io|ai|app|co|fr|africa|afrique|tech|design|studio|blog|site|cloud|xyz|me|info|edu|gov|ci|bj|sn|tg|ml|bf|ne|cm|ga|cd|cg|ma|dz|tn|eg|ch|be|ca|de|es|it|nl|pt|uk|us|eu|news|media|live|world|online|store|link|page|social|network|tools|run|build|works|school|university|academy)(?::\d{1,5})?(?:\/[^\s<>"'`\u2019\u00ab\u00bb]*)?)/gi;
 
 /**
  * Retire la ponctuation qui suit une adresse dans une phrase. Une
@@ -55,7 +64,7 @@ const URL_WORD = /https?:\/\/[^\s<>"'`\u2019\u00ab\u00bb]+/gi;
  * Renvoie `null` si ce qui reste n'est pas une adresse web : aucun lien
  * n'est alors produit, et le texte reste du texte.
  */
-export function cleanUrl(raw: string): string | null {
+function displayUrl(raw: string): string {
   let s = raw;
   for (;;) {
     const last = s.slice(-1);
@@ -69,11 +78,25 @@ export function cleanUrl(raw: string): string | null {
     }
     break;
   }
+  return s;
+}
+
+export function cleanUrl(raw: string): string | null {
+  const s = displayUrl(raw);
+  if (!s) return null;
+
+  /* Le texte affiché garde l'écriture d'origine ; seule l'adresse
+     cliquable reçoit le schéma manquant. Un `href="exemple.com"`
+     relatif mènerait à un chemin du site, pas au site. */
+  const candidate = /^https?:\/\//i.test(s) ? s : `https://${s}`;
   try {
-    const url = new URL(s);
+    const url = new URL(candidate);
     if (url.protocol !== "https:" && url.protocol !== "http:") return null;
     if (!url.hostname.includes(".") && url.hostname !== "localhost") return null;
-    return s;
+    /* `user:pass@hôte` disparaît à l'affichage : le lien mènerait
+       ailleurs que ce qu'on lit. On refuse plutôt que de mentir. */
+    if (url.username || url.password) return null;
+    return candidate;
   } catch {
     return null;
   }
@@ -106,9 +129,13 @@ export function splitContent(body: string | null | undefined): TextSegment[] {
       url.lastIndex = match.index + match[0].length;
       continue;
     }
+    /* Le texte affiché est l'écriture d'origine, ponctuation finale
+       exclue : `www.exemple.com` reste lisible sans `https://`, mais
+       le lien, lui, est absolu. */
+    const shown = displayUrl(match[0]);
     if (match.index > cursor) segments.push(...splitWords(body.slice(cursor, match.index)));
-    segments.push({ text: href, href });
-    cursor = match.index + href.length;
+    segments.push({ text: shown, href });
+    cursor = match.index + shown.length;
     url.lastIndex = cursor;
   }
 

@@ -133,6 +133,25 @@ export async function fetchDiscoverProjects(): Promise<Project[]> {
 }
 
 /**
+ * Les ateliers qui recrutent, pour le panneau du fil.
+ *
+ * `fetchDiscoverProjects` rend tout le répertoire : le rail n'a besoin
+ * que de trois lignes et d'aucune jointure. Un ordre par date suffit —
+ * une offre fraîche se lit mieux qu'une offre ancienne, et le poids
+ * des langages demandés n'a de sens que sur la page Découvrir.
+ */
+export async function fetchSeekingProjects(limit = 3): Promise<Project[]> {
+  const { data } = await api
+    .from("projects")
+    .select(PROJECT_FIELDS)
+    .eq("seeking", true)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  return (data as Project[] | null) ?? [];
+}
+
+/**
  * Les dépôts d'un groupe.
  *
  * `projects.group_id` est la colonne qui rattache un dépôt à un groupe —

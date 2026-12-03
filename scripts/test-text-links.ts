@@ -37,6 +37,20 @@ check("parenthèse interne gardée",
   hrefs("https://fr.wikipedia.org/wiki/Java_(langage)")[0]
     === "https://fr.wikipedia.org/wiki/Java_(langage)");
 
+// ── Domaine nu : ce qu’on écrit vraiment dans une phrase ─────────────
+check("domaine nu cliquable, schéma ajouté",
+  hrefs("voir exemple.com/a")[0] === "https://exemple.com/a");
+check("www sans protocole reste lisible",
+  splitContent("www.exemple.com").find((s) => s.href)?.text === "www.exemple.com");
+check("www sans protocole devient absolu",
+  hrefs("www.exemple.com")[0] === "https://www.exemple.com");
+check("point final hors du domaine nu",
+  hrefs("je lis exemple.com.")[0] === "https://exemple.com");
+check("courriel jamais coupé en site",
+  hrefs("écris à koffi@exemple.com").length === 0);
+check("fichier source jamais transformé en lien",
+  hrefs("ouvre package.json et regarde Next.js").length === 0);
+
 // ── Dièse et arobase dans une adresse : pas de hashtag ni de mention ──
 const anchored = splitContent("voir https://example.com/a#intro @koffi");
 check("un dièse dans une adresse n'est pas un hashtag",

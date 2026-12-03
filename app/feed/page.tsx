@@ -49,16 +49,18 @@ import {
   fetchRepostIds,
   setReaction, toggleLike, toggleRepost, type FeedScope,
   invalidatePostCache,
+  fetchFollowSuggestions,
 } from "@/lib/social";
 import { usePostActions } from "@/hooks/usePostActions";
 import {
   fetchProjects,
   fetchProjectsForPosts,
+  fetchSeekingProjects,
   linkPostToProject,
 } from "@/lib/repo";
 import { removeSamplePosts, seedSamplePosts, SAMPLE_MARK } from "@/lib/seed";
-import { fetchCommunityFeed } from "@/lib/communities";
-import type { PostWithAuthor, StoryWithAuthor } from "@/lib/types";
+import { fetchCommunities, fetchCommunityFeed } from "@/lib/communities";
+import type { Community, PostWithAuthor, Project, StoryWithAuthor, UserLite } from "@/lib/types";
 import type { Gif } from "@/lib/gifs";
 import { OPEN_POST_COMPOSER_EVENT } from "@/lib/ui-events";
 import { FeedRepositoryError, type FeedHydration } from "@/modules/feed";
@@ -135,6 +137,8 @@ export default function FeedPage() {
   });
   const [feedError, setFeedError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  /** Le titre est facultatif : la carte retombe sur la première ligne sinon. */
+  const [title, setTitle] = useState<string>(() => readDraft().title);
   const [text, setText] = useState<string>(() => readDraft().text);
   /** Le champ de texte du composeur : la complétion des mentions s'y accroche. */
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
@@ -425,17 +429,24 @@ export default function FeedPage() {
       ),
   });
 
-  // Le composeur se sauvegarde à chaque frappe. `resetSheet` (publication
-  // ou fermeture) remet tout à vide : l'effet écrit alors un brouillon
-  // vide, c'est-à-dire qu'il efface le précédent.
-  useEffect(() => {
-    saveDraft({ text, code, lang, isCode });
-  }, [text, code, lang, isCode]);
+  // Le composeur se sauvegarde après une courte pause de frappe, pas à
+ // chaque touche : une écriture synchrone dans `localStorage` au milieu
+ // d'un mot se sent sur téléphone. Le délai est assez court pour qu'une
+ // fermeture accidentelle ne perde rien de perceptible, et le nettoyage
+ // annule l'écriture en attente quand la frappe reprend. `resetSheet`
+ // remet tout à vide : l'effet écrit alors un brouillon vide, c'est-à-dire
+ // qu'il efface le précédent.
+ useEffect(() => {
+ const timer = window.setTimeout(() => {
+ saveDraft({ title, text, code, lang, isCode });
+ }, 220);
+ return () => window.clearTimeout(timer);
+ }, [title, text, code, lang, isCode]);
 
   const draftRestored = useRef<boolean | null>(null);
   if (draftRestored.current === null) {
     const d = readDraft();
-    draftRestored.current = Boolean(d.text.trim() || d.code.trim());
+    draftRestored.current = Boolean(d.title.trim() || d.text.trim() || d.code.trim());
   }
 
   // Compléter `@pseudo` pendant la frappe : la liste ne s'ouvre que sur un
@@ -669,6 +680,7 @@ export default function FeedPage() {
 
   function resetSheet() {
     setOpen(false);
+    setTitle("");
     setText("");
     setCode("");
     setLang("");
@@ -778,12 +790,13 @@ export default function FeedPage() {
   async function publish() {
     if (!profile) return;
     const body = text.trim();
+    const titleText = title.trim();
     // L'adresse du panneau compte même si l'aperçu a échoué : c'est un
     // choix explicite. Une adresse simplement écrite dans le texte, elle,
     // reste un lien cliquable et ne devient jamais une carte.
     const typedUrl = normalizeUrl(linkInput) ?? firstUrl(linkInput);
-    if (!body && !gif && !media && !link && !typedUrl) {
-      return toast("Écris quelque chose ou choisis un GIF, une photo ou un lien", "err");
+    if (!titleText && !body && !gif && !media && !link && !typedUrl) {
+      return toast("Écris un titre, un texte, ou choisis un GIF, une photo ou un lien", "err");
     }
     if (mediaBusy) return toast("Le média est encore en cours d'envoi", "err");
     if (media?.kind === "video") return toast("Le fil accepte les photos, pas les vidéos.", "err");
@@ -803,6 +816,9 @@ export default function FeedPage() {
       .from("posts")
       .insert({
         author_id: profile.id,
+        // Un titre vide reste vide : la carte lit la première ligne du
+        // texte quand il n'y en a pas, comme avant la migration 088.
+        title: titleText,
         // Aucune donnée d'auteur n'est recopiée ici : `author:users(...)`
         // est la seule source de vérité. Les colonnes correspondantes
         // restent en base avec leur valeur par défaut, mais plus rien ne
@@ -1036,6 +1052,18 @@ export default function FeedPage() {
   // Un auteur par personne, calculé une seule fois par changement de stories.
   const contributors = useMemo(() => groupStoriesByAuthor(stories ?? []), [stories]);
 
+  /** La liste du rail est stable : taper dans le composeur ne doit pas
+     recalculer les bâtisseurs ni faire re-rendre le panneau entier. */
+  const buildersRail = useMemo(
+    () =>
+      contributors.map((c) => ({
+        authorId: c.authorId,
+        author: c.author,
+        count: c.items.length,
+      })),
+    [contributors],
+  );
+
   /* Une seule règle pour nommer une nature, appliquée à la carte, au
      panneau et au filtre. Écrite trois fois, elle divergerait trois fois. */
   /* La règle des natures est une seule fois écrite : `natureDe`, dans
@@ -1067,6 +1095,45 @@ export default function FeedPage() {
      du code, le lien une trouvaille, le projet un projet, le reste du
      texte. Même règle que sur la carte, prise à la même source. */
   const [natures, setNatures] = useState<Record<string, string>>({});
+
+
+  /**
+   * Le bas du panneau droit : des portes, pas de la décoration.
+   *
+   * Trois lectures indépendantes en un aller-retour — des personnes à
+   * suivre, des cercles ouverts, des ateliers qui recrutent. Elles ne
+   * bloquent jamais le fil : si le rail échoue, la colonne garde sa
+   * lecture et le panneau se tait, plutôt que d’afficher des lignes
+   * vides qui ressembleraient à un chargement éternel.
+   */
+  const [rail, setRail] = useState<{
+    suggestions: UserLite[];
+    cercles: Community[];
+    ateliers: Project[];
+  }>({ suggestions: [], cercles: [], ateliers: [] });
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const [suggestions, cercles, ateliers] = await Promise.all([
+          profile?.id ? fetchFollowSuggestions(profile.id, 5) : Promise.resolve([] as UserLite[]),
+          fetchCommunities(),
+          fetchSeekingProjects(3),
+        ]);
+        if (!alive) return;
+        setRail({
+          suggestions,
+          cercles: cercles.filter((c) => c.visibility !== "private").slice(0, 4),
+          ateliers,
+        });
+      } catch {
+        /* Le panneau se tait : aucune porte inventée, aucune fausse liste. */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [profile?.id]);
   useEffect(() => {
     if (!profile?.id) return;
     let alive = true;
@@ -1126,11 +1193,11 @@ export default function FeedPage() {
         nature={nature}
         onNature={setNature}
         compte={compteNature}
-          builders={contributors.map((c) => ({
-            authorId: c.authorId,
-            author: c.author,
-            count: c.items.length,
-          }))}
+        suggestions={rail.suggestions}
+        cercles={rail.cercles}
+        ateliers={rail.ateliers}
+        me={profile?.id ?? null}
+          builders={buildersRail}
         />
       }
     >
@@ -1372,6 +1439,32 @@ export default function FeedPage() {
           </div>
         }
       >
+        <div className="mb-3">
+          <div className="mb-1.5 flex items-baseline justify-between gap-3">
+            <label htmlFor="post-title" className="text-12 font-medium text-chalk-3">
+              Titre <span className="font-normal text-chalk-4">facultatif</span>
+            </label>
+            {title.length > 0 && (
+              <span id="post-title-count" className="font-mono text-12 text-chalk-4">
+                {title.length}/120
+              </span>
+            )}
+          </div>
+          <input
+            id="post-title"
+            type="text"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            maxLength={120}
+            aria-describedby={title.length > 0 ? "post-title-count" : undefined}
+            placeholder="Une ligne qui situe la publication."
+            className="h-(--h-tap) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5
+            font-display text-15 font-semibold tracking-tight placeholder:font-sans
+            placeholder:font-normal placeholder:tracking-normal placeholder:text-chalk-4
+            transition-colors duration-(--d-fast) focus:border-signal"
+          />
+        </div>
+
         <div className="relative mb-3">
           <textarea
             ref={composerRef}

@@ -15,6 +15,8 @@ export const LANG_OPTIONS = [
 export const DRAFT_KEY = "devnet:compose";
 
 export type ComposerDraft = {
+  /** Titre facultatif — une ligne, pas un second corps (migration 088). */
+  title: string;
   text: string;
   code: string;
   lang: string;
@@ -22,6 +24,7 @@ export type ComposerDraft = {
 };
 
 export const EMPTY_DRAFT: ComposerDraft = {
+  title: "",
   text: "",
   code: "",
   lang: "",
@@ -35,6 +38,7 @@ export function readDraft(): ComposerDraft {
     if (!raw) return EMPTY_DRAFT;
     const d = JSON.parse(raw) as Partial<ComposerDraft>;
     return {
+      title: typeof d.title === "string" ? d.title.slice(0, 120) : "",
       text: typeof d.text === "string" ? d.text : "",
       code: typeof d.code === "string" ? d.code : "",
       lang: typeof d.lang === "string" ? d.lang : "",

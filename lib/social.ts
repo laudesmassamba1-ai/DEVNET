@@ -1,5 +1,5 @@
 import { api } from "@/lib/api/client";
-import type { CommentWithAuthor, PostWithAuthor, PublicProfile } from "@/lib/types";
+import type { CommentWithAuthor, PostWithAuthor, PublicProfile, UserLite } from "@/lib/types";
 import { invalidateCache } from "@/lib/queryCache";
 import {
   enqueueOfflineLike,
@@ -676,6 +676,40 @@ export async function toggleFollow(
   if (deleteError) return { following: true, error: deleteError.message };
   return { following: false, error: null };
 }
+
+/**
+ * Quelques personnes à suivre, hors celles qu'on suit déjà.
+ *
+ * Le filtre est fait ici, pas en SQL : `follows` est petit à cette
+ * échelle, et un `not.in` construit à partir d'une première requête
+ * ferait deux allers-retours séquentiels. Une lecture groupée des
+ * abonnements, puis une lecture des personnes les plus suivies, suffit
+ * pour proposer quatre noms qui ne soient jamais des doublons.
+ */
+export async function fetchFollowSuggestions(
+  me: string,
+  limit = 4,
+): Promise<UserLite[]> {
+  if (!me) return [];
+
+  const [{ data: follows }, { data: people }] = await Promise.all([
+    api.from("follows").select("followee_id").eq("follower_id", me),
+    api
+      .from("users")
+      .select(AUTHOR_COLUMNS)
+      .order("followers", { ascending: false })
+      .limit(30),
+  ]);
+
+  const followed = new Set(
+    ((follows as { followee_id: string }[] | null) ?? []).map((f) => f.followee_id),
+  );
+
+  return ((people as UserLite[] | null) ?? [])
+    .filter((person) => person.id !== me && !followed.has(person.id))
+    .slice(0, limit);
+}
+
 
 /* ── Commentaires ────────────────────────────────────────────────── */
 
