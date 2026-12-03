@@ -3,7 +3,14 @@
 Chaque animation de DevNet est listée ici avec **un but**. Pas de but, pas
 d'animation. Les durées et courbes viennent des tokens de
 `app/globals.css` (`--d-instant`, `--d-fast`, `--d-base`, `--d-slow`,
-`--d-hero`, `--ease-*`) : aucune valeur en dur dans un composant (MO-01).
+`--d-enter`, `--d-scene`, `--d-trait`, `--ease-*`) : aucune valeur en dur
+dans un composant (MO-01).
+
+L'échelle : 160 ms (appui), 280 ms (survol, couleur), 420 ms (état),
+560 ms (entrée), 600 ms (déplacement lent), 760 ms (scène), 960 ms (trait
+qui se trace). La puce de nature d'une publication se déploie sur 600 ms
+et ne change que de 12 % de largeur : elle accompagne le survol, elle ne
+le signale pas.
 
 **Buts** : *feedback* (confirmer une action), *orientation* (d'où vient /
 où va un élément), *hiérarchie* (guider l'attention), *plaisir* (rare,

@@ -46,6 +46,7 @@ export function DaRail({
                 href={node.href}
                 className={`da-spine__item${on ? " da-spine__item--on" : ""}`}
                 aria-current={on ? "page" : undefined}
+                aria-label={node.label}
               >
                 <span className="da-spine__n" aria-hidden="true">{node.n}</span>
                 <span className="da-spine__icon" aria-hidden="true">
@@ -74,6 +75,7 @@ export function DaRail({
                 href={node.href}
                 className={`da-spine__item${on ? " da-spine__item--on" : ""}`}
                 aria-current={on ? "page" : undefined}
+                aria-label={node.label}
                 title={node.label}
               >
                 <span className="da-spine__icon" aria-hidden="true">

@@ -271,13 +271,13 @@ courbe à dépassement rend `RÉGRESSION : ressort 0 → 1, rayon-non-nul
 il ne l'illustre pas. Trois choses le règlent : la courbe, la durée,
 l'amplitude.
 
-**Deux courbes, pas une de plus.**
+**Trois courbes, pas une de plus.**
 
 | Intention | Courbe | Elle fait quoi |
 |---|---|---|
-| Un élément se déplace, change d'état | `cubic-bezier(0.2, 0, 0, 1)` | part vite, se pose longtemps |
+| Un élément se déplace, change d'état | `cubic-bezier(0.4, 0, 0.2, 1)` | part avec retenue, se pose sans à-coup |
 | Une couleur change (fond, filet, opacité) | `cubic-bezier(0.45, 0, 0.55, 1)` | aller-retour symétrique, discret |
-| Un contenu apparaît pour la première fois | `cubic-bezier(0.16, 1, 0.3, 1)` | décélération longue, sans rebond |
+| Un contenu apparaît pour la première fois | `cubic-bezier(0.22, 1, 0.36, 1)` | décélération franche mais fluide, sans rebond |
 
 **Aucune de ces courbes ne dépasse 1.** Un dépassement — la valeur qui
 sort de sa cible avant d'y revenir — est un ressort. Un ressort se voit,
@@ -288,11 +288,12 @@ et sa rotation de −12° à l'allumage d'une intention, le survol qui montait
 à 1,18 puis redescendait par 0,96, et le tournoiement à 90° de l'icône
 d'écrire.
 
-**L'échelle des durées.** 90 ms (appui), 140 ms (survol, couleur), 180 ms
-(état, entrée), 200 ms (sortie lente), 300 ms (éclat d'une réaction),
-720 ms (le filet qui se trace). Une valeur hors de cette liste est une
-durée qu'on n'a pas choisie. Le `120ms` et le `160ms` qui traînaient sont
-rentrés dans l'échelle.
+**L'échelle des durées.** 160 ms (appui), 280 ms (survol, couleur),
+420 ms (état), 560 ms (entrée), 600 ms (déplacement lent, puce de nature),
+760 ms (scène), 960 ms (filet tracé, titre). Une valeur hors de cette
+liste est une durée qu'on n'a pas choisie. Les animations de chargement
+gardent leur cadence propre (1 060 ms pour le curseur, 1 100 ms pour une
+révolution) : elles disent l'attente, pas l'état.
 
 **L'amplitude.** 1 px de translation au survol, 4 % de croissance, 6 px de
 déplacement pour une flèche. Un mouvement qui se lit depuis l'autre bout de

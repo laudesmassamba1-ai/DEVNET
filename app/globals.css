@@ -143,11 +143,11 @@
      pose ses gestes et n'en reparle plus. C'est la différence entre une
      fiche qu'on pose sur un bureau et une balle qui rebondit dessus.
      ═══════════════════════════════════════════════════════════════ */
-  --ease-entrance:  cubic-bezier(0.16, 1, 0.30, 1);
-  --ease-spring:    cubic-bezier(0.2, 0, 0, 1);
+  --ease-entrance: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-continuous: cubic-bezier(0.45, 0, 0.55, 1);
-  --ease-pop:        cubic-bezier(0.2, 0, 0, 1);
-  --ease-gravity:    cubic-bezier(0.2, 0, 0, 1);
+  --ease-pop: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-gravity: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-timing:    steps(1, end);
 
   /* `snap` — réaction à un geste ponctuel : le cœur qui se remplit,
@@ -155,7 +155,7 @@
      pour que le geste paraisse immédiatement acquitté, retour long
      pour qu'il se pose. À l'inverse, un geste semble lent, et
      l'utilisateur retape. */
-  --ease-snap:      cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Le geste par défaut de la maison. Tant que cette valeur n'était pas
      posée, les mille cent quatre-vingt-quatre transitions que personne
@@ -163,8 +163,8 @@
      partaient en `ease`, la courbe du navigateur : pas un choix, une
      absence de choix. Toute transition non déclarée suit donc la courbe
      d'entrée, sur la durée du micro-feedback. */
-  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
-  --default-transition-duration: 140ms;
+  --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  --default-transition-duration: 220ms;
 
   /* ── Durées : une échelle courte, pas une liste de valeurs arbitraires ──
      Elles ont été doublées : à 140 ms, un survol se voyait à peine et un
@@ -172,12 +172,12 @@
      assez long pour être su de l'œil, assez court pour ne jamais faire
      attendre. C'est la différence entre un instrument et un jouet à
      ressort : ni la vitesse brute, ni le rebond, mais le tempo juste. */
-  --d-instant: 120ms;   /* réaction immédiate (press) */
-  --d-fast:    210ms;   /* micro-feedback (survol, toggle) */
-  --d-base:    320ms;   /* un changement d'état */
-  --d-slow:    460ms;   /* un déplacement, une entrée */
-  --d-enter:   420ms;   /* un contenu qui apparaît */
-  --d-scene:   560ms;   /* une scène entière */
+  --d-instant: 160ms;   /* réaction immédiate (press) */
+  --d-fast: 280ms;   /* micro-feedback (survol, toggle) */
+  --d-base: 420ms;   /* un changement d'état */
+  --d-slow: 600ms;   /* un déplacement, une entrée */
+  --d-enter: 560ms;   /* un contenu qui apparaît */
+  --d-scene: 760ms;   /* une scène entière */
   --d-story:  6000ms;   /* durée d'une story */
   --d-caret:  1060ms;   /* cadence du clignotement du curseur */
   --d-orbit:  1100ms;   /* une révolution complète (attente, chargement) */
@@ -186,7 +186,7 @@
      système, parce qu'il ne répond à personne — il déclare une section.
      Il était écrit 700 ms d'un côté, 760 ms de l'autre : deux durées
      pour un seul geste. */
-  --d-trait: 720ms;
+  --d-trait: 960ms;
 
   /* ── Rythme de cascade ──
      La cascade est calculée en JavaScript (`Stagger`), pas en CSS : les
@@ -1216,15 +1216,6 @@ body:has(.da-app) {
   .da-hero__side { flex: 1 1 auto; padding-top: 16px; }
   .da-hero__stats { margin-top: 14px; flex-direction: row; flex-wrap: wrap; gap: 6px 18px; }
   .da-hero__stats div { gap: 6px; }
-}
-
-@supports (animation-timing-function: linear(0, 1)) {
-  :root {
-    --ease-spring:  cubic-bezier(0.2, 0, 0, 1);
-    --ease-pop:     cubic-bezier(0.2, 0, 0, 1);
-    --ease-gravity: cubic-bezier(0.2, 0, 0, 1);
-    --ease-snap:    cubic-bezier(0.2, 0, 0, 1);
-  }
 }
 
 /* ── Palette de code, variante « terminal » ──────────────────────
@@ -2323,7 +2314,7 @@ input[type="search"]::-webkit-search-decoration {
 .admin-activity-chart__bar {
   transform-box: fill-box;
   transform-origin: center bottom;
-  animation: adminBarIn 180ms ease-out both;
+  animation: adminBarIn var(--d-fast) var(--ease-entrance) both;
 }
 
 @keyframes adminBarIn {
@@ -3368,7 +3359,7 @@ a,
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+  transition: transform var(--d-base) var(--ease-spring);
 }
 .da-tr:hover .da-tr__nm { transform: translateX(3px); }
 .da-tr__ct {
@@ -3378,7 +3369,7 @@ a,
   font-size: 12px;
   color: var(--tx-4);
   font-variant-numeric: tabular-nums;
-  transition: color 200ms linear;
+  transition: color var(--d-fast) var(--ease-continuous);
 }
 .da-tr:hover .da-tr__ct { color: var(--tx); }
 .da-tr:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
@@ -4078,8 +4069,8 @@ a,
   color: var(--mu);
   text-decoration: none;
   white-space: nowrap;
-  transition: color 140ms cubic-bezier(0.2, 0, 0, 1),
-              background-color 140ms cubic-bezier(0.2, 0, 0, 1);
+  transition: color var(--d-fast) var(--ease-continuous),
+              background-color var(--d-fast) var(--ease-continuous);
 }
 .da-tabs__item:hover { color: var(--tx); }
 /* L'onglet retenu s'inverse : bloc d'encre, texte blanc. Une inversion
@@ -4416,9 +4407,10 @@ a,
    correction : sur la mesure, un service ne se signale pas par un fond. */
 
 /* Le bandeau d'un bloc de code n'a pas de fond : une surface grise posée
-   sur l'encre ferait deux matières où la maquette n'a qu'un filet. Le nom
-   du fichier se lit en capitales, sur la couleur des commentaires — la
-   seule qui tienne 4,5:1 sur le plan sombre. */
+   sur l'encre ferait deux matières où la maquette n'a qu'un filet. Il est
+   posé sur la page, pas sur le panneau de code : il prend donc l'encre
+   basse de la charte dans les deux thèmes, et non le gris des
+   commentaires, qui tombait à 3,08:1 en thème clair. */
 .feed-post figure > figcaption {
   min-height: 0;
   padding: 0 0 12px;
@@ -4429,13 +4421,19 @@ a,
   font-size: 12px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--code-comment);
+  color: var(--tx-4);
 }
 .feed-post figure > figcaption span {
   font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
+}
+/* Un bloc de code est un panneau sombre dans les deux thèmes : son
+   en-tête garde l'encre claire des commentaires pour rester lisible. Seuls
+   les blocs posés sur la page (sortie, diff) prennent l'encre basse. */
+.feed-post figure[data-code-variant] > figcaption,
+.feed-post figure[data-code-variant] > figcaption span {
   color: var(--code-comment);
 }
 
@@ -4687,8 +4685,8 @@ a,
    la lecture, jamais depuis son milieu (une puce qui gonfle des deux côtés dit
    « grossit », pas « se déploie »). */
 @keyframes da-puce-longue {
-  from { transform: scaleX(0.32); opacity: 0.55; }
-  to { transform: scaleX(1); opacity: 1; }
+  from { transform: scaleX(0.88); }
+  to { transform: scaleX(1); }
 }
 .feed-post__kind {
   transform-origin: left center;
@@ -4696,7 +4694,7 @@ a,
 @media (prefers-reduced-motion: no-preference) {
   .feed-post:hover .feed-post__kind,
   .feed-post:focus-within .feed-post__kind {
-    animation: da-puce-longue var(--d-base) var(--ease-entrance) both;
+    animation: da-puce-longue var(--d-slow) var(--ease-continuous) both;
   }
 }
 
@@ -4863,3 +4861,22 @@ figure[data-code-variant] > figcaption {
 /* La ligne de méta d'une publication (nom, puce, date) garde de l'air
    autour d'elle pour ne pas toucher la gouttière ni le bord de mesure. */
 .feed-post__l1 { padding: 2px 0; }
+
+/* ── Téléphone : la tranche laisse la place au contenu ─────────────
+   La tranche est un choix de bureau. Sous 819 px, la barre du bas la
+   remplace ; la laisser dans le flux poussait tout le contenu sous elle.
+   Ces règles vivent en fin de feuille parce que les blocs de la coque,
+   définis plus haut, imposent leur propre affichage. */
+@media (max-width: 819px) {
+  .da-app > .da-spine { display: none; }
+}
+
+/* Les quatre filtres du fil tiennent sur la mesure du téléphone. Les
+   retraits de 74/119 px sont ceux de la colonne de bureau ; conservés sur
+   360 px, ils poussaient « Récents » hors du viewport. */
+@media (max-width: 560px) {
+  .da-center--nu .da-tabs { padding-left: 0; padding-right: 0; }
+  .da-center--nu .da-tabs::after { left: 0; width: 100%; }
+  .da-center--nu .da-tabs__list { width: 100%; justify-content: space-between; gap: 2px; }
+  .da-center--nu .da-tabs__item { padding-left: 7px; padding-right: 7px; }
+}

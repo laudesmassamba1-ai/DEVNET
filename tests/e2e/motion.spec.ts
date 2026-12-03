@@ -85,10 +85,10 @@ test("niveau essentiel : l'ambiance continue est coupée, le chargement reste", 
   // un renvoi vers /login est alors possible. On attend la vraie
   // surface (le sonar), et on repart une fois si nécessaire.
   try {
-    await page.waitForSelector(".sonar-sweep", { timeout: 6_000 });
+    await page.waitForSelector("[data-sonar]", { timeout: 6_000 });
   } catch {
     await page.goto("/decouvrir", { waitUntil: "domcontentloaded" });
-    await page.waitForSelector(".sonar-sweep", { timeout: 6_000 });
+    await page.waitForSelector("[data-sonar]", { timeout: 6_000 });
   }
   await page.waitForTimeout(1_500);
 
@@ -103,7 +103,7 @@ test("niveau essentiel : l'ambiance continue est coupée, le chargement reste", 
       });
     // Le sonar est l'ambiance continue de Découvrir : coupée au niveau
     // « essentiel ». Tout autre boucle non autorisée est une régression.
-    const sonarStill = looping.some((label) => /sonar-sweep/.test(label));
+    const sonarStill = looping.some((label) => /sonar/.test(label));
     const disallowed = looping.filter(
       (label) => !/sonar-sweep|spin|pulse|scan|skeleton|shimmer|loading|caret/i.test(label),
     );

@@ -188,7 +188,7 @@ function Hero({ data }: { data: Discover | null }) {
 
 function Sonar({ signals }: { signals: number }) {
   return (
-    <div aria-hidden className="relative size-40 sm:size-52.5">
+    <div aria-hidden data-sonar className="relative size-40 sm:size-52.5">
       <div className="absolute inset-0 rounded-[var(--radius-pill)] border border-line-2/80" />
       <div className="absolute inset-[15%] rounded-[var(--radius-pill)] border border-dashed border-line-2/70" />
       <div className="absolute inset-[32%] rounded-[var(--radius-pill)] border border-line-3/50" />
