@@ -5,11 +5,10 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
+import { DaBrand } from "@/components/da/DaBrand";
 import { DaRail } from "@/components/da/DaRail";
 import { DaTabs } from "@/components/da/DaTabs";
 import { DaIcon } from "@/components/da/DaIcon";
-import { Logo } from "@/components/Logo";
-import { Kbd } from "@/components/ui/Kbd";
 import { RAIL, destinationActive } from "@/lib/nav";
 import { useSession } from "@/hooks/useSession";
 import { fetchUnreadSummary } from "@/lib/notifications";
@@ -120,15 +119,11 @@ export function DaShell({
           notifications ne sont pas des commandes du fil : les notifications
           sonnent sur la tranche, les réglages s'ouvrent depuis le compte. */}
       <header className="da-topbar">
-        <Link href="/feed" className="da-topbar__wm" aria-label="DevNet, retour au fil">
-          {/* La marque et le logotype : le chanfrein qui voyage, puis le
-              nom. La marque porte l'animation, le nom reste immobile —
-              on lit un nom, on ne le regarde pas bouger. */}
-          <Logo size={26} className="da-topbar__mark" />
-          <span className="da-topbar__name">
-            Dev<em>Net</em>
-          </span>
-        </Link>
+        {/* La marque et le nom ne sont plus deux pièces voisines : c'est
+            un seul objet. Le carré vient prendre la place du « D », le mot
+            se referme, puis la lettre redevient le carré et la bille roule
+            dedans. Voir `components/da/DaBrand.tsx`. */}
+        <DaBrand />
         <span className="da-topbar__vr" aria-hidden="true" />
         <span className="da-topbar__sn">{section}</span>
 

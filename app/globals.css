@@ -4630,9 +4630,215 @@ a,
 .da-nat__t.is-on .da-nat__g--code { background: var(--bg); }
 
 /* ── La marque dans la barre du haut ───────────────────────────
-   Le lien de marque porte deux pièces : le chanfrein animé, puis le
-   nom. Le chanfrein a une marge franche de part et d'autre : une
-   marque qui touche son nom n'est pas une marque, c'est un préfixe. */
+   Le mot se replie dans le carré, puis le carré le réécrit : un trait
+   noir sort de son bord droit et découvre « Dev » ; la bille saute,
+   atterrit au début de « Net » et balaie la ligne rouge qui découvre
+   les trois lettres. Elle finit en point, rentre et roule dans le
+   carré. Aucun décor : seulement le signe, le mot et le temps. */
+.da-brandm {
+  --brand-fly-start: 52px;
+  --brand-fly-end: 84px;
+  --brand-fly-y: 5px;
+  --brand-fly-1: 18px;
+  --brand-fly-2: 44px;
+  --brand-fly-3: 21px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding-left: 37px;
+  color: var(--tx);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: visible;
+}
+.da-brandm__mark {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  z-index: 2;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  transform: translateY(-50%);
+  border: 3.5px solid var(--bl);
+  border-radius: 5px;
+  background: var(--s1);
+}
+/* L'onde carrée du départ : la bille sort, le signe respire une fois. */
+.da-brandm__mark::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--bl);
+  border-radius: 6px;
+  opacity: 0;
+  pointer-events: none;
+}
+.da-brandm__ball {
+  position: absolute;
+  left: 5.5px;
+  top: 5.5px;
+  z-index: 4;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--or);
+  will-change: transform;
+}
+.da-brandm__word {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: baseline;
+}
+.da-brandm__part {
+  position: relative;
+  display: inline-block;
+}
+.da-brandm__dev,
+.da-brandm__net {
+  display: inline-block;
+  clip-path: inset(0 0 0 0);
+  transition: clip-path var(--d-base) var(--ease-entrance);
+}
+.da-brandm__net { color: var(--or); }
+
+/* Les deux traits de plume. Le trait noir part du bord du carré, le
+   rouge du début de « Net » ; tous deux grandissent vers la droite. */
+.da-brandm__trace {
+  position: absolute;
+  bottom: -2px;
+  height: 1.5px;
+  border-radius: 1px;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+  transition:
+    transform var(--d-base) var(--ease-entrance),
+    opacity var(--d-fast) var(--ease-continuous);
+}
+.da-brandm__trace--ink {
+  left: -15px;
+  right: 0;
+  background: var(--bl);
+}
+.da-brandm__trace--red {
+  left: 0;
+  right: 0;
+  background: var(--or);
+}
+
+/* Le repli : les lettres sont avalées par la gauche, vers le carré. */
+.da-brandm--repli .da-brandm__dev,
+.da-brandm--bille .da-brandm__dev { clip-path: inset(0 100% 0 0); }
+.da-brandm--repli .da-brandm__net,
+.da-brandm--bille .da-brandm__net,
+.da-brandm--dev .da-brandm__net,
+.da-brandm--vol .da-brandm__net { clip-path: inset(0 100% 0 0); }
+
+/* L'écriture : le trait précède les lettres, puis les lettres restent. */
+.da-brandm--dev .da-brandm__dev {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path var(--d-slow) var(--ease-entrance);
+}
+.da-brandm--dev .da-brandm__trace--ink {
+  opacity: 1;
+  transform: scaleX(1);
+  transition:
+    transform var(--d-slow) var(--ease-entrance),
+    opacity var(--d-fast) var(--ease-continuous);
+}
+.da-brandm--vol .da-brandm__trace--ink,
+.da-brandm--net .da-brandm__trace--ink,
+.da-brandm--souffle .da-brandm__trace--ink { opacity: 0; }
+.da-brandm--net .da-brandm__net {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path var(--d-slow) var(--ease-entrance) 140ms;
+}
+.da-brandm--net .da-brandm__trace--red {
+  opacity: 1;
+  transform: scaleX(1);
+  transition:
+    transform var(--d-slow) var(--ease-entrance) 140ms,
+    opacity var(--d-fast) var(--ease-continuous) 140ms;
+}
+.da-brandm--souffle .da-brandm__trace--red,
+.da-brandm--roule .da-brandm__trace--red { opacity: 0; }
+.da-brandm--souffle .da-brandm__trace--red { transition: opacity var(--d-base) var(--ease-entrance) 120ms; }
+.da-brandm--repos .da-brandm__trace {
+  transform: scaleX(0);
+  opacity: 0;
+  transition: none;
+}
+
+/* Le carré respire pendant qu'il écrit ; l'onde marque le saut. */
+.da-brandm--dev .da-brandm__mark {
+  animation: da-brandm-breathe var(--d-slow) var(--ease-spring);
+}
+@keyframes da-brandm-breathe {
+  0%, 100% { transform: translateY(-50%) scale(1); }
+  55% { transform: translateY(-50%) scale(1.035); }
+}
+.da-brandm--vol .da-brandm__mark::after {
+  animation: da-brandm-escape 380ms var(--ease-entrance) both;
+}
+@keyframes da-brandm-escape {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.65); }
+}
+
+/* La bille tourne dans le carré, puis saute et écrit. La trajectoire
+   du saut dépend de la position mesurée de « Net ». */
+.da-brandm--bille .da-brandm__ball {
+  animation: da-brandm-roll 500ms linear both;
+}
+.da-brandm--dev .da-brandm__ball {
+  animation: da-brandm-roll var(--d-slow) linear both;
+}
+.da-brandm--roule .da-brandm__ball {
+  animation: da-brandm-roll 800ms linear both;
+}
+@keyframes da-brandm-roll {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-6px, 0); }
+  50% { transform: translate(-6px, -6px); }
+  75% { transform: translate(0, -6px); }
+}
+.da-brandm--vol .da-brandm__ball,
+.da-brandm--net .da-brandm__ball,
+.da-brandm--souffle .da-brandm__ball {
+  animation: da-brandm-flight 1500ms linear both;
+}
+@keyframes da-brandm-flight {
+  0% { transform: translate(0, 0) scale(1); }
+  6% { transform: translate(0, 1px) scale(1.3, 0.72); }
+  14% { transform: translate(var(--brand-fly-1), calc(var(--brand-fly-y) - 28px)) scale(0.9, 1.08); }
+  26% { transform: translate(var(--brand-fly-2), calc(var(--brand-fly-y) - 14px)) scale(1); }
+  34% { transform: translate(var(--brand-fly-start), var(--brand-fly-y)) scale(1.1, 0.9); }
+  40% { transform: translate(var(--brand-fly-start), var(--brand-fly-y)) scale(1); }
+  68% { transform: translate(var(--brand-fly-end), var(--brand-fly-y)) scale(1); }
+  76% { transform: translate(var(--brand-fly-end), calc(var(--brand-fly-y) - 9px)) scale(1.12); }
+  88% { transform: translate(var(--brand-fly-3), calc(var(--brand-fly-y) - 26px)) scale(1); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .da-brandm__dev,
+  .da-brandm__net { clip-path: none !important; transition: none !important; }
+  .da-brandm__trace { display: none !important; }
+  .da-brandm__mark,
+  .da-brandm__mark::after { animation: none !important; }
+  .da-brandm__ball { animation: none !important; transform: none !important; }
+}
+
+/* La marque dans la barre du haut, ancienne composition. Conservée pour
+   les autres barres qui n'empruntent pas encore le mouvement. */
 .da-topbar__wm {
   display: flex;
   align-items: center;
@@ -4879,4 +5085,18 @@ figure[data-code-variant] > figcaption {
   .da-center--nu .da-tabs::after { left: 0; width: 100%; }
   .da-center--nu .da-tabs__list { width: 100%; justify-content: space-between; gap: 2px; }
   .da-center--nu .da-tabs__item { padding-left: 7px; padding-right: 7px; }
+}
+
+/* La marque ne part pas en voyage sur téléphone : le nom y est masqué,
+   il n'y a pas de mot à rejoindre. Le carré et sa bille restent. */
+@media (max-width: 819px) {
+  .da-brandm { width: 26px; padding-left: 0; }
+  .da-brandm__word,
+  .da-brandm__trace { display: none; }
+  .da-brandm__mark,
+  .da-brandm__mark::after { animation: none !important; }
+  .da-brandm__ball {
+    animation: none !important;
+    transform: none !important;
+  }
 }
