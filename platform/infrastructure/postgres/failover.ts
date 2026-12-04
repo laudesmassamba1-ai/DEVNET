@@ -185,7 +185,10 @@ function poolFor(endpoint: Endpoint): Pool {
     ssl: connection.ssl,
     application_name: endpoint.name === "primary" ? "devnet-web" : "devnet-web-standby",
     max: positiveInt(process.env.PG_POOL_MAX, 10),
-    idleTimeoutMillis: 10_000,
+    /* Un Worker n'a pas de processus qui vit entre les requêtes : garder
+       un socket inactif 10 s fait réutiliser une connexion dont le contexte
+       d'exécution a été annulé. Réglable pour fermer vite en serverless. */
+    idleTimeoutMillis: positiveInt(process.env.PG_IDLE_TIMEOUT_MS, 10_000),
     /* 4 s et non 10 s : une base qui accepte le TCP puis se tait ne doit pas
        immobiliser la première requête dix secondes avant que la bascule ne
        soit seulement tentée. Un handshake TLS transatlantique tient
