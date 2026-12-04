@@ -15,6 +15,7 @@ import { ReportButton } from "./ReportButton";
 import { OfflineVideoButton } from "./OfflineVideoButton";
 import { SectionIcon } from "./SectionIcon";
 import { usePrefersReducedMotion } from "./Motion";
+import { usingDemoData } from "@/lib/api/client";
 import { focusOnMount } from "@/lib/focus-on-mount";
 import { splitContent } from "@/lib/text";
 import { InlineExternalLink } from "@/components/InlineExternalLink";
@@ -240,6 +241,13 @@ export function StoryViewer({
     if (!viewersOpen) return;
     const storyId = current?.id;
     if (!storyId) return;
+    // En démonstration, il n'existe pas de session serveur : demander la
+    // liste des vues ne peut que finir en 401, après une attente inutile.
+    // On le dit tout de suite, et le total local reste affiché.
+    if (usingDemoData()) {
+      setViewersFailed(true);
+      return;
+    }
     let alive = true;
     fetchStoryViewers(storyId).then((list) => {
       if (!alive) return;

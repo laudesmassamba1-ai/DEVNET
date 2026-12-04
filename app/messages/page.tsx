@@ -1138,6 +1138,11 @@ export default function MessagesPage() {
         <IconButton label="Nouvelle conversation" name="edit" dataTour="messages-new" onClick={() => setOpenNew(true)} />
       }
     >
+      {/* La coque DA nomme la section dans la barre, mais un titre de
+          section n'est pas un titre de page. Le fil a son h1 dans la
+          tête ; la messagerie n'en avait aucun, et un lecteur d'écran
+          arrivait dans une liste sans savoir sur quel écran il était. */}
+      <h1 className="sr-only">Messages</h1>
       <div className="shell:grid shell:h-[calc(100dvh-var(--h-topbar)-var(--h-banner,0px))]
         shell:grid-cols-[300px_minmax(0,1fr)]" data-tour="messages-list">
         {/* Volet conversation — plein écran sur mobile, deuxième

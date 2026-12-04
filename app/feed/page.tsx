@@ -19,11 +19,10 @@ import { useMentionSuggest } from "@/components/MentionSuggest";
 import { PostCard } from "@/components/PostCard";
 import { PostOwnerTools } from "@/components/PostOwnerTools";
 import { Sheet } from "@/components/Sheet";
-import { groupStoriesByAuthor, StoryViewer } from "@/components/StoryRail";
+import { groupStoriesByAuthor, StoryRail, StoryViewer } from "@/components/StoryRail";
 import { useToast } from "@/components/Toast";
 import { FeedHero } from "@/components/ui/FeedHero";
 import { FeedRail } from "@/components/da/FeedRail";
-import { ContribStrip } from "@/components/da/ContribStrip";
 import { api, usingDemoData } from "@/lib/api/client";
 import { useSession } from "@/hooks/useSession";
 import { StatusComposer } from "@/components/StatusComposer";
@@ -1267,12 +1266,43 @@ function FeedScreen() {
            navigation : il se pose sous le cartouche, sur la mesure. */}
        <DaTabs node={destinationActive(pathname)} />
 
-        {/* Les statuts du jour sont la rangée de pilules unique plus bas
-            (ContribStrip) : deux rangées pour la même donnée doublaient la
-            ligne de lecture sans rien ajouter. La visionneuse reste
-            branchée sur `storyOpen`. */}
+        {/* L'action d'écriture est une ligne, pas un bouton flottant : on
+            voit à quoi on écrit, et le geste reste à la même place sur
+            téléphone comme sur bureau. */}
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Publier une publication"
+          className="da-compose"
+        >
+          <span className="da-compose__avatar" aria-hidden="true">
+            <Avatar
+              handle={profile?.pseudo}
+              name={profile?.prenom}
+              src={profile?.avatar_url}
+              color={profile?.avatar_color}
+              className="size-full border-0"
+            />
+          </span>
+          <span className="da-compose__hint">Publier une publication…</span>
+          <span className="da-compose__go" aria-hidden="true">
+            <Icon name="edit" size={14} strokeWidth={1.8} />
+            <span>Écrire</span>
+          </span>
+        </button>
 
-        {/* La publication s'ouvre dans la feuille depuis l'action en tête du fil. */}
+        {/* Le rail des statuts est la seule rangée de personnes du fil :
+            les cercles ouvrent la série de chacun, et le cercle personnel
+            ouvre le studio. Sans lui, la visionneuse restait branchée
+            dans le vide. */}
+        <div className="da-feed-stories">
+          <StoryRail
+            stories={stories ?? []}
+            me={profile?.id ?? null}
+            onOpen={setStoryOpen}
+            onPublish={() => setOpenStoryCompose(true)}
+          />
+        </div>
 
         {/* Une ligne, pas une carte : la notice dit un état du jeu de
             données, ce n'est pas un objet à manier. Elle prend la

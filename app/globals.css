@@ -535,6 +535,13 @@
 }
 .da-topbar__search input::placeholder { color: var(--tx-4); }
 .da-topbar__search input:focus { outline: none; }
+/* Le champ vit dans un cadre : le focus doit se voir sur le champ lui-même,
+   pas seulement par un changement de bordure du parent. Sans cette règle,
+   le premier arrêt de tabulation n'avait aucun contour peint. */
+.da-topbar__search input:focus-visible {
+  outline: 2px solid var(--or);
+  outline-offset: 2px;
+}
 
 /* Ranger l'inspecteur : un geste de confort en bout de barre, sans
    contour. Un cadre autour d'une icône de service la ferait passer pour
@@ -4173,6 +4180,96 @@ a,
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--tx-4);
+}
+
+/* ── Écrire, depuis le fil ──
+   Une ligne de papier, posée sur la mesure comme les publications. Ce
+   n'est pas un champ : cliquer ouvre la vraie feuille d'écriture. Le
+   contour est un filet d'encre ; le rouge n'arrive qu'au survol et au
+   focus, comme partout ailleurs. */
+.da-compose {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(640px, calc(100% - 74px));
+  min-height: 58px;
+  margin: 0 0 18px 74px;
+  padding: 10px 14px;
+  border: 1px solid var(--bl);
+  background: var(--s1);
+  color: var(--mu);
+  text-align: left;
+  transition: border-color var(--d-fast) var(--ease-continuous),
+              background-color var(--d-fast) var(--ease-continuous);
+}
+.da-compose:hover { border-color: var(--or); background: var(--s2); }
+.da-compose:focus-visible {
+  outline: 2px solid var(--or);
+  outline-offset: 2px;
+}
+.da-compose__avatar {
+  flex: none;
+  display: flex;
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+}
+.da-compose__hint {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: var(--tx-4);
+}
+.da-compose__go {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tx-3);
+}
+.da-compose:hover .da-compose__go { color: var(--or); }
+
+/* Le rail de statuts garde la mesure du fil ; ses cercles débordent de
+   la gouttière du composant, pas de la page. */
+.da-feed-stories {
+  width: min(640px, calc(100% - 74px));
+  margin: 0 0 20px 74px;
+}
+.da-feed-stories > div { margin-bottom: 0; }
+
+/* Monaco place ses annonces lecteur d'écran à -999em : un rectangle
+   horizontal de 1 px, hors viewport, que les contrôles de layout lisent
+   comme un débordement. On le masque visuellement sur place — même
+   technique que `sr-only` — sans le retirer de l'arbre d'accessibilité. */
+.monaco-aria-container {
+  left: 0 !important;
+  top: 0 !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 819px) {
+  .da-compose,
+  .da-feed-stories {
+    width: calc(100% - var(--mob-gutter) * 2);
+    margin-left: var(--mob-gutter);
+  }
+  .da-compose { margin-bottom: 14px; }
+  .da-compose__hint { font-size: 13px; }
+  .da-compose__go span { display: none; }
 }
 
 /* ═══════════════════════════════════════════════════════════════
