@@ -1,6 +1,6 @@
 import type { PostWithAuthor } from "@/lib/types";
 
-export type FeedScope = "all" | "followed" | "for-you";
+export type FeedScope = "all" | "recent" | "popular" | "followed" | "for-you";
 
 export function hasNoFollowedAuthors(followedIds: string[] | null): boolean {
   return followedIds !== null && followedIds.length === 0;

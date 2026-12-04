@@ -15,6 +15,16 @@ const SESSION_COOKIE = "devnet_session";
  * l'existence de la console.
  */
 export async function proxy(request: NextRequest) {
+  /* La racine est une porte, pas une page : le proxy tranche avant le
+     premier octet de HTML. Sans cela, `redirect()` arrive après la coque
+     de chargement et le navigateur voit brièvement une page vide. */
+  if (request.nextUrl.pathname === "/") {
+    const destination = request.nextUrl.clone();
+    destination.pathname = request.cookies.get(SESSION_COOKIE)?.value ? "/feed" : "/register";
+    destination.search = "";
+    return NextResponse.redirect(destination);
+  }
+
   // En démonstration forcée, il n'y a pas de session serveur : la console
   // d'administration est un écran client, et le rôle est porté par le store
   // de démonstration.
@@ -36,5 +46,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/", "/admin/:path*"],
 };

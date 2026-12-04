@@ -8,7 +8,7 @@ export const DEFAULT_FEED_PAGE_SIZE = 12;
 export const MAX_FEED_PAGE_SIZE = 30;
 
 export interface FeedQuery {
-  scope: "all" | "followed" | "for-you";
+  scope: "all" | "recent" | "popular" | "followed" | "for-you";
   pageSize: number;
   before: string | null;
 }
@@ -20,7 +20,11 @@ export function readFeedQuery(params: URLSearchParams): FeedQuery {
       ? "followed"
       : requestedScope === "for-you"
         ? "for-you"
-        : "all";
+        : requestedScope === "popular"
+          ? "popular"
+          : requestedScope === "recent"
+            ? "recent"
+            : "all";
 
   const requested = Number(params.get("pageSize") ?? DEFAULT_FEED_PAGE_SIZE);
   const pageSize =

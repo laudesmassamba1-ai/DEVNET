@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
+import { CookieSettingsButton } from "@/components/CookieConsent";
 import { Icon } from "@/components/Icon";
 import { Spinner } from "@/components/Avatar";
 import { Motion } from "@/components/Motion";
@@ -380,6 +381,8 @@ export default function Register() {
             <Link href="/confidentialite" className="hover:text-chalk-2">Confidentialité</Link>
             {" · "}
             <Link href="/cgu" className="hover:text-chalk-2">CGU</Link>
+            {" · "}
+            <CookieSettingsButton />
           </p>
         </Motion>
     </div>

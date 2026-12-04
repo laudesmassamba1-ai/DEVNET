@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ongletActif, type NavNode } from "@/lib/nav";
 
 /**
@@ -23,9 +23,10 @@ import { ongletActif, type NavNode } from "@/lib/nav";
  */
 export function DaTabs({ node }: { node?: NavNode }) {
   const pathname = usePathname();
+  const search = useSearchParams().toString();
   if (!node?.tabs) return null;
 
-  const actif = ongletActif(node, pathname);
+  const actif = ongletActif(node, pathname, search);
 
   return (
     <div className="da-tabs" role="navigation" aria-label={`Sections de ${node.label}`}>

@@ -37,12 +37,20 @@ const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 4 * 1024 * 1024;
 const PATH = /^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/;
 
-/** Libère une réservation qui n'a jamais reçu d'octets. */
+/**
+ * Libère une réservation qui n'a jamais reçu d'octets.
+ *
+ * Une réservation valide n'a ni octets ni URL ; une ligne aboutie a
+ * forcément l'un des deux (stockage objet ou repli PostgreSQL). La
+ * condition sur byte_size a disparu : la contrainte
+ * media_files_size_positive interdit zéro, la ligne de réservation
+ * annonce donc déjà sa taille finale.
+ */
 async function releaseReservation(ownerId: string, path: string): Promise<void> {
   await withUser(ownerId, (query) =>
     query(
       `delete from public.media_files
-        where path = $1 and owner_id = $2 and byte_size = 0 and octet_length(bytes) = 0`,
+        where path = $1 and owner_id = $2 and octet_length(bytes) = 0 and url = ''`,
       [path, ownerId],
     ),
   ).catch(() => undefined);
@@ -319,10 +327,10 @@ export async function POST(request: Request): Promise<NextResponse> {
   const reserved = await withUser(ownerId, (query) =>
     query<{ path: string }>(
       `insert into public.media_files (path, owner_id, mime, kind, bytes, byte_size, url)
-       values ($1, $2, $3, $4, ''::bytea, 0, '')
+       values ($1, $2, $3, $4, ''::bytea, $5, '')
        on conflict (path) do nothing
        returning path`,
-      [requested, ownerId, mime, kind],
+      [requested, ownerId, mime, kind, bytes.length],
     ),
   );
   if (reserved.length === 0) {
@@ -353,7 +361,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     updated = await withUser(ownerId, (query) =>
       query<{ path: string }>(
         `update public.media_files
-            set mime = $3, bytes = $5, byte_size = $6, url = $7,
+            set mime = $3, kind = $4, bytes = $5, byte_size = $6, url = $7,
                 phash = $8, poster_url = $9, origin_mime = $10, transcoded = $11
           where path = $1 and owner_id = $2
           returning path`,

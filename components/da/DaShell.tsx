@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
 import { DaBrand } from "@/components/da/DaBrand";
@@ -162,6 +162,23 @@ export function DaShell({
           <DaIcon name="menu" size={16} />
         </button>
 
+        {/* La console est un rôle, pas une page cachée : quand le compte
+            l'a, la porte est dans la barre. Sur un téléphone le libellé
+            s'efface, le cadenas reste — un bouton de 34 px, pas une ligne
+            de plus. */}
+        {profile?.is_admin === true && (
+          <Link
+            href="/admin"
+            className="da-topbar__admin"
+            aria-label="Administration"
+            title="Administration"
+            data-t="Administration"
+          >
+            <DaIcon name="lock" size={14} strokeWidth={1.9} />
+            <span>Admin</span>
+          </Link>
+        )}
+
         {/* L'avatar se coupe à 8 px, comme partout ici : le chanfrein vaut
             côté ÷ \u03c6\u00b3. Il mène au compte, où vivent les réglages. */}
         <Link href="/profile" className="da-topbar__me" aria-label="Mon profil" data-t="Mon profil">
@@ -193,7 +210,11 @@ export function DaShell({
         {/* Le niveau 2 ne se pose pas au-dessus d'un cartouche de journal :
             la page qui en a un le réclame elle-même, à la place qui lui
             revient — ici, sous la tête de fil. */}
-        {tabs ? <DaTabs node={destinationActive(pathname)} /> : null}
+        {tabs ? (
+          <Suspense fallback={null}>
+            <DaTabs node={destinationActive(pathname)} />
+          </Suspense>
+        ) : null}
         {children}
       </main>
 

@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { DaTabs } from "@/components/da/DaTabs";
 import { natureDe } from "@/lib/ui/nature";
@@ -69,8 +69,15 @@ import { mergePosts } from "@/lib/feed-posts";
 import { domainOf, fetchLinkPreview, firstUrl, normalizeUrl, type LinkPreview } from "@/lib/link-preview";
 import { peekCachedQuery } from "@/lib/queryCache";
 
+function triToScope(tri: string | null): FeedScope {
+  if (tri === "populaire") return "popular";
+  if (tri === "suivis") return "followed";
+  if (tri === "recents") return "recent";
+  return "all";
+}
+
 /**
- * Repli quand le site ne fournit pas d'aperçu : on garde l'adresse et
+ * Repli quand le site ne fournit pas d’aperçu : on garde l’adresse et
  * son domaine, sans image ni description inventées. Le message d'erreur
  * promet que le lien reste publiable ; cette fonction tient la promesse.
  */
@@ -119,7 +126,7 @@ const COMPOSER_TOOL =
    ne dise mieux. */
 const COMPOSER_TOOL_ON = "border-signal bg-signal text-void";
 
-export default function FeedPage() {
+function FeedScreen() {
   const { profile } = useSession();
 
   const toast = useToast();
@@ -262,10 +269,16 @@ export default function FeedPage() {
     return () => window.removeEventListener(OPEN_POST_COMPOSER_EVENT, openComposer);
   }, [router]);
 
-
-
+  /**
+   * L’onglet vit dans l’URL, pas dans un état parallèle : un lien
+   * `/feed?tri=populaire` doit rouvrir exactement la même vue, et le
+   * bouton Retour doit revenir à l’onglet précédent.
+   */
+  const searchParams = useSearchParams();
+  const tri = searchParams.get("tri");
+  const scopeFromUrl = triToScope(tri);
   /** Portée du fil : tout le monde, les abonnements, ou les communautés. */
-  const [scope, setScope] = useState<FeedScope | "communities">("all");
+  const [scope, setScope] = useState<FeedScope | "communities">(scopeFromUrl);
   /** `created_at` du dernier post affiché — le curseur de la page suivante. */
   const [cursor, setCursor] = useState<string | null>(null);
   /** Reste-t-il des publications en dessous ? */
@@ -334,7 +347,7 @@ export default function FeedPage() {
    *Raises le doigt sur la carte 12.
    */
   async function loadMore() {
-    if (scope === "communities") return;
+    if (scope === "communities" || scope === "popular") return;
     if (!cursor || loadingMore) return;
     const gen = genRef.current;
 
@@ -403,6 +416,13 @@ export default function FeedPage() {
     // du nouveau scope avec les lignes de l'ancien.
     genRef.current += 1;
   }
+
+  /* L’URL est la source : un clic sur un onglet, un lien partagé ou le
+     bouton Retour passent tous par le même chemin. La comparaison évite
+     de remettre le fil à zéro quand le rendu ne change pas de portée. */
+  useEffect(() => {
+    if (scopeFromUrl !== scope) setScopeAndReset(scopeFromUrl);
+  }, [scopeFromUrl, scope]);
 
   /**
    * Modification et suppression.
@@ -637,10 +657,13 @@ export default function FeedPage() {
    * qu'on affiche, et on économise un aller-retour sur chaque page.
    */
   const hasSamples = useMemo(
-    () => (posts ?? []).some((p) => p.text.startsWith(SAMPLE_MARK)),
-    [posts],
+    () =>
+      Boolean(profile?.id) &&
+      (posts ?? []).some(
+        (p) => p.author_id === profile?.id && p.text.startsWith(SAMPLE_MARK),
+      ),
+    [posts, profile?.id],
   );
-
 
   /**
    * Publie le jeu d'exemple.
@@ -1096,7 +1119,6 @@ export default function FeedPage() {
      texte. Même règle que sur la carte, prise à la même source. */
   const [natures, setNatures] = useState<Record<string, string>>({});
 
-
   /**
    * Le bas du panneau droit : des portes, pas de la décoration.
    *
@@ -1141,25 +1163,41 @@ export default function FeedPage() {
       try {
         const result = await api
           .from("posts")
-          .select("created_at, has_code, code, diff, output, link_url, project_id")
+          .select("id, created_at, has_code, code, diff, output, link_url")
           .eq("author_id", profile.id)
           .order("created_at", { ascending: false })
           .limit(400);
         if (!alive) return;
         const rows = (result.data ?? []) as {
+          id: string;
           created_at: string;
           has_code?: boolean;
           code?: string;
           diff?: string;
           output?: string;
           link_url?: string;
-          project_id?: string | null;
         }[];
+        /*
+         * Le rattachement à un projet vit dans post_projects, pas sur
+         * posts : sélectionner posts.project_id faisait échouer toute la
+         * requête en production (42703) et la carte d'activité restait
+         * vide. On lit donc la table de liaison, une seule fois.
+         */
+        let projectPostIds = new Set<string>();
+        if (rows.length > 0) {
+          const links = await api
+            .from("post_projects")
+            .select("post_id")
+            .in("post_id", rows.map((row) => row.id));
+          projectPostIds = new Set(
+            ((links.data ?? []) as { post_id: string }[]).map((row) => row.post_id),
+          );
+        }
         const compte: Record<string, Record<string, number>> = {};
         for (const row of rows) {
           const jour = String(row.created_at).slice(0, 10);
           if (!/^\d{4}-\d{2}-\d{2}$/.test(jour)) continue;
-          const nature = natureDe(row, Boolean(row.project_id));
+          const nature = natureDe(row, projectPostIds.has(row.id));
           (compte[jour] ||= {})[nature] = ((compte[jour] || {})[nature] || 0) + 1;
         }
         setActiveDays(Object.keys(compte));
@@ -1918,5 +1956,19 @@ export default function FeedPage() {
       )}
 
     </AppShell>
+  );
+}
+
+/*
+ * `useSearchParams` a besoin d’une frontière Suspense : le composant qui
+ * la lit est donc l’enfant, pas la page. La frontière couvre exactement
+ * le fil, et son repli est le même squelette que la lecture initiale —
+ * aucune apparition nouvelle pendant l’hydratation.
+ */
+export default function FeedPage() {
+  return (
+    <Suspense fallback={<main className="da-page"><Loading label="Chargement du fil" /></main>}>
+      <FeedScreen />
+    </Suspense>
   );
 }

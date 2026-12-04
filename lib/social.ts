@@ -26,6 +26,7 @@ import {
   emptyHydration,
   type FeedHydration,
   type FeedPage,
+  type FeedScope,
   type FetchFeedPageOptions,
 } from "@/modules/feed";
 
@@ -936,7 +937,7 @@ import { cachedQuery } from "@/lib/queryCache";
 
 /** Version en cache de `fetchFeedPage` (TTL 30s). */
 export async function fetchFeedPageCached(options: {
-  scope?: "all" | "followed" | "for-you";
+  scope?: FeedScope;
   me?: string | null;
   before?: string | null;
   pageSize?: number;

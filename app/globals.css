@@ -596,6 +596,39 @@
   gap: 6px;
   margin-left: auto;
 }
+/* La porte de la console : un cadenas et un mot, pas une énigme.
+   Elle n'existe que pour un compte administrateur — le rôle décide,
+   la barre suit. Sous 600 px le mot tombe pour laisser la place au
+   fil ; le cadenas garde son libellé accessible. */
+.da-topbar__admin {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--bl);
+  border-radius: var(--radius-chip);
+  color: var(--or);
+  background: var(--s2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: border-color var(--d-fast) var(--ease-continuous),
+    color var(--d-fast) var(--ease-continuous);
+}
+.da-topbar__admin:hover { border-color: var(--or); color: var(--tx); }
+.da-topbar__admin:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .da-topbar__admin {
+    justify-content: center;
+    width: 34px;
+    padding: 0;
+  }
+  .da-topbar__admin span { display: none; }
+}
 .da-topbar__ic {
   position: relative;
   display: flex;

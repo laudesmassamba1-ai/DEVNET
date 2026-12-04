@@ -169,10 +169,30 @@ export function destinationActive(pathname: string): NavNode | undefined {
   return RAIL.find(couvre) ?? (couvre(COMPTES) ? COMPTES : undefined);
 }
 
-/** L'onglet de niveau 2 retenu, le cas échéant. */
-export function ongletActif(node: NavNode | undefined, pathname: string): NavTab | undefined {
+/**
+ * L'onglet de niveau 2 retenu, le cas échéant.
+ *
+ * Le fil a quatre tris dans une même route : sans lire la requête,
+ * « Populaire », « Suivis » et « Récents » renvoyaient tous vers
+ * « Mixte » allumé. Le paramètre est optionnel pour les autres
+ * intentions, qui n'ont que des chemins.
+ */
+export function ongletActif(
+  node: NavNode | undefined,
+  pathname: string,
+  search = "",
+): NavTab | undefined {
   if (!node?.tabs) return undefined;
   const p = chemin(pathname);
+
+  if (node.href === "/feed" && (p === "/feed" || p === "/")) {
+    const tri = new URLSearchParams(search).get("tri") ?? "mixte";
+    return node.tabs.find((tab) => {
+      const query = tab.href.split("?")[1] ?? "";
+      return (new URLSearchParams(query).get("tri") ?? "mixte") === tri;
+    });
+  }
+
   return node.tabs.find((t) =>
     (t.match ?? [t.href]).some((m) => {
       const cible = chemin(m);

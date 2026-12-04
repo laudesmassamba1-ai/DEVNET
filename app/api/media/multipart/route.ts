@@ -47,12 +47,12 @@ function kindOf(mime: string): "image" | "video" | null {
   return null;
 }
 
-/** Libère une réservation qui n'a jamais reçu d'octets. */
+/** Libère une réservation qui n'a jamais reçu d'octets ni d'URL. */
 async function releaseReservation(ownerId: string, path: string): Promise<void> {
   await withUser(ownerId, (query) =>
     query(
       `delete from public.media_files
-        where path = $1 and owner_id = $2 and byte_size = 0 and octet_length(bytes) = 0`,
+        where path = $1 and owner_id = $2 and octet_length(bytes) = 0 and url = ''`,
       [path, ownerId],
     ),
   ).catch(() => undefined);
@@ -110,10 +110,10 @@ export async function POST(request: Request) {
       const reserved = await withUser(ownerId, (query) =>
         query<{ path: string }>(
           `insert into public.media_files (path, owner_id, mime, kind, bytes, byte_size, url)
-           values ($1, $2, $3, $4, ''::bytea, 0, '')
+           values ($1, $2, $3, $4, ''::bytea, $5, '')
            on conflict (path) do nothing
            returning path`,
-          [path, ownerId, mime, declaredKind],
+          [path, ownerId, mime, declaredKind, size],
         ),
       );
       if (reserved.length === 0) {
@@ -180,8 +180,9 @@ export async function POST(request: Request) {
       const owned = await withUser(ownerId, (query) =>
         query<{ path: string }>(
           `select path from public.media_files
-            where path = $1 and owner_id = $2 and byte_size = 0`,
-          [path, ownerId],
+            where path = $1 and owner_id = $2 and byte_size = $3
+              and octet_length(bytes) = 0 and url = ''`,
+          [path, ownerId, size],
         ),
       );
       if (owned.length === 0) {

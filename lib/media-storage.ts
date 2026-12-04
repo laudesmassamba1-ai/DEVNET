@@ -227,6 +227,9 @@ export async function putMediaObject(
       method: "PUT",
       headers: {
         "Content-Type": contentType,
+        // R2 refuse un PUT sans longueur explicite (411 MissingContentLength),
+        // même quand le corps est un ArrayBuffer : fetch ne la déduit pas.
+        "Content-Length": String(bytes.byteLength),
         "Cache-Control": "public, max-age=31536000, immutable",
       },
       body,

@@ -144,6 +144,13 @@ export class PostgresFeedRepository implements FeedRepository {
       return this.fetchRanked(readerId, request);
     }
 
+    /* « Récents » et « Populaire » lisent les publications d’origine,
+       sans repost : le fil chronologique mélange déjà les gestes, ces
+       deux vues répondent à une autre question. */
+    if (request.scope === "recent" || request.scope === "popular") {
+      return this.fetchFlat(readerId, request, request.scope);
+    }
+
     const followedIds =
       request.scope === "followed" ? await this.followedAuthorIds(readerId) : null;
     if (hasNoFollowedAuthors(followedIds)) {
@@ -263,6 +270,85 @@ export class PostgresFeedRepository implements FeedRepository {
     return {
       rows: page.slice(0, request.pageSize),
       more: page.length > request.pageSize,
+      emptyScope: false,
+    };
+  }
+
+  /**
+   * Deux vues plates, sans classement en mémoire :
+   *
+   *  - `recent` : les publications d’origine, de la plus neuve à la plus
+   *    ancienne. Le curseur reste `created_at`, donc la pagination est
+   *    exacte ;
+   *  - `popular` : les publications des trente derniers jours, classées
+   *    par un score d’engagement lisible (j’aime + 2 × commentaires +
+   *    3 × reposts, avec un bonus pour le code), amorti par l’âge. Pas
+   *    de pagination : la fenêtre est bornée et le classement complet
+   *    tient dans une page.
+   *
+   * Les blocages et les sourdines s’appliquent ici comme dans le fil
+   * principal : masquer côté client laisserait le contenu dans la
+   * réponse et dans la pagination.
+   */
+  private async fetchFlat(
+    readerId: string,
+    request: FeedPageRequest,
+    mode: "recent" | "popular",
+  ): Promise<FeedPage> {
+    const values: unknown[] = [mode === "recent" ? request.pageSize + 1 : request.pageSize, readerId];
+    const filters = [
+      `and not exists (
+         select 1 from public.user_blocks b
+          where b.blocker_id = $2 and b.blocked_id = p.author_id)`,
+      `and not exists (
+         select 1 from public.user_mutes m
+          where m.muter_id = $2 and m.muted_id = p.author_id)`,
+    ];
+    if (mode === "recent" && request.before) {
+      values.push(request.before);
+      filters.push(`and p.created_at < $${values.length}::timestamptz`);
+    }
+    if (mode === "popular") {
+      filters.push(`and p.created_at > now() - interval '30 days'`);
+    }
+    const order =
+      mode === "popular"
+        ? `order by (
+             coalesce(p.likes, 0)::float
+             + 2 * coalesce(p.comments, 0)
+             + 3 * coalesce(p.reposts, 0)
+             + case when p.has_code then 2 else 0 end
+           ) / (1 + extract(epoch from now() - p.created_at) / 86400) desc,
+           p.created_at desc`
+        : `order by p.created_at desc`;
+
+    let rows: Record<string, unknown>[];
+    try {
+      rows = await this.dependencies.asUser(readerId, (query) =>
+        query<Record<string, unknown>>(
+          `select p.*, ${AUTHOR_JSON}, ${QUOTED_JSON},
+                  p.created_at as feed_at,
+                  null::uuid as reposter_id,
+                  null::timestamptz as reposted_at,
+                  null::json as reposter
+             from public.posts p
+             left join public.users u on u.id = p.author_id
+             left join public.posts qp on qp.id = p.quoted_post_id
+             left join public.users qu on qu.id = qp.author_id
+            where true ${filters.join(" ")}
+            ${order}
+            limit $1`,
+          values,
+        ),
+      );
+    } catch (error) {
+      throw new FeedRepositoryError("list-feed", pgCode(error), { cause: error });
+    }
+
+    const page = rows.map(toPostWithAuthor);
+    return {
+      rows: page.slice(0, request.pageSize),
+      more: mode === "recent" && page.length > request.pageSize,
       emptyScope: false,
     };
   }
