@@ -472,13 +472,32 @@ function evaluateWasi(): WasiHelpers {
   )() as WasiHelpers;
 }
 
-const helpers = evaluateWasi();
+/**
+ * Les helpers ne sont évalués qu'au premier appel.
+ *
+ * Comme le moteur JavaScript, ils reposent sur `new Function`, interdit
+ * dans un Worker Cloudflare. Le module est importé par l'éditeur, donc une
+ * évaluation au chargement cassait le rendu serveur de la page projet.
+ */
+let helpers: WasiHelpers | null = null;
 
-export const wasiParseTar = helpers.wasiParseTar;
-export const wasiFilesystem = helpers.wasiFilesystem;
-export const wasiCommands = helpers.wasiCommands;
-export const wasiIncludeArgs = helpers.wasiIncludeArgs;
-export const wasiDefaultEntry = helpers.wasiDefaultEntry;
-export const wasiAppend = helpers.wasiAppend;
+function wasiHelpers(): WasiHelpers {
+  helpers ??= evaluateWasi();
+  return helpers;
+}
+
+export const wasiParseTar: WasiHelpers["wasiParseTar"] = (...args) =>
+  wasiHelpers().wasiParseTar(...args);
+export const wasiFilesystem: WasiHelpers["wasiFilesystem"] = (...args) =>
+  wasiHelpers().wasiFilesystem(...args);
+export const wasiCommands: WasiHelpers["wasiCommands"] = (...args) =>
+  wasiHelpers().wasiCommands(...args);
+export const wasiIncludeArgs: WasiHelpers["wasiIncludeArgs"] = (...args) =>
+  wasiHelpers().wasiIncludeArgs(...args);
+export const wasiDefaultEntry: WasiHelpers["wasiDefaultEntry"] = (...args) =>
+  wasiHelpers().wasiDefaultEntry(...args);
+export const wasiAppend: WasiHelpers["wasiAppend"] = (...args) =>
+  wasiHelpers().wasiAppend(...args);
 /** Exporté pour les tests d'intégration ; le worker utilise sa copie. */
-export const wasiRun = helpers.wasiRun;
+export const wasiRun: WasiHelpers["wasiRun"] = (...args) =>
+  wasiHelpers().wasiRun(...args);
