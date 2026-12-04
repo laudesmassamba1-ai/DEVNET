@@ -248,17 +248,39 @@ function evaluateEngine(): Engine {
   )() as Engine;
 }
 
-const engine = evaluateEngine();
+/**
+ * Le moteur n'est évalué qu'au premier appel.
+ *
+ * `new Function` est interdit dans un Worker Cloudflare, et le module est
+ * importé par `CodeBlock` sur toutes les pages qui affichent du code. Une
+ * évaluation au chargement faisait donc échouer le rendu serveur de ces
+ * pages sur Workers. Ici, le navigateur ne paie l'évaluation qu'au moment
+ * où un programme est réellement lancé.
+ */
+let engine: Engine | null = null;
 
-export const createBuffer = engine.createBuffer;
-export const appendOutput = engine.appendOutput;
-export const formatArgs = engine.formatArgs;
-export const normaliseError = engine.normaliseError;
-export const consoleFor = engine.consoleFor;
-export const normalizeModulePath = engine.normalizeModulePath;
-export const resolveModule = engine.resolveModule;
-export const runSource = engine.runSource;
-export const runModules = engine.runModules;
+function engineInstance(): Engine {
+  engine ??= evaluateEngine();
+  return engine;
+}
+
+export const createBuffer: Engine["createBuffer"] = () => engineInstance().createBuffer();
+export const appendOutput: Engine["appendOutput"] = (...args) =>
+  engineInstance().appendOutput(...args);
+export const formatArgs: Engine["formatArgs"] = (...args) =>
+  engineInstance().formatArgs(...args);
+export const normaliseError: Engine["normaliseError"] = (...args) =>
+  engineInstance().normaliseError(...args);
+export const consoleFor: Engine["consoleFor"] = (...args) =>
+  engineInstance().consoleFor(...args);
+export const normalizeModulePath: Engine["normalizeModulePath"] = (...args) =>
+  engineInstance().normalizeModulePath(...args);
+export const resolveModule: Engine["resolveModule"] = (...args) =>
+  engineInstance().resolveModule(...args);
+export const runSource: Engine["runSource"] = (...args) =>
+  engineInstance().runSource(...args);
+export const runModules: Engine["runModules"] = (...args) =>
+  engineInstance().runModules(...args);
 
 /**
  * Le programme Python qui monte le dépôt avant d'exécuter un fichier.
