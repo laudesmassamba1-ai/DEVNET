@@ -6,11 +6,6 @@ import { api, usingDemoData } from "@/lib/api/client";
 import { Logo } from "@/components/Logo";
 import { PasswordField } from "@/components/PasswordField";
 
-const inputCls =
-  "h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 text-15 " +
-  "shadow-sh-1 transition-[transform,box-shadow] placeholder:text-chalk-4 " +
-  "focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]";
-
 export default function ResetPasswordPage() {
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
@@ -25,14 +20,18 @@ export default function ResetPasswordPage() {
     async function exchange() {
       try {
         const search = new URLSearchParams(window.location.search);
-        const token = search.get("token");
+        const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+        /* Le lien courant porte le jeton dans le fragment ; le paramètre
+           `token` reste accepté pour les emails déjà envoyés. Dans les deux
+           cas on nettoie l'adresse : un jeton ne doit pas rester dans
+           l'historique ni dans le Referer d'un lien voisin. */
+        const token = hash.get("token") ?? search.get("token");
         if (token) {
           setResetToken(token);
           setChecking(false);
+          window.history.replaceState(null, "", window.location.pathname);
           return;
         }
-
-        const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
 
         const code = search.get("code");
         const tokenHash = search.get("token_hash") ?? hash.get("token_hash");

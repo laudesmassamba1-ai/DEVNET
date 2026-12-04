@@ -10,8 +10,12 @@
  * Chaque réponse est filtrée : seuls les liens `https://` des domaines
  * du fournisseur sont retenus (`lib/gifs.ts`). Une URL refusée par le
  * filtre n'atteint donc jamais la base, et encore moins le DOM.
+ *
+ * La route exige une session : sans elle, elle servirait de relais
+ * anonyme aux clés du fournisseur et permettrait d'épuiser leur quota.
  */
 import { NextResponse } from "next/server";
+import { currentUserId } from "@/lib/api/server";
 import {
   giphySearchUrl,
   mapGiphy,
@@ -50,6 +54,18 @@ function notConfigured(): NextResponse {
 }
 
 export async function GET(request: Request): Promise<NextResponse> {
+  /* Le sélecteur de GIF n'existe que dans le compositeur, donc derrière
+     une session. Sans ce garde, la route relaie la clé Tenor/Giphy pour
+     n'importe qui : un tiers pouvait épuiser le quota du fournisseur
+     depuis nos serveurs. */
+  let userId: string | null;
+  try {
+    userId = await currentUserId();
+  } catch {
+    return fail("session indisponible", 503);
+  }
+  if (!userId) return fail("session requise", 401);
+
   const { query, error } = parseGifQuery(new URL(request.url).searchParams.get("q"));
   if (error) return fail(error, 400);
 

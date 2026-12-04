@@ -14,11 +14,16 @@ import { getServerStickersRepository } from "@/platform/server-container";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function GET(
   _request: Request,
   context: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   const { id } = await context.params;
+  if (!UUID.test(id)) {
+    return NextResponse.json({ error: "sticker introuvable" }, { status: 404 });
+  }
 
   try {
     const asset = await getServerStickersRepository().fetchAsset(await currentUserId(), id);
@@ -30,11 +35,12 @@ export async function GET(
       headers: {
         "Content-Type": asset.mime,
         "Content-Length": String(asset.bytes.length),
-        // Un sticker privé ne doit jamais atterrir dans un cache partagé.
+        // Un sticker privé ne doit jamais atterrir dans un cache : une copie
+        // gardée un an survivrait au retrait de l'accès.
         "Cache-Control":
           asset.visibility === "public"
             ? "public, max-age=31536000, immutable"
-            : "private, max-age=31536000, immutable",
+            : "private, no-store, max-age=0",
       },
     });
   } catch (error) {

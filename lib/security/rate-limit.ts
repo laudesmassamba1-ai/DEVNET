@@ -45,6 +45,18 @@ function purge(now: number): void {
     const last = bucket.hits[bucket.hits.length - 1] ?? 0;
     if (now - last > 10 * 60_000 && bucket.blockedUntil < now) buckets.delete(key);
   }
+  /*
+   * Une attaque par clés aléatoires garde toutes ses entrées fraîches : le
+   * nettoyage ci-dessus ne libère alors rien, et la carte grossissait sans
+   * borne. On évince donc les plus anciennes jusqu'à repasser sous le
+   * plafond — perdre un compteur est sans conséquence, grossir sans fin
+   * épuise le processus.
+   */
+  while (buckets.size >= MAX_BUCKETS) {
+    const oldest = buckets.keys().next().value;
+    if (oldest === undefined) break;
+    buckets.delete(oldest);
+  }
 }
 
 /**

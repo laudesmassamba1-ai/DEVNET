@@ -1,6 +1,14 @@
 export async function readObjectBody(
   request: Request,
 ): Promise<Record<string, unknown> | null> {
+  /*
+   * Un formulaire HTML peut poster du JSON en `text/plain` : sans ce
+   * garde, la connexion et l'inscription acceptaient une requête
+   * intersite qui ouvrait la session de l'attaquant (login CSRF). Les
+   * clients de l'application envoient tous `application/json`.
+   */
+  const contentType = request.headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().startsWith("application/json")) return null;
   try {
     const body: unknown = await request.json();
     return typeof body === "object" && body !== null && !Array.isArray(body)

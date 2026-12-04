@@ -9,11 +9,14 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
-    ".next-http-test/**",
-    ".next-build/**",
+    ".next-*/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "test-results/**",
+    "playwright-report/**",
+    "coverage/**",
+    ".vercel/**",
     // Adaptateurs locaux chargés par `require()` depuis des paquets tiers
     // (`@tailwindcss/node` exige `lightningcss`, Next exige `sharp`) : ils
     // sont en CommonJS par obligation, pas par goût. Voir `vendor/*/README.md`.

@@ -8,6 +8,7 @@ import {
   recordSecurityEvent,
   requestIp,
 } from "@/lib/security/events";
+import { publicOrigin } from "@/lib/github/oauth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,13 +19,6 @@ const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
-}
-
-function appOrigin(request: Request): string {
-  return (
-    process.env.APP_PUBLIC_ORIGIN?.trim().replace(/\/+$/, "") ||
-    new URL(request.url).origin
-  );
 }
 
 /**
@@ -159,28 +153,64 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ sent: true }, { headers: NO_STORE });
   }
 
-  const token = randomBytes(32).toString("base64url");
+  /*
+   * L'origine du lien ne vient jamais de l'en-tête `Host` : un attaquant
+   * qui la forge ferait envoyer à la victime un lien de réinitialisation
+   * vers son propre domaine, avec un jeton valide. En production,
+   * `APP_PUBLIC_ORIGIN` est obligatoire ; sans elle, on refuse plutôt que
+   * d'envoyer un lien douteux.
+   */
+  let origin: string;
   try {
-    await pool.query("begin");
-    await pool.query(
-      "update public.password_reset_tokens set used_at = now() where user_id = $1 and used_at is null",
-      [account.id],
-    );
-    await pool.query(
-      `insert into public.password_reset_tokens (user_id, token_hash, expires_at)
-       values ($1, $2, $3)`,
-      [account.id, hashToken(token), new Date(Date.now() + RESET_TTL_MS).toISOString()],
-    );
-    await pool.query("commit");
+    origin = publicOrigin(request);
   } catch {
-    await pool.query("rollback").catch(() => undefined);
+    origin = "";
+  }
+  if (!origin) {
     return NextResponse.json(
       { error: "Réinitialisation indisponible." },
       { status: 503, headers: NO_STORE },
     );
   }
 
-  const resetUrl = `${appOrigin(request)}/reinitialiser-mot-de-passe?token=${encodeURIComponent(token)}`;
+  const token = randomBytes(32).toString("base64url");
+  // Une transaction exige une seule connexion : `pool.query` peut en changer
+  // entre deux appels, et le `commit` partirait alors sur une autre session.
+  const client = await pool.connect().catch(() => null);
+  if (!client) {
+    return NextResponse.json(
+      { error: "Réinitialisation indisponible." },
+      { status: 503, headers: NO_STORE },
+    );
+  }
+  try {
+    await client.query("begin");
+    await client.query(
+      "update public.password_reset_tokens set used_at = now() where user_id = $1 and used_at is null",
+      [account.id],
+    );
+    await client.query(
+      `insert into public.password_reset_tokens (user_id, token_hash, expires_at)
+       values ($1, $2, $3)`,
+      [account.id, hashToken(token), new Date(Date.now() + RESET_TTL_MS).toISOString()],
+    );
+    await client.query("commit");
+  } catch {
+    await client.query("rollback").catch(() => undefined);
+    return NextResponse.json(
+      { error: "Réinitialisation indisponible." },
+      { status: 503, headers: NO_STORE },
+    );
+  } finally {
+    client.release();
+  }
+
+  /*
+   * Le jeton vit dans le fragment, jamais dans la requête : un `?token=`
+   * finit dans les journaux d'accès et l'historique partagé. Le fragment
+   * n'est pas envoyé au serveur ; la page le lit côté navigateur.
+   */
+  const resetUrl = `${origin}/reinitialiser-mot-de-passe#token=${encodeURIComponent(token)}`;
 
   const emailResponse = useEmailjs
     ? await sendWithEmailjs({
