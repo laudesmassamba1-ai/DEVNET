@@ -45,7 +45,17 @@ const filledHeart = renderToStaticMarkup(
   createElement(Icon, { name: "like", fill: "currentColor" }),
 );
 assert.match(outlineHeart, /aria-hidden="true"/);
+/* La charte rend la famille **pleine** par défaut au-dessus de 14 px :
+   l'accent se lit donc dans la graisse, et une demande de remplissage
+   reste une forme pleine. Les micro-glyphes, eux, gardent un trait pour
+   ne pas devenir des blocs d'encre. */
+assert.match(outlineHeart, /fill="currentColor"/, "la famille par défaut est pleine");
 assert.notEqual(outlineHeart, emphasizedHeart, "emphasis changes the icon stroke");
-assert.notEqual(outlineHeart, filledHeart, "filled state switches to the solid drawing");
+assert.match(filledHeart, /fill="currentColor"/, "filled state stays in the solid family");
+assert.notEqual(
+  renderToStaticMarkup(createElement(Icon, { name: "like", size: 11 })),
+  filledHeart,
+  "micro-glyphes restent en trait, pas en bloc",
+);
 
 console.log(`${backRoutes.length + 9 + ICON_NAMES.length * 2} vérifications de navigation et d'icônes réussies.`);

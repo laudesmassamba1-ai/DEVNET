@@ -607,10 +607,10 @@ export function MonacoCodeEditor({
           <span className="sr-only">Analyse du langage activée</span>
         )}
         {onMentionStart && !readOnly && (
-          <span className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden text-11 text-chalk-4 sm:text-12">
-            <Icon name="comment" size={11} strokeWidth={1.9} className="hidden sm:block" />
+          <span className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden text-12 text-chalk-4">
+            <Icon name="comment" size={12} strokeWidth={1.9} className="hidden sm:block" />
             <span className="truncate">
-              Tape <kbd className="rounded-(--radius-chip) border border-line-3 px-1 font-mono text-11 text-chalk-3">@</kbd> pour mentionner
+              Tape <kbd className="rounded-(--radius-chip) border border-line-3 px-1 font-mono text-12 text-chalk-3">@</kbd> pour mentionner
             </span>
           </span>
         )}

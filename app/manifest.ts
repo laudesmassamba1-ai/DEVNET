@@ -46,14 +46,14 @@ export default function manifest(): MetadataRoute.Manifest {
     screenshots: [
       {
         src: PWA_SCREENSHOTS.desktop,
-        sizes: "1280x720",
+        sizes: "1280x800",
         type: "image/png",
         form_factor: "wide",
         label: "Le fil DevNet sur ordinateur",
       },
       {
         src: PWA_SCREENSHOTS.mobile,
-        sizes: "1080x1920",
+        sizes: "780x1687",
         type: "image/png",
         form_factor: "narrow",
         label: "Le fil DevNet sur mobile",

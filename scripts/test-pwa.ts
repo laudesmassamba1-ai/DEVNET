@@ -111,8 +111,8 @@ async function main() {
   const screenshots = data.screenshots ?? [];
   check("manifeste : capture large", screenshots.some((shot) => shot.form_factor === "wide"));
   check("manifeste : capture mobile", screenshots.some((shot) => shot.form_factor === "narrow"));
-  await checkImage(PWA_SCREENSHOTS.desktop, "1280x720");
-  await checkImage(PWA_SCREENSHOTS.mobile, "1080x1920");
+  await checkImage(PWA_SCREENSHOTS.desktop, "1280x800");
+  await checkImage(PWA_SCREENSHOTS.mobile, "780x1687");
 
   const shortcuts = data.shortcuts ?? [];
   check("manifeste : raccourci Fil", shortcuts.some((item) => item.url === "/feed"));
@@ -190,7 +190,7 @@ async function main() {
   ]);
   checkSource("components/BottomNav.tsx", [
     "prefetch={false}",
-    'href="/aide"',
+    '"/aide"',
   ]);
   checkSource("components/OfflineCachePanel.tsx", [
     "navigator.storage",
@@ -215,7 +215,8 @@ async function main() {
     "viewportFit",
     "startupImage",
   ]);
-  checkSource("app/settings/page.tsx", ["PwaInstallSection", "Installer DevNet"]);
+  checkSource("app/settings/page.tsx", ["PwaInstallSection"]);
+  checkSource("components/settings/PwaInstallSection.tsx", ["Installer DevNet"]);
 
   console.log(`\n${passed} vérifications PWA réussies.`);
   if (failures.length) {

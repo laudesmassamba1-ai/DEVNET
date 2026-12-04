@@ -13,8 +13,8 @@ import { LEVELS, levelFor } from "@/lib/gamification";
  * On ne pouvait jusqu'ici ni demander la vérification ni la distinguer :
  * `verified` n'était qu'un booléen posé à l'inscription et affiché tel quel.
  * Les dix variantes sont **calées sur `LEVELS`** (une table existante,
- * jamais recopiée) : « Bâtisseur » au palier 5, « Ambassadeur » au 9,
- * « Légende » au 10 — exactement les titres que le profil annonce déjà.
+ * jamais recopiée) : « Contributeur » au palier 5, « Mainteneur » au 9,
+ * « Ancien » au 10 — exactement les titres que le profil annonce déjà.
  *
  * Module **pur** : ni lecture, ni écriture, ni `Date.now()`. Il se teste
  * à la voix, comme `lib/gamification.ts` et `lib/rating.ts`.
@@ -30,7 +30,7 @@ export type VerificationStatus = "none" | "attente" | "acceptee" | "refusee";
  * deux pastilles de teintes voisines se confondent dans un fil, alors
  * qu'un losange et un sceau ne se confondent jamais. La couleur suit la
  * silhouette (une teinte par découpe, dans la feuille de style) — les
- * tons ambre et or restent au cachet de base et à la Légende, comme le
+ * tons ambre et or restent au cachet de base et au dernier palier, comme le
  * veut le système.
  *
  * Le badge **ne porte aucun mot** : le titre vit dans le `title` et
@@ -95,31 +95,38 @@ export const VERIFY_BASE: VerifiedBadge = {
  * (import ci-dessus) — mais l'emblème et la silhouette, eux, sont posés
  * ici, parce que `Level` ne porte ni icône ni forme.
  */
+/**
+ * Une icône et une silhouette par palier, dans l'ordre de `LEVELS`.
+ *
+ * Seul l'**indice** compte : le libellé du palier vient de `LEVELS`, et
+ * l'écrire aussi ici avait déjà produit deux jeux de titres qui ne
+ * disaient plus la même chose.
+ */
 const TIER_ICONS: IconName[] = [
-  "plus", // 1 Nouveau
-  "eye", // 2 Explorateur
-  "code", // 3 Apprenti
-  "branch", // 4 Contributeur
-  "package", // 5 Bâtisseur
-  "groups", // 6 Pédagogue
-  "layers", // 7 Architecte
-  "lock", // 8 Gardien
-  "globe", // 9 Ambassadeur
-  "trophy", // 10 Légende
+  "plus", //    1
+  "eye", //     2
+  "code", //    3
+  "branch", //  4
+  "package", // 5
+  "groups", //  6
+  "layers", //  7
+  "lock", //    8
+  "globe", //   9
+  "trophy", // 10
 ];
 
 /** Une silhouette par palier, dans l'ordre des niveaux — jamais deux fois la même. */
 const TIER_SHAPES: BadgeShape[] = [
-  "diamond", //  1 Nouveau
-  "triangle", // 2 Explorateur
-  "pentagon", // 3 Apprenti
-  "hexagon", //  4 Contributeur
-  "octagon", //  5 Bâtisseur
-  "square", //   6 Pédagogue
-  "keystone", // 7 Architecte
-  "shield", //   8 Gardien
-  "arch", //     9 Ambassadeur
-  "seal", //    10 Légende
+  "diamond", //   1
+  "triangle", //  2
+  "pentagon", //  3
+  "hexagon", //   4
+  "octagon", //   5
+  "square", //    6
+  "keystone", //  7
+  "shield", //    8
+  "arch", //      9
+  "seal", //     10
 ];
 
 /**
@@ -172,7 +179,7 @@ export function badgeForXp(xp: number): VerifiedBadge {
  * Retourne `null` quand le compte n'est pas vérifié : rien ne s'affiche.
  * Un **administrateur garde son palier** : il l'a bâti comme n'importe
  * qui, et le remplacer par un cachet générique effaçait son travail —
- * c'est ce qui est arrivé à un compte de Légende, dont le sceau a été
+ * c'est ce qui est arrivé à un compte du dernier palier, dont le sceau a été
  * recouvert par le rond de base. La distinction officielle se pose donc
  * *par-dessus* la silhouette (`admin`), jamais *à la place*.
  *

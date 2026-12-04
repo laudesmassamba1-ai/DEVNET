@@ -156,7 +156,7 @@ if (demo) {
     <p className="max-w-prose text-13 leading-relaxed text-chalk-2">
       Démonstration — cet écran lit et écrit les blocages, les
       sourdines et les recours côté serveur. Aucune session serveur
-      n'est ouverte ici : le fil, les projets et les messages
+      n&apos;est ouverte ici : le fil, les projets et les messages
       restent entièrement navigables.
     </p>
     <Link href="/settings" className="mt-3 inline-flex min-h-(--h-tap) items-center font-mono text-12 text-signal underline-sweep">

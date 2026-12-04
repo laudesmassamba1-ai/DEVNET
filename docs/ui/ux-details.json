@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T22:00:41.967Z",
+  "generatedAt": "2026-12-04T03:28:56.429Z",
   "details": [
     {
       "metric": "arbitraryValues",
@@ -16,55 +16,79 @@
     {
       "metric": "arbitraryValues",
       "file": "app/admin/[section]/page.tsx",
-      "line": 77,
+      "line": 72,
+      "snippet": "mx-auto w-full max-w-[960px]"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "app/admin/[section]/page.tsx",
+      "line": 83,
       "snippet": "mt-1 font-display text-20 font-semibold tracking-[-0.03em]"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/admin/page.tsx",
-      "line": 127,
+      "line": 121,
+      "snippet": "mx-auto w-full max-w-[960px]"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "app/admin/page.tsx",
+      "line": 128,
       "snippet": "font-display text-20 font-bold tracking-[-0.02em] text-chalk"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/admin/page.tsx",
-      "line": 262,
+      "line": 139,
+      "snippet": "da-fade-r -mx-(--gutter) mt-3 flex gap-4 overflow-x-auto px-(--gutter)\n            [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "app/admin/page.tsx",
+      "line": 139,
+      "snippet": "da-fade-r -mx-(--gutter) mt-3 flex gap-4 overflow-x-auto px-(--gutter)\n            [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "app/admin/page.tsx",
+      "line": 268,
       "snippet": "mt-3 flex gap-2 pl-[52px]"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/admin/page.tsx",
-      "line": 267,
+      "line": 273,
       "snippet": "mo-press inline-flex min-h-(--h-tap) flex-1 items-center justify-center\n                    gap-1.5 rounded-(--radius-chip) border border-ok bg-ok/10\n          "
     },
     {
       "metric": "arbitraryValues",
       "file": "app/admin/page.tsx",
-      "line": 280,
+      "line": 286,
       "snippet": "mo-press inline-flex min-h-(--h-tap) flex-1 items-center justify-center\n                    gap-1.5 rounded-(--radius-chip) border border-line-3\n               "
     },
     {
       "metric": "arbitraryValues",
       "file": "app/admin/page.tsx",
-      "line": 294,
+      "line": 300,
       "snippet": "mt-2 pl-[52px]"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/admin/page.tsx",
-      "line": 299,
+      "line": 305,
       "snippet": "mo-press inline-flex min-h-(--h-tap) items-center justify-center\n                      gap-1.5 rounded-(--radius-chip) border border-danger bg-danger/8\n        "
     },
     {
       "metric": "arbitraryValues",
       "file": "app/aide/page.tsx",
-      "line": 105,
+      "line": 101,
       "snippet": "mx-auto flex h-(--h-topbar) max-w-[900px] items-center border-b border-line-2 safe-top"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/aide/page.tsx",
-      "line": 114,
+      "line": 110,
       "snippet": "mx-auto max-w-[760px] py-12 sm:py-16"
     },
     {
@@ -88,31 +112,37 @@
     {
       "metric": "arbitraryValues",
       "file": "app/communities/[slug]/page.tsx",
-      "line": 216,
+      "line": 219,
       "snippet": "rounded-(--radius-chip) border border-line-3 px-2 py-0.5\n                  text-12 font-bold uppercase tracking-[0.12em] text-chalk-3"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/communities/[slug]/page.tsx",
-      "line": 260,
+      "line": 263,
       "snippet": "mb-1.5 text-12 font-bold uppercase tracking-[0.12em] text-chalk-3"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/communities/[slug]/page.tsx",
-      "line": 277,
+      "line": 286,
+      "snippet": "mb-2 h-(--h-tap) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5\n                text-15 font-semibold tracking-tight shadow-sh-1 placeho"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "app/communities/[slug]/page.tsx",
+      "line": 295,
       "snippet": "mb-2 w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3\n                text-15 leading-[1.6] shadow-sh-1 placeholder:text-chalk-4\n    "
     },
     {
       "metric": "arbitraryValues",
       "file": "app/communities/[slug]/page.tsx",
-      "line": 277,
+      "line": 295,
       "snippet": "mb-2 w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3\n                text-15 leading-[1.6] shadow-sh-1 placeholder:text-chalk-4\n    "
     },
     {
       "metric": "arbitraryValues",
       "file": "app/communities/[slug]/page.tsx",
-      "line": 554,
+      "line": 572,
       "snippet": "text-12 font-bold uppercase tracking-[0.12em] text-danger"
     },
     {
@@ -153,192 +183,6 @@
     },
     {
       "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 95,
-      "snippet": "mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_286px]"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 122,
-      "snippet": "space-y-4 lg:sticky lg:top-[calc(var(--h-topbar)+12px)]"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 157,
-      "snippet": "mt-3 max-w-[20ch] font-display text-26 font-bold leading-[1.03]\n        tracking-[-0.035em] text-chalk md:text-34"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 157,
-      "snippet": "mt-3 max-w-[20ch] font-display text-26 font-bold leading-[1.03]\n        tracking-[-0.035em] text-chalk md:text-34"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 157,
-      "snippet": "mt-3 max-w-[20ch] font-display text-26 font-bold leading-[1.03]\n        tracking-[-0.035em] text-chalk md:text-34"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 161,
-      "snippet": "mt-3 max-w-[48ch] text-13 leading-relaxed text-chalk-2"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 201,
-      "snippet": "absolute inset-0 rounded-[var(--radius-pill)] border border-line-2/80"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 202,
-      "snippet": "absolute inset-[15%] rounded-[var(--radius-pill)] border border-dashed border-line-2/70"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 202,
-      "snippet": "absolute inset-[15%] rounded-[var(--radius-pill)] border border-dashed border-line-2/70"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 203,
-      "snippet": "absolute inset-[32%] rounded-[var(--radius-pill)] border border-line-3/50"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 203,
-      "snippet": "absolute inset-[32%] rounded-[var(--radius-pill)] border border-line-3/50"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 209,
-      "snippet": "absolute left-1/2 top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-pill)] bg-signal"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 211,
-      "snippet": "absolute left-[24%] top-[62%] size-1 rounded-[var(--radius-pill)] bg-signal/70"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 211,
-      "snippet": "absolute left-[24%] top-[62%] size-1 rounded-[var(--radius-pill)] bg-signal/70"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 211,
-      "snippet": "absolute left-[24%] top-[62%] size-1 rounded-[var(--radius-pill)] bg-signal/70"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 212,
-      "snippet": "absolute left-[68%] top-[30%] size-1 rounded-[var(--radius-pill)] bg-signal/50"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 212,
-      "snippet": "absolute left-[68%] top-[30%] size-1 rounded-[var(--radius-pill)] bg-signal/50"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 212,
-      "snippet": "absolute left-[68%] top-[30%] size-1 rounded-[var(--radius-pill)] bg-signal/50"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 213,
-      "snippet": "absolute left-[72%] top-[70%] size-1 rounded-[var(--radius-pill)] bg-signal/40"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 213,
-      "snippet": "absolute left-[72%] top-[70%] size-1 rounded-[var(--radius-pill)] bg-signal/40"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 213,
-      "snippet": "absolute left-[72%] top-[70%] size-1 rounded-[var(--radius-pill)] bg-signal/40"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 214,
-      "snippet": "label-micro absolute inset-x-0 bottom-[6%] text-center text-chalk-4"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 236,
-      "snippet": "font-display text-15 font-bold tracking-[-0.01em] text-chalk"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 315,
-      "snippet": "hidden h-[3px] w-27.5 overflow-hidden rounded-[var(--radius-pill)] bg-line-2 sm:block"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 315,
-      "snippet": "hidden h-[3px] w-27.5 overflow-hidden rounded-[var(--radius-pill)] bg-line-2 sm:block"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 317,
-      "snippet": "block h-full rounded-[var(--radius-pill)] bg-signal"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 397,
-      "snippet": "mt-2.5 max-h-16 overflow-hidden card-code bg-void/90 px-3 py-2 font-mono text-12 leading-[1.5] text-page/85"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 449,
-      "snippet": "label-micro rounded-[var(--radius-pill)] border border-line-2 px-1.5 py-0.5 text-chalk-4"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 477,
-      "snippet": "grid size-9 place-items-center rounded-[var(--radius-pill)] card-flat-2 text-chalk-2"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 519,
-      "snippet": "mt-2.5 h-1 overflow-hidden rounded-[var(--radius-pill)] bg-line-2"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/decouvrir/page.tsx",
-      "line": 520,
-      "snippet": "h-full rounded-[var(--radius-pill)] bg-signal"
-    },
-    {
-      "metric": "arbitraryValues",
       "file": "app/error.tsx",
       "line": 30,
       "snippet": "w-full max-w-[460px] text-center"
@@ -358,104 +202,74 @@
     {
       "metric": "arbitraryValues",
       "file": "app/feed/page.tsx",
-      "line": 1019,
-      "snippet": "mx-auto flex w-full min-w-0 max-w-[1000px] items-start justify-center gap-6 overflow-x-clip"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/feed/page.tsx",
-      "line": 1020,
-      "snippet": "w-full min-w-0 max-w-[720px] shrink-0 sm:max-w-[620px]"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/feed/page.tsx",
-      "line": 1020,
-      "snippet": "w-full min-w-0 max-w-[720px] shrink-0 sm:max-w-[620px]"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/feed/page.tsx",
-      "line": 1022,
-      "snippet": "font-display text-20 font-semibold tracking-[-0.03em]"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/feed/page.tsx",
-      "line": 1090,
-      "snippet": "label-micro min-w-0 flex-1 leading-[1.5] text-chalk-4"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/feed/page.tsx",
-      "line": 1133,
-      "snippet": "mb-3 -mx-4 flex gap-0 overflow-x-auto border-b border-line-2 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/feed/page.tsx",
-      "line": 1133,
-      "snippet": "mb-3 -mx-4 flex gap-0 overflow-x-auto border-b border-line-2 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      "line": 1264,
+      "snippet": "label-micro border border-or bg-or px-3 py-1.5 text-ink\n                transition-[filter] hover:brightness-110"
     },
     {
       "metric": "focusVisibleUses",
       "file": "app/feed/page.tsx",
-      "line": 1172,
+      "line": 1283,
       "snippet": "min-h-(--h-tap) px-3 font-bold text-signal\n                hover:underline focus-visible:outline-2\n                focus-visible:outline-offset-2 focus-visible:"
     },
     {
       "metric": "focusVisibleUses",
       "file": "app/feed/page.tsx",
-      "line": 1172,
+      "line": 1283,
       "snippet": "min-h-(--h-tap) px-3 font-bold text-signal\n                hover:underline focus-visible:outline-2\n                focus-visible:outline-offset-2 focus-visible:"
     },
     {
       "metric": "focusVisibleUses",
       "file": "app/feed/page.tsx",
-      "line": 1172,
+      "line": 1283,
       "snippet": "min-h-(--h-tap) px-3 font-bold text-signal\n                hover:underline focus-visible:outline-2\n                focus-visible:outline-offset-2 focus-visible:"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/feed/page.tsx",
-      "line": 1342,
-      "snippet": "w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3\n              text-15 leading-[1.6] placeholder:text-chalk-4"
+      "line": 1480,
+      "snippet": "w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3\n              text-[16px] leading-[1.6] placeholder:text-chalk-4"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/feed/page.tsx",
-      "line": 1356,
-      "snippet": "inline-flex min-h-(--h-tap) items-center gap-1.5\n              rounded-(--radius-chip) border border-line-3 px-3 font-mono\n              text-12 font-bold upper"
+      "line": 1480,
+      "snippet": "w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3\n              text-[16px] leading-[1.6] placeholder:text-chalk-4"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/feed/page.tsx",
-      "line": 1392,
-      "snippet": "inline-flex min-h-(--h-tap) items-center gap-1.5\n              rounded-(--radius-chip) border border-line-3 px-3 font-mono\n              text-12 font-bold upper"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/feed/page.tsx",
-      "line": 1443,
+      "line": 1635,
       "snippet": "mt-2 text-12 leading-[1.5] text-danger"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/feed/page.tsx",
-      "line": 1447,
+      "line": 1639,
       "snippet": "mt-2 text-12 leading-[1.5] text-chalk-4"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/feed/page.tsx",
-      "line": 1494,
+      "line": 1687,
       "snippet": "absolute right-2 top-2 inline-flex size-11 items-center\n                  justify-center rounded-[var(--radius-pill)] border border-line-3 bg-void/80\n          "
     },
     {
       "metric": "arbitraryValues",
       "file": "app/feed/page.tsx",
-      "line": 1547,
+      "line": 1723,
       "snippet": "absolute right-2 top-2 inline-flex size-11 items-center justify-center rounded-[var(--radius-pill)] border border-line-3 bg-void/80 text-chalk shadow-sh-1 trans"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "app/feed/page.tsx",
+      "line": 1782,
+      "snippet": "max-h-40 overflow-auto rounded-(--radius-input) border\n                      border-line-3 bg-surface-2 px-3 py-2.5 font-mono text-12\n                      lead"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "app/feed/page.tsx",
+      "line": 1810,
+      "snippet": "w-full rounded-(--radius-input) border border-line-3\n                bg-surface-2 px-3.5 py-3 font-mono text-12 leading-[1.7]\n                shadow-sh-1 placeh"
     },
     {
       "metric": "arbitraryValues",
@@ -688,13 +502,25 @@
     {
       "metric": "arbitraryValues",
       "file": "app/ide/[project]/page.tsx",
-      "line": 924,
+      "line": 765,
+      "snippet": "da-fade-r da-no-fade flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-line-3 bg-surface-2/40 px-2.5 py-2 [scrollbar-width:none] [&::-webkit-s"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "app/ide/[project]/page.tsx",
+      "line": 765,
+      "snippet": "da-fade-r da-no-fade flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-line-3 bg-surface-2/40 px-2.5 py-2 [scrollbar-width:none] [&::-webkit-s"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "app/ide/[project]/page.tsx",
+      "line": 926,
       "snippet": "absolute inset-y-0 right-0 z-30 w-[min(19rem,88vw)] shadow-[-6px_0_24px_rgba(0,0,0,0.45)]"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/ide/[project]/page.tsx",
-      "line": 924,
+      "line": 926,
       "snippet": "absolute inset-y-0 right-0 z-30 w-[min(19rem,88vw)] shadow-[-6px_0_24px_rgba(0,0,0,0.45)]"
     },
     {
@@ -726,6 +552,18 @@
       "file": "app/login/page.tsx",
       "line": 179,
       "snippet": "font-display text-26 font-bold tracking-[-0.035em] text-chalk"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "app/login/page.tsx",
+      "line": 253,
+      "snippet": "grid grid-cols-1 gap-2 min-[480px]:grid-cols-2"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "app/login/page.tsx",
+      "line": 295,
+      "snippet": "grid grid-cols-1 gap-2 min-[480px]:grid-cols-2"
     },
     {
       "metric": "arbitraryValues",
@@ -916,7 +754,13 @@
     {
       "metric": "arbitraryValues",
       "file": "app/not-found.tsx",
-      "line": 13,
+      "line": 14,
+      "snippet": "flex min-h-dvh flex-col px-5 pb-[calc(96px+env(safe-area-inset-bottom))] sm:pb-0"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "app/not-found.tsx",
+      "line": 16,
       "snippet": "w-full max-w-[460px] text-center"
     },
     {
@@ -928,98 +772,122 @@
     {
       "metric": "arbitraryValues",
       "file": "app/notifications/page.tsx",
-      "line": 440,
+      "line": 464,
       "snippet": "w-[3px] shrink-0 bg-signal"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/notifications/page.tsx",
-      "line": 482,
+      "line": 506,
       "snippet": "translate-y-[1px]"
     },
     {
       "metric": "focusVisibleUses",
       "file": "app/page.tsx",
-      "line": 64,
-      "snippet": "inline-flex min-h-11 items-center gap-2.5 rounded-(--radius-chip) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+      "line": 74,
+      "snippet": "inline-flex min-h-(--h-tap) items-center gap-2.5 rounded-(--radius-chip) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
     },
     {
       "metric": "focusVisibleUses",
       "file": "app/page.tsx",
-      "line": 64,
-      "snippet": "inline-flex min-h-11 items-center gap-2.5 rounded-(--radius-chip) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+      "line": 74,
+      "snippet": "inline-flex min-h-(--h-tap) items-center gap-2.5 rounded-(--radius-chip) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
     },
     {
       "metric": "focusVisibleUses",
       "file": "app/page.tsx",
-      "line": 64,
-      "snippet": "inline-flex min-h-11 items-center gap-2.5 rounded-(--radius-chip) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+      "line": 74,
+      "snippet": "inline-flex min-h-(--h-tap) items-center gap-2.5 rounded-(--radius-chip) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/page.tsx",
-      "line": 68,
+      "line": 78,
       "snippet": "font-display text-lg font-bold tracking-[-0.04em]"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/page.tsx",
-      "line": 95,
-      "snippet": "mx-auto grid max-w-7xl gap-12 px-5 py-14 sm:py-20 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-16"
+      "line": 103,
+      "snippet": "grid gap-12 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-16"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/page.tsx",
-      "line": 100,
-      "snippet": "mt-4 max-w-[13ch] font-display text-4xl font-bold leading-[0.98] tracking-[-0.045em] sm:text-5xl"
+      "line": 108,
+      "snippet": "mt-4 max-w-[42ch] font-display text-4xl font-bold leading-[1.02] tracking-[-0.035em] sm:text-5xl lg:text-6xl"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/page.tsx",
-      "line": 100,
-      "snippet": "mt-4 max-w-[13ch] font-display text-4xl font-bold leading-[0.98] tracking-[-0.045em] sm:text-5xl"
+      "line": 108,
+      "snippet": "mt-4 max-w-[42ch] font-display text-4xl font-bold leading-[1.02] tracking-[-0.035em] sm:text-5xl lg:text-6xl"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/page.tsx",
-      "line": 100,
-      "snippet": "mt-4 max-w-[13ch] font-display text-4xl font-bold leading-[0.98] tracking-[-0.045em] sm:text-5xl"
+      "line": 108,
+      "snippet": "mt-4 max-w-[42ch] font-display text-4xl font-bold leading-[1.02] tracking-[-0.035em] sm:text-5xl lg:text-6xl"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/page.tsx",
-      "line": 200,
-      "snippet": "mt-3 font-display text-26 font-bold tracking-[-0.03em] sm:text-4xl"
+      "line": 112,
+      "snippet": "mt-6 max-w-[48ch] text-15 leading-relaxed text-chalk-2"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/page.tsx",
-      "line": 214,
-      "snippet": "grid gap-3 py-6 sm:grid-cols-[4rem_1fr_auto] sm:items-start sm:gap-6"
+      "line": 212,
+      "snippet": "mt-3 font-display text-3xl font-bold tracking-[-0.03em] sm:text-4xl"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/page.tsx",
-      "line": 240,
-      "snippet": "mt-3 max-w-[14ch] font-display text-26 font-bold tracking-[-0.03em] sm:text-4xl"
+      "line": 215,
+      "snippet": "mt-4 max-w-[52ch] text-13 leading-relaxed text-chalk-3"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/page.tsx",
-      "line": 240,
-      "snippet": "mt-3 max-w-[14ch] font-display text-26 font-bold tracking-[-0.03em] sm:text-4xl"
+      "line": 226,
+      "snippet": "grid gap-4 py-8 sm:grid-cols-[4rem_1fr_auto] sm:items-start sm:gap-8"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/page.tsx",
-      "line": 278,
-      "snippet": "font-display text-26 font-bold tracking-[-0.03em]"
+      "line": 235,
+      "snippet": "mt-2 max-w-[52ch] text-13 leading-relaxed text-chalk-2"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/page.tsx",
-      "line": 288,
-      "snippet": "inline-flex h-(--h-tap) shrink-0 items-center justify-center rounded-(--radius-input)\n              bg-signal px-5 text-13 font-bold shadow-sh-2 transition-tran"
+      "line": 255,
+      "snippet": "mt-3 font-display text-3xl font-bold tracking-[-0.03em] sm:text-4xl"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "app/page.tsx",
+      "line": 258,
+      "snippet": "mt-4 max-w-[52ch] text-13 leading-relaxed text-chalk-3"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "app/page.tsx",
+      "line": 282,
+      "snippet": "mt-4 inline-flex min-h-(--h-tap) items-center justify-center gap-1.5 rounded-(--radius-input) border border-signal bg-signal px-4 font-mono text-12 font-bold te"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "app/page.tsx",
+      "line": 297,
+      "snippet": "font-display text-3xl font-bold tracking-[-0.03em]"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "app/page.tsx",
+      "line": 300,
+      "snippet": "mt-3 max-w-[48ch] text-13 leading-relaxed text-chalk-3"
     },
     {
       "metric": "arbitraryValues",
@@ -1054,103 +922,85 @@
     {
       "metric": "arbitraryValues",
       "file": "app/profile/page.tsx",
-      "line": 136,
+      "line": 119,
       "snippet": "mb-3 text-sm leading-[1.5] text-chalk-3"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/profile/page.tsx",
-      "line": 147,
+      "line": 130,
       "snippet": "h-2.5 w-full overflow-hidden rounded-[var(--radius-pill)] bg-surface-2"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/profile/page.tsx",
-      "line": 150,
+      "line": 133,
       "snippet": "h-full rounded-[var(--radius-pill)] bg-(--gradient-amber-fire) shadow-(--shadow-sh-1)\n            transition-[width] duration-(--d-base) ease-(--ease-continuous"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/profile/page.tsx",
-      "line": 150,
+      "line": 133,
       "snippet": "h-full rounded-[var(--radius-pill)] bg-(--gradient-amber-fire) shadow-(--shadow-sh-1)\n            transition-[width] duration-(--d-base) ease-(--ease-continuous"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/profile/page.tsx",
-      "line": 458,
-      "snippet": "font-display text-26 font-bold tracking-[-0.04em] leading-tight"
+      "line": 432,
+      "snippet": "grid gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/profile/page.tsx",
-      "line": 493,
-      "snippet": "rounded-(--radius-chip) border-(--bw-thin) border-line-2\n                      bg-surface-2 px-2 py-1 text-12 font-semibold tracking-[0.06em]\n                  "
+      "line": 437,
+      "snippet": "truncate font-display text-3xl font-bold tracking-[-0.035em] leading-tight max-[359px]:text-[26px]"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/profile/page.tsx",
-      "line": 557,
-      "snippet": "mt-0.5 text-12 uppercase tracking-[0.08em] text-chalk-4"
+      "line": 437,
+      "snippet": "truncate font-display text-3xl font-bold tracking-[-0.035em] leading-tight max-[359px]:text-[26px]"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/profile/page.tsx",
-      "line": 619,
+      "line": 437,
+      "snippet": "truncate font-display text-3xl font-bold tracking-[-0.035em] leading-tight max-[359px]:text-[26px]"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "app/profile/page.tsx",
+      "line": 610,
       "snippet": "mo-rise mb-3 rounded-(--radius-card) border\n                      border-l-[6px] border-line-3 border-l-line-3 bg-surface px-4 py-4 shadow-sh-1"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/profile/page.tsx",
-      "line": 625,
-      "snippet": "mb-2 line-clamp-3 whitespace-pre-wrap text-13 leading-[1.6]"
+      "line": 616,
+      "snippet": "mb-2 line-clamp-3 whitespace-pre-wrap text-15 leading-[1.6] text-chalk-2"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/profile/page.tsx",
-      "line": 629,
-      "snippet": "mb-2 inline-flex items-center rounded-(--radius-chip) border\n                        border-line-3 bg-surface-3 px-2 py-0.5 font-mono text-12 font-bold\n        "
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/profile/page.tsx",
-      "line": 710,
+      "line": 701,
       "snippet": "mt-2.5 text-12 leading-[1.5] text-chalk-3"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/profile/page.tsx",
-      "line": 774,
+      "line": 765,
       "snippet": "mb-3 text-sm leading-[1.5] text-chalk-3"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/profile/page.tsx",
-      "line": 779,
-      "snippet": "text-12 font-semibold uppercase tracking-[0.06em]\n                      text-chalk-3"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/profile/page.tsx",
-      "line": 811,
-      "snippet": "rounded-(--radius-chip) border-(--bw-thin)\n                      border-line-3 px-1.5 py-0.5 font-mono text-12 font-bold\n                      uppercase trackin"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/profile/page.tsx",
-      "line": 818,
+      "line": 808,
       "snippet": "mb-3 text-sm leading-[1.5] text-chalk-3"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/profile/page.tsx",
-      "line": 908,
-      "snippet": "mb-2 font-mono text-12 font-bold uppercase\n                      tracking-[0.12em] text-chalk-4"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/profile/page.tsx",
-      "line": 920,
+      "line": 909,
       "snippet": "mb-3 text-sm leading-[1.5] text-chalk-3"
     },
     {
@@ -1204,109 +1054,91 @@
     {
       "metric": "arbitraryValues",
       "file": "app/projects/page.tsx",
-      "line": 462,
+      "line": 463,
       "snippet": "mb-4 h-(--h-input) w-full rounded-(--radius-input)\n            border border-line-3 bg-surface px-3.5 text-15 shadow-sh-1\n            transition-[transform,box-"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/projects/page.tsx",
-      "line": 462,
+      "line": 463,
       "snippet": "mb-4 h-(--h-input) w-full rounded-(--radius-input)\n            border border-line-3 bg-surface px-3.5 text-15 shadow-sh-1\n            transition-[transform,box-"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/projects/page.tsx",
-      "line": 478,
+      "line": 479,
       "snippet": "mb-4 w-full rounded-(--radius-input) border border-line-3\n            bg-surface px-3.5 py-3 text-15 shadow-sh-1\n            transition-[transform,box-shadow] p"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/projects/page.tsx",
-      "line": 478,
+      "line": 479,
       "snippet": "mb-4 w-full rounded-(--radius-input) border border-line-3\n            bg-surface px-3.5 py-3 text-15 shadow-sh-1\n            transition-[transform,box-shadow] p"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/projects/page.tsx",
-      "line": 494,
+      "line": 495,
       "snippet": "h-(--h-input) w-full rounded-(--radius-input)\n                border border-line-3 bg-surface px-3.5 text-15 shadow-sh-1\n                placeholder:text-chalk-"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/projects/page.tsx",
-      "line": 508,
+      "line": 509,
       "snippet": "h-(--h-input) w-full rounded-(--radius-input)\n                border border-line-3 bg-surface px-3 text-15 shadow-sh-1\n                focus:-translate-x-px foc"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/projects/page.tsx",
-      "line": 540,
+      "line": 541,
       "snippet": "mb-4 h-(--h-input) w-full rounded-(--radius-input)\n                border border-line-3 bg-surface px-3.5 text-15 shadow-sh-1\n                placeholder:text-c"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/projects/page.tsx",
-      "line": 620,
+      "line": 621,
       "snippet": "mb-4 h-(--h-input) w-full rounded-(--radius-input)\n                border border-line-3 bg-surface px-3 text-15 shadow-sh-1\n                focus:-translate-x-p"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/projects/page.tsx",
-      "line": 641,
+      "line": 642,
       "snippet": "mb-5 w-full rounded-(--radius-input) border border-line-3\n                bg-surface px-3.5 py-3 text-15 shadow-sh-1\n                placeholder:text-chalk-4\n  "
     },
     {
       "metric": "arbitraryValues",
-      "file": "app/projects/page.tsx",
-      "line": 707,
-      "snippet": "-mx-(--gutter) mb-3 flex items-center gap-2 overflow-x-auto\n        px-(--gutter) pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/projects/page.tsx",
-      "line": 707,
-      "snippet": "-mx-(--gutter) mb-3 flex items-center gap-2 overflow-x-auto\n        px-(--gutter) pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/projects/page.tsx",
-      "line": 709,
-      "snippet": "inline-flex shrink-0 items-center gap-1.5 font-mono text-12 uppercase tracking-[0.12em] text-chalk-4"
-    },
-    {
-      "metric": "arbitraryValues",
       "file": "app/register/page.tsx",
-      "line": 129,
+      "line": 126,
       "snippet": "relative z-1 w-full max-w-[520px]"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/register/page.tsx",
-      "line": 133,
+      "line": 130,
       "snippet": "font-display text-26 font-bold leading-none\n              tracking-[-0.05em] text-chalk"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/register/page.tsx",
-      "line": 151,
+      "line": 148,
       "snippet": "h-full flex-1 overflow-hidden rounded-[var(--radius-pill)] border\n              border-line-3 bg-surface-3"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/register/page.tsx",
-      "line": 186,
+      "line": 183,
       "snippet": "mb-1 font-display text-26 font-bold tracking-[-0.03em]"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/register/page.tsx",
-      "line": 288,
+      "line": 258,
       "snippet": "mb-1 font-display text-26 font-bold tracking-[-0.03em]"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/reinitialiser-mot-de-passe/page.tsx",
-      "line": 153,
+      "line": 152,
       "snippet": "relative z-1 w-full max-w-[400px]"
     },
     {
@@ -1318,37 +1150,25 @@
     {
       "metric": "arbitraryValues",
       "file": "app/search/page.tsx",
-      "line": 265,
+      "line": 264,
       "snippet": "h-(--h-tap) w-full rounded-(--radius-input) border\n                border-line-3 bg-surface pr-10 pl-8 text-15 shadow-sh-1\n                transition-[transform"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/search/page.tsx",
-      "line": 265,
+      "line": 264,
       "snippet": "h-(--h-tap) w-full rounded-(--radius-input) border\n                border-line-3 bg-surface pr-10 pl-8 text-15 shadow-sh-1\n                transition-[transform"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/search/page.tsx",
-      "line": 468,
+      "line": 467,
       "snippet": "inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-line-2 px-3 py-2 font-mono text-12\n                      text-chalk-2 transition-col"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/settings/page.tsx",
-      "line": 328,
-      "snippet": "flex shrink-0 overflow-hidden rounded-[var(--radius-chip)] border border-line-3"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/settings/page.tsx",
-      "line": 330,
-      "snippet": "block h-4 w-2.5 bg-[var(--sw-bg)]"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "app/settings/page.tsx",
-      "line": 358,
+      "line": 263,
       "snippet": "mo-rise mx-auto w-full max-w-[760px] px-5 py-8 sm:py-10"
     },
     {
@@ -1468,32 +1288,44 @@
     {
       "metric": "arbitraryValues",
       "file": "app/u/[pseudo]/page.tsx",
-      "line": 289,
+      "line": 301,
       "snippet": "font-display text-20 font-bold tracking-[-0.02em] text-chalk"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/u/[pseudo]/page.tsx",
-      "line": 434,
-      "snippet": "inline-flex items-center gap-1.5 rounded-(--radius-chip)\n                  border-(--bw-thin) border-line px-2 py-1 btn-action text-chalk-4\n                  tr"
+      "line": 425,
+      "snippet": "inline-flex min-h-(--h-tap) items-center gap-1.5 rounded-(--radius-input) border-(--bw-thin) border-line px-2.5 py-1 text-chalk-4 transition-[color,border-color"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/u/[pseudo]/page.tsx",
-      "line": 483,
+      "line": 470,
       "snippet": "mt-0.5 text-12 uppercase tracking-[0.08em] text-chalk-4"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/u/[pseudo]/page.tsx",
-      "line": 542,
+      "line": 529,
       "snippet": "mo-press inline-flex items-baseline gap-1.5 py-[2px]\n                    font-mono text-12 uppercase tracking-[0.12em] text-chalk-4\n                    transiti"
     },
     {
       "metric": "arbitraryValues",
       "file": "app/u/[pseudo]/page.tsx",
-      "line": 542,
+      "line": 529,
       "snippet": "mo-press inline-flex items-baseline gap-1.5 py-[2px]\n                    font-mono text-12 uppercase tracking-[0.12em] text-chalk-4\n                    transiti"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "app/u/[pseudo]/page.tsx",
+      "line": 552,
+      "snippet": "da-fade-r -mx-(--gutter) mb-3 flex gap-0 overflow-x-auto border-b border-line-2\n              px-(--gutter) [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "app/u/[pseudo]/page.tsx",
+      "line": 552,
+      "snippet": "da-fade-r -mx-(--gutter) mb-3 flex gap-0 overflow-x-auto border-b border-line-2\n              px-(--gutter) [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     },
     {
       "metric": "arbitraryValues",
@@ -1582,127 +1414,139 @@
     {
       "metric": "arbitraryValues",
       "file": "components/AppShell.tsx",
-      "line": 170,
+      "line": 179,
       "snippet": "flex min-h-[calc(100dvh-var(--h-banner,0px))] items-center justify-center"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/AppShell.tsx",
-      "line": 178,
+      "line": 187,
       "snippet": "min-h-[100dvh] bg-page"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/AppShell.tsx",
-      "line": 183,
-      "snippet": "font-display text-17 font-bold tracking-[-0.02em] leading-none"
+      "line": 192,
+      "snippet": "font-display text-15 font-bold tracking-[-0.02em] leading-none"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/AppShell.tsx",
-      "line": 204,
+      "line": 199,
+      "snippet": "inline-flex h-(--h-tap) items-center whitespace-nowrap rounded-(--radius-input)\n                px-2 font-mono text-11 text-chalk-2 hover:text-signal max-[359px"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "components/AppShell.tsx",
+      "line": 214,
       "snippet": "mx-auto w-full max-w-[720px] px-(--gutter) py-4"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/AppShell.tsx",
-      "line": 219,
+      "line": 255,
       "snippet": "min-h-[calc(100dvh-var(--h-banner,0px))]"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/AppShell.tsx",
-      "line": 223,
+      "line": 259,
       "snippet": "sticky top-[var(--h-banner,0px)] z-(--z-sticky) relative flex\n              h-(--h-topbar) items-stretch justify-between\n              border-b-(--bw-heavy) bor"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/AppShell.tsx",
-      "line": 269,
+      "line": 293,
+      "snippet": "font-display text-14 font-bold tracking-[-0.03em]"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "components/AppShell.tsx",
+      "line": 352,
       "snippet": "flex min-w-0 items-center gap-2 self-center px-(--gutter)\n                  text-chalk font-display text-15 font-semibold tracking-[-0.02em]"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/AppShell.tsx",
-      "line": 288,
-      "snippet": "font-display text-17 font-bold\n                  tracking-[-0.02em] leading-none"
+      "line": 371,
+      "snippet": "font-display text-15 font-bold\n                  tracking-[-0.02em] leading-none"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/AppShell.tsx",
-      "line": 339,
+      "line": 422,
       "snippet": "mx-auto flex w-full min-w-0 max-w-[1180px] items-start justify-center gap-6 px-(--gutter)"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/AppShell.tsx",
-      "line": 359,
+      "line": 442,
       "snippet": "h-[calc(100dvh-var(--h-topbar)-var(--h-banner,0px))] w-full max-w-none overflow-hidden"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/AppShell.tsx",
-      "line": 359,
+      "line": 442,
       "snippet": "min-h-[calc(100dvh-var(--h-topbar)-var(--h-banner,0px))] max-w-none"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/AppShell.tsx",
-      "line": 359,
+      "line": 442,
       "snippet": "min-h-[calc(100dvh-var(--h-topbar)-var(--h-banner,0px))] w-full max-w-[720px]"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/AppShell.tsx",
-      "line": 359,
+      "line": 442,
       "snippet": "min-h-[calc(100dvh-var(--h-topbar)-var(--h-banner,0px))] w-full max-w-[720px]"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/AppShell.tsx",
-      "line": 359,
+      "line": 442,
       "snippet": "max-w-[560px] min-h-0"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/AppShell.tsx",
-      "line": 359,
+      "line": 442,
       "snippet": "pb-[calc(var(--h-bottomnav)+var(--h-status)+var(--space-lg))]"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/AppShell.tsx",
-      "line": 375,
+      "line": 458,
       "snippet": "w-[19rem] shrink-0 pt-2"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/AppShell.tsx",
-      "line": 429,
+      "line": 516,
       "snippet": "glass-pill mo-press flex size-(--h-tap) items-center justify-center\n        rounded-[var(--radius-pill)] border-(--bw-thin) border-line-2/40 text-chalk\n        "
     },
     {
       "metric": "arbitraryValues",
       "file": "components/AppShell.tsx",
-      "line": 429,
+      "line": 516,
       "snippet": "glass-pill mo-press flex size-(--h-tap) items-center justify-center\n        rounded-[var(--radius-pill)] border-(--bw-thin) border-line-2/40 text-chalk\n        "
     },
     {
       "metric": "arbitraryValues",
       "file": "components/Avatar.tsx",
-      "line": 128,
+      "line": 196,
       "snippet": "font-mono text-15 font-bold uppercase\n          tracking-[0.14em] text-chalk"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/Avatar.tsx",
-      "line": 134,
+      "line": 202,
       "snippet": "max-w-[300px] break-words font-mono text-12\n            leading-[1.75] text-chalk-3"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/Avatar.tsx",
-      "line": 134,
+      "line": 202,
       "snippet": "max-w-[300px] break-words font-mono text-12\n            leading-[1.75] text-chalk-3"
     },
     {
@@ -1732,79 +1576,79 @@
     {
       "metric": "arbitraryValues",
       "file": "components/BottomNav.tsx",
-      "line": 128,
+      "line": 126,
       "snippet": "fixed inset-x-0 bottom-0 z-(--z-nav) grid grid-cols-5\n        h-(--h-bottomnav) items-stretch border-t-(--bw-heavy)\n        border-edge glass-strong pb-[env(saf"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/BottomNav.tsx",
-      "line": 179,
+      "line": 177,
       "snippet": "mo-press mx-0 my-1 flex min-w-0 flex-col items-center\n          justify-center gap-[4px] rounded-(--radius-chip) bg-signal\n          text-12 max-[340px]:text-12"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/BottomNav.tsx",
-      "line": 179,
+      "line": 177,
       "snippet": "mo-press mx-0 my-1 flex min-w-0 flex-col items-center\n          justify-center gap-[4px] rounded-(--radius-chip) bg-signal\n          text-12 max-[340px]:text-12"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/BottomNav.tsx",
-      "line": 340,
+      "line": 338,
       "snippet": "sticky top-[var(--h-banner,0px)] hidden h-[calc(100dvh-var(--h-banner,0px))]\n        w-59 shrink-0 flex-col rounded-(--radius-card) border-r-(--bw-heavy) border"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/BottomNav.tsx",
-      "line": 340,
+      "line": 338,
       "snippet": "sticky top-[var(--h-banner,0px)] hidden h-[calc(100dvh-var(--h-banner,0px))]\n        w-59 shrink-0 flex-col rounded-(--radius-card) border-r-(--bw-heavy) border"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/BottomNav.tsx",
-      "line": 345,
+      "line": 343,
       "snippet": "flex h-[calc(var(--h-topbar)-var(--h-safe-top))] shrink-0 items-center gap-2.5\n        border-b-(--bw-thin) border-line px-4"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/BottomNav.tsx",
-      "line": 348,
+      "line": 346,
       "snippet": "font-display text-17 font-bold\n          tracking-[-0.02em] leading-none text-chalk"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/BottomNav.tsx",
-      "line": 358,
+      "line": 356,
       "snippet": "mo-press ml-auto flex size-(--h-action) shrink-0 items-center\n              justify-center rounded-[var(--radius-pill)] border-(--bw-thin) border-line-2/40 text"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/BottomNav.tsx",
-      "line": 420,
+      "line": 418,
       "snippet": "absolute inset-y-0 left-0 w-[3px] origin-top border-signal"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/BottomNav.tsx",
-      "line": 456,
+      "line": 454,
       "snippet": "absolute inset-y-0 left-0 w-[3px] origin-top border-signal"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/BottomNav.tsx",
-      "line": 528,
+      "line": 526,
       "snippet": "block size-[5px] rounded-[var(--radius-pill)] bg-signal"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/BottomNav.tsx",
-      "line": 528,
+      "line": 526,
       "snippet": "block size-[5px] rounded-[var(--radius-pill)] bg-signal"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/BottomNav.tsx",
-      "line": 538,
+      "line": 536,
       "snippet": "mode-live block size-[5px] bg-phosphor"
     },
     {
@@ -1846,7 +1690,7 @@
     {
       "metric": "arbitraryValues",
       "file": "components/CodeBlock.tsx",
-      "line": 185,
+      "line": 295,
       "snippet": "code-line-no mr-3 inline-block w-[1.6em] text-right"
     },
     {
@@ -2032,43 +1876,49 @@
     {
       "metric": "arbitraryValues",
       "file": "components/CookieConsent.tsx",
+      "line": 96,
+      "snippet": "fixed inset-x-0 bottom-0 z-(--z-toast) max-h-[calc(100dvh-1rem)] overflow-y-auto border-t border-line-2 bg-surface p-3.5 shadow-sh-2 sm:p-5"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "components/CookieConsent.tsx",
       "line": 98,
       "snippet": "mx-auto max-w-[980px]"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/CookieConsent.tsx",
-      "line": 100,
+      "line": 99,
       "snippet": "max-w-[68ch]"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/CookieConsent.tsx",
-      "line": 168,
-      "snippet": "inline-flex h-(--h-tap) items-center justify-center rounded-(--radius-input)\n              bg-signal px-4 text-13 font-bold text-void shadow-sh-2 transition-tra"
+      "line": 158,
+      "snippet": "inline-flex h-10 sm:h-(--h-tap) items-center justify-center rounded-(--radius-input)\n              bg-signal px-3.5 text-12 sm:px-4 sm:text-13 font-bold text-vo"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/FloatingDock.tsx",
-      "line": 296,
+      "line": 295,
       "snippet": "pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden\n      justify-center min-[880px]:flex"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/FloatingDock.tsx",
-      "line": 340,
+      "line": 339,
       "snippet": "block size-[5px] rounded-full bg-signal"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/FloatingDock.tsx",
-      "line": 347,
+      "line": 346,
       "snippet": "mode-live block size-[5px] bg-phosphor"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/FloatingDock.tsx",
-      "line": 393,
+      "line": 392,
       "snippet": "floating-dock-bubble absolute bottom-[calc(100%+10px)]\n                    left-1/2 z-50 w-max min-w-52 rounded-2xl border\n                    border-edge p-1.5"
     },
     {
@@ -2295,12 +2145,6 @@
     },
     {
       "metric": "arbitraryValues",
-      "file": "components/LevelCelebration.tsx",
-      "line": 125,
-      "snippet": "mo-burst flex size-16 items-center justify-center rounded-[var(--radius-pill)]"
-    },
-    {
-      "metric": "arbitraryValues",
       "file": "components/MessageAttachments.tsx",
       "line": 45,
       "snippet": "mo-press flex size-(--h-input) shrink-0 items-center\n          justify-center rounded-[var(--radius-pill)] border border-line-3 bg-surface\n          text-chalk-"
@@ -2325,18 +2169,6 @@
     },
     {
       "metric": "arbitraryValues",
-      "file": "components/PostCard.tsx",
-      "line": 223,
-      "snippet": "tnum block whitespace-nowrap text-center font-mono text-12 leading-[1.5] text-chalk-4"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "components/PostCard.tsx",
-      "line": 332,
-      "snippet": "feed-post__text mb-2.5 text-15 leading-[1.6] break-words\n            whitespace-pre-wrap text-chalk-2"
-    },
-    {
-      "metric": "arbitraryValues",
       "file": "components/PostOwnerTools.tsx",
       "line": 85,
       "snippet": "mb-3 w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3\n            text-15 leading-[1.6] shadow-sh-1\n            transition-[transform"
@@ -2352,12 +2184,6 @@
       "file": "components/PostOwnerTools.tsx",
       "line": 85,
       "snippet": "mb-3 w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3\n            text-15 leading-[1.6] shadow-sh-1\n            transition-[transform"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "components/PostShareButton.tsx",
-      "line": 33,
-      "snippet": "ml-auto inline-flex items-center gap-1.5 rounded-(--radius-chip)\n          border-(--bw-thin) border-line px-2.5 py-2 min-h-(--h-action)\n          max-sm:min-h-"
     },
     {
       "metric": "arbitraryValues",
@@ -2584,19 +2410,19 @@
     {
       "metric": "arbitraryValues",
       "file": "components/PwaManager.tsx",
-      "line": 519,
+      "line": 479,
       "snippet": "size-14 rounded-[var(--radius-card)] border border-line-2"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/PwaManager.tsx",
-      "line": 546,
+      "line": 506,
       "snippet": "flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-pill)]\n                    border border-line-3 bg-surface font-mono text-xs font-bold te"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/PwaManager.tsx",
-      "line": 604,
+      "line": 564,
       "snippet": "flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-pill)]\n          bg-signal/15 text-signal"
     },
     {
@@ -2615,19 +2441,13 @@
       "metric": "arbitraryValues",
       "file": "components/RunOutput.tsx",
       "line": 159,
-      "snippet": "mo-breathe inline-block h-[1em] w-[0.55em] bg-signal/80"
+      "snippet": "mo-breathe inline-block h-[1em] w-[0.55em] bg-chalk"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/RunOutput.tsx",
       "line": 159,
-      "snippet": "mo-breathe inline-block h-[1em] w-[0.55em] bg-signal/80"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "components/RunOutput.tsx",
-      "line": 189,
-      "snippet": "mo-scan pointer-events-none absolute inset-x-0 top-[34px] h-px bg-signal/70"
+      "snippet": "mo-breathe inline-block h-[1em] w-[0.55em] bg-chalk"
     },
     {
       "metric": "arbitraryValues",
@@ -2778,12 +2598,6 @@
       "file": "components/StickerPicker.tsx",
       "line": 81,
       "snippet": "flex aspect-square w-full items-center justify-center\n                  rounded-(--radius-input) border border-line-2 bg-surface-2\n                  transition-"
-    },
-    {
-      "metric": "arbitraryValues",
-      "file": "components/StoryRail.tsx",
-      "line": 121,
-      "snippet": "border-[1.5px] border-dashed border-line-3 bg-surface"
     },
     {
       "metric": "arbitraryValues",
@@ -2975,13 +2789,13 @@
       "metric": "arbitraryValues",
       "file": "components/Toast.tsx",
       "line": 66,
-      "snippet": "pointer-events-none fixed inset-x-0 top-[calc(var(--h-topbar)+0.75rem)] z-[9999] flex flex-col items-center gap-2"
+      "snippet": "pointer-events-none fixed inset-x-0 top-[calc(var(--h-topbar)+0.75rem)] z-[9999] flex flex-col items-center gap-2 px-4 sm:px-(--gutter)"
     },
     {
       "metric": "arbitraryValues",
       "file": "components/Toast.tsx",
       "line": 66,
-      "snippet": "pointer-events-none fixed inset-x-0 top-[calc(var(--h-topbar)+0.75rem)] z-[9999] flex flex-col items-center gap-2"
+      "snippet": "pointer-events-none fixed inset-x-0 top-[calc(var(--h-topbar)+0.75rem)] z-[9999] flex flex-col items-center gap-2 px-4 sm:px-(--gutter)"
     },
     {
       "metric": "arbitraryValues",
@@ -3078,6 +2892,12 @@
       "file": "components/projects/ProjectMatchBits.tsx",
       "line": 63,
       "snippet": "mt-0.5 block font-mono text-12 uppercase tracking-[0.08em] text-chalk-4"
+    },
+    {
+      "metric": "arbitraryValues",
+      "file": "components/projects/ProjectsFilterBar.tsx",
+      "line": 47,
+      "snippet": "col-span-2 inline-flex items-center gap-1.5 font-mono text-12 uppercase tracking-[0.12em] text-chalk-4 sm:col-span-1"
     }
   ]
 }

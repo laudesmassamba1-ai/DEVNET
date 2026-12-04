@@ -41,8 +41,21 @@ import { fetchConnection } from "@/lib/github/connect";
 import { levelFor } from "@/lib/gamification";
 import type { Proof } from "@/lib/proofs";
 import type {
-  GithubConnection, PostWithAuthor, PublicGithubRepo, PublicProfile,
+  GithubConnection, PostWithAuthor, ProfileLink, PublicGithubRepo, PublicProfile,
 } from "@/lib/types";
+import { normalizeUrl } from "@/lib/link-preview";
+
+/**
+ * Les liens du profil viennent de la base, donc d'un client qui a pu
+ * contourner l'éditeur. On les refiltre au rendu : seuls les http(s)
+ * deviennent des ancres, le reste disparaît.
+ */
+function safeLinks(links: ProfileLink[] | undefined): ProfileLink[] {
+  return (links ?? []).flatMap((link) => {
+    const url = normalizeUrl(link.url);
+    return url ? [{ ...link, url }] : [];
+  });
+}
 
 /**
  * Onglets du profil public.
@@ -330,9 +343,9 @@ export default function PublicProfilePage({
 
         {/* Liens externes : de vraies ancres, ouvertes dans un nouvel onglet.
             Une liste vide ne laisse pas de titre orphelin. */}
-        {user && user.links && user.links.length > 0 && (
+        {user && safeLinks(user.links).length > 0 && (
           <ul className="mt-3 flex flex-wrap gap-2">
-            {user.links.map((link) => (
+            {safeLinks(user.links).map((link) => (
               <li key={link.url}>
                 <a
                   href={link.url}

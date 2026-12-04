@@ -61,7 +61,7 @@ function testDates() {
 
 function testLevels() {
   eq("0 point → palier 1", levelFor(0).level, 1);
-  eq("0 point → titre Nouveau", levelFor(0).title, "Nouveau");
+  eq("0 point → titre Compte neuf", levelFor(0).title, "Compte neuf");
   eq("59 points → encore palier 1", levelFor(59).level, 1);
   eq("60 points → palier 2", levelFor(60).level, 2);
   eq("150 points → palier 3", levelFor(150).level, 3);

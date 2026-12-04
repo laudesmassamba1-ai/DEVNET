@@ -552,6 +552,31 @@ export function PostCard({
               </span>
             </button>
 
+            {/* Le repost vit dans la ligne, pas seulement dans la feuille
+                des gestes rares : c'est un des quatre gestes du quotidien,
+                et un bouton caché est un bouton qui n'existe pas. Le mot
+                visible change d'état — « Republié » — pour que l'encre
+                rouge ne soit pas la seule à dire ce qui s'est passé. */}
+            <button
+              type="button"
+              onClick={() => onRepost?.(post.id)}
+              aria-pressed={reposted}
+              aria-label={
+                reposted
+                  ? "Republié — retirer de mon fil"
+                  : "Republier — ajouter à mon fil"
+              }
+              title={reposted ? "Retirer de mon fil" : "Republier dans mon fil"}
+              data-invert={reposted ? "mark" : "neutral"}
+              className={`${ACTION} da-rempli ${reposted ? "text-signal" : "text-chalk-3"}`}
+            >
+              <Motion key={String(reposted)} role="pop" as="span" delay={0}>
+                <Icon name="repost" size={15} strokeWidth={1.7} />
+              </Motion>
+              <span aria-hidden="true" className="hidden text-12 sm:inline">
+                {reposted ? "Republié" : "Republier"}
+              </span>
+            </button>
           </div>
           <div className="ml-auto flex flex-wrap items-center">
             <button
@@ -593,21 +618,9 @@ export function PostCard({
 
         <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Actions">
           <div className="grid gap-1 px-(--gutter) pb-2">
-            {/* Les deux gestes d'approbation ont quitté la ligne
-                d'actions — trois mots sur la mesure, pas cinq — sans
-                disparaître : ils restent à portée, dans la feuille. */}
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                onRepost?.(post.id);
-              }}
-              aria-pressed={reposted}
-              className={`${MENU_ROW}${reposted ? " text-signal" : ""}`}
-            >
-              <Icon name="repost" size={15} strokeWidth={1.7} />
-              {reposted ? "Retirer de mon fil" : "Republier dans mon fil"}
-            </button>
+            {/* Le repost est dans la ligne d'actions, au même rang que
+                les autres bascules. Citer et réagir restent ici : deux
+                gestes qui demandent un choix, pas un appui. */}
             <div className={MENU_ROW}>
               <span className="mr-1">Réagir</span>
               <ReactionPicker

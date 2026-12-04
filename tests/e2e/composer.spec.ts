@@ -32,13 +32,25 @@ test.describe("publication", () => {
   });
 
 
+  test("le repost a son bouton dans la ligne d'actions", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await demoSession(page);
+
+    await page.goto("/feed", { waitUntil: "domcontentloaded" });
+    const repost = page.getByRole("button", { name: /^Republier/ }).first();
+    await expect(repost).toBeVisible({ timeout: 30_000 });
+    await expect(repost).toHaveAttribute("aria-pressed", "false");
+    await expect(repost).toHaveAttribute("title", "Republier dans mon fil");
+  });
+
   test("publie un titre et rend les adresses du texte cliquables", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await demoSession(page);
 
     await page.goto("/feed", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("button", { name: "Publier" }).first()).toBeVisible({ timeout: 30_000 });
-    await page.getByRole("button", { name: "Publier" }).first().click();
+    const publish = page.getByRole("button", { name: "Publier", exact: true }).first();
+    await expect(publish).toBeVisible({ timeout: 30_000 });
+    await publish.click();
 
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
@@ -46,7 +58,7 @@ test.describe("publication", () => {
     await page
       .getByLabel("Texte de la publication")
       .fill("Voir exemple.com/fil, puis écris à koffi@exemple.com si le rendu casse.");
-    await dialog.getByRole("button", { name: "Publier" }).click();
+    await dialog.getByRole("button", { name: "Publier", exact: true }).click();
 
     const heading = page.getByRole("heading", { name: "Le lien qui ne menait nulle part" });
     await expect(heading).toBeVisible({ timeout: 15_000 });

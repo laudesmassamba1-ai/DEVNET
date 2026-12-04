@@ -68,6 +68,13 @@ function weightOf(strokeWidth: number, fill: string, size: number, name: string)
      la barre et des actions (15-19 px), pas les micro-glyphes en ligne.
      La taille fait partie du dessin, pas seulement de l'échelle. */
   if (fill !== "none" && fill !== "") return "fill";
+  /* `strokeWidth` est l'API historique des écrans. Un appel qui demande
+     explicitement un trait épais (≥ 2) ou fin (≤ 1,2) doit se voir dans
+     la graisse Phosphor : sinon le paramètre est un mensonge et deux
+     états visuels rendent le même dessin. La valeur par défaut (1,7)
+     garde la famille pleine de la charte. */
+  if (strokeWidth >= 2) return "bold";
+  if (strokeWidth > 0 && strokeWidth <= 1.2) return "light";
   /* Un `+` n'est pas une forme à remplir : c'est un symbole. En famille
      pleine, le Plus de Phosphor devient un **carré arrondi évidé** d'un
      `+` — un carreau d'encre, pas une croix. Il se lit en trait **gras** :

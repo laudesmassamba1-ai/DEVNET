@@ -18,8 +18,8 @@ const PERKS: Perk[] = [
   { id: "p6", level: 6, title: "Pédagogue distingué", description: "Ta parole pèse plus dans les échanges.", icon: "groups", accent: "gold" },
   { id: "p7", level: 7, title: "Voix architecte", description: "Accès à des espaces de réflexion et visibilité renforcée.", icon: "layers", accent: "violet" },
   { id: "p8", level: 8, title: "Bouclier de confiance", description: "Protection et priorisation sur le signalement/fiabilité.", icon: "lock", accent: "ruby" },
-  { id: "p9", level: 9, title: "Ambassadeur", description: "Influence élargie et mise en avant dans l'annuaire.", icon: "globe", accent: "cyan" },
-  { id: "p10", level: 10, title: "Légende", description: "Statut exceptionnel, aura premium sur tout le réseau.", icon: "trophy", accent: "legend" },
+  { id: "p9", level: 9, title: "Mainteneur", description: "Influence élargie et mise en avant dans l'annuaire.", icon: "globe", accent: "cyan" },
+  { id: "p10", level: 10, title: "Ancien", description: "Le palier le plus haut ; il vient avec la durée.", icon: "trophy", accent: "legend" },
 ];
 
 export function perksForXp(xp: number): { level: number; unlocked: Perk[]; next?: Perk } {

@@ -33,6 +33,7 @@ import { cachedQuery, invalidateCache, peekCachedQuery } from "@/lib/queryCache"
 import { fetchProjectsByUser, summarizeRepoScores } from "@/lib/repo";
 import { api } from "@/lib/api/client";
 import { updateProfile } from "@/lib/api/profile";
+import { normalizeUrl } from "@/lib/link-preview";
 import { useSession } from "@/hooks/useSession";
 import { useProgress } from "@/hooks/useProgress";
 import { loadLeaderboard, type LeaderEntry } from "@/lib/progress";
@@ -967,19 +968,13 @@ function EditForm({
   }
 
   /** Ajoute un préfixe `https://` aux URL saisies sans schéma (« github.com/… »). */
-  function normalizeUrl(raw: string): string {
-    const url = raw.trim();
-    if (!url) return "";
-    return /^[a-z]+:\/\//i.test(url) ? url : `https://${url}`;
-  }
-
   async function save() {
     const cleanPrenom = prenom.trim();
     if (!cleanPrenom) return toast("Le prénom ne peut pas être vide", "err");
 
     setSaving(true);
     const cleanLinks: ProfileLink[] = links
-      .map((l) => ({ label: l.label.trim(), url: normalizeUrl(l.url) }))
+      .map((l) => ({ label: l.label.trim(), url: normalizeUrl(l.url) ?? "" }))
       .filter((l) => l.url)
       .map((l) => ({ label: l.label || l.url.replace(/^https?:\/\//, ""), url: l.url }));
 

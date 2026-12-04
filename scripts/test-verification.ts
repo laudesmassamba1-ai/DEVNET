@@ -77,10 +77,10 @@ function testShapes() {
     eq(`palier ${i + 1} reprend le motto de LEVELS`, tier.motto, LEVELS[i].motto);
   });
 
-  // La citation du docstring : « Bâtisseur » au 5, « Ambassadeur » au 9.
-  eq("palier 5 = Bâtisseur", VERIFY_TIERS[4].label, "Bâtisseur");
-  eq("palier 9 = Ambassadeur", VERIFY_TIERS[8].label, "Ambassadeur");
-  eq("palier 10 = Légende", VERIFY_TIERS[9].label, "Légende");
+  // La citation du docstring : les titres viennent de LEVELS.
+  eq("palier 5 = Contributeur", VERIFY_TIERS[4].label, "Contributeur");
+  eq("palier 9 = Mainteneur", VERIFY_TIERS[8].label, "Mainteneur");
+  eq("palier 10 = Ancien", VERIFY_TIERS[9].label, "Ancien");
 
   // Étiquettes et clés : jamais deux badges qui se ressemblent.
   const labels = ALL_VERIFY_BADGES.map((b) => b.label);
@@ -109,7 +109,7 @@ function testShapes() {
     shapes,
   );
   eq("le cachet de base est rond", VERIFY_BASE.shape, "round");
-  eq("la Légende porte le sceau", VERIFY_TIERS[9].shape, "seal");
+  eq("le dernier palier porte le sceau", VERIFY_TIERS[9].shape, "seal");
   eq("le Gardien porte le bouclier", VERIFY_TIERS[7].shape, "shield");
 }
 
@@ -159,11 +159,11 @@ function testBadgeFor() {
   eq("vérifié sans XP → palier 1", badgeFor({ verified: true }, 0)?.index, 1);
 
   // L'administrateur garde son palier : le remplacer par le cachet de
-  // base recouvrait le sceau d'un compte de Légende. La distinction
+  // base recouvrait le sceau d'un compte du dernier palier. La distinction
   // officielle est l'anneau (`admin`), pas un cachet de substitution.
   const legendAdmin = badgeFor({ verified: true, is_admin: true }, 10 ** 6);
   eq("administrateur de haut palier → son palier", legendAdmin?.index, 10);
-  eq("…avec le sceau de Légende", legendAdmin?.shape, "seal");
+  eq("…avec le sceau du dernier palier", legendAdmin?.shape, "seal");
   eq("…et l'anneau officiel", legendAdmin?.admin, true);
   eq(
     "administrateur sans XP → palier 1, pas le cachet de base",

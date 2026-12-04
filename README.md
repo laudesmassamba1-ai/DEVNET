@@ -329,7 +329,7 @@ les cas dégénérés qu'aucun écran ne visitera : série rompue depuis un an, 
 ### Paliers
 
 Dix paliers à seuils Fibonacci — 0, 60, 150, 320, 600, 1050, 1700, 2700,
-4200, 6500 — de **Nouveau** à **Légende**. Le coût d'un palier monte plus
+4200, 6500 — de **Compte neuf** à **Ancien**. Le coût d'un palier monte plus
 vite que le précédent : la courbe accélère puis se calme, au lieu d'une
 longue plate suivie d'un mur.
 

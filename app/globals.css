@@ -167,29 +167,27 @@
   --default-transition-duration: 220ms;
 
   /* ── Durées : une échelle courte, pas une liste de valeurs arbitraires ──
-     Elles ont été doublées : à 140 ms, un survol se voyait à peine et un
-     déplacement d'un pixel donnait un hoquet. Un geste doit se **lire** —
-     assez long pour être su de l'œil, assez court pour ne jamais faire
-     attendre. C'est la différence entre un instrument et un jouet à
-     ressort : ni la vitesse brute, ni le rebond, mais le tempo juste. */
-  --d-instant: 160ms;   /* réaction immédiate (press) */
-  --d-fast: 280ms;   /* micro-feedback (survol, toggle) */
-  --d-base: 420ms;   /* un changement d'état */
-  --d-slow: 600ms;   /* un déplacement, une entrée */
-  --d-enter: 560ms;   /* un contenu qui apparaît */
-  --d-scene: 760ms;   /* une scène entière */
-  --d-story:  6000ms;   /* durée d'une story */
-  --d-caret:  1060ms;   /* cadence du clignotement du curseur */
-  --d-orbit:  1100ms;   /* une révolution complète (attente, chargement) */
-  --d-burst: 300ms; /* éclat d'une réaction posée */
- --d-trace: 1050ms; /* tracé du signe DevNet */
- --d-node: 820ms; /* pose de la pastille du signe */
- --d-node-delay: 260ms; /* temps mort avant la pastille */
-  /* Le filet qui se trace sous un titre : un temps long, le seul du
-     système, parce qu'il ne répond à personne — il déclare une section.
-     Il était écrit 700 ms d'un côté, 760 ms de l'autre : deux durées
-     pour un seul geste. */
-  --d-trait: 960ms;
+     La norme borne toute animation d'interface à 300 ms : les jetons de
+     surface restent dans cette fenêtre, et seules les durées longues
+     (`--d-story`, `--d-caret`, `--d-orbit`) la dépassent — elles ne
+     concernent jamais une surface. Un geste doit se **lire** — assez long
+     pour être su de l'œil, assez court pour ne jamais faire attendre. */
+  --d-instant: 90ms;    /* réaction immédiate (press) */
+  --d-fast: 140ms;      /* micro-feedback (survol, toggle) */
+  --d-base: 180ms;      /* un changement d'état */
+  --d-slow: 200ms;      /* un déplacement, une entrée */
+  --d-enter: 180ms;     /* un contenu qui apparaît */
+  --d-scene: 200ms;     /* une scène entière */
+  --d-story: 6000ms;    /* durée d'une story */
+  --d-caret: 1060ms;    /* cadence du clignotement du curseur */
+  --d-orbit: 1100ms;    /* une révolution complète (attente, chargement) */
+  --d-burst: 300ms;     /* éclat d'une réaction posée */
+  --d-trace: 260ms;     /* tracé du signe DevNet */
+  --d-node: 220ms;      /* pose de la pastille du signe */
+  --d-node-delay: 120ms; /* temps mort avant la pastille */
+  /* Le filet qui se trace sous un titre déclare une section : il reste
+     sous la borne des 300 ms, comme le reste du système. */
+  --d-trait: 280ms;
 
   /* ── Rythme de cascade ──
      La cascade est calculée en JavaScript (`Stagger`), pas en CSS : les
