@@ -19,8 +19,7 @@ import type { IconName } from "@/components/Icon";
  *
  * Où sont passées les onze entrées :
  *
- *   Découvrir     → le panneau droit (sujets, bâtisseurs) + la recherche.
- *                   C'est du contenu, pas une destination.
+ *   Découvrir     → retirée : la page répétait le fil sous un autre nom.
  *   Signets       → Profil · Signets
  *   Paramètres    → Profil · Paramètres
  *   Notifications → la cloche de la barre du haut, qui ouvre un panneau.

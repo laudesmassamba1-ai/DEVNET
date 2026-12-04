@@ -47,10 +47,9 @@ const TABS: DockTab[] = [
   {
     label: "Fil",
     icon: "home",
-    match: ["/feed", "/decouvrir", "/signets"],
+    match: ["/feed", "/signets"],
     items: [
       { href: "/feed", label: "Fil principal", icon: "home" },
-      { href: "/decouvrir", label: "Découvrir", icon: "compass" },
       { href: "/signets", label: "Signets", icon: "bookmark" },
     ],
   },

@@ -75,20 +75,20 @@ test("mouvement réduit : les entrées restent visibles (mo-pre levé)", async (
   expect(hidden, "cartes invisibles sous mouvement réduit").toBe(0);
 });
 
-test("niveau essentiel : l'ambiance continue est coupée, le chargement reste", async ({ page }) => {
+test("niveau essentiel : aucune ambiance continue ne subsiste", async ({ page }) => {
   await demoSession(page);
   await page.addInitScript(() => {
     localStorage.setItem("devnet:motion-level", "essentiel");
   });
-  await page.goto("/decouvrir", { waitUntil: "domcontentloaded" });
+  await page.goto("/feed", { waitUntil: "domcontentloaded" });
   // La session démo peut se poser après la première garde de coque :
   // un renvoi vers /login est alors possible. On attend la vraie
-  // surface (le sonar), et on repart une fois si nécessaire.
+  // surface, et on repart une fois si nécessaire.
   try {
-    await page.waitForSelector("[data-sonar]", { timeout: 6_000 });
+    await page.waitForSelector("[data-feed], article", { timeout: 6_000 });
   } catch {
-    await page.goto("/decouvrir", { waitUntil: "domcontentloaded" });
-    await page.waitForSelector("[data-sonar]", { timeout: 6_000 });
+    await page.goto("/feed", { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("[data-feed], article", { timeout: 6_000 });
   }
   await page.waitForTimeout(1_500);
 
@@ -101,16 +101,15 @@ test("niveau essentiel : l'ambiance continue est coupée, le chargement reste", 
         const effect = animation.effect as KeyframeEffect | null;
         return String(effect?.target?.className ?? "?");
       });
-    // Le sonar est l'ambiance continue de Découvrir : coupée au niveau
-    // « essentiel ». Tout autre boucle non autorisée est une régression.
-    const sonarStill = looping.some((label) => /sonar/.test(label));
+    // Au niveau « essentiel », aucune ambiance ne boucle : seuls les
+    // indicateurs de chargement restent. Toute autre boucle est une
+    // régression — y compris le sonar de Découvrir, qui n'existe plus.
     const disallowed = looping.filter(
-      (label) => !/sonar-sweep|spin|pulse|scan|skeleton|shimmer|loading|caret/i.test(label),
+      (label) => !/spin|pulse|scan|skeleton|shimmer|loading|caret/i.test(label),
     );
-    return { level: root.dataset.motionLevel, sonarStill, disallowed };
+    return { level: root.dataset.motionLevel, disallowed };
   });
 
   expect(state.level).toBe("essentiel");
-  expect(state.sonarStill, "le sonar tourne encore au niveau essentiel").toBe(false);
   expect(state.disallowed, `boucles non autorisées : ${state.disallowed.join(", ")}`).toEqual([]);
 });

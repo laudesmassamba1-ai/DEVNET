@@ -666,3 +666,53 @@ Retiré : bouton « Exécuter » + `Ctrl ↵`, réglage d'affichage (compact/con
 Vérifié dans le DOM (fil, code, messages, profil) : 0 texte tronqué, 0 débordement, 0 élément collé.
 Portes : tsc 0, da-check OK, contraste tenu, ui-lint tenu, motion-check tenu, cliquet tenu, a11y 4/4, layout 6/6.
 Hors périmètre : `degrade: 3` au cliquet = les trois textures de gouttière, l'exception de la charte. Les 29 rayons non nuls restants sont hors surfaces DA (admin, dock mobile), comptés au cliquet.
+
+## Round 16 · Découvrir retirée, gardes remises d'aplomb (2026-12-03, agent C)
+Mission (demande utilisateur, verbatim) : « supprime les fichiers et l'onglet de
+découverte / vivier ». Appliqué tel quel, sans toucher aux autres surfaces.
+
+Supprimés :
+- `app/decouvrir/page.tsx` et `app/decouvrir/layout.tsx` (dossier retiré) ;
+- `lib/discover.ts` — son unique consommateur était cette page ;
+  `fetchDiscoverProjects` reste dans `lib/repo.ts`, /projects s'en sert.
+
+Retiré des navigations (5 portes, toutes vérifiées par grep) :
+`components/AppShell.tsx` (barre large + raccourci clavier `v`, supprimé
+puisqu'il ne menait plus qu'à un 404), `components/BottomNav.tsx` (LINKS et
+MOBILE_MORE_LINKS), `components/FloatingDock.tsx` (onglet Fil : 3 → 2 items,
+`match` nettoyé), `components/RouteWarmup.tsx`, `app/page.tsx` (lien
+« Explorer » de la nav publique). `lib/nav.ts` documente la raison.
+
+Tests :
+- `tests/e2e/layout.spec.ts` : `/decouvrir` sort des 12 routes (36 pages) ;
+- `tests/e2e/motion.spec.ts` : le test « niveau essentiel » s'appuyait sur
+  `[data-sonar]`, qui vivait dans Découvrir. Il vise désormais `/feed` et
+  garde son intention : aucune boucle hors indicateurs de chargement. La
+  regex n'exempte plus `sonar-sweep`, qui n'existe plus.
+
+Deux défauts trouvés en chemin, corrigés :
+- `components/MonacoCodeEditor.tsx` — « Tape @ pour mentionner » à 11 px
+  faisait échouer `layout.spec` à 360 et 390 px (2 échecs sur 6 avant la
+  passe, 6/6 après). Passé à 12 px (texte et `kbd`).
+- `lib/verification.ts` — les commentaires des paliers citaient des titres
+  qui ne sont plus ceux de `LEVELS` (« Bâtisseur », « Ambassadeur »,
+  « Légende », et deux fois « Contributeur »). Les libellés sont retirés :
+  seul l'indice reste, le titre se lit dans `LEVELS`.
+
+Mesures : valeurs arbitraires 493 → **462** (la page en portait 31), pages
+37 → 36, fichiers 306 → 304. Cliquet tenu (18 indicateurs), non remonté ;
+`ratchet.json` garde ses plafonds, `ux-metrics.json` et `ux-details.json`
+sont régénérés par `npm run ux:scan`.
+
+Portes : `tsc --noEmit` 0, eslint 0, `ux:check` tenu, `npm test` vert,
+`npm run build` exit 0 (aucune trace de `/decouvrir` dans la sortie),
+`layout.spec` 6/6, `motion.spec` 4/4, `test:navigation` 199, `test:pwa` 217.
+
+Note d'outillage : `tsc` échoue tant que `.next`, `.next-dev` et `.next-perf`
+contiennent les types générés de l'ancienne route. `npx next typegen` ne
+suffit pas — ces dossiers sont des artefacts ignorés par git, à supprimer
+avant de conclure à une régression de typage.
+
+Hors périmètre, non touché : `/search`, `/projects` (onglet « Découvrir »
+interne) et `/communities` gardent leurs propres libellés « Découvrir », qui
+sont des sections de page et non cette route.

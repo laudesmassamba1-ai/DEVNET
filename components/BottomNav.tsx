@@ -13,7 +13,6 @@ import { OPEN_POST_COMPOSER_EVENT } from "@/lib/ui-events";
 
 const LINKS: { href: string; label: string; icon: IconName; key: string }[] = [
   { href: "/feed", label: "Fil", icon: "feed", key: "fil" },
-  { href: "/decouvrir", label: "Découvrir", icon: "compass", key: "decouvrir" },
   { href: "/search", label: "Recherche", icon: "search", key: "recherche" },
   { href: "/groups", label: "Groupes", icon: "groups", key: "groupes" },
   { href: "/messages", label: "Messages", icon: "messages", key: "messages" },
@@ -21,8 +20,8 @@ const LINKS: { href: string; label: string; icon: IconName; key: string }[] = [
 ];
 
 // Cinq destinations au maximum : au-delà, les libellés se tronquent et la
-// barre cesse d'être lisible à 320 px. Découvrir reste accessible depuis la
-// feuille « Plus » et depuis la recherche du fil.
+// barre cesse d'être lisible à 320 px. Les autres destinations restent
+// accessibles depuis la feuille « Plus » de la barre mobile.
 const MOBILE_LINKS: { href: string; label: string; icon: IconName }[] = [
   { href: "/feed", label: "Fil", icon: "feed" },
   { href: "/messages", label: "Messages", icon: "messages" },
@@ -30,7 +29,6 @@ const MOBILE_LINKS: { href: string; label: string; icon: IconName }[] = [
 ];
 
 const MOBILE_MORE_LINKS: { href: string; label: string; icon: IconName }[] = [
-  { href: "/decouvrir", label: "Découvrir", icon: "compass" },
   { href: "/search", label: "Recherche", icon: "search" },
   { href: "/groups", label: "Groupes", icon: "groups" },
   { href: "/communities", label: "Communautés", icon: "globe" },

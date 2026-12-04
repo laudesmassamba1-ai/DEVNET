@@ -90,9 +90,6 @@ export default async function LandingPage() {
             <a href="#public" className="inline-flex min-h-(--h-tap) items-center hover:text-chalk transition-colors duration-(--d-fast)">
               Pour qui
             </a>
-            <Link href="/decouvrir" className="inline-flex min-h-(--h-tap) items-center hover:text-chalk transition-colors duration-(--d-fast)">
-              Explorer
-            </Link>
           </nav>
 
           <div className="ml-auto md:ml-0">

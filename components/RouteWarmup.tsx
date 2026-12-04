@@ -22,7 +22,6 @@ import { OFFLINE_CACHE_PURGED_EVENT } from "@/lib/offline-cache";
  */
 const ROUTES = [
   "/feed",
-  "/decouvrir",
   "/search",
   "/groups",
   "/messages",

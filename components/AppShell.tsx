@@ -26,7 +26,6 @@ const KEY_FOCUS: Record<string, string> = {
   s: "/search",
   p: "/profile",
   b: "/signets",
-  v: "/decouvrir",
 };
 
 /**
@@ -305,7 +304,6 @@ export function AppShell({
               >
                 {([
                   ["/feed", "Fil", "home"],
-                  ["/decouvrir", "Découvrir", "compass"],
                   ["/projects", "Projets", "folder"],
                   ["/groups", "Groupes", "groups"],
                   ["/messages", "Messages", "messages"],

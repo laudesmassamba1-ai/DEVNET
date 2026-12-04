@@ -25,7 +25,6 @@ const ROUTES = [
   "/groups",
   "/communities",
   "/projects/p-1",
-  "/decouvrir",
   "/notifications",
   "/signets",
   "/aide",
