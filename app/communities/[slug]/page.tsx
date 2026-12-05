@@ -188,10 +188,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
       .on("postgres_changes", {
         event: "*", schema: "public", table: "community_post_votes",
         filter: `community_id=eq.${community.id}`,
-      }, () => {
-        void fetchCommunityVotes(community.id, (posts ?? []).map((post) => post.id), profile?.id ?? null)
-          .then(setCommunityVotes);
-      })
+      }, () => void refresh())
       .subscribe();
 
     // La communauté est aussi un espace partagé : les membres et le nombre
