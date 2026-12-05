@@ -115,6 +115,7 @@ const COMPOSITE_KEYS: Record<string, string[]> = {
   follows: ["follower_id", "followee_id"],
   group_members: ["group_id", "user_id"],
   community_members: ["community_id", "user_id"],
+  community_pinned_posts: ["community_id", "post_id"],
   conversation_members: ["conversation_id", "user_id"],
   // Depuis la migration 019, la clé de `project_sessions` est la paire
   // (projet, personne) : une session est une personne dans un projet, pas
@@ -381,6 +382,9 @@ const READ_RULES: Record<string, (row: Row, me: string, store: DemoStore) => boo
   // portée que le fil qu'elle sert à modérer.
   community_members: (row: Row, me: string, store: DemoStore): boolean =>
     canReadCommunity(store, row.community_id, me),
+  // Les épingles suivent la visibilité du fil, jamais celle de la personne qui les pose.
+  community_pinned_posts: (row: Row, me: string, store: DemoStore): boolean =>
+    canReadCommunity(store, row.community_id, me),
 };
 
 /**
@@ -514,6 +518,9 @@ const DELETE_ROW_RULES: Record<string, (row: Row, me: string, store: DemoStore) 
   community_members: (row: Row, me: string, store: DemoStore): boolean =>
     row.user_id === me || isCommunityStaff(store, row.community_id, me),
 
+  community_pinned_posts: (row: Row, me: string, store: DemoStore): boolean =>
+    isCommunityStaff(store, row.community_id, me),
+
   // `communities_delete` (028) : le créateur, et lui seul. Supprimer une
   // communauté n'emporte pas ses posts (`on delete set null`) : seul le
   // rayon ferme, les textes restent.
@@ -633,6 +640,13 @@ const INSERT_ROW_RULES: Record<string, (candidate: Row, me: string, store: DemoS
   community_members: (candidate: Row, me: string, store: DemoStore): boolean =>
     (candidate.user_id === me && candidate.role === "member") ||
     isCommunityStaff(store, candidate.community_id, me),
+
+  community_pinned_posts: (candidate: Row, me: string, store: DemoStore): boolean =>
+    candidate.pinned_by === me &&
+    isCommunityStaff(store, candidate.community_id, me) &&
+    store.posts.some((post) =>
+      post.id === candidate.post_id && post.community_id === candidate.community_id
+    ),
 
   // `extensions_insert` (029) : on ne publie un manifeste que sous son propre
   // nom — `auth.uid() = owner_id`.
