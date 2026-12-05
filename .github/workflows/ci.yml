@@ -30,6 +30,7 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm run test:media-security
       - run: npm run test:story-playback
+      - run: npm run test:pwa
       - run: npm run verify:ui
       - run: npx playwright install --with-deps chromium
       - run: npm run verify:ui:browser
