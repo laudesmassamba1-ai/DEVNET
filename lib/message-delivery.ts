@@ -26,3 +26,32 @@ export function setMessageDeliveryStatus(
     message.id === id ? { ...message, deliveryStatus: status } : message,
   ) ?? null;
 }
+
+
+/**
+ * Construit une copie transférée d'un message vers une autre conversation.
+ * Le nouvel enregistrement appartient à l'expéditeur actuel, garde les
+ * pièces jointes compatibles et ne conserve ni réponse ni story expirante.
+ */
+export function createForwardedMessage(
+  source: DirectMessage,
+  targetConversationId: string,
+  author: { id: string; name: string },
+  id: string,
+  createdAt: string,
+): MessageRow {
+  return {
+    ...source,
+    id,
+    conversation_id: targetConversationId,
+    author_id: author.id,
+    author_name: author.name,
+    text: source.text.trim()
+      ? `↪ Transféré\\n${source.text}`
+      : "↪ Média transféré",
+    reply_to_id: null,
+    story_id: null,
+    created_at: createdAt,
+    deliveryStatus: "sending",
+  };
+}
