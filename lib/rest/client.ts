@@ -445,6 +445,11 @@ class LocalChannel {
   private pollers = new Map<string, ReturnType<typeof setInterval>>();
   private snapshots = new Map<string, Map<string, SnapshotRow>>();
   private initialized = new Set<string>();
+  private inFlight = new Set<string>();
+  private failures = new Map<string, number>();
+  private nextPollAt = new Map<string, number>();
+  private pollEpoch = 0;
+  private visibilityListener: (() => void) | null = null;
 
   constructor(private readonly name: string) {}
 
@@ -473,6 +478,20 @@ class LocalChannel {
 
   subscribe(callback?: (status: string) => void): this {
     this.subscribed = true;
+    if (typeof document !== "undefined" && !this.visibilityListener) {
+      this.visibilityListener = () => {
+        if (document.visibilityState !== "visible" || !this.subscribed) return;
+        // Le premier plan est un événement : on relance immédiatement les
+        // sondes, sans attendre le prochain tick du timer.
+        for (const handler of this.handlers) {
+          if (handler.kind !== "postgres_changes" || !handler.table) continue;
+          const key = `${handler.table}|${handler.filter ?? ""}`;
+          this.nextPollAt.set(key, 0);
+          void this.poll(key, handler.table, handler.filter);
+        }
+      };
+      document.addEventListener("visibilitychange", this.visibilityListener);
+    }
     if (this.handlers.some((handler) => handler.kind === "broadcast")) {
       if (typeof BroadcastChannel !== "undefined") {
         try {
@@ -517,54 +536,79 @@ class LocalChannel {
     table: string,
     filter: string | null,
   ): Promise<void> {
-    if (!this.subscribed) return;
+    if (!this.subscribed || this.inFlight.has(key)) return;
+    if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+    if (Date.now() < (this.nextPollAt.get(key) ?? 0)) return;
 
+    const epoch = this.pollEpoch;
+    this.inFlight.add(key);
     const params = new URLSearchParams({ select: POLL_COLUMNS[table] ?? "*" });
     if (filter) {
       const separator = filter.indexOf("=");
-      if (separator === -1) return;
+      if (separator === -1) {
+        this.inFlight.delete(key);
+        return;
+      }
       params.append(filter.slice(0, separator), filter.slice(separator + 1));
     }
 
-    let rows: Array<Record<string, unknown>>;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10_000);
     try {
       const response = await fetch(
         apiUrl(`/api/rest/${table.split("/").map(encodeURIComponent).join("/")}?${params}`),
-        { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } },
+        {
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: { Accept: "application/json" },
+          signal: controller.signal,
+        },
       );
-      if (!response.ok) return;
+      if (!response.ok) throw new Error(`poll HTTP ${response.status}`);
       const body = (await response.json()) as unknown;
-      if (!Array.isArray(body)) return;
-      rows = body as Array<Record<string, unknown>>;
-    } catch {
-      return;
-    }
+      if (!Array.isArray(body)) throw new Error("poll payload is not an array");
+      if (!this.subscribed || epoch !== this.pollEpoch) return;
 
-    const previous = this.snapshots.get(key) ?? new Map<string, SnapshotRow>();
-    const next = new Map<string, SnapshotRow>();
-    for (const row of rows) {
-      const rawId = row.id;
-      const rowKey = rawId === undefined || rawId === null ? JSON.stringify(row) : String(rawId);
-      next.set(rowKey, { json: JSON.stringify(row), row });
-    }
+      const next = new Map<string, SnapshotRow>();
+      for (const row of body as Array<Record<string, unknown>>) {
+        const rawId = row.id;
+        const rowKey = rawId === undefined || rawId === null ? JSON.stringify(row) : String(rawId);
+        next.set(rowKey, { json: JSON.stringify(row), row });
+      }
 
-    const first = !this.initialized.has(key);
-    if (!first) {
-      for (const [rowKey, current] of next) {
-        const before = previous.get(rowKey);
-        if (!before) {
-          this.emit(key, table, "INSERT", current.row, {});
-        } else if (before.json !== current.json) {
-          this.emit(key, table, "UPDATE", current.row, before.row);
+      const previous = this.snapshots.get(key) ?? new Map<string, SnapshotRow>();
+      const first = !this.initialized.has(key);
+      if (!first) {
+        for (const [rowKey, current] of next) {
+          const before = previous.get(rowKey);
+          if (!before) {
+            this.emit(key, table, "INSERT", current.row, {});
+          } else if (before.json !== current.json) {
+            this.emit(key, table, "UPDATE", current.row, before.row);
+          }
+        }
+        for (const [rowKey, before] of previous) {
+          if (!next.has(rowKey)) this.emit(key, table, "DELETE", {}, before.row);
         }
       }
-      for (const [rowKey, before] of previous) {
-        if (!next.has(rowKey)) this.emit(key, table, "DELETE", {}, before.row);
-      }
-    }
 
-    this.snapshots.set(key, next);
-    this.initialized.add(key);
+      this.snapshots.set(key, next);
+      this.initialized.add(key);
+      this.failures.delete(key);
+      this.nextPollAt.delete(key);
+    } catch {
+      if (!this.subscribed || epoch !== this.pollEpoch) return;
+      // Une API indisponible ne doit pas provoquer un flot de requêtes toutes
+      // les 2,5 s. Le délai augmente jusqu'à 30 s, puis retombe dès qu'une
+      // réponse valide revient ou que l'app repasse au premier plan.
+      const failures = Math.min(5, (this.failures.get(key) ?? 0) + 1);
+      this.failures.set(key, failures);
+      const retryIn = Math.min(30_000, POSTGRES_POLL_MS * 2 ** failures);
+      this.nextPollAt.set(key, Date.now() + retryIn);
+    } finally {
+      clearTimeout(timeout);
+      this.inFlight.delete(key);
+    }
   }
 
   private emit(
@@ -601,12 +645,19 @@ class LocalChannel {
 
   unsubscribe(): this {
     this.subscribed = false;
+    this.pollEpoch += 1;
     this.broadcastChannel?.close();
     this.broadcastChannel = null;
+    if (this.visibilityListener && typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", this.visibilityListener);
+    }
+    this.visibilityListener = null;
     for (const timer of this.pollers.values()) clearInterval(timer);
     this.pollers.clear();
     this.snapshots.clear();
     this.initialized.clear();
+    this.failures.clear();
+    this.nextPollAt.clear();
     this.handlers = [];
     return this;
   }
