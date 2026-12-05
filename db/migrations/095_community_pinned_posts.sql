@@ -10,7 +10,7 @@
 create table if not exists public.community_pinned_posts (
   community_id uuid not null references public.communities(id) on delete cascade,
   post_id      uuid not null references public.posts(id) on delete cascade,
-  pinned_by    uuid not null references public.users(id) on delete restrict,
+  pinned_by    uuid references public.users(id) on delete set null,
   created_at   timestamptz not null default now(),
   primary key (community_id, post_id)
 );
