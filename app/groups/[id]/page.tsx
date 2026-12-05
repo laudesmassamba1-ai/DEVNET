@@ -28,7 +28,7 @@ import {
   readBy,
 } from "@/lib/reads";
 import {
-  channelLabel, findBySlug, isValidChannelName, orderChannels, slugify,
+  channelLabel, countUnreadByChannel, findBySlug, isValidChannelName, orderChannels, slugify,
   uniqueSlug, type ChannelLite,
 } from "@/lib/groups/channels";
 import {
@@ -61,6 +61,8 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
   const [repos, setRepos] = useState<Project[]>([]);
   const [channels, setChannels] = useState<ChannelLite[] | null>(null);
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
+  const [unreadByChannel, setUnreadByChannel] = useState<Record<string, number>>({});
+  const activeChannelRef = useRef<string | null>(null);
   const [loaded, setLoaded] = useState<{ channelId: string; rows: GroupMessage[] } | null>(null);
   const [text, setText] = useState("");
   const [asCode, setAsCode] = useState(false);
@@ -177,6 +179,68 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
     window.history.replaceState(null, "", url);
   }, [active]);
 
+  // Compteurs non lus : deux lectures groupées couvrent tous les
+  // canaux visibles. Les anciens messages sont bornés à une fenêtre de
+  // 300 éléments pour ne pas télécharger l'archive d'un grand groupe.
+  useEffect(() => {
+    if (!profile?.id || !channels?.length) return;
+    let alive = true;
+    void (async () => {
+      const ids = channels.map((channel) => channel.id);
+      const [reads, recent] = await Promise.all([
+        api.from("channel_members")
+          .select("channel_id, last_read_at")
+          .eq("user_id", profile.id)
+          .in("channel_id", ids),
+        api.from("group_messages")
+          .select("channel_id, author_id, created_at")
+          .eq("group_id", id)
+          .order("created_at", { ascending: false })
+          .limit(300),
+      ]);
+      if (!alive) return;
+      const readAt = new Map(
+        ((reads.data as { channel_id: string; last_read_at: string | null }[] | null) ?? [])
+          .map((row) => [row.channel_id, row.last_read_at]),
+      );
+      setUnreadByChannel(countUnreadByChannel(
+        ids,
+        readAt,
+        (recent.data as { channel_id: string | null; author_id: string; created_at: string }[] | null) ?? [],
+        profile.id,
+      ));
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [id, profile?.id, channels]);
+
+  // Une seule écoute couvre tous les canaux du groupe. Les messages du
+  // canal ouvert arrivent aussi dans le flux dédié ci-dessous ; ceux des
+  // autres canaux mettent à jour leur badge sans interrompre la lecture.
+  useEffect(() => {
+    if (!profile?.id || !channels?.length) return;
+    const channel = api
+      .channel(`group-inbox-${id}`)
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "group_messages",
+        filter: `group_id=eq.${id}`,
+      }, ({ new: message }: { new: GroupMessage }) => {
+        if (!message.channel_id || message.author_id === profile.id) return;
+        if (message.channel_id === activeChannelRef.current) return;
+        setUnreadByChannel((prev) => ({
+          ...prev,
+          [message.channel_id!]: (prev[message.channel_id!] ?? 0) + 1,
+        }));
+      })
+      .subscribe();
+    return () => {
+      void api.removeChannel(channel);
+    };
+  }, [id, profile?.id, channels?.length]);
+
   // ── Membres et rôles ──
   // Une lecture dédiée, partagée par l'ouverture et par les mutations :
   // après un changement de rôle, on **relit** plutôt que de réécrire
@@ -216,6 +280,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
   // auquel ils appartiennent, `messages` vaut `null` tant que la réponse
   // n'est pas arrivée, sans avoir à écrire dans un effet.
   const channelId = active?.id;
+  activeChannelRef.current = channelId ?? null;
   const messages =
     loaded && channelId && loaded.channelId === channelId ? loaded.rows : null;
 
@@ -258,6 +323,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
         if (alive) setReadMarks(marks);
         await markChannelRead(channelId, profile.id);
         if (alive) {
+          setUnreadByChannel((prev) => ({ ...prev, [channelId]: 0 }));
           setReadMarks((prev) => [
             ...prev.filter((m) => m.userId !== profile.id),
             { userId: profile.id, readAt: new Date().toISOString() },
@@ -606,7 +672,13 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                   {on && <span className="absolute inset-y-0 left-0 w-[3px] bg-signal" />}
                   <Icon name={c.is_private ? "lock" : "hash"} size={12} strokeWidth={2}
                     className={on ? "text-signal" : "text-chalk-4"} />
-                  <span className="truncate">{c.name || c.slug}</span>
+                  <span className="min-w-0 flex-1 truncate">{c.name || c.slug}</span>
+                  {(unreadByChannel[c.id] ?? 0) > 0 && (
+                    <span className="tnum flex min-w-5 shrink-0 items-center justify-center rounded-[var(--radius-pill)]
+                      bg-signal px-1 font-mono text-11 font-bold leading-4 text-void">
+                      {(unreadByChannel[c.id] ?? 0) > 99 ? "99+" : unreadByChannel[c.id]}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -704,6 +776,9 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                     <Icon name={c.is_private ? "lock" : "hash"} size={11} strokeWidth={2}
                       className={on ? "text-signal" : "text-chalk-4"} />
                     <span className="truncate">{c.name || c.slug}</span>
+                    {(unreadByChannel[c.id] ?? 0) > 0 && (
+                      <span className="size-1.5 shrink-0 rounded-full bg-signal" aria-label="Messages non lus" />
+                    )}
                   </button>
                 );
               })}
