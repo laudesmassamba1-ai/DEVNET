@@ -1243,6 +1243,10 @@ export default function MessagesPage() {
                       : "border-line-2/40 text-chalk-4 hover:bg-signal hover:text-void"}`}>
                   <Icon name="search" size={14} />
                 </button>
+                <Link href={`/u/${encodeURIComponent(peer.pseudo)}?tab=posts`} aria-label="Voir les publications" title="Voir les publications"
+                  className="mo-press hidden size-(--h-tap) shrink-0 items-center justify-center border-(--bw-thin) border-line-2/40 text-chalk-4 transition-colors hover:bg-signal hover:text-void sm:flex">
+                  <Icon name="file-text" size={14} />
+                </Link>
                 <Link href={`/u/${encodeURIComponent(peer.pseudo)}`} aria-label="Voir le profil"
                   title="Voir le profil"
                   className="mo-press flex size-(--h-tap) shrink-0 items-center justify-center
@@ -1327,7 +1331,7 @@ export default function MessagesPage() {
                           }
                         />
                       )}
-                      <div className={`max-w-[82%] rounded-(--radius-input) border px-3 py-2
+                      <div className={`dm-message-bubble max-w-[82%] rounded-(--radius-input) border px-3 py-2
                         text-13 leading-[1.5] break-words whitespace-pre-wrap
                         ${m.is_code
                           ? "border-l-[5px] border-line-2 border-l-signal glass-flat font-mono text-12 leading-[1.6] text-chalk-2"
