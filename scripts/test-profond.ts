@@ -207,6 +207,42 @@ async function main() {
   check("on ne corrige pas le message d'un autre",
     (foreignDm.data as unknown[] | null)?.length === 0, foreignDm);
 
+  /* ── Correction d'un message de groupe (094) ──────────────────── */
+
+  const editedAt = "2026-12-05T12:00:00.000Z";
+  const editGroup = await demoFrom("group_messages")
+    .update({
+      text: "Version corrigée du message de groupe",
+      is_code: false,
+      edited_at: editedAt,
+    })
+    .eq("id", "gm-3")
+    .select("text, is_code, edited_at");
+  const editedGroupRow = (editGroup.data as {
+    text?: string;
+    is_code?: boolean;
+    edited_at?: string;
+  }[] | null)?.[0];
+  check("l'auteur corrige son message de groupe",
+    editGroup.error === null && editedGroupRow?.text === "Version corrigée du message de groupe",
+    editGroup);
+  check("la correction de groupe porte son horodatage",
+    editedGroupRow?.is_code === false && editedGroupRow?.edited_at === editedAt,
+    editedGroupRow);
+
+  const moveGroupMessage = await demoFrom("group_messages")
+    .update({ group_id: "g-3" })
+    .eq("id", "gm-3");
+  check("un message de groupe ne change pas de groupe", moveGroupMessage.error !== null, moveGroupMessage);
+
+  const foreignGroupEdit = await demoFrom("group_messages")
+    .update({ text: "Correction usurpée" })
+    .eq("id", "gm-1")
+    .select("id");
+  check("on ne corrige pas le message de groupe d'un autre",
+    (foreignGroupEdit.data as unknown[] | null)?.length === 0,
+    foreignGroupEdit);
+
   /* ── Réponses de commentaires ──────────────────────────────────── */
 
   const post = "p-2";
