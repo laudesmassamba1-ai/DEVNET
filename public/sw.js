@@ -4,6 +4,9 @@ const PAGE_CACHE = `${VERSION}-pages`;
 const DATA_CACHE = `${VERSION}-data`;
 const MEDIA_CACHE = `${VERSION}-media`;
 const RSC_CACHE = `${VERSION}-rsc`;
+// Invalide les écritures privées encore en vol lors d'une déconnexion ou
+// d'un changement de compte. Cache Storage est partagé entre les onglets.
+let privateCacheEpoch = 0;
 const OFFLINE_URL = "/offline.html";
 const MAX_STATIC_ENTRIES = 500;
 const MAX_DATA_ENTRIES = 120;
@@ -94,6 +97,9 @@ self.addEventListener("message", (event) => {
   if (event.data?.type === "PURGE_DATA") {
     event.waitUntil(
       (async () => {
+        // Invalider d'abord les fetch déjà lancés : aucun résultat de
+        // l'ancienne session ne pourra repeupler les caches après la purge.
+        privateCacheEpoch += 1;
         // Déconnexion : les données réelles mises en cache sont
         // personnelles. Les pages visitées embarquent aussi des données
         // rendues, donc elles partent avec la session, comme les lectures
@@ -135,7 +141,15 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || "/messages", self.location.origin).href;
+  // N'ouvrir que des destinations internes : le payload push ne doit pas
+  // pouvoir transformer une notification DevNet en redirection externe.
+  let target = new URL("/messages", self.location.origin).href;
+  try {
+    const candidate = new URL(event.notification.data?.url || "/messages", self.location.origin);
+    if (candidate.origin === self.location.origin) target = candidate.href;
+  } catch {
+    // Destination invalide : garder le centre de messages.
+  }
 
   event.waitUntil(
     (async () => {
@@ -158,6 +172,7 @@ self.addEventListener("notificationclick", (event) => {
  * document. On le fait une fois, en silence, après l'ouverture.
  */
 async function warmRoutes(routes) {
+  const epoch = privateCacheEpoch;
   const cache = await caches.open(PAGE_CACHE);
   /* La session n'est jamais mise en cache : elle porte `no-store` et une
      identité. Un appareil partagé ne doit pas rouvrir la session du
@@ -170,7 +185,9 @@ async function warmRoutes(routes) {
         credentials: "same-origin",
         headers: { Accept: "text/html" },
       }));
-      if (response.ok && !response.redirected) await put(cache, route, response, MAX_PAGE_ENTRIES);
+      if (response.ok && !response.redirected && epoch === privateCacheEpoch) {
+        await put(cache, route, response, MAX_PAGE_ENTRIES);
+      }
     } catch {
       // Une route qui ne répond pas ne doit pas interrompre les autres.
     }
@@ -238,10 +255,13 @@ async function putData(cache, request, response) {
 }
 
 async function networkFirstData(event, request) {
+  const epoch = privateCacheEpoch;
   const cache = await caches.open(DATA_CACHE);
   try {
     const response = await fetch(request);
-    if (response.ok) await putData(cache, request, response);
+    if (response.ok && epoch === privateCacheEpoch) {
+      await putData(cache, request, response);
+    }
     return response;
   } catch {
     const cached = await cache.match(request);
@@ -312,9 +332,11 @@ async function downloadMedia(url) {
     return { ok: false, error: "média non interne" };
   }
   target.hash = "";
+  const epoch = privateCacheEpoch;
   try {
     const response = await fetch(new Request(target.href, { credentials: "same-origin" }));
     if (!response.ok) return { ok: false, error: `HTTP ${response.status}` };
+    if (epoch !== privateCacheEpoch) return { ok: false, error: "session modifiée" };
     const cache = await caches.open(MEDIA_CACHE);
     await put(cache, target.href, response, MAX_MEDIA_ENTRIES);
     return { ok: true, bytes: Number(response.headers.get("Content-Length") || 0) };
@@ -324,10 +346,13 @@ async function downloadMedia(url) {
 }
 
 async function mediaFirst(event, request) {
+  const epoch = privateCacheEpoch;
   const cache = await caches.open(MEDIA_CACHE);
   try {
     const response = await fetch(request);
-    if (response.ok) await put(cache, request, response, MAX_MEDIA_ENTRIES);
+    if (response.ok && epoch === privateCacheEpoch) {
+      await put(cache, request, response, MAX_MEDIA_ENTRIES);
+    }
     return response;
   } catch {
     const cached = await cache.match(request);
@@ -348,10 +373,13 @@ async function mediaFirst(event, request) {
  * permet de changer d'onglet sans page d'erreur.
  */
 async function rscFirst(event, request) {
+  const epoch = privateCacheEpoch;
   const cache = await caches.open(RSC_CACHE);
   try {
     const response = await fetch(request);
-    if (response.ok) await put(cache, request, response, MAX_RSC_ENTRIES);
+    if (response.ok && epoch === privateCacheEpoch) {
+      await put(cache, request, response, MAX_RSC_ENTRIES);
+    }
     return response;
   } catch {
     const cached = await cache.match(request, { ignoreSearch: true });
@@ -368,12 +396,18 @@ function isRscRequest(request, url) {
 }
 
 async function handleNavigation(event, request, url) {
+  const epoch = privateCacheEpoch;
   let response;
   try {
-    response = event.preloadResponse ? await event.preloadResponse : await fetch(request);
+    // Navigation preload peut exceptionnellement se résoudre sans réponse
+    // (ou échouer) : le fetch normal doit alors prendre le relais.
+    const preloaded = event.preloadResponse
+      ? await event.preloadResponse.catch(() => undefined)
+      : undefined;
+    response = preloaded ?? await fetch(request);
     // Une réponse redirigée vers /login n'est pas la page demandée : la
     // mettre en cache sous /feed ferait ouvrir la connexion hors-ligne.
-    if (response.ok && !response.redirected) {
+    if (response.ok && !response.redirected && epoch === privateCacheEpoch) {
       const cache = await caches.open(PAGE_CACHE);
       await put(cache, request, response, MAX_PAGE_ENTRIES);
     }
