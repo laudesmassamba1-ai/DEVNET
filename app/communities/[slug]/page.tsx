@@ -317,12 +317,10 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
 
   async function onToggleCommunityPin(postId: string) {
     if (!community || !profile || !staff) return;
-    const wasPinned = posts?.find((post) => post.id === postId)?.is_pinned === true;
     const { pinned, error } = await toggleCommunityPostPin(community.id, postId, profile.id);
     if (error) return toast("Impossible de modifier l'épingle", "err");
     await loadPosts(community.id);
     toast(pinned ? "Publication épinglée en haut du fil" : "Épingle retirée");
-    void wasPinned;
   }
 
   const postActions = usePostActions({
