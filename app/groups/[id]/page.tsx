@@ -90,6 +90,8 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
   const [pins, setPins] = useState<Set<string>>(new Set());
   /** Le message auquel le prochain envoi répondra. */
   const [replyTo, setReplyTo] = useState<GroupMessage | null>(null);
+  /** Message de groupe en cours de correction. */
+  const [editingMessage, setEditingMessage] = useState<GroupMessage | null>(null);
   /**
    * Les membres et leurs rôles (migration 020).
    *
@@ -411,6 +413,17 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
               : { channelId, rows: [...prev.rows.filter((x) => x.id !== m.id), m] },
           );
         })
+      .on("postgres_changes",
+        { event: "UPDATE", schema: "public", table: "group_messages",
+          filter: `channel_id=eq.${channelId}` },
+        ({ new: m }: { new: GroupMessage }) => {
+          if (m.channel_id !== channelId) return;
+          setLoaded((prev) =>
+            !prev || prev.channelId !== channelId
+              ? prev
+              : { channelId, rows: prev.rows.map((row) => row.id === m.id ? m : row) },
+          );
+        })
       .subscribe();
 
     return () => {
@@ -482,7 +495,61 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
     }
   }
 
+  function startEdit(message: GroupMessage) {
+    if (Date.now() - Date.parse(message.created_at) > 15 * 60_000) {
+      return toast("La correction est limitée aux 15 premières minutes.", "err");
+    }
+    setEditingMessage(message);
+    setText(message.text);
+    setAsCode(Boolean(message.is_code));
+    setReplyTo(null);
+  }
+
+  function cancelEdit() {
+    setEditingMessage(null);
+    setText("");
+    setAsCode(false);
+  }
+
+  async function saveEdit() {
+    if (!profile || !editingMessage || !active) return;
+    if (Date.now() - Date.parse(editingMessage.created_at) > 15 * 60_000) {
+      cancelEdit();
+      return toast("Le délai de correction est dépassé.", "err");
+    }
+    const body = text.trim();
+    if (!body && !editingMessage.media_url && !editingMessage.gif_url && !editingMessage.sticker_id) {
+      return toast("Un message ne peut pas être vide.", "err");
+    }
+
+    setSending(true);
+    const editedAt = new Date().toISOString();
+    const { error } = await api
+      .from("group_messages")
+      .update({ text: body, is_code: asCode, edited_at: editedAt })
+      .eq("id", editingMessage.id);
+    setSending(false);
+    if (error) return toast("Correction refusée", "err");
+
+    setLoaded((prev) => prev
+      ? {
+          channelId: prev.channelId,
+          rows: prev.rows.map((row) => row.id === editingMessage.id
+            ? { ...row, text: body, is_code: asCode, edited_at: editedAt }
+            : row),
+        }
+      : prev);
+    setEditingMessage(null);
+    setText("");
+    setAsCode(false);
+    toast("Message corrigé");
+  }
+
   async function send(attachment?: MessageAttachment) {
+    if (editingMessage) {
+      await saveEdit();
+      return;
+    }
     if (!profile || !active) return;
     const body = text.trim();
     // Mêmes règles que le privé : média seul accepté, URL filtrée.
@@ -888,6 +955,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                     </div>
                     <span className="px-0.5 text-12 tracking-wider text-chalk-4">
                       {clockTime(m.created_at)}
+                      {m.edited_at && <span className="text-chalk-4"> · modifié</span>}
                       {receipt && (
                         <GroupReceipt count={receipt.count} total={receipt.total} />
                       )}
@@ -897,7 +965,17 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                       pinned={pins.has(m.id)}
                       align={mine ? "right" : "left"}
                       onToggleReaction={(emoji) => void toggleReaction(m.id, emoji)}
-                      onReply={() => setReplyTo(m)}
+                      onReply={() => {
+                        setEditingMessage(null);
+                        setText("");
+                        setAsCode(false);
+                        setReplyTo(m);
+                      }}
+                      onEdit={
+                        mine && Date.now() - Date.parse(m.created_at) <= 15 * 60_000
+                          ? () => startEdit(m)
+                          : undefined
+                      }
                       onTogglePin={() => void togglePin(m.id)}
                       onDelete={
                         mine || canModerate
@@ -963,7 +1041,21 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
 
           </div>
           <ComposerBar>
-            {replyTo && (
+            {editingMessage && (
+              <div className="mb-1.5 flex items-center gap-2 rounded-(--radius-input)
+                border border-signal/50 bg-surface px-2.5 py-1.5 text-12 text-chalk-3">
+                <Icon name="pencil" size={12} className="shrink-0 text-signal" />
+                <span className="min-w-0 flex-1 truncate">
+                  Correction de votre message
+                </span>
+                <button type="button" onClick={cancelEdit}
+                  aria-label="Annuler la correction"
+                  className="shrink-0 text-chalk-4 transition-colors hover:text-danger">
+                  <Icon name="close" size={12} />
+                </button>
+              </div>
+            )}
+            {!editingMessage && replyTo && (
               <div className="mb-1.5 flex items-center gap-2 rounded-(--radius-input)
                 border border-line-2 bg-surface px-2.5 py-1.5 text-12 text-chalk-3">
                 <Icon name="comment" size={12} className="shrink-0 text-signal" />
@@ -986,7 +1078,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
               attachments={
                 <>
                   <MessageAttachmentButtons
-                    disabled={!active || sending || uploadingMedia}
+                    disabled={!active || sending || uploadingMedia || Boolean(editingMessage)}
                     onGif={(gif) => void send({ kind: "gif", gif })}
                     onMedia={attachMedia}
                   />
@@ -995,7 +1087,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
               onTyping={notifyTyping}
               sending={sending}
               disabled={!active}
-              placeholder={active ? `Message dans ${channelLabel(active)}` : "Aucun canal"}
+              placeholder={editingMessage ? "Corriger le message…" : active ? `Message dans ${channelLabel(active)}` : "Aucun canal"}
               code={asCode}
               onToggleCode={() => setAsCode((v) => !v)}
             />
