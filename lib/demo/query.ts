@@ -167,6 +167,9 @@ const UPDATE_ALLOWED_COLUMNS: Record<string, string[]> = {
   // un message qu'on édite pourrait changer de fil — et l'écran
   // afficherait dans un privé un contenu qui appartient à un autre.
   direct_messages: ["text", "is_code", "edited_at"],
+  // 094 : même contrat de correction que les messages privés ; le message
+  // ne change ni d'auteur, ni de canal, ni de groupe, ni de date.
+  group_messages: ["text", "is_code", "edited_at"],
 };
 
 /**
@@ -566,6 +569,10 @@ const UPDATE_ROW_RULES: Record<string, (row: Row, me: string, store: DemoStore) 
   // d'en faire autre chose qu'une correction.
   direct_messages: (row: Row, me: string): boolean => row.author_id === me,
 
+  // 094 : seul l'auteur, encore membre du groupe, corrige son message.
+  group_messages: (row: Row, me: string, store: DemoStore): boolean =>
+    row.author_id === me && roleInGroup(store, row.group_id, me) !== null,
+
   // `pm_update` réécrite en 027 : seuls propriétaire et mainteneurs
   // règlent les rôles. Un editor écrit du code, il n'administre pas.
   project_members: (row: Row, me: string, store: DemoStore): boolean =>
@@ -911,6 +918,10 @@ const DERIVED_AFTER_INSERT: Record<string, (row: Row) => void> = {
    */
   direct_messages: (row) => {
     row.is_code ??= false;
+    row.edited_at ??= null;
+  },
+  /** Les messages de groupe gardent eux aussi l'horodatage de correction. */
+  group_messages: (row) => {
     row.edited_at ??= null;
   },
   /**
