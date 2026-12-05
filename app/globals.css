@@ -5375,3 +5375,107 @@ figure[data-code-variant] > figcaption {
     border-radius: 0 !important;
   }
 }
+
+
+/* ── Coque mobile/PWA : zones système iOS et viewport variable ─────────
+   Safari avec viewport-fit=cover dessine jusque sous l'encoche et la
+   barre d'accueil. La coque doit donc réserver ces bandes elle-même :
+   la barre haute protège le statut, le dock protège le geste d'accueil.
+   Ces règles sont volontairement en fin de feuille pour corriger les
+   variantes historiques sans modifier la géométrie desktop. */
+@supports (padding: max(0px)) {
+  html {
+    min-height: 100%;
+  }
+
+  body {
+    min-height: 100vh;
+    min-height: 100svh;
+    min-height: 100dvh;
+  }
+
+  .da-topbar {
+    box-sizing: border-box;
+    height: calc(64px + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  @media (max-width: 819px) {
+    .da-topbar {
+      padding-left: max(var(--mob-gutter, 16px), env(safe-area-inset-left, 0px));
+      padding-right: max(var(--mob-gutter, 16px), env(safe-area-inset-right, 0px));
+    }
+
+    .da-mobile {
+      box-sizing: border-box;
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    .da-center {
+      scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  @media (max-width: 639px) {
+    .da-topbar {
+      height: auto;
+      padding-top: max(7px, env(safe-area-inset-top, 0px));
+      padding-right: max(10px, env(safe-area-inset-right, 0px));
+      padding-bottom: 7px;
+      padding-left: max(10px, env(safe-area-inset-left, 0px));
+    }
+  }
+}
+
+/* Les zones tactiles restent accessibles même lorsque le dock est
+   comprimé sur un petit écran ou en orientation paysage. */
+@media (max-width: 819px) {
+  .da-mobile__item,
+  .da-mobile__publish {
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  .da-mobile__publish {
+    min-height: 52px;
+    align-self: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .da-mobile {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 56px repeat(2, minmax(0, 1fr));
+  }
+
+  .da-mobile__label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 819px) {
+  .da-mobile {
+    height: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .da-mobile__item {
+    flex-direction: row;
+    gap: 7px;
+  }
+
+  .da-mobile__publish {
+    min-height: 40px;
+    margin-top: 6px;
+    margin-bottom: 6px;
+  }
+
+  .da-center {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+}
