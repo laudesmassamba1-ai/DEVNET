@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useMemo, useState } from "react";
 import { AppShell, IconButton } from "@/components/AppShell";
 import { Avatar, EmptyState, Loading, PrimaryButton } from "@/components/Avatar";
 import { CommentsPanel } from "@/components/CommentsPanel";
@@ -40,6 +40,8 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
   const [posts, setPosts] = useState<CommunityPost[] | null>(null);
   const [likedIds, setLikedIds] = useState<string[]>([]);
   const [commentsFor, setCommentsFor] = useState<string | null>(null);
+  const [sortMode, setSortMode] = useState<"new" | "top" | "active">("new");
+  const [pendingNew, setPendingNew] = useState(0);
 
   const [title, setTitle] = useState("");
   const [draft, setDraft] = useState("");
@@ -89,6 +91,70 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
       alive = false;
     };
   }, [slug, profile]);
+
+  // Fil de communauté vivant : les nouvelles publications sont annoncées
+  // sans déplacer le contenu sous le doigt. Les compteurs et suppressions
+  // se resynchronisent en arrière-plan, avec une revalidation au retour.
+  useEffect(() => {
+    if (!community?.id) return;
+    let alive = true;
+    const refresh = async (announce = false) => {
+      const rows = await fetchCommunityPosts(community.id);
+      if (!alive) return;
+      if (announce) {
+        const currentIds = new Set((posts ?? []).map((post) => post.id));
+        const additions = rows.filter((post) => !currentIds.has(post.id));
+        if (additions.length > 0) {
+          setPendingNew((count) => count + additions.length);
+          // Les données restent conservées jusqu'au geste du lecteur.
+          return;
+        }
+      }
+      setPosts(rows);
+      if (profile?.id) {
+        setLikedIds(await fetchLikedPostIds(profile.id, rows.map((post) => post.id)));
+      }
+    };
+
+    const channel = api
+      .channel(`community-feed-${community.id}`)
+      .on("postgres_changes", {
+        event: "INSERT", schema: "public", table: "posts",
+        filter: `community_id=eq.${community.id}`,
+      }, () => void refresh(true))
+      .on("postgres_changes", {
+        event: "UPDATE", schema: "public", table: "posts",
+        filter: `community_id=eq.${community.id}`,
+      }, () => void refresh(false))
+      .on("postgres_changes", {
+        event: "DELETE", schema: "public", table: "posts",
+        filter: `community_id=eq.${community.id}`,
+      }, () => void refresh(false))
+      .subscribe();
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refresh(true);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      alive = false;
+      document.removeEventListener("visibilitychange", onVisible);
+      void api.removeChannel(channel);
+    };
+    // posts intentionally excluded: a refresh caused by realtime must not
+    // tear down and recreate its own channel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [community?.id, profile?.id]);
+
+  const sortedPosts = useMemo(() => {
+    const rows = [...(posts ?? [])];
+    if (sortMode === "top") {
+      rows.sort((a, b) => (b.likes ?? 0) - (a.likes ?? 0) || (b.comments ?? 0) - (a.comments ?? 0));
+    } else if (sortMode === "active") {
+      rows.sort((a, b) => (b.comments ?? 0) - (a.comments ?? 0) || (b.likes ?? 0) - (a.likes ?? 0));
+    }
+    return rows;
+  }, [posts, sortMode]);
 
   async function onToggleLike(id: string) {
     if (!profile) return;
@@ -308,6 +374,41 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
           </div>
         )}
 
+        {posts !== null && posts.length > 0 && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-1 border border-line-2 p-1" role="group" aria-label="Trier les discussions">
+              {([
+                ["new", "Récentes"],
+                ["top", "Populaires"],
+                ["active", "Actives"],
+              ] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={sortMode === value}
+                  onClick={() => setSortMode(value)}
+                  className={`min-h-8 px-2.5 text-12 font-bold transition-colors
+                    ${sortMode === value ? "bg-signal text-void" : "text-chalk-3 hover:text-chalk"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {pendingNew > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingNew(0);
+                  if (community) void loadPosts(community.id);
+                }}
+                className="min-h-8 border border-signal bg-signal px-3 text-12 font-bold text-void"
+              >
+                {pendingNew} nouvelle{pendingNew > 1 ? "s" : ""} discussion{pendingNew > 1 ? "s" : ""}
+              </button>
+            )}
+          </div>
+        )}
+
         {posts === null && <Loading />}
 
         {posts?.length === 0 && (
@@ -317,7 +418,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
           />
         )}
 
-        {posts?.map((p) => (
+        {sortedPosts.map((p) => (
           <PostCard
             key={p.id}
             post={p}
