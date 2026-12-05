@@ -117,6 +117,7 @@ export default function MessagesPage() {
   const [openNew, setOpenNew] = useState(false);
   /** Recherche dans la **liste** des conversations : filtre d'affichage. */
   const [search, setSearch] = useState("");
+  const [inboxFilter, setInboxFilter] = useState<"all" | "unread">("all");
   /** Recherche de contacts dans la feuille « nouvelle conversation ». */
   const [userSearch, setUserSearch] = useState("");
   /** Recherche **dans** la conversation ouverte : filtre d'affichage. */
@@ -1178,7 +1179,10 @@ export default function MessagesPage() {
 
   // Filtre d'affichage de la liste : on cherche dans le prénom, le pseudo
   // et le dernier message. `null` (chargement) reste `null`.
-  const visibleConvs = filterConversations(convs, search);
+  const searchedConvs = filterConversations(convs, search);
+  const visibleConvs = searchedConvs?.filter((item) =>
+    inboxFilter === "all" || (unreadConvs[item.conv.id] ?? 0) > 0,
+  ) ?? searchedConvs;
   const needle = search.trim();
 
   return (
@@ -1594,6 +1598,17 @@ export default function MessagesPage() {
                 </p>
               </header>
 
+              <section className="rounded-(--radius-card) border border-line-2 bg-surface-2/70 p-4">
+                <p className="label-micro text-signal">DEVNET · ENSEMBLE</p>
+                <p className="mt-2 max-w-[32ch] font-display text-16 font-bold leading-snug text-chalk">Les conversations ne vivent pas isolées.</p>
+                <p className="mt-1.5 text-12 leading-relaxed text-chalk-3">Retrouve les discussions publiques, les groupes et les communautés sans perdre ton fil.</p>
+                <div className="mt-3 grid grid-cols-3 gap-1.5">
+                  <Link href="/feed" className="mo-press flex min-h-16 flex-col justify-between rounded-(--radius-chip) border border-line-2 bg-surface p-2 text-12 font-semibold text-chalk-2 transition-colors hover:border-signal hover:text-signal"><Icon name="activity" size={15} />Fil</Link>
+                  <Link href="/groups" className="mo-press flex min-h-16 flex-col justify-between rounded-(--radius-chip) border border-line-2 bg-surface p-2 text-12 font-semibold text-chalk-2 transition-colors hover:border-signal hover:text-signal"><Icon name="users" size={15} />Groupes</Link>
+                  <Link href="/communities" className="mo-press flex min-h-16 flex-col justify-between rounded-(--radius-chip) border border-line-2 bg-surface p-2 text-12 font-semibold text-chalk-2 transition-colors hover:border-signal hover:text-signal"><Icon name="layers" size={15} />Communautés</Link>
+                </div>
+              </section>
+
               <section className="border-t border-line-2 pt-3">
                 <h3 className="label-micro mb-2 text-chalk-3">Cette boîte</h3>
                 <div className="-py-1.5">
@@ -1640,12 +1655,30 @@ export default function MessagesPage() {
         <aside className={`${active ? "hidden" : "block"} shell:block shell:order-1
           shell:overflow-y-auto`}>
           <div className="px-(--gutter) pt-2 shell:px-3 shell:pt-2">
+            <div className="mb-3 flex items-center justify-between gap-3 px-0.5">
+              <div>
+                <p className="label-micro text-chalk-4">ESPACE PRIVÉ</p>
+                <h2 className="mt-0.5 font-display text-18 font-bold tracking-[-0.03em] text-chalk">Tes conversations</h2>
+              </div>
+              <span className="font-mono text-12 tabular-nums text-chalk-4">{convs?.length ?? "—"} FILS</span>
+            </div>
         <input value={search} onChange={(e) => setSearch(e.target.value)}
           aria-label="Rechercher une conversation"
           placeholder="Rechercher…"
             className="mb-3 h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface
               px-3.5 text-15 shadow-sh-1 placeholder:text-chalk-4
               focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]" />
+
+          <div className="mb-3 grid grid-cols-2 gap-1 rounded-(--radius-input) border border-line-2 bg-surface-2 p-1" role="group" aria-label="Filtrer les conversations">
+            <button type="button" aria-pressed={inboxFilter === "all"} onClick={() => setInboxFilter("all")}
+              className={`mo-press flex h-9 items-center justify-center gap-2 rounded-(--radius-chip) text-12 font-bold transition-[background,color,box-shadow] ${inboxFilter === "all" ? "bg-surface text-chalk shadow-sh-1" : "text-chalk-4 hover:text-chalk"}`}>
+              Toutes <span className="font-mono text-11 tabular-nums">{convs?.length ?? "—"}</span>
+            </button>
+            <button type="button" aria-pressed={inboxFilter === "unread"} onClick={() => setInboxFilter("unread")}
+              className={`mo-press flex h-9 items-center justify-center gap-2 rounded-(--radius-chip) text-12 font-bold transition-[background,color,box-shadow] ${inboxFilter === "unread" ? "bg-surface text-chalk shadow-sh-1" : "text-chalk-4 hover:text-chalk"}`}>
+              Non lus <span className={`font-mono text-11 tabular-nums ${waiting > 0 ? "text-signal" : ""}`}>{waiting}</span>
+            </button>
+          </div>
 
           {friendRequests.length > 0 && (
             <button
@@ -1672,8 +1705,8 @@ export default function MessagesPage() {
 
           {visibleConvs?.length === 0 && (
             <EmptyState
-              title={needle ? "Aucun résultat" : "Aucune conversation"}
-              hint={needle ? undefined : "Démarre une conversation par le crayon"}
+              title={needle ? "Aucun résultat" : inboxFilter === "unread" ? "Tout est à jour" : "Aucune conversation"}
+              hint={needle ? undefined : inboxFilter === "unread" ? "Les nouveaux messages apparaîtront ici." : "Démarre une conversation par le crayon"}
             />
           )}
 
