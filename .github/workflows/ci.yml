@@ -38,6 +38,7 @@ jobs:
       - run: npm run test:trust-safety-engines
       - run: npm run test:community-pins
       - run: npm run test:community-votes
+      - run: npm run test:comment-threads
       - run: npm run test:group-shared-pins
       - run: npm run verify:ui
       - run: npx playwright install --with-deps chromium
