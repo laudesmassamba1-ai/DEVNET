@@ -1059,6 +1059,12 @@ export default function MessagesPage() {
     if (peer.conv.id === forwardingMessage.conversation_id) {
       return toast("Choisis une autre conversation pour transférer ce message.", "err");
     }
+    if (
+      peer.other?.dm_media === false &&
+      (forwardingMessage.media_url || forwardingMessage.media_type === "video" || forwardingMessage.media_type === "image")
+    ) {
+      return toast("Ce contact n'accepte pas les photos et vidéos.", "err");
+    }
 
     const message = createForwardedMessage(
       forwardingMessage,
