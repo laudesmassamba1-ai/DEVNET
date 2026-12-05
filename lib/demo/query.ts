@@ -116,6 +116,7 @@ const COMPOSITE_KEYS: Record<string, string[]> = {
   group_members: ["group_id", "user_id"],
   community_members: ["community_id", "user_id"],
   community_pinned_posts: ["community_id", "post_id"],
+  community_post_votes: ["post_id", "user_id"],
   group_message_pins: ["group_id", "message_id"],
   conversation_members: ["conversation_id", "user_id"],
   // Depuis la migration 019, la clé de `project_sessions` est la paire
@@ -161,6 +162,7 @@ const CLIENT_CANT_WRITE = new Set<string>([]);
  * local.
  */
 const UPDATE_ALLOWED_COLUMNS: Record<string, string[]> = {
+  community_post_votes: ["vote"],
   conversation_members: ["last_read_at"],
   channel_members: ["last_read_at"],
   // 041 : un message privé se corrige, il ne se déplace pas. Le `revoke
@@ -328,6 +330,8 @@ const OWNED_BY: Record<string, string> = {
  * contournable.
  */
 const READ_RULES: Record<string, (row: Row, me: string, store: DemoStore) => boolean> = {
+  community_post_votes: (row: Row, me: string, store: DemoStore): boolean =>
+    canReadCommunity(store, row.community_id, me),
   // La politique de lecture de `stories` porte un filtre temporel :
   // `expires_at > now()`. Il faut le reproduire, sinon une story
   // périmée resterait visible en démo et disparaîtrait en production —
@@ -524,6 +528,7 @@ const DELETE_ROW_RULES: Record<string, (row: Row, me: string, store: DemoStore) 
 
   community_pinned_posts: (row: Row, me: string, store: DemoStore): boolean =>
     isCommunityStaff(store, row.community_id, me),
+  community_post_votes: (row: Row, me: string): boolean => row.user_id === me,
 
   group_message_pins: (row: Row, me: string, store: DemoStore): boolean =>
     isStaff(store, row.group_id, me),
@@ -606,6 +611,8 @@ const UPDATE_ROW_RULES: Record<string, (row: Row, me: string, store: DemoStore) 
   // frontière que les groupes — un membre s'en va, il ne se promeut pas.
   community_members: (row: Row, me: string, store: DemoStore): boolean =>
     isCommunityStaff(store, row.community_id, me),
+  community_post_votes: (row: Row, me: string, store: DemoStore): boolean =>
+    row.user_id === me && canReadCommunity(store, row.community_id, me),
 
   // `communities_update` (028) : l'équipe. Un membre lit le fil, il n'en
   // réécrit ni le règlement ni la visibilité.
@@ -651,6 +658,15 @@ const INSERT_ROW_RULES: Record<string, (candidate: Row, me: string, store: DemoS
   community_pinned_posts: (candidate: Row, me: string, store: DemoStore): boolean =>
     candidate.pinned_by === me &&
     isCommunityStaff(store, candidate.community_id, me) &&
+    store.posts.some((post) =>
+      post.id === candidate.post_id && post.community_id === candidate.community_id
+    ),
+
+  community_post_votes: (candidate: Row, me: string, store: DemoStore): boolean =>
+    candidate.user_id === me &&
+    Number(candidate.vote) !== 0 &&
+    [-1, 1].includes(Number(candidate.vote)) &&
+    canReadCommunity(store, candidate.community_id, me) &&
     store.posts.some((post) =>
       post.id === candidate.post_id && post.community_id === candidate.community_id
     ),
@@ -798,6 +814,9 @@ const ENUM_CHECKS: Record<string, Record<string, string[]>> = {
   },
   community_members: {
     role: ["owner", "moderator", "member"],
+  },
+  community_post_votes: {
+    vote: ["-1", "1"],
   },
   // Même liste que le `check` de la 029. Sans elle, la démo accepterait une
   // catégorie que l'écran ne sait pas ranger ni rendre (un onglet fantôme),
