@@ -26,7 +26,6 @@ const SPLASH_DIR = path.join(ROOT, "public", "splash");
 
 const COLORS = {
   bg: "#EFEAE0",
-  surface: "#FFFFFF",
   ink: "#0B0B0B",
   signal: "#B3120F",
 };
@@ -44,15 +43,10 @@ const MARK = `
  * teintent eux-mêmes l'icône (badge Android, barre d'état).
  */
 const MARK_MONO = `
-  <g fill="#FFFFFF" stroke="#FFFFFF">
-    <rect x="3" y="7" width="58" height="50" rx="7" fill="none" stroke-width="3.2" />
-    <line x1="5.4" y1="19" x2="58.6" y2="19" stroke-width="2.2" />
-    <rect x="9" y="11" width="4.4" height="4.4" stroke="none" />
-    <rect x="16" y="11" width="4.4" height="4.4" stroke="none" />
-    <rect x="23" y="11" width="4.4" height="4.4" stroke="none" />
-    <path d="M14.6 28.6 L26.4 38 L14.6 47.4" fill="none" stroke-width="4.6" />
-    <rect x="32" y="42.6" width="14" height="5.6" stroke="none" />
-  </g>
+  <rect x="7.5" y="7.5" width="33" height="33" rx="8"
+    fill="none" stroke="#FFFFFF" stroke-width="6" />
+  <rect x="27.5" y="3.5" width="13" height="13" rx="3.5"
+    fill="#FFFFFF" />
 `;
 
 /**
