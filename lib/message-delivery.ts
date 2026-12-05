@@ -47,10 +47,11 @@ export function createForwardedMessage(
     author_id: author.id,
     author_name: author.name,
     text: source.text.trim()
-      ? `↪ Transféré\\n${source.text}`
+      ? `↪ Transféré\n${source.text}`
       : "↪ Média transféré",
     reply_to_id: null,
     story_id: null,
+    edited_at: null,
     created_at: createdAt,
     deliveryStatus: "sending",
   };
