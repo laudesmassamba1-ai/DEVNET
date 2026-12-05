@@ -14,8 +14,8 @@ export const PWA_NAME = "DevNet — Le réseau des développeurs africains";
 export const PWA_SHORT_NAME = "DevNet";
 export const PWA_DESCRIPTION =
   "La plateforme d'échange entre étudiants et professionnels du numérique en Afrique.";
-export const PWA_THEME_COLOR = "#0F0E0B";
-export const PWA_BACKGROUND_COLOR = "#0F0E0B";
+export const PWA_THEME_COLOR = "#EFEAE0";
+export const PWA_BACKGROUND_COLOR = "#EFEAE0";
 export const PWA_START_URL = "/feed";
 export const PWA_SCOPE = "/";
 export const PWA_MANIFEST_URL = "/manifest.webmanifest";
