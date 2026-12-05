@@ -281,7 +281,10 @@ export async function inspectBehavior(userId: string): Promise<TrustFinding[]> {
     const reporters = Number(row.distinct_reporters);
     const findings: TrustFinding[] = [];
 
-    if (posts + comments > 40) {
+    // Le seuil est volontairement un seuil de revue, pas une sanction :
+    // un étudiant peut participer intensément, mais une rafale mérite un
+    // regard humain avant de devenir invisible dans le flux.
+    if (posts + comments > 24) {
       findings.push({
         engine: "behavior",
         category: "spam",
@@ -291,7 +294,7 @@ export async function inspectBehavior(userId: string): Promise<TrustFinding[]> {
         evidence: { posts, comments },
       });
     }
-    if (age !== null && age < 24 && posts + comments > 12) {
+    if (age !== null && age < 24 && posts + comments > 8) {
       findings.push({
         engine: "behavior",
         category: "spam",
@@ -301,7 +304,7 @@ export async function inspectBehavior(userId: string): Promise<TrustFinding[]> {
         evidence: { age_hours: Math.round(age), posts, comments },
       });
     }
-    if (messages > 60 && recipients > 15) {
+    if (messages > 40 && recipients > 10) {
       findings.push({
         engine: "behavior",
         category: "spam",
