@@ -135,6 +135,8 @@ export interface DemoStore {
   bookmarks: Row[];
   /** Épingles des communautés (migration 095), visibles selon leur communauté. */
   community_pinned_posts: Row[];
+  /** Épingles partagées des canaux (migration 096), distinctes des message_pins privés. */
+  group_message_pins: Row[];
   /** Stories, avec leur expiration. */
   stories: Row[];
   /** Réactions sur un message, privé ou de groupe. */
@@ -189,7 +191,7 @@ export interface DemoStore {
  * v11 : les tables `communities` et `community_members` (migration 028) et
  * la colonne `posts.community_id`.
  */
-const KEY = "devnet.demo.v17";
+const KEY = "devnet.demo.v18";
 
 const TABLES: (keyof DemoStore)[] = [
   "users", "posts", "groups",
@@ -204,7 +206,7 @@ const TABLES: (keyof DemoStore)[] = [
   "pull_requests",
   "project_pages",
   "reactions", "reposts",
-  "bookmarks", "community_pinned_posts", "stories", "message_reactions", "message_pins",
+  "bookmarks", "community_pinned_posts", "group_message_pins", "stories", "message_reactions", "message_pins",
   "proofs", "snippets", "review_corrections",
   "project_tasks", "project_applications",
   "project_forks", "project_ratings",
@@ -263,6 +265,7 @@ function seed(): DemoStore {
     reposts: structuredClone(DEMO_REPOSTS) as unknown as Row[],
     bookmarks: structuredClone(DEMO_BOOKMARKS) as unknown as Row[],
     community_pinned_posts: [],
+    group_message_pins: [],
     stories: structuredClone(DEMO_STORIES) as unknown as Row[],
     message_reactions: structuredClone(DEMO_MESSAGE_REACTIONS) as unknown as Row[],
     message_pins: structuredClone(DEMO_MESSAGE_PINS) as unknown as Row[],
