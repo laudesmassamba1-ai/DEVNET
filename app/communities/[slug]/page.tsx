@@ -216,11 +216,16 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
 
   const sortedPosts = useMemo(() => {
     const rows = [...(posts ?? [])];
-    if (sortMode === "top") {
-      rows.sort((a, b) => (b.likes ?? 0) - (a.likes ?? 0) || (b.comments ?? 0) - (a.comments ?? 0));
-    } else if (sortMode === "active") {
-      rows.sort((a, b) => (b.comments ?? 0) - (a.comments ?? 0) || (b.likes ?? 0) - (a.likes ?? 0));
-    }
+    rows.sort((a, b) => {
+      if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
+      if (sortMode === "top") {
+        return (b.likes ?? 0) - (a.likes ?? 0) || (b.comments ?? 0) - (a.comments ?? 0);
+      }
+      if (sortMode === "active") {
+        return (b.comments ?? 0) - (a.comments ?? 0) || (b.likes ?? 0) - (a.likes ?? 0);
+      }
+      return b.created_at.localeCompare(a.created_at);
+    });
     return rows;
   }, [posts, sortMode]);
 
@@ -308,6 +313,16 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
     setBookmarkedIds((prev) =>
       bookmarked ? [...new Set([...prev, id])] : prev.filter((x) => x !== id),
     );
+  }
+
+  async function onToggleCommunityPin(postId: string) {
+    if (!community || !profile || !staff) return;
+    const wasPinned = posts?.find((post) => post.id === postId)?.is_pinned === true;
+    const { pinned, error } = await toggleCommunityPostPin(community.id, postId, profile.id);
+    if (error) return toast("Impossible de modifier l'épingle", "err");
+    await loadPosts(community.id);
+    toast(pinned ? "Publication épinglée en haut du fil" : "Épingle retirée");
+    void wasPinned;
   }
 
   const postActions = usePostActions({
@@ -561,8 +576,26 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
         )}
 
         {sortedPosts.map((p) => (
-          <PostCard
-            key={p.id}
+          <div key={p.id} className="mb-4">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              {p.is_pinned ? (
+                <span className="inline-flex items-center gap-1.5 font-mono text-11 font-bold uppercase tracking-wider text-signal">
+                  <Icon name="pin" size={12} /> Épinglé par l'équipe
+                </span>
+              ) : <span />}
+              {staff && (
+                <button
+                  type="button"
+                  onClick={() => void onToggleCommunityPin(p.id)}
+                  className="min-h-8 inline-flex items-center gap-1.5 border border-line-2 px-2.5
+                    text-12 font-semibold text-chalk-3 transition-colors hover:border-signal hover:text-signal"
+                >
+                  <Icon name="pin" size={12} />
+                  {p.is_pinned ? "Désépingler" : "Épingler"}
+                </button>
+              )}
+            </div>
+            <PostCard
             post={p}
             meId={profile?.id ?? null}
             liked={likedIds.includes(p.id)}
@@ -578,7 +611,8 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
             onOpenProfile={(pseudo) => router.push(`/u/${pseudo}`)}
             isMine={postActions.isMine(p)}
             {...postActions.cardProps}
-          />
+            />
+          </div>
         ))}
       </div>
 
