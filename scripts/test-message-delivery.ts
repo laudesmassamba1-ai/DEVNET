@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  createForwardedMessage,
   mergeMessage,
   setMessageDeliveryStatus,
   sortMessages,
@@ -58,5 +59,30 @@ assert.equal(afterEdit[0].text, "Bonsoir");
 assert.equal(afterEdit[0].is_code, true);
 assert.equal(afterEdit[0].edited_at, corrected.edited_at);
 assert.equal(afterEdit[0].deliveryStatus, undefined);
+
+const forwarded = createForwardedMessage(
+  {
+    ...acknowledgedMessage,
+    text: "Voici le correctif",
+    gif_url: "https://media.example.test/patch.gif",
+    gif_alt: "Patch animé",
+    media_url: "",
+    media_type: "",
+    reply_to_id: "message-parent",
+    story_id: "expired-story",
+  },
+  "conversation-2",
+  { id: "user-2", name: "Moussa" },
+  "forward-1",
+  "2026-01-01T10:10:00.000Z",
+);
+assert.equal(forwarded.conversation_id, "conversation-2");
+assert.equal(forwarded.author_id, "user-2");
+assert.equal(forwarded.author_name, "Moussa");
+assert.equal(forwarded.text, "↪ Transféré\\nVoici le correctif");
+assert.equal(forwarded.gif_url, "https://media.example.test/patch.gif");
+assert.equal(forwarded.reply_to_id, null);
+assert.equal(forwarded.story_id, null);
+assert.equal(forwarded.deliveryStatus, "sending");
 
 console.log("États d’envoi des messages : 11 vérifications réussies.");
