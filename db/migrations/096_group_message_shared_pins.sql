@@ -37,8 +37,8 @@ create policy group_message_pins_insert
       select 1
         from public.group_messages gm
        where gm.id = message_id
-         and gm.group_id = group_id
-         and gm.channel_id = channel_id
+         and gm.group_id = group_message_pins.group_id
+         and gm.channel_id = group_message_pins.channel_id
     )
   );
 
