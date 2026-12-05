@@ -290,14 +290,7 @@ export function CommentsPanel({
   useEffect(() => {
     postIdRef.current = postId;
   }, [postId]);
-  /**
-   * Le commentaire auquel la prochaine publication répondra.
-   *
-   * `rootId` est la **racine** du fil — jamais l'identifiant d'une
-   * réponse, même quand on clique « Répondre » sur une réponse. `name`
-   * est le nom de la personne réellement visée, pour le bandeau : on
-   * répond à Thabo, et la ligne s'attache au commentaire racine.
-   */
+  /** Cible directe du prochain commentaire : réponse à une racine ou à une réponse. */
   const [replyTo, setReplyTo] = useState<{ parentId: string; name: string } | null>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const toast = useToast();
@@ -397,11 +390,6 @@ export function CommentsPanel({
     });
     requestAnimationFrame(() => composerRef.current?.focus());
   }
-
-  // Compteur de délai d'apparition : il traverse racines et réponses dans
-  // l'ordre du rendu, pour que l'entrée en cascade reste continue.
-  let delayIndex = 0;
-  const nextDelay = () => Math.min(delayIndex++ * 45, 360);
 
   const body = (
     <>
