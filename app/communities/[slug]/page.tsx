@@ -666,7 +666,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
                   ${communityVotes[p.id]?.ownVote === -1 ? "border-danger bg-danger text-void" : "border-transparent text-chalk-3 hover:border-danger/50 hover:text-danger"}`}
               >↓</button>
               <span className="ml-auto font-mono text-11 uppercase tracking-[0.12em] text-chalk-4">
-                score de la communauté
+                score de la publication
               </span>
               {!profile && <span className="text-11 text-chalk-4">Connecte-toi pour voter</span>}
             </div>
