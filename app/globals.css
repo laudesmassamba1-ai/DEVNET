@@ -661,6 +661,30 @@
   border-radius: 50%;
   background: var(--gl);
 }
+
+/* Le compteur de la cloche : un nombre, pas une pastille muette. Une
+   pastille dit « il s'est passé quelque chose » ; un chiffre dit combien,
+   et c'est ce qui décide si on ouvre maintenant. */
+.da-topbar__count {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  display: flex;
+  min-width: 14px;
+  height: 14px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border: 1px solid var(--s1);
+  border-radius: 999px;
+  background: var(--or);
+  color: var(--void);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
 .da-topbar__me {
   display: flex;
   align-items: center;

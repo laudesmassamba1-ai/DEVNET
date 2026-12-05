@@ -179,6 +179,31 @@ export function DaShell({
           </Link>
         )}
 
+        {/* La cloche est ici, dans la coque, et pas seulement dans le
+            panneau : sur mobile, c'est le seul point d'entrée visible du
+            centre de notifications. Le compteur vient de la même requête
+            que le répertoire — pas de second fetch, donc pas de chiffre
+            qui diverge. */}
+        <Link
+          href="/notifications"
+          className="da-topbar__ic"
+          aria-label={
+            unread.total > 0
+              ? `Notifications — ${unread.total} non lue${unread.total > 1 ? "s" : ""}`
+              : "Notifications — rien de non lu"
+          }
+          aria-current={pathname === "/notifications" ? "page" : undefined}
+          title="Notifications"
+          data-t="Notifications"
+        >
+          <DaIcon name="notifications" size={17} strokeWidth={1.8} />
+          {unread.total > 0 && (
+            <span className="da-topbar__count" aria-hidden="true">
+              {unread.total > 99 ? "99+" : unread.total}
+            </span>
+          )}
+        </Link>
+
         {/* L'avatar se coupe à 8 px, comme partout ici : le chanfrein vaut
             côté ÷ \u03c6\u00b3. Il mène au compte, où vivent les réglages. */}
         <Link href="/profile" className="da-topbar__me" aria-label="Mon profil" data-t="Mon profil">

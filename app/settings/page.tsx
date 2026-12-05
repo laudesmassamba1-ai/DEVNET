@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api/client";
 import { AppShell } from "@/components/AppShell";
+import { ApiTokens } from "@/components/settings/ApiTokens";
 import { PwaInstallSection } from "@/components/settings/PwaInstallSection";
 import { useSession } from "@/hooks/useSession";
 import { Icon } from "@/components/Icon";
@@ -431,6 +432,8 @@ export default function SettingsPage() {
           </section>
 
           <PwaInstallSection />
+
+          <ApiTokens />
 
           <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">

@@ -1061,6 +1061,29 @@ function FeedScreen() {
   }
 
   /**
+   * « Pas intéressé » retire la carte sans toucher à l'auteur.
+   *
+   * On attend la réponse avant de retirer : le filtre est en base, et une
+   * carte qui disparaît puis revient au rechargement serait pire qu'un
+   * échec explicite. L'appel est idempotent côté serveur.
+   */
+  async function onHide(post: PostWithAuthor) {
+    const response = await fetch("/api/feed/hide", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ postId: post.id }),
+    }).catch(() => null);
+
+    if (!response?.ok) {
+      toast("Masquage impossible", "err");
+      return;
+    }
+
+    setPosts((prev) => prev?.filter((row) => row.id !== post.id) ?? prev);
+    toast("Publication masquée du fil", "ok");
+  }
+
+  /**
    * Partager une publication, c'est partager **son adresse**, pas
    * « le fil, à la page trois ».
    *
@@ -1421,6 +1444,7 @@ function FeedScreen() {
             onRepost={onRepost}
             bookmarked={bookmarkedIds.includes(p.id)}
             onBookmark={onBookmark}
+            onHide={onHide}
             onQuoted={() => void refresh()}
             onToggleLike={onToggleLike}
             onOpenComments={setCommentsFor}

@@ -76,6 +76,7 @@ export function PostCard({
   onRepost,
   bookmarked = false,
   onBookmark,
+  onHide,
   onQuoted,
 }: {
   post: PostWithAuthor;
@@ -133,6 +134,8 @@ export function PostCard({
   bookmarked?: boolean;
   /** Enregistre ou retiré le signet. */
   onBookmark?: (id: string) => void;
+  /** Retire la publication du fil sans bloquer son auteur. */
+  onHide?: (post: PostWithAuthor) => void;
   /** Une citation vient d'être publiée : le parent peut rafraîchir sa vue. */
   onQuoted?: (id: string) => void;
 }) {
@@ -612,6 +615,20 @@ export function PostCard({
               title={post.text || post.link_title || "Publication DevNet"}
               url={`${origin}/post/${post.id}`}
             />
+
+            {/* Les gestes rares (citer, réagir, masquer) vivaient dans une
+                feuille qui n'avait aucun déclencheur : le menu existait mais
+                restait inaccessible. Ce bouton est ce déclencheur, au même
+                rang que les autres actions de la carte. */}
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Plus d'actions"
+              title="Plus d'actions"
+              className={`${ACTION} da-rempli text-chalk-3`}
+            >
+              <Icon name="dots" size={16} strokeWidth={1.8} />
+            </button>
           </div>
         </Motion>
         </div>
@@ -661,6 +678,20 @@ export function PostCard({
               <Icon name="bookmark" size={15} fill={bookmarked ? "currentColor" : "none"} />
               {bookmarked ? "Retirer des signets" : "Enregistrer dans les signets"}
             </button>
+
+            {meId && !isMine && onHide ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onHide(post);
+                }}
+                className={MENU_ROW}
+              >
+                <Icon name="eye-off" size={15} />
+                Pas intéressé
+              </button>
+            ) : null}
 
             <ReportButton
               me={meId ?? null}

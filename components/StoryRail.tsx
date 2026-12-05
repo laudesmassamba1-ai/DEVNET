@@ -185,12 +185,14 @@ export function StoryRail({
           .filter((g) => !(onPublish && g.authorId === me))
           .map((g, i) => {
             const unseen = g.items.some((story) => !seenIds.has(story.id));
+            const storyLabel = `Story de ${g.author?.prenom ?? "quelqu'un"}`;
             return (
               <button
                 key={g.authorId}
                 type="button"
                 onClick={() => onOpen(g.authorId)}
-                className="mo-rise group flex w-20 shrink-0 flex-col items-center gap-1.5"
+                aria-label={`${storyLabel}, ${unseen ? "statut non vu" : "statut déjà vu"}`}
+                className="mo-rise group flex w-14 shrink-0 flex-col items-center gap-1.5"
                 style={{ animationDelay: `${cascade(i, 40, 400)}ms` }}
               >
                 {/* Deux états, deux matières : l'anneau de marque pour ce
@@ -198,7 +200,7 @@ export function StoryRail({
                     dégradé ne clignote pas : c'est une information, pas un
                     appel à l'action. */}
                 <span
-                  className={`relative flex size-13.5 items-center justify-center
+                  className={`relative flex size-12.5 items-center justify-center
                     rounded-[var(--radius-pill)] p-[2px] transition-transform
                     duration-(--d-fast) ease-(--ease-spring)
                     group-hover:-translate-y-0.5 group-hover:scale-105 ${

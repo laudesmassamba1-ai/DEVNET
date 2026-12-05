@@ -57,11 +57,50 @@ const jetbrainsMono = JetBrains_Mono({
   preload: false,
 });
 
+/**
+ * Origine publique des métadonnées sociales.
+ *
+ * Une URL Open Graph doit être absolue : un chemin relatif est ignoré par
+ * les aperçus de lien. On préfère l'origine configurée, puis celle que
+ * Vercel expose, et seulement en dernier recours l'adresse de production
+ * connue. Une installation locale n'annonce donc pas un domaine qui ne lui
+ * appartient pas.
+ */
+const siteUrl =
+  process.env.APP_PUBLIC_ORIGIN?.trim() ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "https://devnet-brown.vercel.app");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "DevNet — Le réseau des développeurs africains",
   description:
     "La plateforme d'échange entre étudiants et professionnels du numérique en Afrique.",
   applicationName: PWA_SHORT_NAME,
+  openGraph: {
+    type: "website",
+    locale: "fr_FR",
+    siteName: "DevNet",
+    title: "DevNet — Le réseau des développeurs africains",
+    description:
+      "Publications, projets, communautés et exécution de code : un endroit pour apprendre et construire ensemble.",
+    images: [
+      {
+        url: "/og/devnet.png",
+        width: 1200,
+        height: 630,
+        alt: "DevNet — la communauté des développeurs africains",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "DevNet — Le réseau des développeurs africains",
+    description:
+      "Publications, projets, communautés et exécution de code : un endroit pour apprendre et construire ensemble.",
+    images: ["/og/devnet.png"],
+  },
   appleWebApp: {
     capable: true,
     title: PWA_SHORT_NAME,

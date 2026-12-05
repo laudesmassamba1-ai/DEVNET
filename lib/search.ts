@@ -1,4 +1,5 @@
-import { api } from "@/lib/api/client";
+import { api, usingDemoData } from "@/lib/api/client";
+import { AUTHOR_COLUMNS } from "@/lib/post-projections";
 import { withQuotedPosts } from "@/lib/quoted-posts";
 import type { PostWithAuthor, UserLite } from "@/lib/types";
 
@@ -122,9 +123,51 @@ export async function searchPeople(query: string): Promise<SearchResult<UserLite
  * le mode. Le tri par date est le seul que les deux modes promettront
  * exactement la même chose.
  */
+async function hydrateSearchAuthors(
+  rows: PostWithAuthor[],
+): Promise<PostWithAuthor[]> {
+  const ids = [...new Set(rows.map((row) => row.author_id).filter(Boolean))];
+  if (ids.length === 0) return rows;
+
+  const { data, error } = await api
+    .from("users")
+    .select(AUTHOR_COLUMNS)
+    .in("id", ids);
+
+  if (error) return rows.map((row) => ({ ...row, author: null }));
+
+  const byId = new Map(
+    ((data as PostWithAuthor["author"][]) ?? [])
+      .filter((author): author is NonNullable<PostWithAuthor["author"]> => Boolean(author))
+      .map((author) => [author.id, author]),
+  );
+  return rows.map((row) => ({ ...row, author: byId.get(row.author_id) ?? null }));
+}
+
+/**
+ * Les publications qui répondent à `query`, classées par pertinence.
+ *
+ * Le mode démo garde le filtre `ILIKE` : il n'a pas de PostgreSQL, et
+ * prétendre y exécuter un `tsvector` serait un mensonge de plus. Le vrai
+ * backend passe par `search_posts`, qui combine plein texte et fragments.
+ * Un échec de la fonction (migration pas encore appliquée) retombe sur
+ * l'ancien chemin : la recherche reste utilisable pendant un déploiement
+ * progressif.
+ */
 export async function searchPosts(query: string): Promise<SearchResult<PostWithAuthor[]>> {
   const q = query.trim();
   if (!q) return { data: [], error: null };
+
+  if (!usingDemoData()) {
+    const { data, error } = await api.rpc<PostWithAuthor[]>("search_posts", {
+      q,
+      lim: POSTS_LIMIT,
+    });
+    if (!error && Array.isArray(data)) {
+      const hydrated = await hydrateSearchAuthors(data);
+      return { data: await withQuotedPosts(hydrated), error: null };
+    }
+  }
 
   const pattern = `%${q}%`;
 

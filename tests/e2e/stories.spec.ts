@@ -55,7 +55,7 @@ test.describe("statuts", () => {
     await page.goto("/feed");
 
     // Une story d'autrui, encore neuve sur cet appareil.
-    const fresh = page.getByRole("button", { name: /statuts?, non vu$/ }).first();
+    const fresh = page.getByRole("button", { name: /statut non vu$/ }).first();
     await expect(fresh).toBeVisible();
     await page.screenshot({ path: "test-results/stories-rail-mobile.png" });
     await fresh.click();
@@ -64,7 +64,7 @@ test.describe("statuts", () => {
     await expect(reader).toBeVisible();
     await page.keyboard.press("Escape");
 
-    await expect(page.getByRole("button", { name: /statuts?, déjà vu$/ }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /statut déjà vu$/ }).first()).toBeVisible();
   });
 
   test("un GIF se choisit et se publie en statut", async ({ page }) => {

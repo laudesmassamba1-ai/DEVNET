@@ -783,18 +783,44 @@ export async function executeRpc(
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
     throw new RestError(400, "PGRST202", "nom de fonction invalide");
   }
-  if (name !== "admin_search_accounts") {
-    throw new RestError(404, "PGRST202", `function public.${name} does not exist`);
-  }
   const args = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
-  const term = typeof args.term === "string" ? args.term : "";
+
+  /*
+   * Chaque fonction est appelée avec ses arguments typés, jamais par
+   * concaténation. Une liste ouverte transformerait la route REST en
+   * exécuteur de n'importe quelle fonction `security definer` : c'est
+   * exactement la porte que le proxy doit garder fermée.
+   */
   try {
-    const rows = await query<RestRow>(
-      "select * from public.admin_search_accounts($1)",
-      [term],
-    );
-    return { rows, count: null, single: false };
+    if (name === "search_posts") {
+      const q = typeof args.q === "string" ? args.q.slice(0, 200) : "";
+      const limRaw = typeof args.lim === "number" ? args.lim : 20;
+      const lim = Number.isFinite(limRaw) ? Math.min(Math.max(Math.trunc(limRaw), 1), 50) : 20;
+      const rows = await query<RestRow>(
+        "select * from public.search_posts($1, $2)",
+        [q, lim],
+      );
+      // Le vecteur est un détail d'indexation, pas une donnée d'API. Le
+      // retirer évite de gonfler chaque réponse et de divulguer la
+      // tokenisation interne.
+      return {
+        rows: rows.map(({ search_vector: _vector, ...row }) => row),
+        count: null,
+        single: false,
+      };
+    }
+
+    if (name === "admin_search_accounts") {
+      const term = typeof args.term === "string" ? args.term : "";
+      const rows = await query<RestRow>(
+        "select * from public.admin_search_accounts($1)",
+        [term],
+      );
+      return { rows, count: null, single: false };
+    }
   } catch (error) {
     throw mapError(error);
   }
+
+  throw new RestError(404, "PGRST202", `function public.${name} does not exist`);
 }

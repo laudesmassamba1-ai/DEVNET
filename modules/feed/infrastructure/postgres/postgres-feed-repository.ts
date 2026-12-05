@@ -171,6 +171,9 @@ export class PostgresFeedRepository implements FeedRepository {
       `and not exists (
          select 1 from public.user_mutes m
           where m.muter_id = $2 and m.muted_id = p.author_id)`,
+      `and not exists (
+         select 1 from public.feed_hidden_posts h
+          where h.user_id = $2 and h.post_id = p.id)`,
     ];
 
     /*
@@ -303,6 +306,9 @@ export class PostgresFeedRepository implements FeedRepository {
       `and not exists (
          select 1 from public.user_mutes m
           where m.muter_id = $2 and m.muted_id = p.author_id)`,
+      `and not exists (
+         select 1 from public.feed_hidden_posts h
+          where h.user_id = $2 and h.post_id = p.id)`,
     ];
     if (mode === "recent" && request.before) {
       values.push(request.before);
@@ -395,6 +401,9 @@ export class PostgresFeedRepository implements FeedRepository {
                 and not exists (
                   select 1 from public.user_mutes m
                    where m.muter_id = $1 and m.muted_id = p.author_id)
+                and not exists (
+                  select 1 from public.feed_hidden_posts h
+                   where h.user_id = $1 and h.post_id = p.id)
               order by feed_at desc
               limit 240`,
             [readerId],
