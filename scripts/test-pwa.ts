@@ -169,9 +169,14 @@ async function main() {
     "safe-area-inset-top",
   ]);
 
+  checkSource("lib/rest/client.ts", [
+    "void purgeOfflineQueue();",
+  ]);
+
   checkSource("hooks/useSession.ts", [
     "forgetSessionUser",
     "purgeOfflineCache",
+    "purgeOfflineQueue",
     "previousSessionUser()",
     "onAuthStateChange",
   ]);
