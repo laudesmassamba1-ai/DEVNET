@@ -165,6 +165,8 @@ async function main() {
     'bg: "#EFEAE0"',
     'ink: "#0B0B0B"',
     'signal: "#B3120F"',
+    'stroke="#FFFFFF" stroke-width="6"',
+    'fill="#FFFFFF"',
     'width="33"',
   ]);
 
