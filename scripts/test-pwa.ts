@@ -161,12 +161,26 @@ async function main() {
   check("service worker : repli image sans icône cassée", sw.includes("image/svg+xml"));
   check("service worker : version de cache à jour", /devnet-pwa-v\d+/.test(sw));
 
+  checkSource("scripts/pwa/generate-assets.mjs", [
+    'bg: "#EFEAE0"',
+    'ink: "#0B0B0B"',
+    'signal: "#B3120F"',
+    'width="33"',
+  ]);
+
   checkSource(PWA_OFFLINE_URL.replace(/^\//, "public/"), [
     'lang="fr"',
-    "Tu es hors ligne",
+    "Vous êtes hors ligne.",
     "Réessayer",
     'href="/manifest.webmanifest"',
     "safe-area-inset-top",
+    "color-scheme: light",
+    "#EFEAE0",
+    "#B3120F",
+  ]);
+
+  checkSource("app/layout.tsx", [
+    'statusBarStyle: "default"',
   ]);
 
   checkSource("lib/rest/client.ts", [
