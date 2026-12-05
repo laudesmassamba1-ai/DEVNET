@@ -167,6 +167,14 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
         event: "DELETE", schema: "public", table: "posts",
         filter: `community_id=eq.${community.id}`,
       }, () => void refresh())
+      .on("postgres_changes", {
+        event: "INSERT", schema: "public", table: "community_pinned_posts",
+        filter: `community_id=eq.${community.id}`,
+      }, () => void refresh())
+      .on("postgres_changes", {
+        event: "DELETE", schema: "public", table: "community_pinned_posts",
+        filter: `community_id=eq.${community.id}`,
+      }, () => void refresh())
       .subscribe();
 
     // La communauté est aussi un espace partagé : les membres et le nombre
