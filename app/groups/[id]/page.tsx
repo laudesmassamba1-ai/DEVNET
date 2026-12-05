@@ -46,6 +46,7 @@ import {
 import type { Group, GroupMessage, GroupRole, Project } from "@/lib/types";
 import { canSendMessage, attachmentColumns, type MessageAttachment } from "@/lib/message-media";
 import { fetchStickers, type StickerRowView } from "@/lib/stickers";
+import { fetchSharedGroupPinnedIds, toggleSharedGroupPin } from "@/lib/group-pins";
 import { fetchProjectsForGroup } from "@/lib/repo";
 
 const CHANNEL_KEY = "c";
@@ -88,6 +89,8 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
   const [reactions, setReactions] = useState<ReactionsByMessage>({});
   /** Messages épinglés par **moi** — les épingles restent privées. */
   const [pins, setPins] = useState<Set<string>>(new Set());
+  /** Épingles partagées du salon, visibles par tous les membres. */
+  const [sharedPins, setSharedPins] = useState<Set<string>>(new Set());
   /** Le message auquel le prochain envoi répondra. */
   const [replyTo, setReplyTo] = useState<GroupMessage | null>(null);
   /** Message de groupe en cours de correction. */
@@ -310,16 +313,40 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
 
       // Réactions et épingles en deux requêtes pour tout le canal.
       if (profile?.id && rows.length > 0) {
-        const [rx, pinned] = await Promise.all([
+        const [rx, pinned, sharedPinned] = await Promise.all([
           fetchMessageReactions("group_message", rows.map((r) => r.id), profile.id),
           fetchPinnedMessageIds("group_message", profile.id),
+          fetchSharedGroupPinnedIds(id, channelId),
         ]);
         if (!alive) return;
         setReactions(rx);
         setPins(pinned);
+        setSharedPins(sharedPinned);
+
+        // Les épingles doivent rester accessibles même si le message est
+        // plus ancien que la fenêtre des 100 derniers éléments chargés.
+        const missingPinned = [...sharedPinned].filter((messageId) =>
+          !rows.some((row) => row.id === messageId)
+        );
+        if (missingPinned.length > 0) {
+          const { data: olderPinned } = await api
+            .from("group_messages")
+            .select("*")
+            .in("id", missingPinned);
+          if (!alive) return;
+          const merged = new Map(rows.map((row) => [row.id, row]));
+          for (const row of (olderPinned as GroupMessage[] | null) ?? []) {
+            merged.set(row.id, row);
+          }
+          setLoaded({
+            channelId,
+            rows: [...merged.values()].sort((a, b) => a.created_at.localeCompare(b.created_at)),
+          });
+        }
       } else {
         setReactions({});
         setPins(new Set());
+        setSharedPins(new Set());
       }
 
       // L'état de lecture du canal, relu à l'ouverture puis mis à jour —
@@ -424,6 +451,25 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
               : { channelId, rows: prev.rows.map((row) => row.id === m.id ? m : row) },
           );
         })
+      .on("postgres_changes",
+        { event: "INSERT", schema: "public", table: "group_message_pins",
+          filter: `channel_id=eq.${channelId}` },
+        ({ new: pin }: { new: { message_id?: string } }) => {
+          if (pin.message_id) {
+            setSharedPins((prev) => new Set([...prev, pin.message_id!]));
+          }
+        })
+      .on("postgres_changes",
+        { event: "DELETE", schema: "public", table: "group_message_pins",
+          filter: `channel_id=eq.${channelId}` },
+        ({ old: pin }: { old: { message_id?: string } }) => {
+          if (!pin.message_id) return;
+          setSharedPins((prev) => {
+            const next = new Set(prev);
+            next.delete(pin.message_id!);
+            return next;
+          });
+        })
       .subscribe();
 
     return () => {
@@ -470,6 +516,29 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
       setReactions(before);
       toast("Réaction impossible", "err");
     }
+  }
+
+  async function toggleSharedPin(messageId: string) {
+    if (!profile || !active || !canModerate) return;
+    const wasPinned = sharedPins.has(messageId);
+    setSharedPins((prev) => {
+      const next = new Set(prev);
+      if (wasPinned) next.delete(messageId);
+      else next.add(messageId);
+      return next;
+    });
+    const { error } = await toggleSharedGroupPin(id, active.id, messageId, profile.id);
+    if (error) {
+      setSharedPins((prev) => {
+        const next = new Set(prev);
+        if (wasPinned) next.add(messageId);
+        else next.delete(messageId);
+        return next;
+      });
+      toast("Épingle du salon impossible", "err");
+      return;
+    }
+    toast(wasPinned ? "Épingle retirée du salon" : "Message épinglé pour tous");
   }
 
   async function togglePin(messageId: string) {
@@ -884,6 +953,27 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
 
             {messages === null && (channels === null || ordered.length > 0) && <Loading />}
 
+            {messages && sharedPins.size > 0 && (
+              <div className="mb-1 flex flex-wrap items-center gap-2 border border-signal/40 bg-surface px-3 py-2">
+                <Icon name="pin" size={13} className="shrink-0 text-signal" />
+                <span className="min-w-0 flex-1 text-12 font-semibold text-chalk">
+                  {sharedPins.size} message{sharedPins.size > 1 ? "s" : ""} épinglé{sharedPins.size > 1 ? "s" : ""} pour le salon
+                </span>
+                {messages.find((message) => sharedPins.has(message.id)) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const first = messages.find((message) => sharedPins.has(message.id));
+                      if (first) document.getElementById(`gm-msg-${first.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }}
+                    className="text-12 font-bold text-signal underline-offset-2 hover:underline"
+                  >
+                    Voir
+                  </button>
+                )}
+              </div>
+            )}
+
             {messages?.length === 0 && (
               <EmptyState
                 title={`Aucun message dans ${active ? channelLabel(active) : "ce canal"}`}
@@ -956,6 +1046,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                     <span className="px-0.5 text-12 tracking-wider text-chalk-4">
                       {clockTime(m.created_at)}
                       {m.edited_at && <span className="text-chalk-4"> · modifié</span>}
+                      {sharedPins.has(m.id) && <span className="text-signal"> · épinglé pour le salon</span>}
                       {receipt && (
                         <GroupReceipt count={receipt.count} total={receipt.total} />
                       )}
@@ -977,6 +1068,8 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                           : undefined
                       }
                       onTogglePin={() => void togglePin(m.id)}
+                      sharedPinned={sharedPins.has(m.id)}
+                      onToggleSharedPin={canModerate ? () => void toggleSharedPin(m.id) : undefined}
                       onDelete={
                         mine || canModerate
                           ? () => setPendingDelete(m.id)
