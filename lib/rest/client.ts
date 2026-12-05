@@ -436,6 +436,7 @@ const POLL_COLUMNS: Record<string, string> = {
   git_files: "id,path,branch,updated_by,updated_at",
   notifications: "id,recipient_id,created_at,read_at",
   project_sessions: "id,project_id,updated_at",
+  community_pinned_posts: "community_id,post_id,pinned_by,created_at",
 };
 
 class LocalChannel {
