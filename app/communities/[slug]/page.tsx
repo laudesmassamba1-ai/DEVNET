@@ -23,6 +23,7 @@ import {
   toggleRepost,
 } from "@/lib/social";
 import { fetchBookmarkedPostIds, toggleBookmark } from "@/lib/signets";
+import { fetchCommunityVotes, setCommunityVote, type CommunityVoteMap, type CommunityVoteValue } from "@/lib/community-votes";
 import { findUserByPseudo } from "@/lib/repo";
 import {
   ROLE_LABEL, VISIBILITY_HELP, VISIBILITY_LABEL, deleteCommunity,
@@ -50,6 +51,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
   const [reactions, setReactions] = useState<Record<string, string>>({});
   const [repostedIds, setRepostedIds] = useState<string[]>([]);
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
+  const [communityVotes, setCommunityVotes] = useState<CommunityVoteMap>({});
   const [commentsFor, setCommentsFor] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<"new" | "top" | "active">("new");
   const [pendingNew, setPendingNew] = useState(0);
@@ -80,6 +82,8 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
       return;
     }
     const ids = rows.map((row) => row.id);
+    const voteState = await fetchCommunityVotes(communityId, ids, profile?.id ?? null);
+    setCommunityVotes(voteState);
     const [likes, ownReactions, reposts, bookmarks] = await Promise.all([
       fetchLikedPostIds(profile.id, ids),
       fetchMyReactions(profile.id, ids),
@@ -107,6 +111,9 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
       if (!alive) return;
       setMembers(ms);
       setPosts(rows);
+      const voteState = await fetchCommunityVotes(c.id, rows.map((row) => row.id), profile?.id ?? null);
+      if (!alive) return;
+      setCommunityVotes(voteState);
       if (profile?.id) {
         const ids = rows.map((row) => row.id);
         const [likes, ownReactions, reposts, bookmarks] = await Promise.all([
@@ -144,6 +151,9 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
       const rows = await fetchCommunityPosts(community.id);
       if (!alive) return;
       setPosts(rows);
+      const voteState = await fetchCommunityVotes(community.id, rows.map((post) => post.id), profile?.id ?? null);
+      if (!alive) return;
+      setCommunityVotes(voteState);
       if (profile?.id) {
         setLikedIds(await fetchLikedPostIds(profile.id, rows.map((post) => post.id)));
       }
@@ -175,6 +185,13 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
         event: "DELETE", schema: "public", table: "community_pinned_posts",
         filter: `community_id=eq.${community.id}`,
       }, () => void refresh())
+      .on("postgres_changes", {
+        event: "*", schema: "public", table: "community_post_votes",
+        filter: `community_id=eq.${community.id}`,
+      }, () => {
+        void fetchCommunityVotes(community.id, (posts ?? []).map((post) => post.id), profile?.id ?? null)
+          .then(setCommunityVotes);
+      })
       .subscribe();
 
     // La communauté est aussi un espace partagé : les membres et le nombre
@@ -227,7 +244,9 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
     rows.sort((a, b) => {
       if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
       if (sortMode === "top") {
-        return (b.likes ?? 0) - (a.likes ?? 0) || (b.comments ?? 0) - (a.comments ?? 0);
+        return (communityVotes[b.id]?.score ?? 0) - (communityVotes[a.id]?.score ?? 0)
+          || (b.likes ?? 0) - (a.likes ?? 0)
+          || (b.comments ?? 0) - (a.comments ?? 0);
       }
       if (sortMode === "active") {
         return (b.comments ?? 0) - (a.comments ?? 0) || (b.likes ?? 0) - (a.likes ?? 0);
@@ -235,7 +254,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
       return b.created_at.localeCompare(a.created_at);
     });
     return rows;
-  }, [posts, sortMode]);
+  }, [posts, sortMode, communityVotes]);
 
   async function onToggleLike(id: string) {
     if (!profile) return;
@@ -256,6 +275,27 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
       );
       toast("Vote impossible", "err");
     }
+  }
+
+  async function onVote(id: string, requested: Exclude<CommunityVoteValue, 0>) {
+    if (!community || !profile) return;
+    const before = communityVotes[id] ?? { score: 0, ownVote: 0 as CommunityVoteValue };
+    const next: CommunityVoteValue = before.ownVote === requested ? 0 : requested;
+    const delta = next - before.ownVote;
+    setCommunityVotes((current) => ({
+      ...current,
+      [id]: { score: before.score + delta, ownVote: next },
+    }));
+    const result = await setCommunityVote(community.id, id, profile.id, requested);
+    if (result.error) {
+      setCommunityVotes((current) => ({ ...current, [id]: before }));
+      toast("Vote impossible", "err");
+      return;
+    }
+    setCommunityVotes((current) => ({
+      ...current,
+      [id]: { score: before.score + delta, ownVote: result.vote },
+    }));
   }
 
   async function onReact(id: string, emoji: string | null) {
@@ -600,6 +640,38 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
                   {p.is_pinned ? "Désépingler" : "Épingler"}
                 </button>
               )}
+            </div>
+            <div className="mb-2 flex items-center gap-1.5 border border-line-2 bg-surface/60 px-2 py-1.5">
+              <button
+                type="button"
+                disabled={!profile}
+                aria-label={communityVotes[p.id]?.ownVote === 1 ? "Retirer le vote positif" : "Vote positif"}
+                aria-pressed={communityVotes[p.id]?.ownVote === 1}
+                title="Cette publication mérite de remonter"
+                onClick={() => void onVote(p.id, 1)}
+                className={`flex size-8 items-center justify-center rounded-sm border text-base font-black transition-colors
+                  disabled:cursor-not-allowed disabled:opacity-35
+                  ${communityVotes[p.id]?.ownVote === 1 ? "border-signal bg-signal text-void" : "border-transparent text-chalk-3 hover:border-signal/50 hover:text-signal"}`}
+              >↑</button>
+              <span aria-live="polite" aria-label={`Score communautaire : ${communityVotes[p.id]?.score ?? 0}`}
+                className="min-w-7 text-center font-mono text-13 font-bold tabular-nums text-chalk">
+                {communityVotes[p.id]?.score ?? 0}
+              </span>
+              <button
+                type="button"
+                disabled={!profile}
+                aria-label={communityVotes[p.id]?.ownVote === -1 ? "Retirer le vote négatif" : "Vote négatif"}
+                aria-pressed={communityVotes[p.id]?.ownVote === -1}
+                title="Cette publication mérite de redescendre"
+                onClick={() => void onVote(p.id, -1)}
+                className={`flex size-8 items-center justify-center rounded-sm border text-base font-black transition-colors
+                  disabled:cursor-not-allowed disabled:opacity-35
+                  ${communityVotes[p.id]?.ownVote === -1 ? "border-danger bg-danger text-void" : "border-transparent text-chalk-3 hover:border-danger/50 hover:text-danger"}`}
+              >↓</button>
+              <span className="ml-auto font-mono text-11 uppercase tracking-[0.12em] text-chalk-4">
+                score de la communauté
+              </span>
+              {!profile && <span className="text-11 text-chalk-4">Connecte-toi pour voter</span>}
             </div>
             <PostCard
             post={p}
