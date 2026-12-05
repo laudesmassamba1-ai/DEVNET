@@ -143,3 +143,27 @@ export function groupByChannel<T extends { channel_id?: string | null }>(
     orphan: key === "__sans_canal__",
   }));
 }
+
+/**
+ * Compte les messages non lus par canal à partir des marqueurs de lecture
+ * du membre. Les messages de l'utilisateur lui-même ne créent pas de badge.
+ */
+export function countUnreadByChannel(
+  channelIds: string[],
+  readAtByChannel: ReadonlyMap<string, string | null>,
+  messages: Array<{ channel_id: string | null; author_id: string; created_at: string }>,
+  me: string,
+): Record<string, number> {
+  const allowed = new Set(channelIds);
+  const unread: Record<string, number> = {};
+  for (const channelId of channelIds) unread[channelId] = 0;
+  for (const message of messages) {
+    const channelId = message.channel_id;
+    if (!channelId || !allowed.has(channelId) || message.author_id === me) continue;
+    const readAt = readAtByChannel.get(channelId);
+    if (!readAt || Date.parse(message.created_at) > Date.parse(readAt)) {
+      unread[channelId] += 1;
+    }
+  }
+  return unread;
+}
