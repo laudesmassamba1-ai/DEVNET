@@ -436,6 +436,8 @@ const POLL_COLUMNS: Record<string, string> = {
   git_files: "id,path,branch,updated_by,updated_at",
   notifications: "id,recipient_id,created_at,read_at",
   project_sessions: "id,project_id,updated_at",
+  // Group inbox listeners only need routing/author fields, never message bodies.
+  group_messages: "id,group_id,channel_id,author_id,created_at",
 };
 
 class LocalChannel {
@@ -543,6 +545,10 @@ class LocalChannel {
     const epoch = this.pollEpoch;
     this.inFlight.add(key);
     const params = new URLSearchParams({ select: POLL_COLUMNS[table] ?? "*" });
+    if (table === "group_messages") {
+      params.set("order", "created_at.desc");
+      params.set("limit", "120");
+    }
     if (filter) {
       const separator = filter.indexOf("=");
       if (separator === -1) {
