@@ -169,6 +169,32 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
       }, () => void refresh())
       .subscribe();
 
+    // La communauté est aussi un espace partagé : les membres et le nombre
+    // affiché doivent suivre les entrées/sorties des autres sans navigation.
+    const memberChannel = api
+      .channel(`community-members-${community.id}`)
+      .on("postgres_changes", {
+        event: "INSERT", schema: "public", table: "community_members",
+        filter: `community_id=eq.${community.id}`,
+      }, () => {
+        void fetchCommunityMembers(community.id).then((rows) => {
+          if (!alive) return;
+          setMembers(rows);
+          setCommunity((current) => current ? { ...current, member_count: rows.length } : current);
+        });
+      })
+      .on("postgres_changes", {
+        event: "DELETE", schema: "public", table: "community_members",
+        filter: `community_id=eq.${community.id}`,
+      }, () => {
+        void fetchCommunityMembers(community.id).then((rows) => {
+          if (!alive) return;
+          setMembers(rows);
+          setCommunity((current) => current ? { ...current, member_count: rows.length } : current);
+        });
+      })
+      .subscribe();
+
     const onVisible = () => {
       if (document.visibilityState === "visible") void refresh();
     };
@@ -177,6 +203,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
       alive = false;
       document.removeEventListener("visibilitychange", onVisible);
       void api.removeChannel(channel);
+      void api.removeChannel(memberChannel);
     };
     // posts intentionally excluded: a refresh caused by realtime must not
     // tear down and recreate its own channel.
