@@ -621,12 +621,30 @@ function FeedScreen() {
 
   useEffect(() => {
     let alive = true;
-    (async () => {
+    const refresh = async () => {
       const rows = await fetchLiveStories();
       if (alive) setStories(rows);
-    })();
+    };
+    void refresh();
+
+    // Les stories vivent 24 h : elles doivent apparaître et disparaître
+    // sans recharger le fil. Le polling est suspendu en arrière-plan par
+    // LocalChannel et la visibilité déclenche une revalidation immédiate.
+    const channel = api
+      .channel("feed-stories")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "stories" }, () => void refresh())
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "stories" }, () => void refresh())
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "stories" }, () => void refresh())
+      .subscribe();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
     return () => {
       alive = false;
+      document.removeEventListener("visibilitychange", onVisible);
+      void api.removeChannel(channel);
     };
   }, []);
 
