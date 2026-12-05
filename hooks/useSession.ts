@@ -20,6 +20,7 @@ import {
   rememberSessionUser,
 } from "@/lib/offline-cache";
 import { invalidateCache } from "@/lib/queryCache";
+import { purgeOfflineQueue } from "@/lib/offline-queue";
 import type { User } from "@/lib/types";
 import type { AuthSession as Session, AuthUser } from "@/lib/rest/client";
 
@@ -114,6 +115,7 @@ function useSessionState(): SessionValue {
           clearLastOnline();
           forgetSessionUser();
           purgeOfflineCache();
+          void purgeOfflineQueue();
         }
         if (alive) setState({ session: null, profile: null, loading: false, failed: false });
         return;
@@ -130,6 +132,7 @@ function useSessionState(): SessionValue {
           invalidateCache();
           clearLastOnline();
           purgeOfflineCache();
+          void purgeOfflineQueue();
         }
         rememberSessionUser(session.user.id);
         markLastOnline();
@@ -147,6 +150,7 @@ function useSessionState(): SessionValue {
           clearLastOnline();
           forgetSessionUser();
           purgeOfflineCache();
+          void purgeOfflineQueue();
         }
         setState({ session: null, profile: null, loading: false, failed: false });
         return;
@@ -159,6 +163,7 @@ function useSessionState(): SessionValue {
         invalidateCache();
         clearLastOnline();
         purgeOfflineCache();
+        void purgeOfflineQueue();
       }
       rememberSessionUser(session.user.id);
       markLastOnline();
