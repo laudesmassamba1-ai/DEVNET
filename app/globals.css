@@ -1599,6 +1599,27 @@ body:has(.da-app) {
   background-color: var(--color-page);
 }
 
+/* La messagerie : profondeur au repos, réponse tactile au survol.
+   Pas de flottement continu : le mouvement signale une interaction. */
+.dm-message-bubble {
+  transform-origin: 88% 100%;
+  transition:
+    transform var(--d-fast) var(--ease-spring),
+    border-color var(--d-fast) var(--ease-entrance),
+    box-shadow var(--d-fast) var(--ease-entrance);
+}
+.group\/message:hover .dm-message-bubble {
+  border-color: color-mix(in srgb, var(--color-signal) 42%, var(--color-line-2));
+  box-shadow: 0 5px 18px color-mix(in srgb, var(--color-void) 18%, transparent);
+}
+.group\/message:active .dm-message-bubble {
+  transform: scale(.992);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dm-message-bubble { transition: none; }
+  .group\/message:active .dm-message-bubble { transform: none; }
+}
+
 /* Le curseur bloc : en marches, jamais en dégradé. Un curseur de
    terminal ne s'estompe pas — il est allumé ou éteint. */
 @keyframes caretBlink {
