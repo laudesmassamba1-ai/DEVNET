@@ -217,6 +217,14 @@ async function main() {
   ]);
   checkSource("app/settings/page.tsx", ["PwaInstallSection"]);
   checkSource("components/settings/PwaInstallSection.tsx", ["Installer DevNet"]);
+  checkSource("app/globals.css", [
+    "height: calc(64px + env(safe-area-inset-top, 0px))",
+    "padding-top: max(7px, env(safe-area-inset-top, 0px))",
+    "padding-left: env(safe-area-inset-left, 0px)",
+    "padding-right: env(safe-area-inset-right, 0px)",
+    "min-height: 100svh",
+    "orientation: landscape",
+  ]);
 
   console.log(`\n${passed} vérifications PWA réussies.`);
   if (failures.length) {
