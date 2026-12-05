@@ -116,6 +116,7 @@ const COMPOSITE_KEYS: Record<string, string[]> = {
   group_members: ["group_id", "user_id"],
   community_members: ["community_id", "user_id"],
   community_pinned_posts: ["community_id", "post_id"],
+  group_message_pins: ["group_id", "message_id"],
   conversation_members: ["conversation_id", "user_id"],
   // Depuis la migration 019, la clé de `project_sessions` est la paire
   // (projet, personne) : une session est une personne dans un projet, pas
@@ -385,6 +386,9 @@ const READ_RULES: Record<string, (row: Row, me: string, store: DemoStore) => boo
   // Les épingles suivent la visibilité du fil, jamais celle de la personne qui les pose.
   community_pinned_posts: (row: Row, me: string, store: DemoStore): boolean =>
     canReadCommunity(store, row.community_id, me),
+  // Les épingles de salon sont visibles par tous les membres du groupe.
+  group_message_pins: (row: Row, me: string, store: DemoStore): boolean =>
+    roleInGroup(store, row.group_id, me) !== null,
 };
 
 /**
@@ -521,6 +525,9 @@ const DELETE_ROW_RULES: Record<string, (row: Row, me: string, store: DemoStore) 
   community_pinned_posts: (row: Row, me: string, store: DemoStore): boolean =>
     isCommunityStaff(store, row.community_id, me),
 
+  group_message_pins: (row: Row, me: string, store: DemoStore): boolean =>
+    isStaff(store, row.group_id, me),
+
   // `communities_delete` (028) : le créateur, et lui seul. Supprimer une
   // communauté n'emporte pas ses posts (`on delete set null`) : seul le
   // rayon ferme, les textes restent.
@@ -646,6 +653,15 @@ const INSERT_ROW_RULES: Record<string, (candidate: Row, me: string, store: DemoS
     isCommunityStaff(store, candidate.community_id, me) &&
     store.posts.some((post) =>
       post.id === candidate.post_id && post.community_id === candidate.community_id
+    ),
+
+  group_message_pins: (candidate: Row, me: string, store: DemoStore): boolean =>
+    candidate.pinned_by === me &&
+    isStaff(store, candidate.group_id, me) &&
+    store.group_messages.some((message) =>
+      message.id === candidate.message_id &&
+      message.group_id === candidate.group_id &&
+      message.channel_id === candidate.channel_id
     ),
 
   // `extensions_insert` (029) : on ne publie un manifeste que sous son propre
