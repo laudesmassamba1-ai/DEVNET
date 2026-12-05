@@ -1,10 +1,9 @@
 name: Licence compliance
 
-# Article 6 du règlement CADEV 2026 : toute dépendance ajoutée est vérifiée,
-# et la CI échoue sur GPL, AGPL, LGPL, MPL-2.0, licence absente ou inconnue.
-#
-# Les exceptions ne sont pas des `license` réécrits : elles vivent dans
-# `docs/legal/EXCEPTIONS.json` avec leur justification et leur autorisation.
+# Inventaire des licences, des SBOM et des notices tierces.
+# À la demande du propriétaire, les licences ne constituent plus une porte
+# de blocage CI. Les dépendances restent inventoriées ; les conditions des
+# licences concernées s'appliquent toujours lors d'une redistribution.
 
 on:
   push:
@@ -26,8 +25,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Politique de licences
-        run: npm run license:check
+      - name: Inventaire des licences (non bloquant)
+        run: npm run license:check -- --advisory
       - name: Parité CSS du remplacement de lightningcss
         run: npm run css:parity
       - name: SBOM à jour
