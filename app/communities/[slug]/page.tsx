@@ -98,18 +98,9 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
   useEffect(() => {
     if (!community?.id) return;
     let alive = true;
-    const refresh = async (announce = false) => {
+    const refresh = async () => {
       const rows = await fetchCommunityPosts(community.id);
       if (!alive) return;
-      if (announce) {
-        const currentIds = new Set((posts ?? []).map((post) => post.id));
-        const additions = rows.filter((post) => !currentIds.has(post.id));
-        if (additions.length > 0) {
-          setPendingNew((count) => count + additions.length);
-          // Les données restent conservées jusqu'au geste du lecteur.
-          return;
-        }
-      }
       setPosts(rows);
       if (profile?.id) {
         setLikedIds(await fetchLikedPostIds(profile.id, rows.map((post) => post.id)));
@@ -121,19 +112,23 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
       .on("postgres_changes", {
         event: "INSERT", schema: "public", table: "posts",
         filter: `community_id=eq.${community.id}`,
-      }, () => void refresh(true))
+      }, ({ new: row }: { new: { author_id?: string } }) => {
+        if (row?.author_id !== profile?.id) {
+          setPendingNew((count) => count + 1);
+        }
+      })
       .on("postgres_changes", {
         event: "UPDATE", schema: "public", table: "posts",
         filter: `community_id=eq.${community.id}`,
-      }, () => void refresh(false))
+      }, () => void refresh())
       .on("postgres_changes", {
         event: "DELETE", schema: "public", table: "posts",
         filter: `community_id=eq.${community.id}`,
-      }, () => void refresh(false))
+      }, () => void refresh())
       .subscribe();
 
     const onVisible = () => {
-      if (document.visibilityState === "visible") void refresh(true);
+      if (document.visibilityState === "visible") void refresh();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
