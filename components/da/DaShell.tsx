@@ -107,6 +107,59 @@ export function DaShell({
     window.dispatchEvent(new Event(OPEN_POST_COMPOSER_EVENT));
   }
 
+  // Le clavier virtuel réduit le viewport visuel, mais iOS peut laisser la
+  // barre fixe dans sa position d'origine. Le dock disparaît seulement quand
+  // un champ éditable a le focus ET que le visual viewport confirme la hausse
+  // du clavier. Le zoom/pincement seul ne suffit pas à déclencher cet état.
+  useEffect(() => {
+    const root = document.documentElement;
+    const viewport = window.visualViewport;
+    let frame = 0;
+
+    const isEditable = (element: Element | null): boolean => {
+      if (!(element instanceof HTMLElement)) return false;
+      if (element.isContentEditable) return true;
+      if (element.matches("textarea, select")) return true;
+      if (!element.matches("input")) return false;
+      const type = (element as HTMLInputElement).type;
+      return !["button", "submit", "reset", "checkbox", "radio", "range", "color", "file", "hidden"].includes(type);
+    };
+
+    const update = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        const mobile = window.matchMedia("(max-width: 819px)").matches;
+        const editing = isEditable(document.activeElement);
+        const reducedHeight = viewport
+          ? window.innerHeight - viewport.height > Math.max(120, window.innerHeight * 0.18)
+          : window.matchMedia("(pointer: coarse)").matches && editing;
+
+        if (mobile && editing && reducedHeight) {
+          root.dataset.keyboardOpen = "true";
+        } else {
+          delete root.dataset.keyboardOpen;
+        }
+      });
+    };
+
+    document.addEventListener("focusin", update);
+    document.addEventListener("focusout", update);
+    window.addEventListener("resize", update);
+    window.addEventListener("orientationchange", update);
+    viewport?.addEventListener("resize", update);
+    update();
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.removeEventListener("focusin", update);
+      document.removeEventListener("focusout", update);
+      window.removeEventListener("resize", update);
+      window.removeEventListener("orientationchange", update);
+      viewport?.removeEventListener("resize", update);
+      delete root.dataset.keyboardOpen;
+    };
+  }, []);
+
   return (
     <>
       {/* Barre du haut : recherche centrée, puis le groupe de compte —
