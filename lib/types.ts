@@ -307,12 +307,8 @@ export interface Comment {
   author_id: string | null;
   text: string;
   /**
-   * Le commentaire auquel celui-ci répond.
-   *
-   * Un seul niveau : répondre à une réponse s'applique au commentaire
-   * racine. Au-delà, un fil devient illisible sur un téléphone et la
-   * notification n'a plus de forme lisible (« X a répondu à Y qui avait
-   * répondu à Z »).
+   * Le commentaire parent direct. Les réponses peuvent s'imbriquer ;
+   * l'interface reconstruit l'arborescence à partir de cette référence.
    */
   parent_id?: string | null;
   /** GIF joint (migration 054) — `https` uniquement, comme les messages. */
