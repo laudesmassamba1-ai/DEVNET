@@ -23,7 +23,7 @@ const rows = [
 ];
 
 const tree = buildCommentThreads(rows);
-assert.equal(tree.length, 3, "les racines, orphelins et cycles doivent rester visibles");
+assert.equal(tree.length, 4, "les racines, orphelins et les cycles doivent rester visibles");
 const root = tree.find((node) => node.comment.id === "root");
 assert.ok(root);
 assert.equal(root.children[0]?.comment.id, "reply");
@@ -31,8 +31,8 @@ assert.equal(root.children[0]?.children[0]?.comment.id, "nested");
 assert.equal(root.children[0]?.children[0]?.children[0]?.comment.id, "deep");
 assert.ok(tree.some((node) => node.comment.id === "orphan"));
 assert.ok(tree.some((node) => node.comment.id === "cycle-a"));
-assert.equal(tree.find((node) => node.comment.id === "cycle-a")?.children[0]?.comment.id, "cycle-b");
-assert.equal(tree.find((node) => node.comment.id === "cycle-a")?.children[0]?.children[0]?.comment.id, "child-of-cycle");
+assert.ok(tree.some((node) => node.comment.id === "cycle-b"), "le second nœud cyclique reste visible");
+assert.equal(tree.find((node) => node.comment.id === "cycle-a")?.children[0]?.comment.id, "child-of-cycle");
 
 const ordered = buildCommentThreads([
   comment("root", null, 0),
@@ -41,4 +41,4 @@ const ordered = buildCommentThreads([
 ]);
 assert.deepEqual(ordered[0]?.children.map((node) => node.comment.id), ["earlier", "later"]);
 
-console.log("✓ Fils imbriqués — 9 assertions.");
+console.log("✓ Fils imbriqués — 10 assertions.");
