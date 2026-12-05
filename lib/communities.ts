@@ -311,27 +311,43 @@ export async function fetchCommunityPosts(
   communityId: string,
   limit = 30,
 ): Promise<CommunityPost[]> {
-  const { data } = await api
-    .from("posts")
-    .select(
-      // `posts` → `users` passe par cinq chemins : la contrainte d'auteur
-      // doit être nommée, sinon PostgREST répond 300 (voir `lib/social.ts`).
-      `*, author:users!posts_author_id_fkey(${AUTHOR_COLUMNS}), community:communities(id, slug, name, visibility)`,
-    )
-    .eq("community_id", communityId)
-    .order("created_at", { ascending: false })
-    .limit(limit);
+  const [page, pins] = await Promise.all([
+    api
+      .from("posts")
+      .select(
+        // `posts` → `users` passe par cinq chemins : la contrainte d'auteur
+        // doit être nommée, sinon PostgREST répond 300 (voir `lib/social.ts`).
+        `*, author:users!posts_author_id_fkey(${AUTHOR_COLUMNS}), community:communities(id, slug, name, visibility)`,
+      )
+      .eq("community_id", communityId)
+      .order("created_at", { ascending: false })
+      .limit(limit),
+    api
+      .from("community_pinned_posts")
+      .select("post_id, created_at")
+      .eq("community_id", communityId)
+      .order("created_at", { ascending: false }),
+  ]);
+  const pinRows = (pins.data as { post_id: string; created_at: string }[] | null) ?? [];
+  const pinnedIds = pinRows.map((row) => row.post_id);
+  const pinnedAt = new Map(pinRows.map((row) => [row.post_id, row.created_at]));
 
-  const pins = await api
-    .from("community_pinned_posts")
-    .select("post_id, created_at")
-    .eq("community_id", communityId)
-    .order("created_at", { ascending: false });
-  const pinnedAt = new Map(
-    ((pins.data as { post_id: string; created_at: string }[] | null) ?? [])
-      .map((row) => [row.post_id, row.created_at]),
-  );
-  const rows = await withQuotedPosts((data as CommunityPost[] | null) ?? []);
+  // Une épingle ancienne doit rester visible même si elle a quitté les
+  // trente dernières publications. On recharge donc explicitement les
+  // publications épinglées, puis on fusionne par identifiant.
+  const pinnedPage = pinnedIds.length > 0
+    ? await api
+        .from("posts")
+        .select(
+          `*, author:users!posts_author_id_fkey(${AUTHOR_COLUMNS}), community:communities(id, slug, name, visibility)`,
+        )
+        .eq("community_id", communityId)
+        .in("id", pinnedIds)
+    : { data: [], error: null };
+  const byId = new Map<string, CommunityPost>();
+  for (const row of ((page.data as CommunityPost[] | null) ?? [])) byId.set(row.id, row);
+  for (const row of ((pinnedPage.data as CommunityPost[] | null) ?? [])) byId.set(row.id, row);
+  const rows = await withQuotedPosts([...byId.values()]);
   return rows
     .map((row) => ({
       ...row,
