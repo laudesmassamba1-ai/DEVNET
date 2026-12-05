@@ -18,6 +18,7 @@ import { splitContent } from "@/lib/text";
 import { InlineExternalLink } from "@/components/InlineExternalLink";
 import { useMentionSuggest } from "@/components/MentionSuggest";
 import type { CommentWithAuthor } from "@/lib/types";
+import { buildCommentThreads, type CommentThreadNode } from "@/lib/comment-threads";
 
 /**
  * Fil de commentaires d'un post.
@@ -193,6 +194,60 @@ function CommentRow({
   );
 }
 
+
+function ThreadedComment({
+  node, depth, delay, me, canModerate, leavingId, busy, stickerCatalog, onReply, onRemove,
+}: {
+  node: CommentThreadNode;
+  depth: number;
+  delay: number;
+  me: string | null;
+  canModerate: boolean;
+  leavingId: string | null;
+  busy: boolean;
+  stickerCatalog: Map<string, StickerRowView>;
+  onReply: (comment: CommentWithAuthor) => void;
+  onRemove: (id: string) => void;
+}) {
+  const comment = node.comment;
+  return (
+    <div>
+      <CommentRow
+        comment={comment}
+        delay={delay}
+        me={me}
+        canModerate={canModerate}
+        leaving={leavingId === comment.id}
+        busy={busy}
+        sticker={comment.sticker_id ? stickerCatalog.get(comment.sticker_id) ?? null : null}
+        onReply={onReply}
+        onRemove={onRemove}
+      />
+      {node.children.length > 0 && (
+        <div className={depth < 2
+          ? "ml-[19px] border-l border-line-2 pl-3"
+          : "ml-2 border-l border-line-2 pl-2"}>
+          {node.children.map((child, index) => (
+            <ThreadedComment
+              key={child.comment.id}
+              node={child}
+              depth={depth + 1}
+              delay={Math.min(delay + (index + 1) * 45, 360)}
+              me={me}
+              canModerate={canModerate}
+              leavingId={leavingId}
+              busy={busy}
+              stickerCatalog={stickerCatalog}
+              onReply={onReply}
+              onRemove={onRemove}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function CommentsPanel({
   postId,
   open,
@@ -243,9 +298,7 @@ export function CommentsPanel({
    * est le nom de la personne réellement visée, pour le bandeau : on
    * répond à Thabo, et la ligne s'attache au commentaire racine.
    */
-  const [replyTo, setReplyTo] = useState<{ rootId: string; name: string } | null>(
-    null,
-  );
+  const [replyTo, setReplyTo] = useState<{ parentId: string; name: string } | null>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const toast = useToast();
 
@@ -283,66 +336,7 @@ export function CommentsPanel({
     });
   }, [open]);
 
-  /**
-   * Le fil reconstitué depuis la liste plate.
-   *
-   * On garde l'ordre d'arrivée (`created_at` croissant) pour les racines
-   * comme pour les réponses.
-   *
-   * Le point délicat est le **parent d'un parent**. Le client ne produit
-   * jamais ce cas — il remonte à la racine avant d'écrire — mais la base
-   * l'autorise (elle ne refuse qu'un parent qui serait la ligne
-   * elle-même), et un commentaire stocké ainsi doit rester visible. On
-   * remonte donc chaque réponse à la **racine de sa chaîne** : une
-   * réponse à une réponse s'affiche sous la racine, au même niveau que
-   * les autres réponses. Aucune ligne ne disparaît, et l'affichage tient
-   * sur un seul niveau — ce que la donnée a décidé.
-   */
-  const { roots, childrenOf, rootOf } = useMemo(() => {
-    const rows = comments ?? [];
-    const byId = new Map(rows.map((c) => [c.id, c]));
-
-    // Remonte la chaîne des parents jusqu'à un commentaire absent (le
-    // véritable ancêtre) ou jusqu'à une racine. La borne de longueur
-    // évite une boucle infinie si les données contenaient un cycle —
-    // impossible en base (`parent_id <> id`), mais la démo relit un
-    // store `localStorage` qu'on ne contrôle pas.
-    const rootOf = (c: CommentWithAuthor): string => {
-      let cur = c;
-      for (let guard = 0; guard < rows.length; guard++) {
-        const parent = cur.parent_id ? byId.get(cur.parent_id) : undefined;
-        if (!parent) return cur.id;
-        cur = parent;
-      }
-      return c.id;
-    };
-
-    const roots: CommentWithAuthor[] = [];
-    const childrenOf = new Map<string, CommentWithAuthor[]>();
-
-    for (const c of rows) {
-      const rootId = rootOf(c);
-      if (rootId === c.id) {
-        roots.push(c);
-      } else {
-        const list = childrenOf.get(rootId) ?? [];
-        list.push(c);
-        childrenOf.set(rootId, list);
-      }
-    }
-
-    const rootsById = new Map(roots.map((c) => [c.id, c]));
-
-    return {
-      roots,
-      childrenOf,
-      /** La racine du fil auquel appartient `id`, commentaire ou réponse. */
-      rootOf: (id: string): CommentWithAuthor | null => {
-        const c = byId.get(id);
-        return c ? (rootsById.get(rootOf(c)) ?? null) : null;
-      },
-    };
-  }, [comments]);
+  const threads = useMemo(() => buildCommentThreads(comments ?? []), [comments]);
 
   async function send() {
     if (busy) return;
@@ -360,7 +354,7 @@ export function CommentsPanel({
       postId,
       me,
       text,
-      replyTo?.rootId ?? null,
+      replyTo?.parentId ?? null,
       attachment ?? undefined,
     );
     setBusy(false);
@@ -395,22 +389,12 @@ export function CommentsPanel({
     await load(postId);
   }
 
-  /**
-   * Préparer une réponse.
-   *
-   * On remonte à la racine : le parent stocké est le commentaire **racine**
-   * du fil, même quand on clique « Répondre » sur une réponse. Le nom
-   * affiché reste celui de la personne cliquée, pas celui du propriétaire
-   * de la racine — on répond à qui l'on a touché.
-   */
+  /** Une réponse reste attachée au commentaire précis sélectionné. */
   function beginReply(c: CommentWithAuthor) {
     setReplyTo({
-      rootId: rootOf(c.id)?.id ?? c.id,
+      parentId: c.id,
       name: c.author?.prenom ?? "ce compte",
     });
-    // Le focus suit le geste : on a appuyé sur « Répondre », on s'attend
-    // à écrire tout de suite. Sans ça, il faut faire défiler jusqu'au
-    // bas et cliquer une seconde fois.
     requestAnimationFrame(() => composerRef.current?.focus());
   }
 
@@ -430,48 +414,21 @@ export function CommentsPanel({
           </p>
         )}
 
-        {roots.map((c) => {
-          const replies = childrenOf.get(c.id) ?? [];
-          return (
-            <div key={c.id}>
-              <CommentRow
-                comment={c}
-                delay={nextDelay()}
-                me={me}
-                canModerate={canModerate}
-                leaving={leavingId === c.id}
-                busy={busy}
-                sticker={c.sticker_id ? stickerCatalog.get(c.sticker_id) ?? null : null}
-                onReply={beginReply}
-                onRemove={remove}
-              />
-
-              {replies.length > 0 && (
-                // La gouttière de réponse : un filet vertical qui dit
-                // « ces lignes appartiennent à celle du dessus » sans
-                // consommer d'indentation horizontale. Un retrait de
-                // 32 px volerait un dixième de la largeur sur un
-                // téléphone, là où une ligne de 2 px ne vole rien.
-                <div className="ml-[19px] border-l border-line-2 pl-3">
-                  {replies.map((r) => (
-                    <CommentRow
-                      key={r.id}
-                      comment={r}
-                      delay={nextDelay()}
-                      me={me}
-                      canModerate={canModerate}
-                      leaving={leavingId === r.id}
-                      busy={busy}
-                      sticker={r.sticker_id ? stickerCatalog.get(r.sticker_id) ?? null : null}
-                      onReply={beginReply}
-                      onRemove={remove}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          );
-        })}
+        {threads.map((node, index) => (
+          <ThreadedComment
+            key={node.comment.id}
+            node={node}
+            depth={0}
+            delay={Math.min(index * 45, 360)}
+            me={me}
+            canModerate={canModerate}
+            leavingId={leavingId}
+            busy={busy}
+            stickerCatalog={stickerCatalog}
+            onReply={beginReply}
+            onRemove={remove}
+          />
+        ))}
       </div>
 
       {/* Le composeur colle au bas du panneau : on écrit toujours à la
