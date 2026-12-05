@@ -195,6 +195,13 @@ async function main() {
     "onAuthStateChange",
   ]);
 
+  checkSource("components/da/DaShell.tsx", [
+    "window.visualViewport",
+    "data-keyboard-open",
+    'document.addEventListener("focusin", update)',
+    'viewport?.addEventListener("resize", update)',
+  ]);
+
   checkSource("components/PwaManager.tsx", [
     "beforeinstallprompt",
     "appinstalled",
@@ -253,6 +260,8 @@ async function main() {
     "padding-right: env(safe-area-inset-right, 0px)",
     "min-height: 100svh",
     "orientation: landscape",
+    'html[data-keyboard-open="true"] .da-mobile',
+    "scroll-padding-bottom: 16px",
   ]);
 
   console.log(`\n${passed} vérifications PWA réussies.`);
