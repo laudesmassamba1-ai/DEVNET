@@ -1,10 +1,10 @@
 /**
  * Icônes et écrans de démarrage du PWA DevNet.
  *
- * Une seule source de vérité : le mark « terminal » (fenêtre, chevron `>`,
- * curseur phosphor) dessiné dans `components/Logo.tsx`. Ce script le
- * redessine en SVG autonome — mêmes coordonnées, mêmes couleurs de jeton —
- * puis en sort chaque taille attendue par iOS, Android et les navigateurs.
+ * Une seule source de vérité : le cadre graphite et le nœud rouge de
+ * `components/Logo.tsx`, redessinés en SVG autonome aux mêmes coordonnées.
+ * La palette suit `docs/CHARTE-DESIGN.md` : papier ivoire, encre graphite,
+ * accent rouge. Les tailles iOS, Android et navigateur sortent de ce mark.
  *
  *   node scripts/pwa/generate-assets.mjs
  *
@@ -25,31 +25,18 @@ const ICONS_DIR = path.join(ROOT, "public", "icons");
 const SPLASH_DIR = path.join(ROOT, "public", "splash");
 
 const COLORS = {
-  bg: "#11110E",
-  signal: "#FF7A45",
-  phosphor: "#5FBF86",
-  phosphorShade: "#3F9A66",
-  chalk: "#ECE9DF",
+  bg: "#EFEAE0",
+  surface: "#FFFFFF",
+  ink: "#0B0B0B",
+  signal: "#B3120F",
 };
 
 /** Le mark, en coordonnées 64×64 — celles de `Logo.tsx`. */
 const MARK = `
-  <g fill="none" stroke-linejoin="miter">
-    <rect x="3" y="7" width="58" height="50" rx="7" stroke="${COLORS.signal}" stroke-width="3.2" />
-  </g>
-  <line x1="5.4" y1="19" x2="58.6" y2="19" stroke="${COLORS.signal}" stroke-width="2.2" />
-  <g fill="${COLORS.signal}">
-    <rect x="9" y="11" width="4.4" height="4.4" />
-    <rect x="16" y="11" width="4.4" height="4.4" opacity="0.72" />
-    <rect x="23" y="11" width="4.4" height="4.4" opacity="0.45" />
-  </g>
-  <path d="M14.6 28.6 L26.4 38 L14.6 47.4" fill="none" stroke="${COLORS.signal}"
-    stroke-width="4.6" stroke-linecap="butt" stroke-linejoin="miter" />
-  <g>
-    <rect x="32" y="42.6" width="14" height="5.6" fill="${COLORS.phosphor}" />
-    <rect x="39" y="42.6" width="7" height="5.6" fill="${COLORS.phosphorShade}" />
-    <rect x="32" y="42.6" width="14" height="1.7" fill="${COLORS.chalk}" />
-  </g>
+  <rect x="7.5" y="7.5" width="33" height="33" rx="8"
+    fill="none" stroke="${COLORS.ink}" stroke-width="6" />
+  <rect x="27.5" y="3.5" width="13" height="13" rx="3.5"
+    fill="${COLORS.signal}" />
 `;
 
 /**
