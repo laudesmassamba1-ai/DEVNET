@@ -33,22 +33,17 @@ import { buildCommentThreads, type CommentThreadNode } from "@/lib/comment-threa
  * premier au dernier. L'inverse impose un aller-retour visuel permanent
  * pour suivre les échanges.
  *
- * ## Les réponses, et pourquoi un seul niveau
+ * ## Les réponses en profondeur
  *
- * `comments.parent_id` (migration 018) permet de répondre à un
- * commentaire. L'affichage imbrique la réponse sous son parent, mais la
- * **donnée** ne descend jamais plus bas : répondre à une réponse attache
- * la nouvelle au commentaire **racine** du fil. C'est le même parti que
- * les fils de discussion classiques — au-delà d'un niveau, un fil devient
- * illisible sur un téléphone, la gouttière mange la largeur du texte, et
- * la notification n'a plus de forme lisible (« X a répondu à Y qui
- * répondait à Z »).
+ * `comments.parent_id` (migration 018) relie chaque commentaire à son
+ * parent direct. L'interface suit cette relation à toute profondeur :
+ * répondre à une réponse crée un véritable enfant de cette réponse.
+ * Les gouttières s'allègent après quelques niveaux pour préserver la
+ * largeur de lecture sur téléphone.
  *
- * Ce que l'interface fait, en revanche, c'est **remonter** : un
- * commentaire dont le parent n'est pas dans la liste (parent supprimé, ou
- * réponse stockée à un autre niveau) est rendu comme un commentaire
- * racine. Rien ne disparaît — un fil qui cache une réponse serait pire
- * qu'un fil qui l'affiche au mauvais niveau.
+ * Un parent manquant ou une chaîne cyclique dans un ancien store local
+ * ne doit jamais faire disparaître un commentaire ni bloquer le rendu :
+ * le reconstructeur promeut la ligne concernée en racine visible.
  */
 
 function relativeTime(iso: string): string {
