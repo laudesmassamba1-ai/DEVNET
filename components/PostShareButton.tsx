@@ -32,6 +32,7 @@ export function PostShareButton({
            ligne : `.da-rempli` décide de l'aplat et de l'encre ensemble.
            Un fond propre n'en inversait que la moitié — le bouton restait
            gris sur du papier gris, le seul qui ne s'inversait pas. */
+        onClick={() => setOpen(true)}
         className="da-rempli inline-flex min-h-(--h-tap) items-center gap-1.5
           rounded-(--radius-chip) px-3 text-chalk-3
           active:translate-y-px"
