@@ -14,7 +14,15 @@ import { useToast } from "@/components/Toast";
 import { api } from "@/lib/api/client";
 import { useSession } from "@/hooks/useSession";
 import { usePostActions } from "@/hooks/usePostActions";
-import { fetchLikedPostIds, toggleLike } from "@/lib/social";
+import {
+  fetchLikedPostIds,
+  fetchMyReactions,
+  fetchRepostIds,
+  setReaction,
+  toggleLike,
+  toggleRepost,
+} from "@/lib/social";
+import { fetchBookmarkedPostIds, toggleBookmark } from "@/lib/signets";
 import { findUserByPseudo } from "@/lib/repo";
 import {
   ROLE_LABEL, VISIBILITY_HELP, VISIBILITY_LABEL, deleteCommunity,
@@ -39,6 +47,9 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
   const [members, setMembers] = useState<CommunityMemberRow[]>([]);
   const [posts, setPosts] = useState<CommunityPost[] | null>(null);
   const [likedIds, setLikedIds] = useState<string[]>([]);
+  const [reactions, setReactions] = useState<Record<string, string>>({});
+  const [repostedIds, setRepostedIds] = useState<string[]>([]);
+  const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
   const [commentsFor, setCommentsFor] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<"new" | "top" | "active">("new");
   const [pendingNew, setPendingNew] = useState(0);
@@ -61,9 +72,24 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
   const loadPosts = async (communityId: string) => {
     const rows = await fetchCommunityPosts(communityId);
     setPosts(rows);
-    if (profile) {
-      setLikedIds(await fetchLikedPostIds(profile.id, rows.map((r) => r.id)));
+    if (!profile?.id) {
+      setLikedIds([]);
+      setReactions({});
+      setRepostedIds([]);
+      setBookmarkedIds([]);
+      return;
     }
+    const ids = rows.map((row) => row.id);
+    const [likes, ownReactions, reposts, bookmarks] = await Promise.all([
+      fetchLikedPostIds(profile.id, ids),
+      fetchMyReactions(profile.id, ids),
+      fetchRepostIds(profile.id, ids),
+      fetchBookmarkedPostIds(profile.id, ids),
+    ]);
+    setLikedIds(likes);
+    setReactions(ownReactions);
+    setRepostedIds(reposts);
+    setBookmarkedIds(bookmarks);
   };
 
   useEffect(() => {
@@ -81,9 +107,25 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
       if (!alive) return;
       setMembers(ms);
       setPosts(rows);
-      if (profile) {
-        const liked = await fetchLikedPostIds(profile.id, rows.map((r) => r.id));
-        if (alive) setLikedIds(liked);
+      if (profile?.id) {
+        const ids = rows.map((row) => row.id);
+        const [likes, ownReactions, reposts, bookmarks] = await Promise.all([
+          fetchLikedPostIds(profile.id, ids),
+          fetchMyReactions(profile.id, ids),
+          fetchRepostIds(profile.id, ids),
+          fetchBookmarkedPostIds(profile.id, ids),
+        ]);
+        if (alive) {
+          setLikedIds(likes);
+          setReactions(ownReactions);
+          setRepostedIds(reposts);
+          setBookmarkedIds(bookmarks);
+        }
+      } else {
+        setLikedIds([]);
+        setReactions({});
+        setRepostedIds([]);
+        setBookmarkedIds([]);
       }
     });
 
@@ -153,13 +195,87 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
 
   async function onToggleLike(id: string) {
     if (!profile) return;
-    const { liked, error } = await toggleLike(id, profile.id, likedIds.includes(id));
-    if (error) return toast(`Erreur : ${error}`, "err");
-    setLikedIds((prev) => (liked ? [...prev, id] : prev.filter((x) => x !== id)));
+    const wasLiked = likedIds.includes(id);
+    setLikedIds((prev) => wasLiked ? prev.filter((x) => x !== id) : [...prev, id]);
     setPosts((prev) =>
       (prev ?? []).map((p) =>
-        p.id === id ? { ...p, likes: Math.max(0, (p.likes || 0) + (liked ? 1 : -1)) } : p,
+        p.id === id ? { ...p, likes: Math.max(0, (p.likes || 0) + (wasLiked ? -1 : 1)) } : p,
       ),
+    );
+    const { error } = await toggleLike(id, profile.id, wasLiked);
+    if (error) {
+      setLikedIds((prev) => wasLiked ? [...new Set([...prev, id])] : prev.filter((x) => x !== id));
+      setPosts((prev) =>
+        (prev ?? []).map((p) =>
+          p.id === id ? { ...p, likes: Math.max(0, (p.likes || 0) + (wasLiked ? 1 : -1)) } : p,
+        ),
+      );
+      toast("Vote impossible", "err");
+    }
+  }
+
+  async function onReact(id: string, emoji: string | null) {
+    if (!profile) return;
+    const before = reactions[id] ?? null;
+    setReactions((prev) => {
+      const next = { ...prev };
+      if (emoji) next[id] = emoji;
+      else delete next[id];
+      return next;
+    });
+    const { error } = await setReaction(id, profile.id, emoji);
+    if (error) {
+      setReactions((prev) => {
+        const next = { ...prev };
+        if (before) next[id] = before;
+        else delete next[id];
+        return next;
+      });
+      toast("Réaction impossible", "err");
+    }
+  }
+
+  async function onRepost(id: string) {
+    if (!profile) return;
+    const wasReposted = repostedIds.includes(id);
+    setRepostedIds((prev) => wasReposted ? prev.filter((x) => x !== id) : [...prev, id]);
+    const { reposted, error, repostId } = await toggleRepost(id, profile.id);
+    if (error) {
+      setRepostedIds((prev) => wasReposted ? [...new Set([...prev, id])] : prev.filter((x) => x !== id));
+      toast(error, "err");
+      return;
+    }
+    setRepostedIds((prev) => {
+      const next = new Set(prev);
+      if (reposted) {
+        next.add(id);
+        if (repostId) next.add(repostId);
+      } else {
+        next.delete(id);
+        if (repostId) next.delete(repostId);
+      }
+      return [...next];
+    });
+    toast(reposted ? "Republié dans ton fil" : "Republication retirée");
+    if (community) void loadPosts(community.id);
+  }
+
+  async function onBookmark(id: string) {
+    if (!profile) return;
+    const wasBookmarked = bookmarkedIds.includes(id);
+    setBookmarkedIds((prev) =>
+      wasBookmarked ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+    const { bookmarked, error } = await toggleBookmark(id, profile.id, wasBookmarked);
+    if (error) {
+      setBookmarkedIds((prev) =>
+        wasBookmarked ? [...new Set([...prev, id])] : prev.filter((x) => x !== id),
+      );
+      toast("Enregistrement impossible", "err");
+      return;
+    }
+    setBookmarkedIds((prev) =>
+      bookmarked ? [...new Set([...prev, id])] : prev.filter((x) => x !== id),
     );
   }
 
@@ -419,6 +535,13 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
             post={p}
             meId={profile?.id ?? null}
             liked={likedIds.includes(p.id)}
+            reaction={reactions[p.id] ?? null}
+            onReact={onReact}
+            reposted={repostedIds.includes(p.id)}
+            onRepost={onRepost}
+            bookmarked={bookmarkedIds.includes(p.id)}
+            onBookmark={onBookmark}
+            onQuoted={() => { if (community) void loadPosts(community.id); }}
             onToggleLike={onToggleLike}
             onOpenComments={setCommentsFor}
             onOpenProfile={(pseudo) => router.push(`/u/${pseudo}`)}
