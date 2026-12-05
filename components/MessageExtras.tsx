@@ -71,6 +71,8 @@ export function MessageExtras({
   onReply,
   onForward,
   onTogglePin,
+  sharedPinned = false,
+  onToggleSharedPin,
   onEdit,
   onDelete,
   report,
@@ -82,6 +84,9 @@ export function MessageExtras({
   onReply: () => void;
   onForward?: () => void;
   onTogglePin: () => void;
+  /** Épingle partagée pour tous les membres du groupe, distincte du signet privé. */
+  sharedPinned?: boolean;
+  onToggleSharedPin?: () => void;
   /**
    * Corriger son propre message (migration 041). Absent là où la
    * correction n'a pas de sens : message en cours d'envoi, ou d'un autre
@@ -193,6 +198,19 @@ export function MessageExtras({
         >
           <Icon name="pin" size={12} fill={pinned ? "currentColor" : "none"} />
         </button>
+        {onToggleSharedPin && (
+          <button
+            type="button"
+            onClick={onToggleSharedPin}
+            aria-label={sharedPinned ? "Retirer l'épingle du salon" : "Épingler pour tout le salon"}
+            aria-pressed={sharedPinned}
+            title={sharedPinned ? "Épinglé pour le salon" : "Épingler pour tous les membres"}
+            className={`mo-press flex size-8 items-center justify-center rounded-(--radius-chip)
+              transition-colors hover:text-signal ${sharedPinned ? "text-signal" : "text-chalk-4"}`}
+          >
+            <Icon name="pin" size={12} fill={sharedPinned ? "currentColor" : "none"} />
+          </button>
+        )}
         {report}
         {onEdit && (
           <button
