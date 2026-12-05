@@ -244,6 +244,60 @@ export async function removeCommunityMember(
 /** Une publication lue avec sa communauté, pour estampiller la carte. */
 export interface CommunityPost extends PostWithAuthor {
   community?: Pick<Community, "id" | "slug" | "name" | "visibility"> | null;
+  is_pinned?: boolean;
+  pinned_at?: string | null;
+}
+
+/** Identifiants des publications épinglées, du plus récemment épinglé au plus ancien. */
+export async function fetchCommunityPinnedPostIds(
+  communityId: string,
+): Promise<string[]> {
+  const { data, error } = await api
+    .from("community_pinned_posts")
+    .select("post_id, created_at")
+    .eq("community_id", communityId)
+    .order("created_at", { ascending: false });
+  if (error) return [];
+  return ((data as { post_id: string; created_at: string }[] | null) ?? [])
+    .map((row) => row.post_id);
+}
+
+/** Épingle ou désépingle une publication — la RLS réserve ce geste à l'équipe. */
+export async function toggleCommunityPostPin(
+  communityId: string,
+  postId: string,
+  actorId: string,
+): Promise<{ pinned: boolean; error: string | null }> {
+  if (!communityId || !postId || !actorId) {
+    return { pinned: false, error: "Publication ou communauté introuvable" };
+  }
+  const { data: existing, error: readError } = await api
+    .from("community_pinned_posts")
+    .select("post_id")
+    .eq("community_id", communityId)
+    .eq("post_id", postId)
+    .maybeSingle();
+  if (readError) return { pinned: false, error: readError.message };
+
+  if (existing) {
+    const { error } = await api
+      .from("community_pinned_posts")
+      .delete()
+      .eq("community_id", communityId)
+      .eq("post_id", postId);
+    return error ? { pinned: true, error: error.message } : { pinned: false, error: null };
+  }
+
+  const { error } = await api.from("community_pinned_posts").insert({
+    community_id: communityId,
+    post_id: postId,
+    pinned_by: actorId,
+    created_at: new Date().toISOString(),
+  });
+  if (error && /duplicate key|23505/i.test(error.message)) {
+    return { pinned: true, error: null };
+  }
+  return error ? { pinned: false, error: error.message } : { pinned: true, error: null };
 }
 
 /**
@@ -268,7 +322,29 @@ export async function fetchCommunityPosts(
     .order("created_at", { ascending: false })
     .limit(limit);
 
-  return withQuotedPosts((data as CommunityPost[] | null) ?? []);
+  const pins = await api
+    .from("community_pinned_posts")
+    .select("post_id, created_at")
+    .eq("community_id", communityId)
+    .order("created_at", { ascending: false });
+  const pinnedAt = new Map(
+    ((pins.data as { post_id: string; created_at: string }[] | null) ?? [])
+      .map((row) => [row.post_id, row.created_at]),
+  );
+  const rows = await withQuotedPosts((data as CommunityPost[] | null) ?? []);
+  return rows
+    .map((row) => ({
+      ...row,
+      is_pinned: pinnedAt.has(row.id),
+      pinned_at: pinnedAt.get(row.id) ?? null,
+    }))
+    .sort((a, b) => {
+      if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
+      if (a.is_pinned && b.is_pinned && a.pinned_at !== b.pinned_at) {
+        return String(b.pinned_at).localeCompare(String(a.pinned_at));
+      }
+      return b.created_at.localeCompare(a.created_at);
+    });
 }
 
 /**
