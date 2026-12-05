@@ -10,6 +10,7 @@ import { OfflineBanner } from "@/components/OfflineBanner";
 import { PwaManager } from "@/components/PwaManager";
 import { RouteWarmup } from "@/components/RouteWarmup";
 import { SessionProvider } from "@/hooks/useSession";
+import { TelemetryProvider } from "@/components/TelemetryProvider";
 import { ToastProvider } from "@/components/Toast";
 import { TourProvider } from "@/components/TourProvider";
 import {
@@ -204,6 +205,7 @@ export default function RootLayout({
                   <BackendGate>{children}</BackendGate>
                 </MaintenanceGate>
                 <EventPump />
+                <TelemetryProvider />
                 <CookieConsent />
               </TourProvider>
             </PwaManager>

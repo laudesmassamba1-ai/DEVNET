@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { currentUserId } from "@/lib/api/server";
 import { hashApiToken } from "@/lib/api/token-auth";
+import { cleanScopes, scopeRequiresAdmin } from "@/lib/api/scopes";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { getPostgresPool } from "@/platform/infrastructure/postgres/pool";
 
@@ -24,7 +25,7 @@ export async function GET(): Promise<NextResponse> {
 
   try {
     const { rows } = await getPostgresPool().query(
-      `select id::text as id, name, prefix,
+      `select id::text as id, name, prefix, scopes,
               created_at, last_used_at, expires_at
          from public.api_tokens
         where user_id = $1 and revoked_at is null
@@ -62,9 +63,9 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  let body: { name?: unknown } | null = null;
+  let body: { name?: unknown; scopes?: unknown } | null = null;
   try {
-    body = (await request.json()) as { name?: unknown };
+    body = (await request.json()) as { name?: unknown; scopes?: unknown };
   } catch {
     body = null;
   }
@@ -72,12 +73,26 @@ export async function POST(request: Request): Promise<NextResponse> {
   if (name.length < 1) {
     return NextResponse.json({ error: "Nom du jeton requis." }, { status: 400, headers: NO_STORE });
   }
+  const scopes = cleanScopes(body?.scopes);
 
   const raw = `devnet_pat_${randomBytes(24).toString("base64url")}`;
   const prefix = raw.slice(0, 19);
 
   try {
     const pool = getPostgresPool();
+    if (scopes.some(scopeRequiresAdmin)) {
+      const owner = await pool.query<{ is_admin: boolean }>(
+        "select is_admin from public.users where id = $1 limit 1",
+        [userId],
+      );
+      if (owner.rows[0]?.is_admin !== true) {
+        return NextResponse.json(
+          { error: "Ces portées demandent un compte administrateur." },
+          { status: 403, headers: NO_STORE },
+        );
+      }
+    }
+
     const active = await pool.query<{ count: string }>(
       "select count(*)::text as count from public.api_tokens where user_id = $1 and revoked_at is null",
       [userId],
@@ -94,11 +109,12 @@ export async function POST(request: Request): Promise<NextResponse> {
       name: string;
       prefix: string;
       created_at: Date;
+      scopes: string[];
     }>(
-      `insert into public.api_tokens (user_id, name, prefix, token_hash)
-       values ($1, $2, $3, $4)
-       returning id::text as id, name, prefix, created_at`,
-      [userId, name, prefix, hashApiToken(raw)],
+      `insert into public.api_tokens (user_id, name, prefix, token_hash, scopes)
+       values ($1, $2, $3, $4, $5)
+       returning id::text as id, name, prefix, scopes, created_at`,
+      [userId, name, prefix, hashApiToken(raw), scopes],
     );
 
     return NextResponse.json(

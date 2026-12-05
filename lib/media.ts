@@ -22,7 +22,7 @@
 
 import { isDemoMode } from "@/lib/backend";
 
-export type MediaKind = "image" | "video";
+export type MediaKind = "image" | "video" | "audio";
 
 export type UploadedMedia = {
   /** URL publique (https en production, data URL en démonstration). */
@@ -49,6 +49,14 @@ export const MAX_IMAGE_BYTES = 4 * MB;
  * envoi mobile dure des dizaines de minutes et le stockage gratuit déborde.
  */
 export const MAX_VIDEO_BYTES = 100 * MB;
+/**
+ * Plafond d'une note vocale : 4 Mo.
+ *
+ * Soixante secondes d'Opus tiennent en quelques centaines de kilo-octets ;
+ * 4 Mo laisse une marge confortable sans ouvrir l'envoi par morceaux, qui
+ * n'existe que pour la vidéo. Le plafond est le même côté serveur.
+ */
+export const MAX_AUDIO_BYTES = 4 * MB;
 
 /**
  * Plafond de **sélection** d'une photo : 20 Mo.
@@ -74,6 +82,7 @@ const WEBP_QUALITY = 0.82;
 export function mediaKindOf(file: File): MediaKind | null {
   if (file.type.startsWith("image/")) return "image";
   if (file.type.startsWith("video/")) return "video";
+  if (file.type.startsWith("audio/")) return "audio";
   return null;
 }
 
@@ -312,7 +321,7 @@ export async function uploadMedia(
 ): Promise<UploadResult> {
   const kind = mediaKindOf(file);
   if (!kind) {
-    return { ok: false, error: "Formats acceptés : photos et vidéos." };
+    return { ok: false, error: "Formats acceptés : photos, vidéos et notes vocales." };
   }
 
   // Photos : on borne la sélection, pas le fichier compressé.
@@ -326,6 +335,12 @@ export async function uploadMedia(
     return {
       ok: false,
       error: `Vidéo trop lourde (${formatBytes(file.size)}) — ${formatBytes(MAX_VIDEO_BYTES)} maximum.`,
+    };
+  }
+  if (kind === "audio" && file.size > MAX_AUDIO_BYTES) {
+    return {
+      ok: false,
+      error: `Note vocale trop lourde (${formatBytes(file.size)}) — ${formatBytes(MAX_AUDIO_BYTES)} maximum.`,
     };
   }
 

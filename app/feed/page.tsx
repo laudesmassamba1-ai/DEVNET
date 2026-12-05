@@ -26,6 +26,7 @@ import { FeedRail } from "@/components/da/FeedRail";
 import { api, usingDemoData } from "@/lib/api/client";
 import { useSession } from "@/hooks/useSession";
 import { StatusComposer } from "@/components/StatusComposer";
+import { FeedImageEditor } from "@/components/FeedImageEditor";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { postPoints } from "@/lib/gamification";
 import { uploadMedia } from "@/lib/media";
@@ -165,6 +166,8 @@ function FeedScreen() {
   const [media, setMedia] = useState<{ url: string; kind: "image" | "video" } | null>(null);
   /** Envoi du média en cours : publier maintenant enverrait l'ancien état. */
   const [mediaBusy, setMediaBusy] = useState(false);
+  /** Photo choisie, avant recadrage : elle n'est pas encore envoyée. */
+  const [pendingImage, setPendingImage] = useState<File | null>(null);
   /** Article joint à la publication — cinq champs recopiés, pas un aperçu live. */
   const [link, setLink] = useState<LinkPreview | null>(null);
   /** Brouillon d'adresse, avant que l'aperçu ne soit lu. */
@@ -1605,7 +1608,12 @@ function FeedScreen() {
                 const file = event.target.files?.[0];
                 // Reset : choisir deux fois le même fichier doit fonctionner.
                 event.target.value = "";
-                if (file) void attachMedia(file);
+                if (!file) return;
+                // Un GIF animé perdrait son animation en passant par le
+                // canevas : il part directement. Les photos, elles, passent
+                // par le cadrage et l'ambiance.
+                if (file.type === "image/gif") void attachMedia(file);
+                else setPendingImage(file);
               }}
               className="sr-only"
             />
@@ -2023,6 +2031,19 @@ function FeedScreen() {
             // La série peut se vider : le lecteur ne s’affiche plus quand
             // elle n’a plus de story, donc rien à fermer à la main.
             await refreshStories();
+          }}
+        />
+      )}
+
+      {pendingImage && (
+        <FeedImageEditor
+          key={`${pendingImage.name}-${pendingImage.lastModified}`}
+          file={pendingImage}
+          busy={mediaBusy}
+          onCancel={() => setPendingImage(null)}
+          onConfirm={(edited) => {
+            setPendingImage(null);
+            void attachMedia(edited);
           }}
         />
       )}

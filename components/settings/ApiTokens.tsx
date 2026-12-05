@@ -2,14 +2,21 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { API_SCOPES } from "@/lib/api/scopes";
+import { useSession } from "@/hooks/useSession";
 
 interface TokenRow {
   id: string;
   name: string;
   prefix: string;
+  scopes: string[];
   created_at: string;
   last_used_at: string | null;
 }
+
+const SCOPE_LABEL = new Map<string, string>(
+  API_SCOPES.map((scope) => [scope.id, scope.label]),
+);
 
 const dateFormat = new Intl.DateTimeFormat("fr-FR", {
   day: "numeric",
@@ -32,8 +39,11 @@ function readableDate(value: string | null): string {
  * l'épaule et dans les captures.
  */
 export function ApiTokens() {
+  const { profile } = useSession();
+  const isAdmin = profile?.is_admin === true;
   const [tokens, setTokens] = useState<TokenRow[] | null>(null);
   const [name, setName] = useState("");
+  const [scopes, setScopes] = useState<string[]>(["read"]);
   const [created, setCreated] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -53,7 +63,10 @@ export function ApiTokens() {
   }, []);
 
   useEffect(() => {
-    void load();
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [load]);
 
   async function create() {
@@ -70,7 +83,7 @@ export function ApiTokens() {
       const response = await fetch("/api/settings/tokens", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: clean }),
+        body: JSON.stringify({ name: clean, scopes }),
       });
       const body = (await response.json().catch(() => ({}))) as {
         token?: string;
@@ -83,6 +96,7 @@ export function ApiTokens() {
       setCreated(body.token);
       setCopied(false);
       setName("");
+      setScopes(["read"]);
       setMessage("Jeton créé. Copie-le maintenant : il ne sera plus affiché.");
       await load();
     } catch {
@@ -131,12 +145,55 @@ export function ApiTokens() {
         <div>
           <h2 className="font-display text-lg font-semibold text-chalk">API et intégrations</h2>
           <p className="mt-1 max-w-[62ch] text-sm text-chalk-3">
-            Un jeton donne un accès en lecture à ton profil et aux publications
-            publiques. Il ne permet ni d&apos;écrire, ni de lire tes messages.
+            Un jeton porte des portées précises. Les portées d&apos;administration
+            ne sont proposées qu&apos;aux comptes <code className="font-mono">is_admin</code> et
+            sont revérifiées à chaque appel : retirer le rôle coupe l&apos;accès
+            immédiatement, même si le jeton existe encore.
           </p>
         </div>
-        <span className="tag">read-only</span>
+        <span className="tag">{isAdmin ? "admin" : "read-only"}</span>
       </div>
+
+      <fieldset className="mt-4">
+        <legend className="font-mono text-xs uppercase tracking-wide text-chalk-4">
+          Portées
+        </legend>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {API_SCOPES.map((scope) => {
+            const disabled = scope.adminOnly && !isAdmin;
+            return (
+              <label
+                key={scope.id}
+                className={`flex cursor-pointer items-start gap-2 rounded-(--radius-input) border border-line-2 bg-surface p-2.5 ${
+                  disabled ? "opacity-45" : "hover:border-signal"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={scopes.includes(scope.id)}
+                  disabled={disabled}
+                  onChange={(event) =>
+                    setScopes((current) =>
+                      event.target.checked
+                        ? [...new Set([...current, scope.id])]
+                        : current.filter((item) => item !== scope.id),
+                    )
+                  }
+                  className="mt-0.5 size-4 accent-signal"
+                />
+                <span className="min-w-0">
+                  <span className="block text-xs font-semibold text-chalk">
+                    {scope.label}
+                  </span>
+                  <span className="mt-0.5 block text-11 text-chalk-3">
+                    {disabled ? "Réservé aux administrateurs." : scope.description}
+                  </span>
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
 
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         <label className="sr-only" htmlFor="api-token-name">Nom du jeton</label>
@@ -204,6 +261,13 @@ export function ApiTokens() {
                     {token.prefix}… · créé le {readableDate(token.created_at)} · utilisé{" "}
                     {readableDate(token.last_used_at)}
                   </p>
+                  <p className="mt-1 flex flex-wrap gap-1">
+                    {(token.scopes ?? ["read"]).map((scope) => (
+                      <span key={scope} className="tag">
+                        {SCOPE_LABEL.get(scope) ?? scope}
+                      </span>
+                    ))}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -229,9 +293,37 @@ export function ApiTokens() {
   https://<ton-domaine>/api/v1/posts?limit=10`}</code>
         </pre>
         <p className="mt-2 text-xs text-chalk-3">
-          Deux routes existent : <code className="font-mono">/api/v1/me</code> et{" "}
-          <code className="font-mono">/api/v1/posts</code>. Les communautés
-          restreintes sont exclues.
+          Routes publiques : <code className="font-mono">/api/v1/me</code>,{" "}
+          <code className="font-mono">/api/v1/posts</code>. Pilotage de la tour :{" "}
+          <code className="font-mono">/api/v1/connect</code>,{" "}
+          <code className="font-mono">/api/v1/telemetry</code>,{" "}
+          <code className="font-mono">/api/v1/accounts</code>,{" "}
+          <code className="font-mono">/api/v1/team</code>,{" "}
+          <code className="font-mono">/api/v1/reports</code>,{" "}
+          <code className="font-mono">/api/v1/system</code>. Les communautés
+          restreintes restent exclues.
+        </p>
+      </details>
+
+      <details className="mt-3 rounded-(--radius-input) border border-line p-3">
+        <summary className="cursor-pointer text-sm font-medium text-chalk-2">
+          Brancher une IA sur le serveur MCP
+        </summary>
+        <pre className="mt-3 overflow-x-auto rounded bg-ink p-3 font-mono text-xs leading-relaxed text-chalk-2">
+          <code>{`{
+  "mcpServers": {
+    "devnet": {
+      "type": "streamable-http",
+      "url": "https://<ton-domaine>/api/mcp",
+      "headers": { "Authorization": "Bearer devnet_pat_…" }
+    }
+  }
+}`}</code>
+        </pre>
+        <p className="mt-2 text-xs text-chalk-3">
+          Les outils visibles dépendent des portées du jeton. Les actions
+          sensibles (rôles, modération, suppression) restent soumises aux
+          garde-fous serveur et à une confirmation explicite.
         </p>
       </details>
     </section>

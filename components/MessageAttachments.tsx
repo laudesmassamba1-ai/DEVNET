@@ -5,6 +5,7 @@ import { GifPicker } from "./GifPicker";
 import { Icon } from "./Icon";
 import { OfflineVideoButton } from "./OfflineVideoButton";
 import { StickerFace } from "./StickerFace";
+import { VoiceNoteButton } from "./VoiceNoteButton";
 import type { Gif } from "@/lib/gifs";
 import type { StickerRowView } from "@/lib/stickers";
 
@@ -25,11 +26,14 @@ export function MessageAttachmentButtons({
   disabled = false,
   onGif,
   onMedia,
+  onVoice,
 }: {
   disabled?: boolean;
   onGif: (gif: Gif) => void;
   /** Le fichier est téléversé par l'appelant, qui connaît le destinataire. */
   onMedia?: (file: File) => void;
+  /** Note vocale enregistrée : même contrat que `onMedia`. */
+  onVoice?: (file: File) => void;
 }) {
   const [gifOpen, setGifOpen] = useState(false);
 
@@ -74,6 +78,8 @@ export function MessageAttachmentButtons({
         </label>
       )}
 
+      {onVoice && <VoiceNoteButton disabled={disabled} onRecorded={onVoice} />}
+
       <GifPicker open={gifOpen} onClose={() => setGifOpen(false)} onPick={onGif} />
     </>
   );
@@ -94,9 +100,21 @@ export function MessageAttachmentView({
   gifAlt?: string;
   sticker?: StickerRowView | null;
   mediaUrl?: string;
-  mediaType?: "" | "image" | "video";
+  mediaType?: "" | "image" | "video" | "audio";
 }) {
   if (mediaUrl) {
+    if (mediaType === "audio") {
+      return (
+        <audio
+          data-message-media="audio"
+          src={mediaUrl}
+          controls
+          preload="metadata"
+          className="mo-burst my-1 w-full max-w-72"
+          aria-label="Note vocale"
+        />
+      );
+    }
     return mediaType === "video" ? (
       <>
         <video

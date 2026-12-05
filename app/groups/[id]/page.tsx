@@ -661,8 +661,10 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
       ? "video"
       : file.type.startsWith("image/")
         ? "image"
-        : null;
-    if (!kind) return toast("Choisis une photo ou une vidéo.", "err");
+        : file.type.startsWith("audio/")
+          ? "audio"
+          : null;
+    if (!kind) return toast("Choisis une photo, une vidéo ou une note vocale.", "err");
     void sendMedia(file);
   }
 
@@ -1174,6 +1176,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                     disabled={!active || sending || uploadingMedia || Boolean(editingMessage)}
                     onGif={(gif) => void send({ kind: "gif", gif })}
                     onMedia={attachMedia}
+                    onVoice={attachMedia}
                   />
                 </>
               }

@@ -601,6 +601,37 @@ export default function SettingsPage() {
 
           <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
+              <Icon name="flag" size={18} strokeWidth={2} />
+              Qualité et retours
+            </h2>
+            <p className="mt-2 text-13 leading-relaxed text-chalk-2">
+              Un bug, une idée, une question : le retour est conservé sur cet
+              appareil puis envoyé, même si le réseau tombe. La console
+              développeur rassemble les gestes mesurés, les erreurs et les
+              frictions pour décider quoi corriger.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link
+                href="/settings/retours"
+                className="lift-press inline-flex h-(--h-tap) items-center justify-center rounded-(--radius-input) border border-signal bg-signal px-4 text-13 font-bold text-void shadow-sh-2"
+              >
+                Signaler un bug ou une idée
+              </Link>
+              <Link
+                href="/settings/developpeur"
+                className="lift-press inline-flex h-(--h-tap) items-center justify-center rounded-(--radius-input) border border-line-3 bg-surface px-4 text-13 font-bold text-chalk hover:border-signal"
+              >
+                Console développeur
+              </Link>
+            </div>
+            <p className="mt-2 text-12 text-chalk-4">
+              La mesure d&apos;audience se règle dans la bannière cookies ;
+              sans elle, aucun geste n&apos;est conservé.
+            </p>
+          </section>
+
+          <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
+            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
               <Icon name="link" size={18} strokeWidth={2} />
               Liens utiles
             </h2>

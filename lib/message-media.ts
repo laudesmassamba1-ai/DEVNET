@@ -12,7 +12,7 @@ import { isAllowedGifUrl, type Gif } from "./gifs";
 export type MessageAttachment =
   | { kind: "gif"; gif: Gif }
   | { kind: "sticker"; stickerId: string }
-  | { kind: "media"; url: string; mediaType: "image" | "video" };
+  | { kind: "media"; url: string; mediaType: "image" | "video" | "audio" };
 
 /** Colonnes média d'un message ; vides quand il n'y a pas de pièce jointe. */
 export type AttachmentColumns = {
@@ -20,7 +20,7 @@ export type AttachmentColumns = {
   gif_alt: string;
   sticker_id: string | null;
   media_url: string;
-  media_type: "" | "image" | "video";
+  media_type: "" | "image" | "video" | "audio";
 };
 
 /**
@@ -30,7 +30,7 @@ export type AttachmentColumns = {
  */
 export function isAllowedMediaUrl(raw: unknown): raw is string {
   if (typeof raw !== "string") return false;
-  if (/^data:(image|video)\/[a-z0-9.+-]+;base64,/i.test(raw)) return true;
+  if (/^data:(image|video|audio)\/[a-z0-9.+-]+;base64,/i.test(raw)) return true;
   try {
     const url = new URL(raw);
     return url.protocol === "https:";
@@ -72,7 +72,12 @@ export function attachmentColumns(attachment?: MessageAttachment): AttachmentCol
     return {
       ...EMPTY,
       media_url: attachment.url,
-      media_type: attachment.mediaType === "video" ? "video" : "image",
+      media_type:
+        attachment.mediaType === "video"
+          ? "video"
+          : attachment.mediaType === "audio"
+            ? "audio"
+            : "image",
     };
   }
   const { url, alt } = attachment.gif;

@@ -49,6 +49,13 @@ const nextConfig: NextConfig = {
     "*.trycloudflare.com",
     "**.trycloudflare.com",
     "trycloudflare.com",
+    // Hôtes de prévisualisation du bac à sable cloud. Sans eux, le
+    // navigateur reçoit un 403 sur `/_next/*` : le rendu serveur arrive,
+    // mais la page ne s'hydrate jamais et reste sur l'écran de chargement.
+    "*.agent37.app",
+    "**.agent37.app",
+    "*.freebuff.site",
+    "**.freebuff.site",
   ],
   async headers() {
     return [

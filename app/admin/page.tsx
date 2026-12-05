@@ -129,6 +129,14 @@ export default function AdminPage() {
             Administration
           </h2>
           <VerifiedBadge tier={VERIFY_OFFICIAL} size="inline" />
+          <Link
+            href="/connect"
+            className="ml-auto inline-flex min-h-(--h-tap) items-center gap-1.5 rounded-(--radius-input)
+              border border-signal/50 px-2.5 text-12 font-semibold text-signal hover:bg-signal/10"
+          >
+            <Icon name="target" size={14} />
+            Connect
+          </Link>
         </div>
 
         {/* Les onglets sont des onglets d'éditeur : même géométrie que

@@ -179,7 +179,7 @@ export interface Post {
   /** Photo ou vidéo de la publication (migration 056) — URL du bucket `media`. */
   media_url?: string;
   /** `image`, `video`, ou vide quand la publication n'a pas de fichier. */
-  media_type?: "" | "image" | "video";
+  media_type?: "" | "image" | "video" | "audio";
   /**
    * Article partagé (migration 082).
    *
@@ -480,7 +480,7 @@ export interface GroupMessage {
   gif_alt?: string;
   /** Photo ou vidéo jointe (migration 056) — URL du bucket `media`. */
   media_url?: string;
-  media_type?: "" | "image" | "video";
+  media_type?: "" | "image" | "video" | "audio";
   /** Dernière correction du message ; absent sur un message d'origine (094). */
   edited_at?: string | null;
   created_at: string;
@@ -1003,7 +1003,7 @@ export interface DirectMessage {
   gif_alt?: string;
   /** Photo ou vidéo jointe (migration 056) — URL du bucket `media`. */
   media_url?: string;
-  media_type?: "" | "image" | "video";
+  media_type?: "" | "image" | "video" | "audio";
   created_at: string;
 }
 
@@ -1090,7 +1090,7 @@ export interface QuotedPost {
   gif_url?: string;
   gif_alt?: string;
   media_url?: string;
-  media_type?: "" | "image" | "video";
+  media_type?: "" | "image" | "video" | "audio";
   link_url?: string;
   link_title?: string;
   link_description?: string;

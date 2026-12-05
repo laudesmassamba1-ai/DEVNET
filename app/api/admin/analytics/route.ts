@@ -143,11 +143,13 @@ export async function GET(): Promise<NextResponse> {
         size: number;
         d1: number;
         d7: number;
+        d30: number;
+        d30_eligible: boolean;
       }>(`
         with new_users as (
           select id, created_at::date as day
             from public.users
-           where created_at::date > current_date - 15
+           where created_at::date > current_date - 31
         ),
         activity as (
           select user_id, created_at::date as day from public.sessions
@@ -163,10 +165,162 @@ export async function GET(): Promise<NextResponse> {
                )::int as d1,
                count(*) filter (
                  where exists (select 1 from activity a where a.user_id = n.id and a.day = n.day + 7)
-               )::int as d7
+               )::int as d7,
+               count(*) filter (
+                 where n.day <= current_date - 30
+                   and exists (select 1 from activity a where a.user_id = n.id and a.day = n.day + 30)
+               )::int as d30,
+               (n.day <= current_date - 30) as d30_eligible
           from new_users n
          group by n.day
          order by n.day desc
+      `);
+
+      /*
+       * Régularité : DAU, MAU et leur rapport.
+       *
+       * L'activité est l'union des gestes réels (session, publication,
+       * commentaire) et non la seule ouverture de session : un membre qui
+       * publie depuis une session longue reste actif, et le compter par les
+       * sessions seules sous-estimerait la rétention.
+       */
+      const [engagement] = await query<{ dau: number; mau: number }>(`
+        with activity as (
+          select user_id, created_at from public.sessions
+          union
+          select author_id, created_at from public.posts where author_id is not null
+          union
+          select author_id, created_at from public.comments where author_id is not null
+        )
+        select
+          count(distinct user_id) filter (where created_at > now() - interval '1 day')::int as dau,
+          count(distinct user_id) filter (where created_at > now() - interval '30 days')::int as mau
+          from activity
+      `);
+
+      /*
+       * Activation : les comptes de moins de 30 jours qui, dans leurs sept
+       * premiers jours, ont suivi au moins cinq personnes **et** publié au
+       * moins une fois. C'est la définition demandée : deux gestes qui disent
+       * « j'ai trouvé un fil à lire et j'y ai ma place ».
+       */
+      const [activation] = await query<{ cohort: number; activated: number }>(`
+        with cohort as (
+          select id, created_at from public.users
+           where created_at > now() - interval '30 days'
+        ),
+        firsts as (
+          select c.id,
+            (select count(*) from public.follows f
+              where f.follower_id = c.id
+                and f.created_at <= c.created_at + interval '7 days') as follows_7d,
+            (select count(*) from public.posts p
+              where p.author_id = c.id
+                and p.created_at <= c.created_at + interval '7 days') as posts_7d
+            from cohort c
+        )
+        select count(*)::int as cohort,
+               count(*) filter (where follows_7d >= 5 and posts_7d >= 1)::int as activated
+          from firsts
+      `);
+
+      /*
+       * Entonnoir d'activation, sur les inscriptions de 30 jours :
+       * compte créé → première session → première publication → premier
+       * commentaire. Les étapes ne sont pas ordonnées dans le temps : elles
+       * disent « a fait au moins une fois », pas « dans cet ordre ».
+       */
+      const [funnel] = await query<{
+        signups: number;
+        session_opened: number;
+        posted: number;
+        commented: number;
+      }>(`
+        with cohort as (
+          select id from public.users where created_at > now() - interval '30 days'
+        ),
+        steps as (
+          select c.id,
+            exists(select 1 from public.sessions s where s.user_id = c.id) as session_opened,
+            exists(select 1 from public.posts p where p.author_id = c.id) as posted,
+            exists(select 1 from public.comments cm where cm.author_id = c.id) as commented
+          from cohort c
+        )
+        select count(*)::int as signups,
+               count(*) filter (where session_opened)::int as session_opened,
+               count(*) filter (where posted)::int as posted,
+               count(*) filter (where commented)::int as commented
+          from steps
+      `);
+
+      /*
+       * Télémétrie persistée (migration 098) : le taux sans erreur est une
+       * propriété de **session**, pas d'événement. Une session qui a vu une
+       * erreur reste comptée comme « avec erreur », même si elle a continué.
+       */
+      const [telemetry] = await query<{
+        sessions: number;
+        crash_free_sessions: number;
+        events: number;
+        errors: number;
+        users: number;
+      }>(`
+        with s as (
+          select session_id, bool_or(kind = 'error') as failed
+            from public.telemetry_events
+           where created_at >= now() - interval '30 days'
+           group by session_id
+        )
+        select
+          (select count(*)::int from s) as sessions,
+          (select count(*)::int from s where not failed) as crash_free_sessions,
+          (select count(*)::int from public.telemetry_events
+            where created_at >= now() - interval '30 days') as events,
+          (select count(*)::int from public.telemetry_events
+            where created_at >= now() - interval '30 days' and kind = 'error') as errors,
+          (select count(distinct user_id)::int from public.telemetry_events
+            where created_at >= now() - interval '30 days' and user_id is not null) as users
+      `);
+
+      /*
+       * Entonnoir par geste, à l'échelle de la flotte : ouverture → écran
+       * vu → action → publication. Chaque étape est « la session a fait au
+       * moins une fois », pas un ordre strict : un utilisateur qui publie
+       * directement sans cliquer reste dans la dernière marche.
+       */
+      const [gestureFunnel] = await query<{
+        start: number;
+        screen: number;
+        action: number;
+        post: number;
+      }>(`
+        with s as (
+          select session_id,
+            bool_or(name = 'session.start') as started,
+            bool_or(kind = 'screen') as seen_screen,
+            bool_or(kind = 'action') as acted,
+            bool_or(name = 'post.create') as posted
+            from public.telemetry_events
+           where created_at >= now() - interval '30 days'
+           group by session_id
+        )
+        select count(*) filter (where started)::int as start,
+               count(*) filter (where seen_screen)::int as screen,
+               count(*) filter (where acted)::int as action,
+               count(*) filter (where posted)::int as post
+          from s
+      `);
+
+      const gestures = await query<{ name: string; sessions: number; events: number }>(`
+        select name,
+               count(distinct session_id)::int as sessions,
+               count(*)::int as events
+          from public.telemetry_events
+         where created_at >= now() - interval '30 days'
+           and kind = 'action'
+         group by name
+         order by sessions desc, events desc
+         limit 8
       `);
 
       const [freshness] = await query<{
@@ -180,7 +334,21 @@ export async function GET(): Promise<NextResponse> {
           (select max(created_at)::text from public.sessions) as newest_session
       `);
 
-      return { totals, signups, posts: posts, cohorts, topAuthors, freshness, retention };
+      return {
+        totals,
+        signups,
+        posts: posts,
+        cohorts,
+        topAuthors,
+        freshness,
+        retention,
+        engagement,
+        activation,
+        funnel,
+        telemetry,
+        gestureFunnel,
+        gestures,
+      };
     });
 
     /*
@@ -210,6 +378,32 @@ export async function GET(): Promise<NextResponse> {
         "Aucune session ouverte sur les sept derniers jours : la rétention n'est pas mesurable.",
       );
     }
+    if (!data.retention.some((row) => row.d30_eligible)) {
+      caveats.push(
+        "Aucune cohorte n'a encore 30 jours de recul : la rétention J+30 s'affiche « — », pas 0 %.",
+      );
+    }
+    if ((data.engagement?.mau ?? 0) === 0) {
+      caveats.push(
+        "Aucun utilisateur actif sur 30 jours : le ratio DAU/MAU n'a pas de dénominateur.",
+      );
+    }
+    if ((data.activation?.cohort ?? 0) === 0) {
+      caveats.push(
+        "Aucun compte créé sur 30 jours : le taux d'activation n'est pas mesurable.",
+      );
+    }
+    if ((data.telemetry?.sessions ?? 0) === 0) {
+      caveats.push(
+        "Aucune session instrumentée sur 30 jours : le taux sans erreur et " +
+          "l'entonnoir par geste restent vides tant que la télémétrie n'arrive pas.",
+      );
+    } else if ((data.telemetry?.events ?? 0) < 100) {
+      caveats.push(
+        `Seulement ${data.telemetry.events} événement(s) sur 30 jours : le taux sans ` +
+          "erreur porte sur un échantillon trop petit pour conclure.",
+      );
+    }
 
     return NextResponse.json(
       {
@@ -218,6 +412,44 @@ export async function GET(): Promise<NextResponse> {
         series: { signups: data.signups, posts: data.posts },
         cohorts: data.cohorts,
         retention: data.retention,
+        product: {
+          activity: {
+            dau: data.engagement?.dau ?? 0,
+            mau: data.engagement?.mau ?? 0,
+            stickiness:
+              (data.engagement?.mau ?? 0) > 0
+                ? (data.engagement?.dau ?? 0) / (data.engagement?.mau ?? 1)
+                : null,
+          },
+          activation: {
+            cohort: data.activation?.cohort ?? 0,
+            activated: data.activation?.activated ?? 0,
+            rate:
+              (data.activation?.cohort ?? 0) > 0
+                ? (data.activation?.activated ?? 0) / (data.activation?.cohort ?? 1)
+                : null,
+            rule: "suivre 5 comptes et publier 1 fois dans les 7 premiers jours",
+          },
+          funnel: data.funnel ?? {
+            signups: 0,
+            session_opened: 0,
+            posted: 0,
+            commented: 0,
+          },
+        },
+        telemetry: {
+          sessions: data.telemetry?.sessions ?? 0,
+          crash_free_sessions: data.telemetry?.crash_free_sessions ?? 0,
+          events: data.telemetry?.events ?? 0,
+          errors: data.telemetry?.errors ?? 0,
+          users: data.telemetry?.users ?? 0,
+          crash_free_rate:
+            (data.telemetry?.sessions ?? 0) > 0
+              ? (data.telemetry?.crash_free_sessions ?? 0) / (data.telemetry?.sessions ?? 1)
+              : null,
+          funnel: data.gestureFunnel ?? { start: 0, screen: 0, action: 0, post: 0 },
+          gestures: data.gestures ?? [],
+        },
         topAuthors: data.topAuthors,
         freshness: data.freshness,
         caveats,

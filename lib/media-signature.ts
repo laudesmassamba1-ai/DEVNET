@@ -16,7 +16,7 @@
  * tests de contrat, sans `node:fs` ni dépendance native.
  */
 
-export type MediaKind = "image" | "video";
+export type MediaKind = "image" | "video" | "audio";
 
 export interface SniffedMedia {
   kind: MediaKind;
@@ -56,6 +56,8 @@ const MP4_BRANDS = new Set([
   "M4VP",
 ]);
 const IMAGE_BRANDS = new Set(["avif", "avis"]);
+/** Marques ISO-BMFF d'un fichier audio seul (M4A). */
+const AUDIO_BRANDS = new Set(["M4A ", "M4B "]);
 
 /**
  * Reconnaît un média à partir de ses premiers octets.
@@ -96,6 +98,24 @@ export function sniffMedia(bytes: Uint8Array): SniffedMedia | null {
     return { kind: "image", mime: "image/webp" };
   }
 
+  // WAV : même conteneur RIFF, type WAVE.
+  if (startsWithAscii(bytes, "RIFF") && ascii(bytes, 8, 4) === "WAVE") {
+    return { kind: "audio", mime: "audio/wav" };
+  }
+
+  // Ogg : OggS (Opus ou Vorbis).
+  if (startsWithAscii(bytes, "OggS")) {
+    return { kind: "audio", mime: "audio/ogg" };
+  }
+
+  // MP3 : étiquette ID3, ou synchronisation de trame MPEG directe.
+  if (startsWithAscii(bytes, "ID3")) {
+    return { kind: "audio", mime: "audio/mpeg" };
+  }
+  if (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) {
+    return { kind: "audio", mime: "audio/mpeg" };
+  }
+
   // Matroska/WebM : signature EBML. Une piste audio seule passerait ici,
   // ffprobe la refuse ensuite pour une story ; pour une publication le
   // rendu `<video>` affiche un lecteur sans image, jamais de HTML actif.
@@ -109,6 +129,7 @@ export function sniffMedia(bytes: Uint8Array): SniffedMedia | null {
     if (IMAGE_BRANDS.has(brand)) {
       return { kind: "image", mime: "image/avif" };
     }
+    if (AUDIO_BRANDS.has(brand)) return { kind: "audio", mime: "audio/mp4" };
     if (MP4_BRANDS.has(brand)) return { kind: "video", mime: "video/mp4" };
     if (brand === "qt  ") return { kind: "video", mime: "video/quicktime" };
   }

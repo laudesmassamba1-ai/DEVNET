@@ -35,6 +35,8 @@ const NO_STORE = { "Cache-Control": "no-store" };
 // aux appels directs, hors plateforme.
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 4 * 1024 * 1024;
+/** Une note vocale tient dans une seule requête, sans envoi par morceaux. */
+const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
 const PATH = /^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/;
 
 /**
@@ -57,10 +59,27 @@ async function releaseReservation(ownerId: string, path: string): Promise<void> 
 }
 const COMPRESSIBLE = /^image\/(png|jpeg|webp|avif)$/;
 
-function kindOf(mime: string): "image" | "video" | null {
+function kindOf(raw: string): "image" | "video" | "audio" | null {
+  const mime = raw.toLowerCase().split(";")[0].trim();
   if (/^image\/(png|jpeg|webp|gif|avif)$/.test(mime)) return "image";
   if (/^video\/(mp4|webm|quicktime)$/.test(mime)) return "video";
+  if (/^audio\/(webm|ogg|mp4|mpeg|wav)$/.test(mime)) return "audio";
   return null;
+}
+
+/**
+ * Type MIME canonique d'une note vocale.
+ *
+ * Un conteneur WebM ou MP4 ne dit pas, à lui seul, s'il porte de la vidéo ou
+ * seulement de l'audio : la signature ne peut donc pas trancher. On garde le
+ * type audio déclaré après avoir vérifié que le conteneur est bien l'un de
+ * ceux qu'un `MediaRecorder` produit, et le rendu reste une balise `<audio>` :
+ * un fichier qui contiendrait aussi une piste vidéo ne serait pas affiché.
+ */
+function audioMime(declared: string): string {
+  const mime = declared.toLowerCase().split(";")[0].trim();
+  if (/^audio\/(webm|ogg|mp4|mpeg|wav)$/.test(mime)) return mime;
+  return "audio/webm";
 }
 
 /**
@@ -177,12 +196,17 @@ export async function POST(request: Request): Promise<NextResponse> {
   const kind = kindOf(file.type);
   if (!kind) {
     return NextResponse.json(
-      { error: "formats acceptés : photos et vidéos" },
+      { error: "formats acceptés : photos, vidéos et notes vocales" },
       { status: 415, headers: NO_STORE },
     );
   }
 
-  const max = kind === "image" ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES;
+  const max =
+    kind === "image"
+      ? MAX_IMAGE_BYTES
+      : kind === "audio"
+        ? MAX_AUDIO_BYTES
+        : MAX_VIDEO_BYTES;
   if (file.size === 0) {
     return NextResponse.json(
       { error: "fichier vide" },
@@ -192,7 +216,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   if (file.size > max) {
     return NextResponse.json(
       {
-        error: `${kind === "image" ? "Photo" : "Vidéo"} trop lourde (${Math.round(file.size / 1024 / 1024)} Mo) — ${max / 1024 / 1024} Mo maximum.`,
+        error: `${kind === "image" ? "Photo" : kind === "audio" ? "Note vocale" : "Vidéo"} trop lourde (${Math.round(file.size / 1024 / 1024)} Mo) — ${max / 1024 / 1024} Mo maximum.`,
       },
       { status: 413, headers: NO_STORE },
     );
@@ -205,20 +229,39 @@ export async function POST(request: Request): Promise<NextResponse> {
   // la signature ne correspond pas à la famille annoncée est refusé avant
   // tout stockage, y compris quand le client est un script.
   const sniffed = sniffMedia(bytes);
-  if (!sniffed || sniffed.kind !== kind || !matchesDeclaredType(sniffed, mime)) {
-    return NextResponse.json(
-      { error: "le contenu du fichier ne correspond pas à son type" },
-      { status: 415, headers: NO_STORE },
-    );
+  if (kind === "audio") {
+    // Conteneurs qu'un navigateur produit pour une note vocale : Ogg/WAV/MP3
+    // sont reconnus comme audio, WebM et MP4 comme vidéo par leur en-tête.
+    const container = sniffed
+      ? sniffed.kind === "audio" ||
+        (sniffed.kind === "video" &&
+          (sniffed.mime === "video/webm" ||
+            sniffed.mime === "video/mp4" ||
+            sniffed.mime === "video/quicktime"))
+      : false;
+    if (!container) {
+      return NextResponse.json(
+        { error: "le contenu du fichier ne correspond pas à une note vocale" },
+        { status: 415, headers: NO_STORE },
+      );
+    }
+    mime = audioMime(file.type);
+  } else {
+    if (!sniffed || sniffed.kind !== kind || !matchesDeclaredType(sniffed, mime)) {
+      return NextResponse.json(
+        { error: "le contenu du fichier ne correspond pas à son type" },
+        { status: 415, headers: NO_STORE },
+      );
+    }
+    if (kind === "image" && !(await decodableImage(bytes))) {
+      return NextResponse.json(
+        { error: "image illisible ou corrompue" },
+        { status: 415, headers: NO_STORE },
+      );
+    }
+    mime = sniffed.mime;
   }
-  if (kind === "image" && !(await decodableImage(bytes))) {
-    return NextResponse.json(
-      { error: "image illisible ou corrompue" },
-      { status: 415, headers: NO_STORE },
-    );
-  }
-  mime = sniffed.mime;
-  const originMime = sniffed.mime;
+  const originMime = mime;
 
   /* Une vidéo est réencodée en H.264/AAC quand le serveur en est capable :
      c'est le format que tous les appareils lisent. Sans `ffmpeg` (Vercel),
@@ -416,17 +459,22 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
     // Le dossier média naît après le stockage : le fichier existe déjà,
     // mais aucune suppressions automatique n'a lieu. Un humain décide.
-    await analyzeMedia({
-      targetId: requested,
-      authorId: ownerId,
-      kind,
-      phash,
-      skinRatio,
-      review,
-      blocked: false,
-      transcoded,
-      originMime,
-    }).catch(() => undefined);
+    // Une note vocale n'est ni une image ni une vidéo : elle n'a pas de
+    // dossier de modération visuelle. Le texte et les médias visuels gardent
+    // le leur.
+    if (kind !== "audio") {
+      await analyzeMedia({
+        targetId: requested,
+        authorId: ownerId,
+        kind,
+        phash,
+        skinRatio,
+        review,
+        blocked: false,
+        transcoded,
+        originMime,
+      }).catch(() => undefined);
+    }
     return NextResponse.json(
       {
         path: requested,

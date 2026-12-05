@@ -1145,15 +1145,17 @@ export default function MessagesPage() {
       ? "video"
       : file.type.startsWith("image/")
         ? "image"
-        : null;
-    if (!kind) return toast("Choisis une photo ou une vidéo.", "err");
+        : file.type.startsWith("audio/")
+          ? "audio"
+          : null;
+    if (!kind) return toast("Choisis une photo, une vidéo ou une note vocale.", "err");
     void sendMedia(file);
   }
 
   async function sendMedia(file: File) {
     if (!profile || !active) return;
     if (active.other?.dm_media === false) {
-      return toast("Ce contact n'accepte pas les photos et vidéos.", "err");
+      return toast("Ce contact n'accepte pas les photos, vidéos et notes vocales.", "err");
     }
     setUploadingMedia(true);
     try {
@@ -1560,6 +1562,7 @@ export default function MessagesPage() {
                         disabled={!active || sending || uploadingMedia}
                         onGif={(gif) => void send({ kind: "gif", gif })}
                         onMedia={attachMedia}
+                        onVoice={attachMedia}
                       />
                     </>
                   }

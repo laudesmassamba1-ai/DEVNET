@@ -9,8 +9,8 @@
       "schedule": "0 3 * * *"
     },
     {
-      "path": "/api/cron/sentinels",
-      "schedule": "30 3 * * *"
+      "path": "/api/cron/bots",
+      "schedule": "0 * * * *"
     }
   ]
 }
