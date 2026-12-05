@@ -104,7 +104,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: PWA_SHORT_NAME,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     startupImage: PWA_SPLASHES.map(({ url, media }) => ({ url, media })),
   },
   formatDetection: { telephone: false },
