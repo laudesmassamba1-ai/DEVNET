@@ -304,6 +304,27 @@ export default function MessagesPage() {
     };
   }, [refresh, fetchConvs, profileId]);
 
+  // Le volet de gauche suit aussi les conversations non ouvertes. Sans
+  // ce canal par utilisateur, un message reçu dans un autre fil n'actualise
+  // pas son aperçu tant qu'on ne change pas d'écran.
+  useEffect(() => {
+    if (!profileId) return;
+    const channel = api
+      .channel(`dm-inbox-${profileId}`)
+      .on("postgres_changes", {
+        event: "UPDATE",
+        schema: "public",
+        table: "conversations",
+        filter: `participants=cs.{${profileId}}`,
+      }, () => {
+        void refresh();
+      })
+      .subscribe();
+    return () => {
+      void api.removeChannel(channel);
+    };
+  }, [profileId, refresh]);
+
   // Temps réel sur la conversation ouverte
   useEffect(() => {
     if (!active) return;
