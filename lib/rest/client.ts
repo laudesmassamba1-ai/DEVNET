@@ -829,6 +829,7 @@ export const restAuth: RestAuth = {
       forgetSessionUser();
       invalidateCache();
       purgeOfflineCache();
+      void purgeOfflineQueue();
       return {
         error: pgError(
           error instanceof Error ? error.message : "Déconnexion impossible",
