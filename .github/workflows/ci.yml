@@ -36,6 +36,7 @@ jobs:
       - run: npm run test:profond
       - run: npm run test:moderation
       - run: npm run test:trust-safety-engines
+      - run: npm run test:community-pins
       - run: npm run verify:ui
       - run: npx playwright install --with-deps chromium
       - run: npm run verify:ui:browser
