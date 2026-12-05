@@ -26,6 +26,7 @@ import { useTyping } from "@/hooks/useTyping";
 import { clockTime } from "@/lib/utils";
 import { splitContent } from "@/lib/text";
 import {
+  createForwardedMessage,
   mergeMessage,
   setMessageDeliveryStatus,
   sortMessages,
@@ -189,6 +190,7 @@ export default function MessagesPage() {
   // irréversible : on ne la déclenche pas sur un clic, surtout que la
   // poubelle vit à côté de l'épingle et de la réponse.
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [forwardingMessage, setForwardingMessage] = useState<DirectMessage | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   /** Conversation dont le chargement est terminé — le canal peut livrer en direct. */
   const loadStateRef = useRef<{ cid: string; ready: boolean } | null>(null);
@@ -1051,6 +1053,30 @@ export default function MessagesPage() {
     setReplyTo(null);
   }
 
+  /** Transfère le message et ses médias compatibles vers un autre fil. */
+  async function forwardTo(peer: Peer) {
+    if (!profile || !forwardingMessage) return;
+    if (peer.conv.id === forwardingMessage.conversation_id) {
+      return toast("Choisis une autre conversation pour transférer ce message.", "err");
+    }
+
+    const message = createForwardedMessage(
+      forwardingMessage,
+      peer.conv.id,
+      { id: profile.id, name: profile.prenom },
+      crypto.randomUUID(),
+      new Date().toISOString(),
+    );
+    const outgoing = pendingOutgoingRef.current.get(message.conversation_id) ?? new Map();
+    outgoing.set(message.id, message);
+    pendingOutgoingRef.current.set(message.conversation_id, outgoing);
+
+    setForwardingMessage(null);
+    // Le même chemin traite le réseau, la file hors-ligne et la confirmation
+    // serveur : un transfert n'a pas de voie d'envoi privilégiée.
+    await persistMessage(message);
+  }
+
   async function send(attachment?: MessageAttachment) {
     if (editing) {
       await saveEdit();
@@ -1408,6 +1434,7 @@ export default function MessagesPage() {
                           setReplyTo(m);
                         }}
                         onTogglePin={() => void togglePin(m.id)}
+                        onForward={() => setForwardingMessage(m)}
                         onEdit={mine && !m.deliveryStatus ? () => startEdit(m) : undefined}
                         onDelete={mine ? () => setPendingDelete(m.id) : undefined}
                         report={
@@ -1752,6 +1779,47 @@ export default function MessagesPage() {
             </span>
           </button>
         ))}
+      </Sheet>
+
+      <Sheet
+        open={forwardingMessage !== null}
+        onClose={() => setForwardingMessage(null)}
+        title="Transférer le message"
+      >
+        <p className="mb-3 line-clamp-3 border-l-2 border-signal bg-surface-2 px-3 py-2 text-13 text-chalk-2">
+          {forwardingMessage?.text || "Pièce jointe"}
+        </p>
+        <p className="mb-2 label-micro text-chalk-4">Choisir une conversation</p>
+        {(convs ?? [])
+          .filter((peer) => peer.conv.id !== forwardingMessage?.conversation_id)
+          .map((peer) => (
+            <button
+              key={peer.conv.id}
+              type="button"
+              onClick={() => void forwardTo(peer)}
+              className="mo-press mb-1.5 flex w-full items-center gap-3 border border-line-2 bg-surface px-3 py-2.5 text-left transition-colors hover:border-signal"
+            >
+              <Avatar
+                name={peer.other?.prenom ?? "Utilisateur"}
+                color={peer.other?.avatar_color}
+                src={peer.other?.avatar_url}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-13 font-bold text-chalk">
+                  {peer.other?.prenom ?? "Utilisateur"}
+                </span>
+                <span className="block truncate font-mono text-12 text-chalk-4">
+                  @{peer.other?.pseudo ?? "inconnu"}
+                </span>
+              </span>
+              <Icon name="share" size={14} className="text-chalk-4" />
+            </button>
+          ))}
+        {(convs ?? []).filter((peer) => peer.conv.id !== forwardingMessage?.conversation_id).length === 0 && (
+          <p className="py-5 text-center text-13 text-chalk-3">
+            Aucune autre conversation disponible.
+          </p>
+        )}
       </Sheet>
     </AppShell>
   );
