@@ -13,6 +13,7 @@ import { api } from "@/lib/api/client";
 import { getOrCreateProfile } from "@/lib/api/profile";
 import {
   clearLastOnline,
+  forgetSessionUser,
   markLastOnline,
   previousSessionUser,
   purgeOfflineCache,
@@ -106,6 +107,14 @@ function useSessionState(): SessionValue {
       const session = result?.data?.session ?? null;
 
       if (!session) {
+        // Une réponse d'auth explicite sans session confirme une déconnexion.
+        // Un timeout (result === null) ne doit jamais effacer le cache hors-ligne.
+        if (result && previousSessionUser()) {
+          invalidateCache();
+          clearLastOnline();
+          forgetSessionUser();
+          purgeOfflineCache();
+        }
         if (alive) setState({ session: null, profile: null, loading: false, failed: false });
         return;
       }
@@ -130,9 +139,30 @@ function useSessionState(): SessionValue {
 
     const { data: sub } = api.auth.onAuthStateChange((_event: string, session: Session | null) => {
       if (!session) {
+        // La déconnexion peut venir d'un autre onglet ou d'un lien OAuth.
+        // Le cache local appartient à l'identité précédente : il part avant
+        // qu'un autre écran puisse le réutiliser.
+        if (previousSessionUser()) {
+          invalidateCache();
+          clearLastOnline();
+          forgetSessionUser();
+          purgeOfflineCache();
+        }
         setState({ session: null, profile: null, loading: false, failed: false });
         return;
       }
+
+      // Le changement de compte sans logout explicite doit être aussi sûr
+      // qu'une déconnexion suivie d'une connexion.
+      const previous = previousSessionUser();
+      if (previous && previous !== session.user.id) {
+        invalidateCache();
+        clearLastOnline();
+        purgeOfflineCache();
+      }
+      rememberSessionUser(session.user.id);
+      markLastOnline();
+
       void resolveProfile(session).then((profile) => {
         if (alive) setState({ session, profile, loading: false, failed: !profile });
       });
