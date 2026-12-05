@@ -203,12 +203,18 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
         ((reads.data as { channel_id: string; last_read_at: string | null }[] | null) ?? [])
           .map((row) => [row.channel_id, row.last_read_at]),
       );
-      setUnreadByChannel(countUnreadByChannel(
+      const unread = countUnreadByChannel(
         ids,
         readAt,
         (recent.data as { channel_id: string | null; author_id: string; created_at: string }[] | null) ?? [],
         profile.id,
-      ));
+      );
+      // La lecture du canal actif peut terminer avant cette requête groupée.
+      // Il reste déjà ouvert : ne jamais réafficher son badge à cause d'une
+      // réponse initiale arrivée en retard.
+      const activeId = activeChannelRef.current;
+      if (activeId) unread[activeId] = 0;
+      setUnreadByChannel(unread);
     })();
     return () => {
       alive = false;
