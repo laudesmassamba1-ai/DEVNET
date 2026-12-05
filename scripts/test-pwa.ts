@@ -145,6 +145,9 @@ async function main() {
   check("service worker : payload RSC respecte Vary", !sw.includes("ignoreVary: true"));
   check("service worker : no-store jamais mis en cache", sw.includes("isUncacheable") && sw.includes("no-store"));
   check("service worker : navigation preload", sw.includes("navigationPreload"));
+  check("service worker : navigation preload avec repli réseau", sw.includes("preloaded ?? await fetch(request)"));
+  check("service worker : purge invalide les écritures privées en vol", sw.includes("privateCacheEpoch += 1") && sw.includes("epoch === privateCacheEpoch"));
+  check("service worker : notifications limitées à la même origine", sw.includes("candidate.origin === self.location.origin"));
   check("service worker : lectures en réseau d'abord", sw.includes("networkFirstData"));
   check("service worker : écritures jamais interceptées", /method !== "GET"/.test(sw));
   check("service worker : sonde hors cache", sw.includes('/api/backend-check"'));
@@ -164,6 +167,13 @@ async function main() {
     "Réessayer",
     'href="/manifest.webmanifest"',
     "safe-area-inset-top",
+  ]);
+
+  checkSource("hooks/useSession.ts", [
+    "forgetSessionUser",
+    "purgeOfflineCache",
+    "previousSessionUser()",
+    "onAuthStateChange",
   ]);
 
   checkSource("components/PwaManager.tsx", [
