@@ -196,7 +196,11 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
       .subscribe();
 
     const onVisible = () => {
-      if (document.visibilityState === "visible") void refresh();
+      if (document.visibilityState !== "visible") return;
+      // Au retour, on affiche les nouvelles discussions immédiatement et
+      // on réhydrate les gestes privés (likes, réactions, reposts, signets).
+      setPendingNew(0);
+      void loadPosts(community.id);
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
@@ -587,7 +591,10 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
         me={profile?.id ?? null}
         canModerate={
           commentsFor !== null &&
-          posts?.find((p) => p.id === commentsFor)?.author_id === profile?.id
+          (
+            posts?.find((p) => p.id === commentsFor)?.author_id === profile?.id ||
+            staff
+          )
         }
       />
 
