@@ -69,6 +69,7 @@ export function MessageExtras({
   align,
   onToggleReaction,
   onReply,
+  onForward,
   onTogglePin,
   onEdit,
   onDelete,
@@ -79,6 +80,7 @@ export function MessageExtras({
   align: "left" | "right";
   onToggleReaction: (emoji: string) => void;
   onReply: () => void;
+  onForward?: () => void;
   onTogglePin: () => void;
   /**
    * Corriger son propre message (migration 041). Absent là où la
@@ -169,6 +171,18 @@ export function MessageExtras({
         >
           <Icon name="comment" size={12} />
         </button>
+        {onForward && (
+          <button
+            type="button"
+            onClick={onForward}
+            aria-label="Transférer ce message"
+            title="Transférer"
+            className="mo-press flex size-8 items-center justify-center rounded-(--radius-chip)
+              text-chalk-4 transition-colors hover:text-signal"
+          >
+            <Icon name="share" size={12} />
+          </button>
+        )}
         <button
           type="button"
           onClick={onTogglePin}
