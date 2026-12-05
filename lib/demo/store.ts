@@ -127,6 +127,8 @@ export interface DemoStore {
    */
   communities: Row[];
   community_members: Row[];
+  /** Votes positifs/négatifs des communautés (migration 097). */
+  community_post_votes: Row[];
   /** Réactions par publication (migration 016). */
   reactions: Row[];
   /** Reposts (idem). */
@@ -191,7 +193,7 @@ export interface DemoStore {
  * v11 : les tables `communities` et `community_members` (migration 028) et
  * la colonne `posts.community_id`.
  */
-const KEY = "devnet.demo.v18";
+const KEY = "devnet.demo.v19";
 
 const TABLES: (keyof DemoStore)[] = [
   "users", "posts", "groups",
@@ -206,7 +208,7 @@ const TABLES: (keyof DemoStore)[] = [
   "pull_requests",
   "project_pages",
   "reactions", "reposts",
-  "bookmarks", "community_pinned_posts", "group_message_pins", "stories", "message_reactions", "message_pins",
+  "bookmarks", "community_pinned_posts", "community_post_votes", "group_message_pins", "stories", "message_reactions", "message_pins",
   "proofs", "snippets", "review_corrections",
   "project_tasks", "project_applications",
   "project_forks", "project_ratings",
@@ -265,6 +267,7 @@ function seed(): DemoStore {
     reposts: structuredClone(DEMO_REPOSTS) as unknown as Row[],
     bookmarks: structuredClone(DEMO_BOOKMARKS) as unknown as Row[],
     community_pinned_posts: [],
+    community_post_votes: [],
     group_message_pins: [],
     stories: structuredClone(DEMO_STORIES) as unknown as Row[],
     message_reactions: structuredClone(DEMO_MESSAGE_REACTIONS) as unknown as Row[],
