@@ -1,7 +1,8 @@
 /**
  * Déclenchement planifié de la flotte.
  *
- * Vercel Cron appelle cette route avec `Authorization: Bearer $CRON_SECRET`.
+ * Vercel Cron appelle cette route avec `Authorization: Bearer $CRON_SECRET`,
+ * au rythme quotidien que le forfait Hobby autorise (un cron par jour au plus).
  * Un administrateur peut aussi la déclencher à la main. Sans secret et sans
  * session admin, la route refuse : elle lit des agrégats et peut ouvrir des
  * incidents.

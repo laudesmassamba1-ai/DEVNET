@@ -10,7 +10,7 @@
     },
     {
       "path": "/api/cron/bots",
-      "schedule": "0 * * * *"
+      "schedule": "0 9 * * *"
     }
   ]
 }

@@ -104,6 +104,8 @@ async function runAtlas(): Promise<{ findings: BotFinding[]; summary: Record<str
     const findings = report.findings.map(fromSentinel);
     // Auto-surveillance : un bot qui ne tourne plus ne peut plus alerter.
     // On mesure le silence, pas la présence, pour ne pas crier au premier tour.
+    // Le tour est quotidien (forfait Vercel Hobby : un cron par jour au plus) :
+    // le silence n'est alarmant qu'au-delà d'un jour et demi.
     let lastRunHours: number | null = null;
     try {
       const heartbeat = await getPostgresPool().query<{ hours: number | null }>(
@@ -112,14 +114,14 @@ async function runAtlas(): Promise<{ findings: BotFinding[]; summary: Record<str
       );
       const hours = heartbeat.rows[0]?.hours;
       lastRunHours = hours === null || hours === undefined ? null : Number(hours);
-      if (lastRunHours !== null && lastRunHours > 2) {
+      if (lastRunHours !== null && lastRunHours > 36) {
         findings.push({
           bot: "atlas",
           severity: "warning",
           title: "La flotte ne tourne plus",
-          detail: `Aucun tour enregistré depuis ${Math.round(lastRunHours)} h. Le cron horaire est peut-être arrêté.`,
+          detail: `Aucun tour enregistré depuis ${Math.round(lastRunHours)} h. Le cron quotidien est peut-être arrêté.`,
           evidence: { last_run_hours: Math.round(lastRunHours) },
-          action: "vérifier le cron /api/cron/bots et le secret CRON_SECRET",
+          action: "vérifier le cron quotidien /api/cron/bots et le secret CRON_SECRET",
         });
       }
     } catch {
