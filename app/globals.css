@@ -269,13 +269,10 @@ fieldset { min-inline-size: 0; }
   --breakpoint-shell: 55rem;  /* 880 px */
   --breakpoint-wide:  90rem;  /* 1440 px */
 
-  /* Quatre rayons, pas plus : étiquette, contrôle, bloc, point. */
-  /* Les rayons sont à zéro. L'écran de référence ne connaît qu'une forme :
-   l'angle droit. Ce qui doit être rond ne porte pas un rayon mais un
-   `border-radius: 50%` assumé — le point de nouveauté de 6 px sur la
-   tranche, seule forme ronde de l'interface. Boutons, champs, plaques de
-   code : trois signes que l'itération précédente a laissés passer. */
- --radius-chip:  0px;
+  /* Quatre rayons, pas plus : étiquette, contrôle, bloc, point.
+     La racine reste neutre ; chaque thème pose son échelle. La charte
+     choisit des angles doux dans tokens.css, le classique garde les siens. */
+  --radius-chip:  0px;
   --radius-input: 0px;
   --radius-card:  0px;
   --radius-pill:  0px;
@@ -7468,15 +7465,101 @@ figure[data-code-variant] > figcaption {
   .wa-chat-wall { padding-left: 10px; padding-right: 10px; }
 }
 
-/* Le thème classique garde ses angles : ce sont les siens depuis le
-   premier jour. La charte, elle, garde ses arêtes vives et n'arrondit
-   que ce qui doit l'être — la bulle, jamais la page. */
-[data-theme="charte"] .wa-inbox__mark,
-[data-theme="charte"] .wa-welcome__bubble { border-radius: 2px; }
+/* ── La charte, adoucie ─────────────────────────────────────────────
+   La charte garde sa feuille, son encre et son rouge ; elle abandonne
+   l'angle vif là où il faisait « affiche » plutôt qu'« application ».
+   Les rayons viennent des jetons de app/tokens.css, jamais d'une valeur
+   locale : une seule échelle gouverne contrôles, cartes et pastilles.
 
-[data-theme="charte"] .wa-bubble { border-radius: 4px; }
-[data-theme="charte"] .wa-bubble--in { border-bottom-left-radius: 0; }
-[data-theme="charte"] .wa-bubble--out { border-bottom-right-radius: 0; }
+   Les trois seules formes qui échappent aux jetons sont des signatures :
+   le disque des avatars, la piste segmentée des onglets et la bulle à
+   queue courte. Elles sont décrites ici, une fois, et le classique n'en
+   reçoit aucune. */
+[data-theme="charte"] .da-topbar__me,
+[data-theme="charte"] .da-p__cham {
+  clip-path: none;
+  border-radius: var(--radius-pill);
+}
+
+/* L'avatar de la charte est un disque ; la classe porte la forme pour que
+   les appelants n'aient jamais à réécrire un rayon dans leur JSX. */
+.avatar-soft { border-radius: var(--radius-pill); }
+
+[data-theme="charte"] .da-compose {
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sh-1);
+  transition: border-color var(--d-fast) var(--ease-continuous),
+              background-color var(--d-fast) var(--ease-continuous),
+              box-shadow var(--d-fast) var(--ease-continuous);
+}
+[data-theme="charte"] .da-compose:hover { box-shadow: var(--shadow-sh-2); }
+
+/* Le geste d'écriture devient un bouton plein, comme la pastille d'une
+   messagerie : le contour seul disait « champ », le rouge dit « action ».
+   Sur mobile, seul le crayon reste — la pastille devient ronde. */
+[data-theme="charte"] .da-compose__go {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--or);
+  color: var(--ink);
+  transition: background-color var(--d-fast) var(--ease-continuous);
+}
+[data-theme="charte"] .da-compose:hover .da-compose__go {
+  background: var(--or-hover);
+  color: var(--ink);
+}
+
+/* La porte d'écriture mobile suit la même grammaire : une pastille ronde
+   posée sur la barre, jamais un carré rouge au milieu des icônes. */
+[data-theme="charte"] .da-mobile__publish {
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-action);
+}
+[data-theme="charte"] .da-mobile__item--on::before {
+  border-radius: var(--radius-pill);
+}
+
+/* La recherche de la barre haute et le cartouche de nature suivaient
+   encore l'ancienne géométrie : deux rectangles au milieu d'une interface
+   désormais douce. Ils prennent les jetons de contrôle et d'étiquette. */
+[data-theme="charte"] .da-topbar__search {
+  border-radius: var(--radius-input);
+}
+[data-theme="charte"] .feed-post__kind {
+  border-radius: var(--radius-chip);
+}
+
+/* Les onglets deviennent une piste segmentée : une seule surface, une
+   pastille d'encre pour l'onglet retenu. La note de droite reste sur la
+   ligne de base, hors de la piste. */
+[data-theme="charte"] .da-tabs {
+  align-items: center;
+  padding-bottom: 0;
+}
+[data-theme="charte"] .da-tabs::after { display: none; }
+[data-theme="charte"] .da-tabs__list {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-pill);
+  background: var(--s2);
+}
+[data-theme="charte"] .da-tabs__item {
+  min-height: 32px;
+  border-radius: var(--radius-pill);
+}
+[data-theme="charte"] .da-tabs__item--on {
+  background: var(--tx);
+  color: var(--bg);
+}
+
+/* Les bulles reprennent la grammaire de WhatsApp : un corps doux, une
+   queue discrète du côté de l'auteur. Le rouge reste au signal, jamais
+   au décor. */
+[data-theme="charte"] .wa-bubble { border-radius: var(--radius-card); }
+[data-theme="charte"] .wa-bubble--in { border-bottom-left-radius: var(--radius-chip); }
+[data-theme="charte"] .wa-bubble--out { border-bottom-right-radius: var(--radius-chip); }
 
 [data-theme="charte"] .wa-thread__head { background: var(--color-page); }
 [data-theme="charte"] .wa-pinbar { background: var(--color-surface); }

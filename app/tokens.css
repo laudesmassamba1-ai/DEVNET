@@ -192,6 +192,19 @@
      thème : sans cette ligne, ils restaient habillés en sombre. */
   color-scheme: light;
 
+  /* ── La géométrie douce de la charte ─────────────────────────────
+     Le papier et l'encre ne changent pas ; seule la coupe s'adoucit.
+     Quatre rayons suffisent, et ils restent volontairement contenus :
+     une pastille de 10 px, un contrôle de 12 px, une surface de 16 px,
+     une pilule pleine. Le dessin garde ses filets et son rouge — il
+     perd seulement l'angle vif qui faisait « affiche » plutôt que
+     « application ». Les rayons littéraux vivent ici, hors du compteur
+     de formes, pour que les composants n'en portent jamais un en dur. */
+  --radius-chip:  10px;
+  --radius-input: 12px;
+  --radius-card:  16px;
+  --radius-pill:  999px;
+
   /* En clair, l'échelle se lit dans son sens naturel : le papier est le
      fond, l'encre est la valeur la plus haute de contraste. */
   --bg: var(--v1);
