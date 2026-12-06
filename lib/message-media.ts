@@ -1,5 +1,5 @@
 /**
- * Pièces jointes d'un message : sticker ou GIF.
+ * Pièces jointes d'un message : sticker, GIF ou média.
  *
  * Ce module ne rend rien et ne parle à aucune base : il décide **ce qui
  * a le droit de partir**. Un GIF dont l'URL n'est pas un lien https d'un
@@ -8,11 +8,19 @@
  * par ici, pour que le privé et le canal aient exactement la même règle.
  */
 import { isAllowedGifUrl, type Gif } from "./gifs";
+import { isWaveform } from "./voice/waveform";
 
 export type MessageAttachment =
   | { kind: "gif"; gif: Gif }
   | { kind: "sticker"; stickerId: string }
-  | { kind: "media"; url: string; mediaType: "image" | "video" | "audio" };
+  | {
+      kind: "media";
+      url: string;
+      mediaType: "image" | "video" | "audio";
+      /** Forme mesurée par l'enregistreur, pour une note vocale. */
+      waveform?: string;
+      durationMs?: number;
+    };
 
 /** Colonnes média d'un message ; vides quand il n'y a pas de pièce jointe. */
 export type AttachmentColumns = {
@@ -21,11 +29,13 @@ export type AttachmentColumns = {
   sticker_id: string | null;
   media_url: string;
   media_type: "" | "image" | "video" | "audio";
+  media_waveform: string;
+  media_duration_ms: number;
 };
 
 /**
  * Un média est soit une URL https (production, bucket `media`), soit une
- * data URL d'image ou de vidéo (démonstration, rangée avec la ligne).
+ * data URL d'image, de vidéo ou d'audio (démonstration, rangée avec la ligne).
  * Tout le reste — `javascript:`, un schéma inconnu — est écarté.
  */
 export function isAllowedMediaUrl(raw: unknown): raw is string {
@@ -49,6 +59,8 @@ const EMPTY: AttachmentColumns = {
   sticker_id: null,
   media_url: "",
   media_type: "",
+  media_waveform: "",
+  media_duration_ms: 0,
 };
 
 export function canSendMessage(text: string, attachment?: MessageAttachment): boolean {
@@ -69,6 +81,14 @@ export function attachmentColumns(attachment?: MessageAttachment): AttachmentCol
   }
   if (attachment.kind === "media") {
     if (!isAllowedMediaUrl(attachment.url)) return EMPTY;
+    const audio = attachment.mediaType === "audio";
+    const waveform = audio && isWaveform(attachment.waveform)
+      ? String(attachment.waveform).trim().toLowerCase()
+      : "";
+    const durationMs = audio && typeof attachment.durationMs === "number" &&
+      Number.isFinite(attachment.durationMs)
+      ? Math.min(600_000, Math.max(0, Math.round(attachment.durationMs)))
+      : 0;
     return {
       ...EMPTY,
       media_url: attachment.url,
@@ -78,6 +98,8 @@ export function attachmentColumns(attachment?: MessageAttachment): AttachmentCol
           : attachment.mediaType === "audio"
             ? "audio"
             : "image",
+      media_waveform: waveform,
+      media_duration_ms: durationMs,
     };
   }
   const { url, alt } = attachment.gif;

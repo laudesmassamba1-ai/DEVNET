@@ -99,12 +99,13 @@ for (const file of listFiles()) {
         const selector = [...text.slice(0, text.indexOf(line)).matchAll(/([^{}]+)\{/g)]
           .map((m) => m[1].trim())
           .pop();
-        // Indicateurs de chargement et curseur de texte : la boucle y est
-        // une information (ça travaille), pas une décoration. Le nom du
-        // composant compte autant que le sélecteur.
+        // Indicateurs de chargement, curseur de texte et témoin
+        // d'enregistrement : la boucle y est une information (ça travaille),
+        // pas une décoration. Le nom du composant compte autant que le
+        // sélecteur.
         const allowed =
           /LoadingLogo|ProgressPanel/i.test(file) ||
-          /spin|pulse|breathe|scan|skeleton|shimmer|loading|caret|shake|spinner/i.test(
+          /spin|pulse|breathe|scan|skeleton|shimmer|loading|caret|shake|spinner|live|record/i.test(
             `${selector ?? ""} ${line}`,
           );
         if (!allowed) hit("infiniteLoop", file, n, `${selector ?? "?"} → ${trimmed.slice(0, 90)}`);

@@ -7,7 +7,43 @@
  */
 import type { CallKind, CallSession } from "./types";
 
-/** STUN public, TURN si l'installation en fournit un (réseaux restrictifs). */
+/** Force le média par le relais : diagnostic TURN, jamais le défaut. */
+export function iceTransportPolicy(): RTCIceTransportPolicy {
+  return process.env.NEXT_PUBLIC_CALL_FORCE_RELAY === "true" ? "relay" : "all";
+}
+
+let turnCache: { servers: RTCIceServer[]; expiresAt: number } | null = null;
+let turnLoad: Promise<void> | null = null;
+
+/** Récupère des identifiants TURN courts ; silencieux si la route est absente. */
+export async function loadTurnServers(): Promise<void> {
+  if (turnCache && turnCache.expiresAt > Date.now() + 60_000) return;
+  if (turnLoad) return turnLoad;
+  turnLoad = (async () => {
+    try {
+      const response = await fetch("/api/calls/turn", { cache: "no-store" });
+      if (!response.ok) return;
+      const data = (await response.json()) as {
+        iceServers?: RTCIceServer[];
+        expiresAt?: number;
+      };
+      if (Array.isArray(data.iceServers) && data.iceServers.length > 0) {
+        turnCache = {
+          servers: data.iceServers,
+          expiresAt:
+            typeof data.expiresAt === "number" ? data.expiresAt : Date.now() + 3_300_000,
+        };
+      }
+    } catch {
+      /* le pair-à-pair reste disponible sans TURN */
+    } finally {
+      turnLoad = null;
+    }
+  })();
+  return turnLoad;
+}
+
+/** STUN public, TURN d'installation ou identifiants courts chargés. */
 export function iceServers(): RTCIceServer[] {
   const servers: RTCIceServer[] = [
     { urls: process.env.NEXT_PUBLIC_CALL_STUN || "stun:stun.l.google.com:19302" },
@@ -20,6 +56,7 @@ export function iceServers(): RTCIceServer[] {
       credential: process.env.NEXT_PUBLIC_CALL_TURN_PASSWORD || "",
     });
   }
+  if (turnCache) servers.push(...turnCache.servers);
   return servers;
 }
 

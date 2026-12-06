@@ -40,7 +40,17 @@ async function main(): Promise<void> {
   check("chaque chiffrement utilise un sel ou un vecteur neuf", first !== second);
   check("une enveloppe v2 se déchiffre avec la bonne clé", await decryptValue(secret, first) === plaintext);
   check("une enveloppe v2 refuse une mauvaise clé", await decryptValue(`${secret}-wrong`, first) === null);
-  check("une enveloppe altérée est refusée", await decryptValue(secret, `${first.slice(0, -1)}x`) === null);
+  const tamperedBlob = Buffer.from(
+    first.slice(3).replace(/-/g, "+").replace(/_/g, "/"),
+    "base64",
+  );
+  tamperedBlob[28] ^= 1;
+  const tampered = `v2.${tamperedBlob
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "")}`;
+  check("une enveloppe altérée est refusée", await decryptValue(secret, tampered) === null);
   check("une entrée mal formée est refusée", await decryptValue(secret, "not-an-envelope") === null);
 
   const legacy = await encryptLegacyValue(secret, plaintext);

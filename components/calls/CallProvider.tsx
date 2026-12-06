@@ -10,18 +10,21 @@ import {
 import { useSession } from "@/hooks/useSession";
 import { useToast } from "@/components/Toast";
 import { callTransport, participantFrom, type CallTransport } from "@/lib/calls/transport";
-import { iceServers, mediaMessage, openMedia, sameCall } from "@/lib/calls/media";
+import { iceServers, iceTransportPolicy, loadTurnServers, mediaMessage, openMedia, sameCall } from "@/lib/calls/media";
 import { useCallPagehide } from "@/lib/calls/pagehide";
 import { useIncomingCalls } from "@/lib/calls/useIncomingCalls";
 import { createSpeakingWatcher } from "@/lib/calls/speaking";
 import type {
   CallKind,
+  CallMediaState,
   CallParticipant,
   CallSession,
   SignalKind,
   StartCallInput,
 } from "@/lib/calls/types";
 import { CallContext, type CallPhase, type CallValue, type PermissionState } from "./CallContext";
+import { useParticipantAdmin } from "./useParticipantAdmin";
+import { useScreenShare } from "./useScreenShare";
 import { CallStage } from "./CallStage";
 
 export function CallProvider({ children }: { children: ReactNode }) {
@@ -35,10 +38,12 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [screenStream, setScreenStream] = useState<MediaStream | null>(null);
   const [remoteStreams, setRemoteStreams] = useState<Record<string, MediaStream>>({});
+  const [remoteMedia, setRemoteMedia] = useState<Record<string, CallMediaState>>({});
   const [connectionStates, setConnectionStates] = useState<
     Record<string, RTCPeerConnectionState>
   >({});
   const [speaking, setSpeaking] = useState<string[]>([]);
+  const [levels, setLevels] = useState<Record<string, number>>({});
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
   const [sharing, setSharing] = useState(false);
@@ -51,6 +56,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const [permission, setPermission] = useState<PermissionState>("unknown");
   const [cameraPermission, setCameraPermission] = useState<PermissionState>("unknown");
   const [draftTitle, setDraftTitle] = useState("");
+  const [addingGuest, setAddingGuest] = useState(false);
 
   const transportRef = useRef<CallTransport | null>(null);
   const callRef = useRef<CallSession | null>(null);
@@ -70,8 +76,11 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const incomingTimerRef = useRef<number | null>(null);
   const speakingRef = useRef(createSpeakingWatcher());
   const pcStartedRef = useRef(new Map<string, number>());
+  const mediaStateRef = useRef<CallMediaState>({ micOn: true, camOn: true });
   const toastRef = useRef(toast);
-  toastRef.current = toast;
+  useEffect(() => {
+    toastRef.current = toast;
+  }, [toast]);
 
   const transport = useCallback((): CallTransport => {
     if (!transportRef.current) transportRef.current = callTransport();
@@ -102,6 +111,12 @@ export function CallProvider({ children }: { children: ReactNode }) {
     [transport],
   );
 
+  const broadcastMedia = useCallback(() => {
+    for (const peerId of pcRef.current.keys()) {
+      void sendSignal(peerId, "media", mediaStateRef.current);
+    }
+  }, [sendSignal]);
+
   const flushIce = useCallback(async (peerId: string) => {
     const pc = pcRef.current.get(peerId);
     if (!pc) return;
@@ -114,7 +129,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
 
   const createPeer = useCallback(
     (peerId: string): RTCPeerConnection => {
-      const pc = new RTCPeerConnection({ iceServers: iceServers() });
+      const pc = new RTCPeerConnection({ iceServers: iceServers(), iceTransportPolicy: iceTransportPolicy() });
       const local = localRef.current;
       if (local) {
         for (const track of local.getTracks()) {
@@ -140,6 +155,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       };
       pcRef.current.set(peerId, pc);
       pcStartedRef.current.set(peerId, Date.now());
+      void sendSignal(peerId, "media", mediaStateRef.current);
       return pc;
     },
     [sendSignal],
@@ -147,6 +163,14 @@ export function CallProvider({ children }: { children: ReactNode }) {
 
   const handleSignal = useCallback(
     async (signal: { from: string; kind: SignalKind; payload: unknown }) => {
+      if (signal.kind === "media") {
+        const payload = signal.payload as Partial<CallMediaState>;
+        setRemoteMedia((current) => ({
+          ...current,
+          [signal.from]: { micOn: payload.micOn !== false, camOn: payload.camOn !== false },
+        }));
+        return;
+      }
       if (signal.kind === "offer") {
         let pc = pcRef.current.get(signal.from);
         // Une offre reçue sur une connexion déjà engagée (glare, ou reprise
@@ -164,6 +188,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
           });
           pc = undefined;
         }
+        await loadTurnServers();
         pc = pc ?? createPeer(signal.from);
         if (pc.signalingState !== "stable") return;
         await pc.setRemoteDescription(signal.payload as RTCSessionDescriptionInit);
@@ -221,6 +246,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
         if (me.userId >= participant.userId) continue;
         const pc = pcRef.current.get(participant.userId);
         if (!pc) {
+          await loadTurnServers();
           createPeer(participant.userId);
           await negotiate(participant.userId);
           continue;
@@ -242,6 +268,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
           delete next[participant.userId];
           return next;
         });
+        await loadTurnServers();
         createPeer(participant.userId);
         await negotiate(participant.userId);
       }
@@ -291,8 +318,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
       setLocalStream(null);
       setScreenStream(null);
       setRemoteStreams({});
+      setRemoteMedia({});
       setConnectionStates({});
       setSpeaking([]);
+      setLevels({});
       setMicOn(true);
       setCamOn(true);
       setSharing(false);
@@ -332,7 +361,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       current.scope === "direct" || (current.scope === "group" && current.createdBy === me.userId);
     void endForEveryone(current, me.userId, closeForAll ? "end" : "leave");
     finish(current.scope === "group" && !closeForAll ? "Tu as quitté l’appel." : "Appel terminé.");
-  }, [endForEveryone, finish]);
+  }, [endForEveryone, finish, transport]);
 
   const tick = useCallback(async () => {
     const current = callRef.current;
@@ -437,16 +466,22 @@ export function CallProvider({ children }: { children: ReactNode }) {
           toastRef.current("Aucune caméra trouvée : l’appel continue en audio.", "err");
         }
         localRef.current = stream;
+        const nextMic = stream.getAudioTracks().some((track) => track.enabled);
+        const nextCam = stream.getVideoTracks().some((track) => track.enabled);
+        mediaStateRef.current = { micOn: nextMic, camOn: nextCam };
         setLocalStream(stream);
-        setMicOn(stream.getAudioTracks().some((track) => track.enabled));
-        setCamOn(stream.getVideoTracks().some((track) => track.enabled));
+        setMicOn(nextMic);
+        setCamOn(nextCam);
         setPermission("granted");
         setMediaError("");
         await refreshDevices();
         if (stream.getAudioTracks().length) {
           speakingRef.current.watch(meRef.current?.userId ?? "me", stream);
         }
-        speakingRef.current.start(setSpeaking);
+        speakingRef.current.start((ids, snapshot) => {
+          setSpeaking(ids);
+          setLevels(snapshot);
+        });
         return stream;
       } catch (error) {
         setMediaError(mediaMessage(error, wanted));
@@ -600,8 +635,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
     stream.getAudioTracks().forEach((track) => {
       track.enabled = next;
     });
+    mediaStateRef.current = { ...mediaStateRef.current, micOn: next };
     setMicOn(next);
-  }, [micOn]);
+    broadcastMedia();
+  }, [broadcastMedia, micOn]);
 
   const toggleCam = useCallback(() => {
     const stream = localRef.current;
@@ -615,48 +652,15 @@ export function CallProvider({ children }: { children: ReactNode }) {
     tracks.forEach((track) => {
       track.enabled = next;
     });
+    mediaStateRef.current = { ...mediaStateRef.current, camOn: next };
     setCamOn(next);
-  }, [camOn]);
+    broadcastMedia();
+  }, [broadcastMedia, camOn]);
 
-  const stopShare = useCallback(async () => {
-    const display = screenRef.current;
-    screenRef.current = null;
-    setScreenStream(null);
-    setSharing(false);
-    if (display) display.getTracks().forEach((track) => track.stop());
-    const camera = localRef.current?.getVideoTracks()[0] ?? null;
-    outboundVideoRef.current = camera;
-    for (const pc of pcRef.current.values()) {
-      const sender = pc.getSenders().find((item) => item.track?.kind === "video");
-      if (sender && camera) await sender.replaceTrack(camera).catch(() => undefined);
-    }
-  }, []);
-
-  const toggleShare = useCallback(async () => {
-    if (sharing) {
-      await stopShare();
-      return;
-    }
-    if (kind !== "video") return;
-    try {
-      const display = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
-      const track = display.getVideoTracks()[0];
-      if (!track) return;
-      screenRef.current = display;
-      outboundVideoRef.current = track;
-      setScreenStream(display);
-      setSharing(true);
-      track.onended = () => {
-        void stopShare();
-      };
-      for (const pc of pcRef.current.values()) {
-        const sender = pc.getSenders().find((item) => item.track?.kind === "video");
-        if (sender) await sender.replaceTrack(track).catch(() => undefined);
-      }
-    } catch {
-      toastRef.current("Le partage d’écran a été annulé.", "err");
-    }
-  }, [kind, sharing, stopShare]);
+  const { toggleShare } = useScreenShare({
+    kind, sharing, screenRef, localRef, outboundVideoRef, pcRef,
+    setScreenStream, setSharing, toastRef,
+  });
 
   const selectDevice = useCallback(
     async (target: "mic" | "cam", deviceId: string) => {
@@ -701,6 +705,12 @@ export function CallProvider({ children }: { children: ReactNode }) {
   }, []);
   const restore = useCallback(() => setMinimized(false), []);
 
+  const { addParticipant, removeParticipant } = useParticipantAdmin({
+    callRef, meRef, toastRef, pcRef, pcStartedRef, pendingIceRef, speakingRef,
+    setRemoteStreams, setRemoteMedia, setConnectionStates, setAddingGuest,
+    setCallBoth, transport,
+  });
+
   useIncomingCalls({
     profile,
     phase,
@@ -728,8 +738,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
     localStream,
     screenStream,
     remoteStreams,
+    remoteMedia,
     connectionStates,
     speaking,
+    levels,
     micOn,
     camOn,
     sharing,
@@ -742,6 +754,8 @@ export function CallProvider({ children }: { children: ReactNode }) {
     selectedCam,
     permission,
     cameraPermission,
+    canManageGuests: Boolean(call && me && call.createdBy === me.userId && phase !== "idle"),
+    addingGuest,
     begin,
     allowAndStart,
     acceptIncoming,
@@ -755,6 +769,8 @@ export function CallProvider({ children }: { children: ReactNode }) {
     minimize,
     restore,
     selectDevice,
+    addParticipant,
+    removeParticipant,
   };
 
   return (

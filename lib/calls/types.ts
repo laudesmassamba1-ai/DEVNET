@@ -43,7 +43,9 @@ export type CallSession = {
   participants: CallParticipant[];
 };
 
-export type SignalKind = "offer" | "answer" | "ice" | "join" | "leave";
+export type SignalKind = "offer" | "answer" | "ice" | "join" | "leave" | "media";
+
+export type CallMediaState = { micOn: boolean; camOn: boolean };
 
 export type CallSignal = {
   id: number;

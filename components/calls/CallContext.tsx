@@ -3,6 +3,7 @@
 import { createContext, useContext } from "react";
 import type {
   CallKind,
+  CallMediaState,
   CallParticipant,
   CallPhase,
   CallSession,
@@ -22,8 +23,11 @@ export type CallValue = {
   localStream: MediaStream | null;
   screenStream: MediaStream | null;
   remoteStreams: Record<string, MediaStream>;
+  remoteMedia: Record<string, CallMediaState>;
   connectionStates: Record<string, RTCPeerConnectionState>;
   speaking: string[];
+  /** Niveau de voix lissé par participant (0–1), pour les barres. */
+  levels: Record<string, number>;
   micOn: boolean;
   camOn: boolean;
   sharing: boolean;
@@ -36,6 +40,10 @@ export type CallValue = {
   selectedCam: string;
   permission: PermissionState;
   cameraPermission: PermissionState;
+  /** L'appelant a lancé cet appel : il peut ajouter et retirer des gens. */
+  canManageGuests: boolean;
+  /** Un ajout ou un retrait est en vol : les boutons se désactivent. */
+  addingGuest: boolean;
 
   begin: (input: StartCallInput) => void;
   allowAndStart: () => void;
@@ -50,6 +58,13 @@ export type CallValue = {
   minimize: () => void;
   restore: () => void;
   selectDevice: (kind: "mic" | "cam", deviceId: string) => Promise<void>;
+  /**
+   * Invite quelqu'un dans l'appel en cours. Rend `false` quand le serveur
+   * a refusé : la phrase du refus est déjà affichée en notification.
+   */
+  addParticipant: (guest: Omit<CallParticipant, "state" | "joinedAt">) => Promise<boolean>;
+  /** Retire un participant de la salle. Même contrat que l'ajout. */
+  removeParticipant: (userId: string) => Promise<boolean>;
 };
 
 export const CallContext = createContext<CallValue | null>(null);

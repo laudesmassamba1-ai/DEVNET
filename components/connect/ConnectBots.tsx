@@ -223,7 +223,7 @@ export function ConnectBots() {
             <p className="text-12 leading-relaxed text-chalk-2">{bot.mandate}</p>
             <p className="mt-2 flex items-center gap-1.5 font-mono text-11 uppercase tracking-wider text-chalk-4">
               <span
-                className={`size-1.5 rounded-full ${severity ? severity.dot : "bg-good"} motion-safe:animate-pulse`}
+                className={`size-1.5 rounded-full ${severity ? severity.dot : "bg-good"} mo-pulse`}
               />
               {botFindings.length} constat(s) · {latest ? since(latest.created_at) : "passe propre"}
             </p>
@@ -351,7 +351,7 @@ export function ConnectBots() {
           <li className="rounded-(--radius-input) border border-line px-3 py-2">
             <strong className="text-chalk">Peuvent :</strong> lire les agrégats,
             ouvrir un incident critique, escalader un dossier à 3 signaleurs
-            distincts, écrire un constat preuvé et se signaler s'ils cessent de tourner.
+            distincts, écrire un constat preuvé et se signaler s&apos;ils cessent de tourner.
           </li>
           <li className="rounded-(--radius-input) border border-line px-3 py-2">
             <strong className="text-chalk">Ne peuvent pas :</strong> supprimer un

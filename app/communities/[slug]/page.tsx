@@ -619,7 +619,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
             <div className="mb-1.5 flex items-center justify-between gap-2">
               {p.is_pinned ? (
                 <span className="inline-flex items-center gap-1.5 font-mono text-11 font-bold uppercase tracking-wider text-signal">
-                  <Icon name="pin" size={12} /> Épinglé par l'équipe
+                  <Icon name="pin" size={12} /> Épinglé par l&apos;équipe
                 </span>
               ) : <span />}
               {staff && (

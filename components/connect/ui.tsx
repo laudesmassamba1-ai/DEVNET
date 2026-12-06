@@ -97,8 +97,8 @@ export function LoadState({
   if (loading) {
     return (
       <div className="rounded-(--radius-card) border border-line-2 bg-surface p-6">
-        <div className="h-2 w-40 animate-pulse rounded-full bg-surface-2" />
-        <div className="mt-3 h-2 w-64 animate-pulse rounded-full bg-surface-2" />
+        <div className="h-2 w-40 mo-pulse rounded-full bg-surface-2" />
+        <div className="mt-3 h-2 w-64 mo-pulse rounded-full bg-surface-2" />
         <p className="mt-4 text-13 text-chalk-3">Lecture des données…</p>
       </div>
     );

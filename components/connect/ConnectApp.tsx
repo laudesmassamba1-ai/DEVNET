@@ -184,8 +184,8 @@ export function ConnectApp() {
         <main className="mx-auto w-full max-w-7xl p-4 sm:p-6">
           {status === "loading" ? (
             <div className="rounded-(--radius-card) border border-line-2 bg-surface p-8">
-              <div className="h-2 w-48 animate-pulse rounded-full bg-surface-2" />
-              <div className="mt-3 h-2 w-72 animate-pulse rounded-full bg-surface-2" />
+              <div className="h-2 w-48 mo-pulse rounded-full bg-surface-2" />
+              <div className="mt-3 h-2 w-72 mo-pulse rounded-full bg-surface-2" />
               <p className="mt-4 text-13 text-chalk-3">Vérification de la session…</p>
             </div>
           ) : status === "denied" ? (

@@ -120,7 +120,7 @@ export function FeedImageEditor({
 
       // Le JPEG n'a pas d'alpha : un fond blanc évite les zones noires
       // quand la source est un PNG transparent.
-      context.fillStyle = "#ffffff";
+      context.fillStyle = "white";
       context.fillRect(0, 0, outWidth, outHeight);
       context.filter = activeFilter.css;
       context.drawImage(

@@ -212,6 +212,8 @@ async function executeMutation(mutation: QueuedMutation): Promise<void> {
       sticker_id: message.sticker_id ?? null,
       media_url: message.media_url ?? "",
       media_type: message.media_type ?? "",
+      media_waveform: message.media_waveform ?? "",
+      media_duration_ms: message.media_duration_ms ?? 0,
       reply_to_id: message.reply_to_id ?? null,
     });
 

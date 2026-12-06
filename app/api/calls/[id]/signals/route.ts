@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
-const KINDS: SignalKind[] = ["offer", "answer", "ice", "join", "leave"];
+const KINDS: SignalKind[] = ["offer", "answer", "ice", "join", "leave", "media"];
 const MAX_PAYLOAD = 24_000;
 
 type Context = { params: Promise<{ id: string }> };

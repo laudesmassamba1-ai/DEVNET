@@ -19,6 +19,9 @@
  * l'hébergeur.
  */
 import type { Pool, PoolClient } from "pg";
+
+/** Type du pool partagé, exposé sans laisser fuiter le driver hors de l’infrastructure. */
+export type SqlPool = Pool;
 import {
   activePool,
   activeTarget,

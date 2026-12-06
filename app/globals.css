@@ -2437,31 +2437,6 @@ input[type="search"]::-webkit-search-decoration {
   animation: breathe 2.6s var(--ease-continuous) infinite;
 }
 
-/* ── Accessibilité ──
-   On ne se contente pas d'accélérer : les mouvements continus sont
-   coupés. Une pastille qui respire en boucle reste une animation pour
-   quelqu'un qui a demandé l'arrêt du mouvement.
-   ─────────────────────────────────────────────────────────────────── */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0s !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-
-  .mo-spin, .mo-pulse, .mo-breathe, .mo-scan, .mode-live,
-  .caret, .mo-shimmer::after, .scanlines-live::after {
-    animation: none !important;
-  }
-
-  .mo-pre { opacity: 1; }
-  .lift-card:hover, .lift-press:hover, .lift-press:active { transform: none; }
-
-}
-
-
 /* ── Fondu de thème (retiré — plus de changement de thème) ──
    L'interface porte un thème unique, pas de basculement de couleurs. */
 
@@ -5610,6 +5585,180 @@ figure[data-code-variant] > figcaption {
 }
 
 
+/* ── Notes vocales ─────────────────────────────────────────────────────
+
+   Une note vocale se mesure avant de s'envoyer. Les barres portent une
+   échelle peinte (`scaleY`) et non une hauteur animée : la forme change
+   quatorze fois par seconde, et une hauteur qui bouge à ce rythme
+   déclencherait un calcul de mise en page par barre.
+
+   Tout vient des jetons : le signal marque ce qui a été écouté, le
+   phosphore un verdict sain, l'orange un défaut. Aucune couleur brute,
+   aucune durée hors échelle. */
+.voice-wave {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 64px;
+}
+.voice-wave__bar {
+  flex: 1 1 0;
+  min-width: 1px;
+  height: 100%;
+  background: var(--color-line-2);
+  transform-origin: bottom;
+  transform: scaleY(var(--voice-bar, 0.06));
+  transition:
+    transform var(--d-fast) linear,
+    background-color var(--d-fast) var(--ease-entrance);
+}
+.voice-wave[data-live="true"] .voice-wave__bar { background: var(--color-signal); }
+.voice-stage[data-tone="good"] .voice-wave__bar { background: var(--color-phosphor); }
+.voice-stage[data-tone="warn"] .voice-wave__bar { background: var(--color-danger); }
+.voice-wave__bar[data-played="true"] { background: var(--color-signal); }
+
+.voice-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-line-3);
+}
+.voice-dot--live {
+  background: var(--color-danger);
+  animation: liveBeat var(--d-orbit) var(--ease-continuous) infinite;
+}
+
+.voice-meter {
+  position: relative;
+  display: block;
+  flex: 1 1 auto;
+  height: 4px;
+  overflow: hidden;
+  background: var(--color-line-2);
+}
+.voice-meter__fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--color-signal);
+  transform-origin: left;
+  transform: scaleX(var(--voice-meter, 0));
+  transition: transform var(--d-fast) linear;
+}
+.voice-meter[data-tone="good"] .voice-meter__fill { background: var(--color-phosphor); }
+.voice-meter[data-tone="warn"] .voice-meter__fill { background: var(--color-danger); }
+
+.voice-verdict {
+  padding: 12px;
+  border: 1px solid var(--color-line-2);
+  border-left: 3px solid var(--color-line-3);
+  background: var(--color-surface-2);
+}
+.voice-verdict[data-verdict="good"] { border-left-color: var(--color-phosphor); }
+.voice-verdict[data-verdict="noisy"],
+.voice-verdict[data-verdict="quiet"],
+.voice-verdict[data-verdict="short"] { border-left-color: var(--color-warn); }
+.voice-verdict[data-verdict="clipped"],
+.voice-verdict[data-verdict="empty"],
+.voice-verdict[data-verdict="silent"] { border-left-color: var(--color-danger); }
+
+.voice-player {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+.voice-player__play {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-line-2);
+  background: var(--color-surface);
+  color: var(--color-chalk-2);
+  transition:
+    border-color var(--d-fast) var(--ease-entrance),
+    color var(--d-fast) var(--ease-entrance);
+}
+.voice-player__play:hover { border-color: var(--color-signal); color: var(--color-signal-d); }
+.voice-player__play:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; }
+.voice-player[data-playing="true"] .voice-player__play {
+  border-color: var(--color-signal);
+  color: var(--color-signal-d);
+}
+.voice-player__body {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+}
+.voice-player__wave {
+  position: relative;
+  display: flex;
+  height: 38px;
+  align-items: flex-end;
+}
+.voice-player__wave:focus-within {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 3px;
+}
+.voice-player__wave .voice-wave { width: 100%; height: 100%; }
+.voice-player__seek {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+}
+.voice-player__seek::-webkit-slider-thumb {
+  width: 12px;
+  height: 38px;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.voice-player__seek::-moz-range-thumb {
+  width: 12px;
+  height: 38px;
+  border: 0;
+}
+.voice-player__rail {
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 2px;
+  background: var(--color-line-2);
+  overflow: hidden;
+}
+.voice-player__rail::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-signal);
+  transform-origin: left;
+  transform: scaleX(var(--voice-progress, 0));
+  transition: transform var(--d-fast) linear;
+}
+.voice-player__time {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  color: var(--color-chalk-4);
+}
+
 /* ── Appels audio et vidéo ──────────────────────────────────────────────
 
    Une surface sombre quel que soit le thème : un appel est un moment à
@@ -5873,6 +6022,57 @@ figure[data-code-variant] > figcaption {
   padding: 9px 0;
   border-top: 1px solid var(--call-line);
 }
+.call-sheet__group {
+  margin-top: var(--space-md);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--call-line);
+}
+.call-sheet__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm) 0 var(--space-xs);
+}
+.call-sheet__search {
+  display: flex;
+  min-height: var(--h-tap);
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-xs);
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--call-line);
+  background: var(--call-panel-2);
+  color: var(--call-muted);
+}
+.call-sheet__input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--call-fg);
+  font-family: var(--font-sans);
+  font-size: var(--text-13);
+}
+.call-sheet__input::placeholder { color: var(--call-muted); }
+.call-sheet__input:focus { outline: none; }
+.call-sheet__action {
+  display: inline-flex;
+  width: var(--h-tap);
+  height: var(--h-tap);
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--call-line);
+  background: var(--call-panel-2);
+  color: var(--call-fg);
+  transition: border-color var(--d-fast) var(--ease-entrance), color var(--d-fast) var(--ease-entrance);
+}
+.call-sheet__action:hover { border-color: var(--call-good); color: var(--call-good); }
+.call-sheet__action--remove:hover { border-color: var(--call-signal); color: var(--call-signal); }
+.call-sheet__action:disabled { opacity: 0.45; }
+.call-sheet__action:focus-visible,
+.call-sheet__search:focus-within { outline: 2px solid var(--call-signal); outline-offset: 2px; }
 .call-select {
   width: 100%;
   min-height: 44px;
@@ -5947,12 +6147,6 @@ figure[data-code-variant] > figcaption {
   .call-mini { left: 12px; right: 12px; bottom: calc(78px + env(safe-area-inset-bottom)); min-width: 0; }
   .call-sheet { align-items: flex-end; }
   .call-sheet__panel { width: 100%; border-left: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .call-ringing,
-  .call-tile[data-speaking="true"]::after,
-  .call-mini__dot { animation: none; }
 }
 
 .call-stage {
@@ -6048,7 +6242,7 @@ figure[data-code-variant] > figcaption {
 .call-grid[data-count="1"][data-kind="video"] > .call-tile { inset: 8px; }
 .call-grid[data-count="2"][data-kind="video"] > .call-tile:first-child { inset: 8px; }
 .call-grid[data-count="2"][data-kind="video"] > .call-tile:last-child {
-  inset: auto 12px 12px auto;
+  inset: 12px 12px auto auto;
   width: clamp(104px, 28vw, 176px);
   aspect-ratio: 3 / 4;
   border-color: rgb(239 234 224 / 30%);
@@ -6079,4 +6273,34 @@ figure[data-code-variant] > figcaption {
   .call-grid[data-count="4"],
   .call-grid[data-count="5"],
   .call-grid[data-count="6"] { align-content: start; }
+}
+
+/* ── Accessibilité ──
+   On ne se contente pas d'accélérer : les mouvements continus sont
+   coupés. Une pastille qui respire en boucle reste une animation pour
+   quelqu'un qui a demandé l'arrêt du mouvement.
+   ─────────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .mo-spin, .mo-pulse, .mo-breathe, .mo-scan, .mode-live,
+  .caret, .mo-shimmer::after, .scanlines-live::after,
+  .voice-dot--live, .call-ringing, .call-tile[data-speaking="true"]::after,
+  .call-mini__dot {
+    animation: none !important;
+  }
+
+  .voice-wave__bar,
+  .voice-meter__fill,
+  .voice-player__rail::after { transition: none !important; }
+
+  .mo-pre { opacity: 1; }
+  .lift-card:hover, .lift-press:hover, .lift-press:active { transform: none; }
+
 }

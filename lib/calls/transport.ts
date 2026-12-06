@@ -35,6 +35,16 @@ export type CallTransport = {
   action(callId: string, action: CallAction, me: string): Promise<CallSession | null>;
   signals(callId: string, me: string, since: number): Promise<CallSignal[]>;
   signal(callId: string, from: string, to: string, kind: SignalKind, payload: unknown): Promise<void>;
+  /**
+   * Ajoute un invité (le lanceur de l'appel seulement).
+   *
+   * `guest` n'est lu qu'en démonstration : sans base, personne ne peut
+   * retrouver le nom de l'invité à partir de son identifiant. En réel, le
+   * serveur lit le profil, et un identifiant suffit.
+   */
+  add(callId: string, userId: string, guest?: Omit<CallParticipant, "state" | "joinedAt">): Promise<CallSession | null>;
+  /** Retire un invité ou un participant (le lanceur de l'appel seulement). */
+  remove(callId: string, userId: string): Promise<CallSession | null>;
 };
 
 const DEMO_KEY = "devnet.calls.v19";
@@ -245,6 +255,41 @@ const demoTransport: CallTransport = {
       });
     });
   },
+
+  async add(callId, userId, guest) {
+    return mutateStore((store) => {
+      const call = store.calls.find((entry) => entry.id === callId);
+      if (!call || call.status === "ended") return null;
+      if (call.participants.some((participant) => participant.userId === userId)) return call;
+      if (call.participants.length >= 16) return null;
+      call.participants.push({
+        userId,
+        name: guest?.name || "Invité",
+        pseudo: guest?.pseudo ?? "",
+        avatarColor: guest?.avatarColor ?? "amber",
+        avatarUrl: guest?.avatarUrl ?? null,
+        state: "invited",
+        joinedAt: null,
+      });
+      return call;
+    });
+  },
+
+  async remove(callId, userId) {
+    return mutateStore((store) => {
+      const call = store.calls.find((entry) => entry.id === callId);
+      if (!call) return null;
+      call.participants = call.participants.filter((participant) => participant.userId !== userId);
+      store.signals = store.signals.filter(
+        (signal) => signal.callId !== callId || (signal.from !== userId && signal.to !== userId),
+      );
+      if (call.participants.every((participant) => participant.state !== "joined")) {
+        call.status = "ended";
+        call.endedAt = call.endedAt ?? new Date().toISOString();
+      }
+      return call;
+    });
+  },
 };
 
 async function json<T>(response: Response): Promise<T> {
@@ -321,7 +366,37 @@ const realTransport: CallTransport = {
       }),
     );
   },
+
+  async add(callId, userId) {
+    return guestAction(callId, "add", userId);
+  },
+
+  async remove(callId, userId) {
+    return guestAction(callId, "remove", userId);
+  },
 };
+
+/**
+ * Ajout ou retrait d'un participant. `null` quand l'appel n'est plus.
+ *
+ * Une erreur de droit remonte telle quelle : l'appelant affiche la phrase
+ * du serveur, qui dit pourquoi (seul le lanceur peut retirer quelqu'un).
+ */
+async function guestAction(
+  callId: string,
+  action: "add" | "remove",
+  userId: string,
+): Promise<CallSession | null> {
+  const response = await fetch(`/api/calls/${callId}/participants`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify({ action, userId }),
+  });
+  if (response.status === 404) return null;
+  const payload = await json<{ call: CallSession }>(response);
+  return payload.call;
+}
 
 export function callTransport(): CallTransport {
   return usingDemoData() ? demoTransport : realTransport;

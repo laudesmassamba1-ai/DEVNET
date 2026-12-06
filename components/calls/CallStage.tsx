@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
 import type { CallParticipant, CallSession } from "@/lib/calls/types";
+import { ParticipantsSheet, useDialogEscape } from "./ParticipantsSheet";
 import { useCall } from "./CallContext";
 
 function clock(startedAt: number | null): string {
@@ -14,26 +15,29 @@ function clock(startedAt: number | null): string {
   return `${String(minutes).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
+const subscribeNoop = () => () => undefined;
+const getMounted = () => true;
+const getServerMounted = () => false;
+
+function useMounted(): boolean {
+  return useSyncExternalStore(subscribeNoop, getMounted, getServerMounted);
+}
+
 function useElapsed(startedAt: number | null): string {
-  const [value, setValue] = useState(() => clock(startedAt));
-  useEffect(() => {
-    setValue(clock(startedAt));
-    if (!startedAt) return;
-    const timer = window.setInterval(() => setValue(clock(startedAt)), 1000);
-    return () => window.clearInterval(timer);
-  }, [startedAt]);
-  return value;
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      if (!startedAt) return () => undefined;
+      const timer = window.setInterval(notify, 1000);
+      return () => window.clearInterval(timer);
+    },
+    [startedAt],
+  );
+  const snapshot = useCallback(() => clock(startedAt), [startedAt]);
+  return useSyncExternalStore(subscribe, snapshot, () => clock(null));
 }
 
 function otherParticipants(call: CallSession | null, meId: string | undefined): CallParticipant[] {
   return (call?.participants ?? []).filter((participant) => participant.userId !== meId);
-}
-
-function stateLabel(state: CallParticipant["state"]): string {
-  if (state === "joined") return "en ligne";
-  if (state === "invited") return "sonne…";
-  if (state === "declined") return "a refusé";
-  return "parti";
 }
 
 function Control({
@@ -107,7 +111,7 @@ function Tile({
     };
   }, [stream]);
 
-  const showVideo = video && Boolean(stream) && hasVideo && (!local || camOn);
+  const showVideo = video && Boolean(stream) && hasVideo && camOn;
 
   return (
     <div
@@ -137,11 +141,16 @@ function Tile({
           {participant.name}
           {local ? " (toi)" : ""}
         </span>
-        <span className="call-tile__status">
+        <span className={`call-tile__status ${micOn ? "" : "call-warn"}`}>
           {local ? (
             <>
               {!micOn ? <Icon name="mic-off" size={12} /> : null}
               {micOn ? "micro ouvert" : "micro coupé"}
+            </>
+          ) : !micOn ? (
+            <>
+              <Icon name="mic-off" size={12} />
+              micro coupé
             </>
           ) : (
             <>
@@ -342,52 +351,9 @@ function Denied() {
   );
 }
 
-function ParticipantsSheet({ onClose }: { onClose: () => void }) {
-  const { call, me } = useCall();
-  const rows = call?.participants ?? [];
-  return (
-    <div className="call-sheet" role="presentation" onClick={onClose}>
-      <div
-        className="call-sheet__panel"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Participants de l’appel"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-lg font-bold">Participants</h2>
-          <button type="button" onClick={onClose} className="call-iconbtn" aria-label="Fermer">
-            <Icon name="close" size={15} />
-          </button>
-        </div>
-        {rows.map((participant) => (
-          <div key={participant.userId} className="call-sheet__row">
-            <Avatar
-              name={participant.name}
-              color={participant.avatarColor}
-              src={participant.avatarUrl}
-            />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-13 font-semibold">
-                {participant.name}
-                {participant.userId === me?.userId ? " (toi)" : ""}
-              </p>
-              <p className="call-muted truncate font-mono text-11">
-                {participant.pseudo ? `@${participant.pseudo}` : "invité"}
-              </p>
-            </div>
-            <span className={`call-tile__status ${participant.state === "joined" ? "call-good" : ""}`}>
-              {stateLabel(participant.state)}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function DevicesSheet({ onClose }: { onClose: () => void }) {
   const { devices, selectedMic, selectedCam, selectDevice, kind } = useCall();
+  useDialogEscape(onClose);
   const mics = devices.filter((device) => device.kind === "audioinput");
   const cameras = devices.filter((device) => device.kind === "videoinput");
   return (
@@ -453,6 +419,7 @@ function ActiveCall() {
     localStream,
     screenStream,
     remoteStreams,
+    remoteMedia,
     connectionStates,
     speaking,
     micOn,
@@ -516,10 +483,13 @@ function ActiveCall() {
               stream={local ? screenStream ?? localStream : remoteStreams[participant.userId] ?? null}
               local={local}
               video={video}
-              micOn={local ? micOn : true}
-              camOn={local ? camOn : true}
+              micOn={local ? micOn : remoteMedia[participant.userId]?.micOn ?? true}
+              camOn={local ? camOn : remoteMedia[participant.userId]?.camOn ?? true}
               mirror={local && !screenStream}
-              speaking={speaking.includes(participant.userId)}
+              speaking={
+                speaking.includes(participant.userId) &&
+                (local || (remoteMedia[participant.userId]?.micOn ?? true))
+              }
               connection={local ? undefined : connectionStates[participant.userId]}
               awaiting={!local && participant.state === "invited"}
             />
@@ -584,7 +554,6 @@ function MiniCall() {
 export function CallStage() {
   const {
     phase,
-    call,
     incoming,
     kind,
     minimized,
@@ -592,11 +561,9 @@ export function CallStage() {
     declineIncoming,
     restore,
   } = useCall();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (phase === "idle") return;

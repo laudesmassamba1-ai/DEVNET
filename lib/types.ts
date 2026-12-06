@@ -481,6 +481,10 @@ export interface GroupMessage {
   /** Photo ou vidéo jointe (migration 056) — URL du bucket `media`. */
   media_url?: string;
   media_type?: "" | "image" | "video" | "audio";
+  /** Forme mesurée d'une note vocale (migration 104). */
+  media_waveform?: string;
+  /** Durée mesurée d'une note vocale, en millisecondes (migration 104). */
+  media_duration_ms?: number;
   /** Dernière correction du message ; absent sur un message d'origine (094). */
   edited_at?: string | null;
   created_at: string;
@@ -1004,6 +1008,10 @@ export interface DirectMessage {
   /** Photo ou vidéo jointe (migration 056) — URL du bucket `media`. */
   media_url?: string;
   media_type?: "" | "image" | "video" | "audio";
+  /** Forme mesurée d'une note vocale (migration 104). */
+  media_waveform?: string;
+  /** Durée mesurée d'une note vocale, en millisecondes (migration 104). */
+  media_duration_ms?: number;
   created_at: string;
 }
 

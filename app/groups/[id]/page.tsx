@@ -46,11 +46,18 @@ import {
 } from "@/lib/messages";
 import type { Group, GroupMessage, GroupRole, Project } from "@/lib/types";
 import { canSendMessage, attachmentColumns, type MessageAttachment } from "@/lib/message-media";
+import { noteFields, type RecordedNote } from "@/lib/voice/note";
 import { fetchStickers, type StickerRowView } from "@/lib/stickers";
 import { fetchSharedGroupPinnedIds, toggleSharedGroupPin } from "@/lib/group-pins";
 import { fetchProjectsForGroup } from "@/lib/repo";
 
 const CHANNEL_KEY = "c";
+
+/** Les 15 minutes de correction, calculées hors du rendu. */
+const EDIT_WINDOW_MS = 15 * 60_000;
+function withinEditWindow(createdAt: string): boolean {
+  return Date.now() - Date.parse(createdAt) <= EDIT_WINDOW_MS;
+}
 
 export default function GroupChatPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -292,7 +299,9 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
   // auquel ils appartiennent, `messages` vaut `null` tant que la réponse
   // n'est pas arrivée, sans avoir à écrire dans un effet.
   const channelId = active?.id;
-  activeChannelRef.current = channelId ?? null;
+  useEffect(() => {
+    activeChannelRef.current = channelId ?? null;
+  }, [channelId]);
   const messages =
     loaded && channelId && loaded.channelId === channelId ? loaded.rows : null;
 
@@ -371,7 +380,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
     return () => {
       alive = false;
     };
-  }, [channelId, profile?.id]);
+  }, [channelId, id, profile?.id]);
 
   useEffect(() => {
     if (messages) scrollDown();
@@ -566,7 +575,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
   }
 
   function startEdit(message: GroupMessage) {
-    if (Date.now() - Date.parse(message.created_at) > 15 * 60_000) {
+    if (!withinEditWindow(message.created_at)) {
       return toast("La correction est limitée aux 15 premières minutes.", "err");
     }
     setEditingMessage(message);
@@ -640,6 +649,8 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
       sticker_id: media.sticker_id,
       media_url: media.media_url,
       media_type: media.media_type,
+      media_waveform: media.media_waveform,
+      media_duration_ms: media.media_duration_ms,
       reply_to_id: replyTo?.id ?? null,
     });
 
@@ -669,8 +680,13 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
     void sendMedia(file);
   }
 
-  /** Envoyer une photo ou une vidéo dans le canal courant. */
-  async function sendMedia(file: File) {
+  function attachVoice(note: RecordedNote) {
+    if (!active) return;
+    void sendMedia(note.file, note);
+  }
+
+  /** Envoyer une photo, une vidéo ou une note vocale dans le canal courant. */
+  async function sendMedia(file: File, note?: RecordedNote) {
     setUploadingMedia(true);
     try {
       /* Même règle qu'en message privé : le fichier part lisible, pas
@@ -684,7 +700,14 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
       }
       const result = await uploadMedia(prepared);
       if (!result.ok) return toast(result.error, "err");
-      await send({ kind: "media", url: result.media.url, mediaType: result.media.kind });
+      const fields = noteFields(note);
+      await send({
+        kind: "media",
+        url: result.media.url,
+        mediaType: result.media.kind,
+        waveform: fields.waveform,
+        durationMs: fields.durationMs,
+      });
     } finally {
       setUploadingMedia(false);
     }
@@ -1052,6 +1075,8 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                         gifAlt={m.gif_alt}
                         mediaUrl={m.media_url}
                         mediaType={m.media_type}
+                        mediaWaveform={m.media_waveform}
+                        mediaDurationMs={m.media_duration_ms}
                         sticker={
                           m.sticker_id ? stickerCatalog.get(m.sticker_id) ?? null : null
                         }
@@ -1078,7 +1103,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                         setReplyTo(m);
                       }}
                       onEdit={
-                        mine && Date.now() - Date.parse(m.created_at) <= 15 * 60_000
+                        mine && withinEditWindow(m.created_at)
                           ? () => startEdit(m)
                           : undefined
                       }
@@ -1189,7 +1214,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                     disabled={!active || sending || uploadingMedia || Boolean(editingMessage)}
                     onGif={(gif) => void send({ kind: "gif", gif })}
                     onMedia={attachMedia}
-                    onVoice={attachMedia}
+                    onVoice={attachVoice}
                   />
                 </>
               }

@@ -117,6 +117,40 @@ export function DaShell({
     message: 0,
   });
 
+  /* Sur mobile, le clavier logiciel réduit le viewport sans changer la
+     mise en page : le dock resterait posé au-dessus des touches. On expose
+     donc l'état au document, et la feuille de style le range. */
+  useEffect(() => {
+    const root = document.documentElement;
+    const viewport = window.visualViewport;
+    let baseline = viewport?.height ?? window.innerHeight;
+
+    const update = () => {
+      const height = viewport?.height ?? window.innerHeight;
+      const active = document.activeElement;
+      const editing =
+        active instanceof HTMLElement &&
+        (active.tagName === "INPUT" ||
+          active.tagName === "TEXTAREA" ||
+          active.tagName === "SELECT" ||
+          active.isContentEditable);
+      if (!editing) baseline = Math.max(baseline, height);
+      const open = editing && height < baseline - 120;
+      root.setAttribute("data-keyboard-open", open ? "true" : "false");
+    };
+
+    update();
+    document.addEventListener("focusin", update);
+    document.addEventListener("focusout", update);
+    viewport?.addEventListener("resize", update);
+    return () => {
+      document.removeEventListener("focusin", update);
+      document.removeEventListener("focusout", update);
+      viewport?.removeEventListener("resize", update);
+      root.removeAttribute("data-keyboard-open");
+    };
+  }, []);
+
   useEffect(() => {
     if (!profile?.id) return;
     let alive = true;

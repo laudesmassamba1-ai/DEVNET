@@ -62,8 +62,9 @@ async function main(): Promise<void> {
 
   const parts = first.split(":");
   const tampered = [...parts];
-  const last = tampered[6];
-  tampered[6] = `${last.slice(0, -1)}${last.endsWith("A") ? "B" : "A"}`;
+  const cipher = Buffer.from(tampered[6], "base64");
+  cipher[0] ^= 1;
+  tampered[6] = cipher.toString("base64");
   check("une enveloppe altérée est refusée", (await openEnvelope(tampered.join(":"), keyring)) === null);
 
   let tooLarge = false;

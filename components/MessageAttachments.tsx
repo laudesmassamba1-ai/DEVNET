@@ -6,11 +6,13 @@ import { Icon } from "./Icon";
 import { OfflineVideoButton } from "./OfflineVideoButton";
 import { StickerFace } from "./StickerFace";
 import { VoiceNoteButton } from "./VoiceNoteButton";
+import { VoiceNotePlayer } from "./VoiceNotePlayer";
 import type { Gif } from "@/lib/gifs";
 import type { StickerRowView } from "@/lib/stickers";
+import type { RecordedNote } from "@/lib/voice/note";
 
 /**
- * Pièces jointes d'un message : GIF.
+ * Pièces jointes d'un message : GIF, photo, vidéo et note vocale.
  *
  * Le choix **envoie** : on ne passe pas par un brouillon avec pièce
  * jointe, parce qu'un GIF qu'on prépare n'existe pas — c'est un geste,
@@ -32,8 +34,8 @@ export function MessageAttachmentButtons({
   onGif: (gif: Gif) => void;
   /** Le fichier est téléversé par l'appelant, qui connaît le destinataire. */
   onMedia?: (file: File) => void;
-  /** Note vocale enregistrée : même contrat que `onMedia`. */
-  onVoice?: (file: File) => void;
+  /** Note vocale mesurée : l'appelant téléverse le fichier et garde la forme. */
+  onVoice?: (note: RecordedNote) => void;
 }) {
   const [gifOpen, setGifOpen] = useState(false);
 
@@ -47,7 +49,7 @@ export function MessageAttachmentButtons({
         aria-haspopup="dialog"
         title="Envoyer un GIF"
         className="mo-press flex size-(--h-input) shrink-0 items-center
-          justify-center rounded-[var(--radius-pill)] border border-line-3 bg-surface
+          justify-center rounded-(--radius-pill) border border-line-3 bg-surface
           text-chalk-4 transition-colors hover:text-signal disabled:opacity-40"
       >
         <Icon name="gif" size={18} strokeWidth={1.8} />
@@ -58,7 +60,7 @@ export function MessageAttachmentButtons({
           aria-label="Envoyer une photo ou une vidéo"
           title={disabled ? "Choisis une conversation" : "Envoyer une photo ou une vidéo"}
           className={`mo-press flex size-(--h-input) shrink-0 cursor-pointer items-center
-            justify-center rounded-[var(--radius-pill)] border border-line-3 bg-surface
+            justify-center rounded-(--radius-pill) border border-line-3 bg-surface
             text-chalk-4 transition-colors hover:text-signal ${disabled ? "pointer-events-none opacity-40" : ""}`}
         >
           <input
@@ -95,23 +97,28 @@ export function MessageAttachmentView({
   sticker,
   mediaUrl,
   mediaType,
+  mediaWaveform,
+  mediaDurationMs,
 }: {
   gifUrl?: string;
   gifAlt?: string;
   sticker?: StickerRowView | null;
   mediaUrl?: string;
   mediaType?: "" | "image" | "video" | "audio";
+  /** Forme mesurée d'une note vocale (migration 104). */
+  mediaWaveform?: string;
+  /** Durée mesurée d'une note vocale (migration 104). */
+  mediaDurationMs?: number;
 }) {
   if (mediaUrl) {
     if (mediaType === "audio") {
       return (
-        <audio
-          data-message-media="audio"
+        <VoiceNotePlayer
+          key={mediaUrl}
           src={mediaUrl}
-          controls
-          preload="metadata"
-          className="mo-burst my-1 w-full max-w-72"
-          aria-label="Note vocale"
+          waveform={mediaWaveform}
+          durationMs={mediaDurationMs}
+          className="mo-burst my-1 max-w-72"
         />
       );
     }

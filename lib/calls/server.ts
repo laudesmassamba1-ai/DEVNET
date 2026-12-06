@@ -1,4 +1,4 @@
-import type { Pool } from "pg";
+import type { SqlPool } from "@/platform/infrastructure/postgres/pool";
 import type {
   CallKind,
   CallParticipant,
@@ -35,7 +35,7 @@ type Row = {
 
 /** Charge des appels complets et ne rend que les participants publics. */
 export async function loadCalls(
-  pool: Pool,
+  pool: SqlPool,
   ids: string[],
   viewerId: string,
 ): Promise<CallSession[]> {
@@ -95,7 +95,7 @@ export async function loadCalls(
 }
 
 export async function participantOf(
-  pool: Pool,
+  pool: SqlPool,
   callId: string,
   userId: string,
 ): Promise<boolean> {
@@ -116,7 +116,7 @@ let lastMaintenance = 0;
  * faire à chaque interrogation transformerait un simple état en quatre
  * écritures toutes les 1,5 s par participant.
  */
-async function maintainCalls(pool: Pool): Promise<void> {
+async function maintainCalls(pool: SqlPool): Promise<void> {
   if (Date.now() - lastMaintenance < 60_000) return;
   lastMaintenance = Date.now();
   await pool
@@ -138,7 +138,7 @@ async function maintainCalls(pool: Pool): Promise<void> {
 }
 
 /** Termine les sonneries trop anciennes et renvoie les appels visibles. */
-export async function callsForUser(pool: Pool, userId: string): Promise<CallSession[]> {
+export async function callsForUser(pool: SqlPool, userId: string): Promise<CallSession[]> {
   await maintainCalls(pool);
 
   const { rows } = await pool.query<{ id: string }>(
@@ -158,7 +158,7 @@ export async function callsForUser(pool: Pool, userId: string): Promise<CallSess
 }
 
 export async function loadOne(
-  pool: Pool,
+  pool: SqlPool,
   callId: string,
   userId: string,
 ): Promise<CallSession | null> {
@@ -171,7 +171,7 @@ export type StartResult = { ok: true; call: CallSession } | { ok: false; error: 
 
 /** Crée un appel direct ou de groupe, avec des participants bornés. */
 export async function startCall(
-  pool: Pool,
+  pool: SqlPool,
   input: { userId: string; scope: CallScope; kind: CallKind; contextId: string },
 ): Promise<StartResult> {
   const { userId, scope, kind, contextId } = input;
@@ -246,7 +246,7 @@ export async function startCall(
 }
 
 export async function actOnCall(
-  pool: Pool,
+  pool: SqlPool,
   callId: string,
   userId: string,
   action: "join" | "decline" | "leave" | "end",
@@ -323,8 +323,183 @@ export async function actOnCall(
   return loadOne(pool, callId, userId);
 }
 
+/**
+ * Plafond de participants d'une salle.
+ *
+ * Seize est le nombre que `startCall` retient pour un groupe. Le même
+ * plafond s'applique à l'ajout en cours d'appel : au-delà, le maillage
+ * pair-à-pair devient un coût que personne n'a demandé à payer.
+ */
+export const MAX_CALL_PARTICIPANTS = 16;
+
+export type GuestResult =
+  | { ok: true; call: CallSession }
+  | { ok: false; error: string; status: number };
+
+type CallHead = { created_by: string; status: string; scope: string };
+
+/**
+ * L'appelant peut-il administrer cette salle ?
+ *
+ * Le lanceur de l'appel, et lui seul, ajoute ou retire quelqu'un : c'est
+ * la personne qui a réuni les autres, et un invité qui pourrait retirer
+ * les autres ferait de chaque appel de groupe une négociation. Un
+ * participant peut toujours se retirer lui-même — c'est `leave`.
+ */
+async function headOf(pool: SqlPool, callId: string): Promise<CallHead | null> {
+  const { rows } = await pool.query<CallHead>(
+    `select created_by::text as created_by, status, scope from public.calls where id = $1`,
+    [callId],
+  );
+  return rows[0] ?? null;
+}
+
+/**
+ * Invitation d'un participant par l'hôte, pendant que l'appel tourne.
+ *
+ * Un participant déjà passé par la salle (`left`, `declined`) est
+ * réinvité plutôt que dupliqué : la clé primaire `(call_id, user_id)` le
+ * voudrait, et le ramener est le geste attendu quand on le rappelle.
+ */
+export async function addGuest(
+  pool: SqlPool,
+  input: { callId: string; actorId: string; userId: string },
+): Promise<GuestResult> {
+  const { callId, actorId, userId } = input;
+  if (!isUuid(userId)) return { ok: false, error: "Destinataire invalide.", status: 400 };
+  if (userId === actorId) return { ok: false, error: "Tu es déjà dans l'appel.", status: 400 };
+
+  const head = await headOf(pool, callId);
+  if (!head) return { ok: false, error: "Appel introuvable.", status: 404 };
+  if (head.status === "ended") return { ok: false, error: "Cet appel est terminé.", status: 409 };
+  if (!(await participantOf(pool, callId, actorId))) {
+    return { ok: false, error: "Tu ne participes pas à cet appel.", status: 403 };
+  }
+  if (head.created_by !== actorId) {
+    return {
+      ok: false,
+      error: "Seul le lanceur de l'appel peut ajouter quelqu'un.",
+      status: 403,
+    };
+  }
+
+  const known = await pool.query(`select 1 from public.users where id = $1`, [userId]);
+  if ((known.rowCount ?? 0) === 0) {
+    return { ok: false, error: "Compte introuvable.", status: 404 };
+  }
+
+  const seats = await pool.query<{ count: string }>(
+    `select count(*)::text as count from public.call_participants
+      where call_id = $1 and state in ('invited', 'joined')`,
+    [callId],
+  );
+  const taken = Number(seats.rows[0]?.count ?? 0);
+  const already = await participantOf(pool, callId, userId);
+  if (!already && taken >= MAX_CALL_PARTICIPANTS) {
+    return {
+      ok: false,
+      error: `Un appel tient ${MAX_CALL_PARTICIPANTS} personnes au plus.`,
+      status: 409,
+    };
+  }
+
+  await pool.query(
+    `insert into public.call_participants (call_id, user_id, state, added_by)
+     values ($1, $2, 'invited', $3)
+     on conflict (call_id, user_id) do update
+       set state = 'invited', joined_at = null, left_at = null,
+           added_by = excluded.added_by, added_at = now()`,
+    [callId, userId, actorId],
+  );
+
+  const call = await loadOne(pool, callId, actorId);
+  if (!call) return { ok: false, error: "Appel introuvable.", status: 404 };
+  return { ok: true, call };
+}
+
+/**
+ * Retrait d'un participant : par l'hôte, ou par soi-même.
+ *
+ * La ligne est **supprimée**, pas marquée partie. Un retrait doit être
+ * définitif du point de vue de la personne retirée : son client interroge
+ * l'appel, reçoit 404 et raccroche. Laisser une ligne `left` lui
+ * permettrait de revenir par un simple `join` — ce n'est pas un retrait.
+ *
+ * Les enveloppes SDP/ICE déjà adressées à cette personne partent avec
+ * elle : les rejouer plus tard n'aurait aucun sens, et la table est de
+ * toute façon purgée après quinze minutes.
+ */
+export async function removeGuest(
+  pool: SqlPool,
+  input: { callId: string; actorId: string; userId: string },
+): Promise<GuestResult> {
+  const { callId, actorId, userId } = input;
+  if (!isUuid(userId)) return { ok: false, error: "Participant invalide.", status: 400 };
+  if (userId === actorId) {
+    return {
+      ok: false,
+      error: "Pour sortir toi-même, utilise « quitter l'appel ».",
+      status: 400,
+    };
+  }
+
+  const head = await headOf(pool, callId);
+  if (!head) return { ok: false, error: "Appel introuvable.", status: 404 };
+  if (!(await participantOf(pool, callId, actorId))) {
+    return { ok: false, error: "Tu ne participes pas à cet appel.", status: 403 };
+  }
+  if (head.created_by !== actorId) {
+    return {
+      ok: false,
+      error: "Seul le lanceur de l'appel peut retirer quelqu'un.",
+      status: 403,
+    };
+  }
+  if (!(await participantOf(pool, callId, userId))) {
+    return { ok: false, error: "Cette personne n'est pas dans l'appel.", status: 404 };
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    await client.query(
+      `delete from public.call_participants where call_id = $1 and user_id = $2`,
+      [callId, userId],
+    );
+    await client.query(
+      `delete from public.call_signals
+        where call_id = $1 and (from_user = $2 or to_user = $2)`,
+      [callId, userId],
+    );
+    await client.query("commit");
+  } catch (error) {
+    await client.query("rollback").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  // Plus personne dans la salle après ce retrait : l'appel se ferme.
+  const still = await pool.query<{ count: string }>(
+    `select count(*)::text as count from public.call_participants
+      where call_id = $1 and state = 'joined'`,
+    [callId],
+  );
+  if (Number(still.rows[0]?.count ?? 0) === 0) {
+    await pool.query(
+      `update public.calls set status = 'ended', ended_at = coalesce(ended_at, now())
+        where id = $1`,
+      [callId],
+    );
+  }
+
+  const call = await loadOne(pool, callId, actorId);
+  if (!call) return { ok: false, error: "Appel introuvable.", status: 404 };
+  return { ok: true, call };
+}
+
 export async function appendSignal(
-  pool: Pool,
+  pool: SqlPool,
   input: {
     callId: string;
     from: string;
@@ -349,7 +524,7 @@ export async function appendSignal(
 }
 
 export async function signalsFor(
-  pool: Pool,
+  pool: SqlPool,
   callId: string,
   userId: string,
   since: number,

@@ -98,13 +98,13 @@ défaut. **Backend** : `existe`, `partiel`, `absent`, `statique`.
 | ID | Surface | Statut | Prio | Backend | Rôles | Constat / manque principal |
 |---|---|---|---|---|---|---|
 | E1 | Boîte de réception | partielle | P0 | existe | Membre | Conversations, recherche locale, non-lus, épingles privées. Pas de filtres, archivage, sourdine, suppression de conversation. |
-| E2 | Conversation | partielle | P0 | existe | Membre | Texte, code, réponse citée, réactions, édition, suppression, accusés de lecture, frappe, recherche, épingles. Pas de fichiers, images, aperçu de lien, séparateurs de date. |
+| E2 | Conversation | partielle | P0 | existe | Membre | Texte, code, réponse citée, réactions, édition, suppression, accusés de lecture, frappe, recherche, épingles, GIF, stickers, photos/vidéos et notes vocales avec forme d’onde et durée. Pas d’aperçu de lien ni de séparateurs de date. |
 | E3 | Demandes de message | absente | P1 | absent | Membre | Aucun filtre pour les inconnus. |
 | E4 | Nouveau message | partielle | P1 | existe | Membre | Ouverture par `?to=` ; pas de sélecteur de destinataires. |
 | E5 | Conversation de groupe | écartée | P3 | absent | Membre | Refusée par `ROADMAP.md` ; coût de modération et de schéma hors périmètre. |
-| E6 | Pièces jointes | absente | P1 | absent | Membre | Stockage, validation et antivirus non disponibles. |
-| E7 | Appels audio / vidéo | écartée | P3 | absent | Membre | WebRTC et serveur durable incompatibles avec l'offre serverless gratuite ; modération impossible à assumer. |
-| E8 | Messages vocaux | écartée | P3 | absent | Membre | Dépend du stockage et de la modération audio, non prévus. |
+| E6 | Pièces jointes | partielle | P1 | existe | Membre | Photos, vidéos et notes vocales par `media_files` et `/api/media/<chemin>` ; validation MIME/taille, forme d’onde et durée mesurées, lecteur dédié et repli natif. Pas d’antivirus ni de transcodage audio serveur. |
+| E7 | Appels audio / vidéo | partielle | P1 | existe | Membre | Appels 1:1 et de groupe (jusqu’à 16), entrant/sortant, salle d’attente, caméra/micro, appareils, TURN et gestion des participants par l’hôte. Reste à vérifier un TURN réel en production et à couvrir l’appel par des tests navigateur. |
+| E8 | Messages vocaux | partielle | P2 | existe | Membre | Enregistrement jusqu’à 60 s, forme d’onde 48 colonnes, durée, verdict local (bon, bruit, silence, saturation) et lecteur avec progression et recherche dans le message. Pas de transcription ni de modération audio automatisée. |
 
 ## F. Communautés et groupes
 

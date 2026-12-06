@@ -55,6 +55,7 @@ import {
 import { cascade } from "@/components/Motion";
 import type { Conversation, DirectMessage, UserLite } from "@/lib/types";
 import { canSendMessage, attachmentColumns, type MessageAttachment } from "@/lib/message-media";
+import { noteFields, type RecordedNote } from "@/lib/voice/note";
 import {
   acceptFriendRequest,
   declineFriendRequest,
@@ -892,6 +893,8 @@ export default function MessagesPage() {
           sticker_id: message.sticker_id ?? null,
           media_url: message.media_url ?? "",
           media_type: message.media_type ?? "",
+          media_waveform: message.media_waveform ?? "",
+          media_duration_ms: message.media_duration_ms ?? 0,
           reply_to_id: message.reply_to_id ?? null,
         })
         .select("*")
@@ -1117,6 +1120,8 @@ export default function MessagesPage() {
       sticker_id: media.sticker_id,
       media_url: media.media_url,
       media_type: media.media_type,
+      media_waveform: media.media_waveform,
+      media_duration_ms: media.media_duration_ms,
       reply_to_id: replyTo?.id ?? null,
       created_at: new Date().toISOString(),
       deliveryStatus: "sending",
@@ -1160,7 +1165,12 @@ export default function MessagesPage() {
     void sendMedia(file);
   }
 
-  async function sendMedia(file: File) {
+  function attachVoice(note: RecordedNote) {
+    if (!profile || !active) return;
+    void sendMedia(note.file, note);
+  }
+
+  async function sendMedia(file: File, note?: RecordedNote) {
     if (!profile || !active) return;
     if (active.other?.dm_media === false) {
       return toast("Ce contact n'accepte pas les photos, vidéos et notes vocales.", "err");
@@ -1179,7 +1189,14 @@ export default function MessagesPage() {
       }
       const result = await uploadMedia(prepared);
       if (!result.ok) return toast(result.error, "err");
-      await send({ kind: "media", url: result.media.url, mediaType: result.media.kind });
+      const fields = noteFields(note);
+      await send({
+        kind: "media",
+        url: result.media.url,
+        mediaType: result.media.kind,
+        waveform: fields.waveform,
+        durationMs: fields.durationMs,
+      });
     } finally {
       setUploadingMedia(false);
     }
@@ -1377,6 +1394,8 @@ export default function MessagesPage() {
                           gifAlt={m.gif_alt}
                           mediaUrl={m.media_url}
                           mediaType={m.media_type}
+                          mediaWaveform={m.media_waveform}
+                          mediaDurationMs={m.media_duration_ms}
                           sticker={
                             m.sticker_id ? stickerCatalog.get(m.sticker_id) ?? null : null
                           }
@@ -1577,7 +1596,7 @@ export default function MessagesPage() {
                         disabled={!active || sending || uploadingMedia}
                         onGif={(gif) => void send({ kind: "gif", gif })}
                         onMedia={attachMedia}
-                        onVoice={attachMedia}
+                        onVoice={attachVoice}
                       />
                     </>
                   }

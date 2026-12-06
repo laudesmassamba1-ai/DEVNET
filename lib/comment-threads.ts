@@ -19,22 +19,31 @@ export function buildCommentThreads(rows: CommentWithAuthor[]): CommentThreadNod
     a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id),
   );
 
+  /* Les nœuds qui appartiennent à un cycle de `parent_id`. On coupe les
+     arêtes internes au cycle, pas celles qui descendent d'un de ses nœuds :
+     un enfant d'un cycle reste attaché à sa racine visible. */
+  const cyclic = new Set<string>();
+  for (const row of chronological) {
+    const seen = new Map<string, number>();
+    const path: string[] = [];
+    let cursor: string | null | undefined = row.id;
+    for (let guard = 0; cursor && guard <= rows.length; guard++) {
+      const at = seen.get(cursor);
+      if (at !== undefined) {
+        for (let index = at; index < path.length; index += 1) cyclic.add(path[index]);
+        break;
+      }
+      seen.set(cursor, path.length);
+      path.push(cursor);
+      cursor = byId.get(cursor)?.parent_id;
+    }
+  }
+
   for (const row of chronological) {
     const candidate = row.parent_id;
     if (!candidate || !byId.has(candidate)) continue;
-
-    const visited = new Set<string>([row.id]);
-    let cursor: string | null | undefined = candidate;
-    let cyclic = false;
-    for (let guard = 0; cursor && guard <= rows.length; guard++) {
-      if (visited.has(cursor)) {
-        cyclic = true;
-        break;
-      }
-      visited.add(cursor);
-      cursor = byId.get(cursor)?.parent_id;
-    }
-    if (!cyclic) safeParent.set(row.id, candidate);
+    if (cyclic.has(row.id) && cyclic.has(candidate)) continue;
+    safeParent.set(row.id, candidate);
   }
 
   const nodes = new Map<string, CommentThreadNode>();

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, type MutableRefObject } from "react";
+import { useEffect, useRef, type MutableRefObject } from "react";
+import { createRingtone } from "./ringtone";
 import { participantFrom, type CallTransport } from "./transport";
 import type { CallKind, CallParticipant, CallPhase, CallSession } from "./types";
 
@@ -40,6 +41,15 @@ export function useIncomingCalls({
   dismissedRef: MutableRefObject<Set<string>>;
   timerRef: MutableRefObject<number | null>;
 }): void {
+  const ringtoneRef = useRef(createRingtone());
+
+  useEffect(() => {
+    if (phase !== "incoming") return;
+    const ringtone = ringtoneRef.current;
+    ringtone.start();
+    return () => ringtone.stop();
+  }, [phase]);
+
   useEffect(() => {
     if (!profile?.id || phase !== "idle") return;
     const me = participantFrom(profile);
