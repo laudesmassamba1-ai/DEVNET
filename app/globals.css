@@ -7501,12 +7501,17 @@ figure[data-code-variant] > figcaption {
   min-height: 32px;
   padding: 0 12px;
   border-radius: var(--radius-pill);
-  background: var(--or);
+  background-color: var(--or);
+  box-shadow: var(--shadow-action);
   color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
   transition: background-color var(--d-fast) var(--ease-continuous);
 }
 [data-theme="charte"] .da-compose:hover .da-compose__go {
-  background: var(--or-hover);
+  background-color: var(--or-hover);
   color: var(--ink);
 }
 
@@ -7541,16 +7546,24 @@ figure[data-code-variant] > figcaption {
 [data-theme="charte"] .da-tabs__list {
   gap: 2px;
   padding: 3px;
-  border: 1px solid var(--ln);
+  border: 1px solid var(--glass-edge);
   border-radius: var(--radius-pill);
-  background: var(--s2);
+  background-color: var(--glass-fill);
+  box-shadow:
+    inset 0 1px 0 var(--glass-sheen),
+    var(--glass-shadow);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.08);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.08);
 }
 [data-theme="charte"] .da-tabs__item {
   min-height: 32px;
   border-radius: var(--radius-pill);
 }
 [data-theme="charte"] .da-tabs__item--on {
-  background: var(--tx);
+  background-color: var(--tx);
+  box-shadow:
+    inset 0 1px 0 var(--glass-ink-sheen),
+    0 1px 2px var(--glass-ink-shadow);
   color: var(--bg);
 }
 
@@ -7560,6 +7573,65 @@ figure[data-code-variant] > figcaption {
 [data-theme="charte"] .wa-bubble { border-radius: var(--radius-card); }
 [data-theme="charte"] .wa-bubble--in { border-bottom-left-radius: var(--radius-chip); }
 [data-theme="charte"] .wa-bubble--out { border-bottom-right-radius: var(--radius-chip); }
+
+/* ── Le verre, seulement là où il informe ───────────────────────────
+   Deux pistes segmentées, une date, un rappel de confidentialité :
+   quatre objets posés **sur** quelque chose (le papier, les points du
+   fil). Le voile laisse passer ce dessous, l'arête claire donne
+   l'épaisseur, et rien ne bouge. Les champs, les bulles et les cartes
+   restent opaques : on ne fait pas du verre pour le plaisir, on le fait
+   pour séparer un contrôle de son contexte. */
+[data-theme="charte"] .wa-filters {
+  border-color: var(--glass-edge);
+  background-color: var(--glass-fill);
+  box-shadow:
+    inset 0 1px 0 var(--glass-sheen),
+    var(--glass-shadow);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.08);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.08);
+}
+[data-theme="charte"] .wa-filter[aria-pressed="true"] {
+  background-color: var(--bl);
+  box-shadow:
+    inset 0 1px 0 var(--glass-ink-sheen),
+    0 1px 2px var(--glass-ink-shadow);
+}
+
+[data-theme="charte"] .wa-day span,
+[data-theme="charte"] .wa-chat-intro {
+  border-color: var(--glass-edge);
+  background-color: var(--glass-fill-strong);
+  box-shadow:
+    inset 0 1px 0 var(--glass-sheen),
+    var(--glass-shadow);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.08);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.08);
+}
+
+/* Sans le flou, un voile translucide ne serait qu'un gris sale : on
+   repose la surface pleine, sans rien changer à la géométrie. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-theme="charte"] .da-tabs__list,
+  [data-theme="charte"] .wa-filters,
+  [data-theme="charte"] .wa-day span,
+  [data-theme="charte"] .wa-chat-intro {
+    background-color: var(--s2);
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-theme="charte"] .da-tabs__list,
+  [data-theme="charte"] .wa-filters,
+  [data-theme="charte"] .wa-day span,
+  [data-theme="charte"] .wa-chat-intro {
+    background-color: var(--s2);
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
 
 [data-theme="charte"] .wa-thread__head { background: var(--color-page); }
 [data-theme="charte"] .wa-pinbar { background: var(--color-surface); }

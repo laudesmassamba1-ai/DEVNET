@@ -316,10 +316,15 @@ Les jetons sont la seule source. `app/globals.css` définit :
 - Durées : `--d-instant` 90 ms, `--d-fast` 140, `--d-base` 180, `--d-slow`
   200, `--d-enter` 180, `--d-scene` 200, `--d-burst` 300 ; les durées longues
   (`--d-story`, `--d-caret`, `--d-orbit`) ne concernent jamais une surface.
-- Formes : `--radius-chip` 6, `--radius-input` 6, `--radius-card` 10 ;
-  gouttière 16 ; cible 44.
+- Formes : `--radius-chip` 10, `--radius-input` 12, `--radius-card` 16,
+  `--radius-pill` 999 ; gouttière 16 ; cible 44.
 - Élévation : une seule ombre neutre (`--shadow-sh-1`), réservée aux feuilles
-  et menus.
+  et menus. Le verre des pastilles garde une ombre de contact
+  (`--glass-shadow`), jamais un halo.
+- Verre : réservé aux pistes segmentées, à la date et au rappel de
+  confidentialité ; voile `--glass-fill` (46 %) ou `--glass-fill-strong`
+  (64 %), flou 14 px, arête claire, repli opaque sans `backdrop-filter`.
+  Champs, bulles et cartes restent opaques.
 
 Rôles de `components/Motion.tsx` : `fade`, `slide`, `rise`, `scale`, `soft`,
 `rotate`, `exit`, `pop`, `lift`, `press`, `spin`, `pulse`, `breathe`, `scan`,
