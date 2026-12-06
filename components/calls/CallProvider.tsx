@@ -406,12 +406,16 @@ export function CallProvider({ children }: { children: ReactNode }) {
     try {
       const permissionApi = navigator.permissions;
       if (!permissionApi?.query) return;
-      const [mic, camera] = await Promise.all([
+      // Safari ne connaît pas toujours `camera` : une requête qui échoue
+      // ne doit pas effacer l'état du micro, déjà lisible.
+      const [mic, camera] = await Promise.allSettled([
         permissionApi.query({ name: "microphone" as PermissionName }),
         permissionApi.query({ name: "camera" as PermissionName }),
       ]);
-      setPermission(mic.state as PermissionState);
-      setCameraPermission(camera.state as PermissionState);
+      if (mic.status === "fulfilled") setPermission(mic.value.state as PermissionState);
+      if (camera.status === "fulfilled") {
+        setCameraPermission(camera.value.state as PermissionState);
+      }
     } catch {
       setPermission("unknown");
     }
