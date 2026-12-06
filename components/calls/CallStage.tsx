@@ -95,21 +95,56 @@ function Tile({
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [hasVideo, setHasVideo] = useState(false);
+  const [playBlocked, setPlayBlocked] = useState(false);
 
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
     element.srcObject = stream;
+    element.muted = local;
+    setPlayBlocked(false);
     const track = stream?.getVideoTracks()[0];
     const update = () => setHasVideo(Boolean(track && !track.muted));
     update();
     track?.addEventListener("mute", update);
     track?.addEventListener("unmute", update);
+
+    /* Le flux distant arrive souvent après le geste qui a accepté
+       l’appel. Le navigateur peut alors refuser la lecture automatique :
+       sans ce second appel explicite, la tuile restait noire et muette
+       alors que la connexion était établie. */
+    let alive = true;
+    const play = () => {
+      if (!stream) return;
+      void element
+        .play()
+        .then(() => {
+          if (alive) setPlayBlocked(false);
+        })
+        .catch(() => {
+          if (alive && !local) setPlayBlocked(true);
+        });
+    };
+    play();
+    element.addEventListener("loadedmetadata", play);
+    element.addEventListener("canplay", play);
     return () => {
+      alive = false;
+      element.removeEventListener("loadedmetadata", play);
+      element.removeEventListener("canplay", play);
       track?.removeEventListener("mute", update);
       track?.removeEventListener("unmute", update);
     };
-  }, [stream]);
+  }, [stream, local]);
+
+  const enableSound = useCallback(async () => {
+    try {
+      await ref.current?.play();
+      setPlayBlocked(false);
+    } catch {
+      /* le navigateur attend encore un geste : le bouton reste visible */
+    }
+  }, []);
 
   const showVideo = video && Boolean(stream) && hasVideo && camOn;
 
@@ -135,6 +170,12 @@ function Tile({
           <Avatar name={participant.name} color={participant.avatarColor} src={participant.avatarUrl} size="xl" />
           {awaiting ? <span className="call-tile__status">Appel en cours…</span> : null}
         </div>
+      ) : null}
+      {!local && playBlocked ? (
+        <button type="button" className="call-tile__sound" onClick={() => void enableSound()}>
+          <Icon name="volume" size={15} />
+          Activer le son
+        </button>
       ) : null}
       <div className="call-tile__shade">
         <span className="call-tile__name">

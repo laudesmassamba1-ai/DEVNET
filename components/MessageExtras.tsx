@@ -104,6 +104,7 @@ export function MessageExtras({
   report?: ReactNode;
 }) {
   const [picker, setPicker] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
 
   return (
     <div
@@ -152,10 +153,24 @@ export function MessageExtras({
         </div>
       )}
 
+      {/* Sur mobile, six actions permanentes sous chaque bulle font un
+          mur de glyphes. Un seul bouton les ouvre ; au clavier et à la
+          souris, la barre reste accessible comme avant. */}
+      <button
+        type="button"
+        onClick={() => setActionsOpen((open) => !open)}
+        aria-label="Actions du message"
+        aria-expanded={actionsOpen}
+        className="message-actions__toggle mo-press"
+      >
+        <Icon name="dots" size={16} strokeWidth={1.2} />
+      </button>
+
       <div
-        className={`flex items-center gap-0.5 opacity-100
+        className={`message-actions flex items-center gap-0.5 opacity-100
           md:opacity-0 md:transition-opacity md:duration-(--d-fast)
-          md:group-hover/message:opacity-100 md:group-focus-within/message:opacity-100`}
+          md:group-hover/message:opacity-100 md:group-focus-within/message:opacity-100
+          ${actionsOpen ? "is-open" : ""}`}
       >
         <button
           type="button"

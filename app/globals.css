@@ -3141,10 +3141,6 @@ a,
   box-shadow: none !important;
 }
 
-.chat-wall {
-  background: var(--color-page) !important;
-}
-
 /* ── Dock flottant : apparitions maîtrisées ──────────────────────────────
    Le dock se lève et se couche sans acrobatie : un fondu-montée d'une
    seule courbe, rien qui rebondisse. La seule animation travaillée est
@@ -5916,6 +5912,33 @@ figure[data-code-variant] > figcaption {
   border: 1px solid var(--call-line);
   color: var(--call-fg);
 }
+
+/* La lecture distante peut être suspendue par le navigateur quand le flux
+   arrive après le geste d’acceptation. Ce bouton donne le geste manquant. */
+.call-tile__sound {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border: 1px solid var(--call-line);
+  background: var(--call-panel);
+  color: var(--call-fg);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 28%);
+  transition: border-color var(--d-fast) var(--ease-entrance),
+    transform var(--d-fast) var(--ease-spring);
+}
+.call-tile__sound:hover {
+  border-color: var(--call-good);
+  transform: translate(-50%, calc(-50% - 1px));
+}
 .call-tile__fallback {
   position: absolute;
   inset: 0;
@@ -6124,18 +6147,136 @@ figure[data-code-variant] > figcaption {
   padding: 0 10px;
 }
 
-@media (max-width: 359px) {
-  .thread-profile-link { display: none; }
-  /* À 320 px, cinq boutons et un champ sur une ligne écrasent le champ :
-     il passe au-dessus, les actions restent alignées en dessous. */
-  .chat-composer-row { flex-wrap: wrap; }
-  .chat-composer-row > textarea {
-    order: -1;
-    flex: 1 0 100%;
-    width: 100%;
-    min-width: 0;
+/* ── Composeur : un seul champ, des outils dedans ──────────────────── */
+
+/* Le champ est la surface ; les outils vivent à l'intérieur. Six boîtes
+   bordées côte à côte donnaient la barre d'un formulaire d'administration.
+   Ici, une seule pilule porte la frappe, et le geste d'envoi reste un
+   bouton rond à part — la forme de WhatsApp, sans en copier la couleur. */
+.chat-composer-row {
+  display: flex;
+  width: 100%;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.chat-composer-field {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: flex-end;
+  gap: 1px;
+  min-height: calc(var(--h-input) + 4px);
+  padding: 3px;
+  border: 1px solid var(--color-line-3);
+  border-radius: 24px;
+  background: var(--color-surface);
+  transition: border-color var(--d-fast) var(--ease-entrance),
+    box-shadow var(--d-fast) var(--ease-entrance);
+}
+
+.chat-composer-field:focus-within {
+  border-color: var(--color-signal);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-signal) 16%, transparent);
+}
+
+.chat-composer-field > textarea {
+  min-width: 0;
+}
+
+/* Le contour global des champs (`textarea:focus`) dessine un cadre rouge
+   à l’intérieur de la pilule : deux bordures pour un seul focus. */
+.chat-composer-field > textarea:focus,
+.chat-composer-field > textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.chat-composer-field .message-attach,
+.chat-composer-field .chat-composer-code {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-chalk-4);
+  transition: background var(--d-fast) var(--ease-entrance),
+    color var(--d-fast) var(--ease-entrance);
+}
+
+.chat-composer-field .message-attach:hover,
+.chat-composer-field .chat-composer-code:hover {
+  background: var(--color-surface-2);
+  color: var(--color-chalk);
+}
+
+.chat-composer-field .message-attach:disabled {
+  opacity: 0.4;
+}
+
+.chat-composer-field .chat-composer-code[data-active="true"] {
+  background: var(--color-signal);
+  color: var(--color-void);
+}
+
+.chat-composer-send {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--color-signal);
+  border-radius: 999px;
+  background: var(--color-signal);
+  color: var(--color-void);
+  box-shadow: var(--shadow-action);
+  transition: background var(--d-fast) var(--ease-entrance),
+    border-color var(--d-fast) var(--ease-entrance), opacity var(--d-fast);
+}
+
+.chat-composer-send:disabled {
+  border-color: var(--color-line-2);
+  background: var(--color-surface-2);
+  color: var(--color-chalk-4);
+  box-shadow: none;
+}
+
+@media (max-width: 54.999rem) {
+  .chat-composer-row { gap: 6px; }
+  .chat-composer-field {
+    min-height: 44px;
+    padding: 2px 2px 2px 1px;
+    border-radius: 22px;
+  }
+  .chat-composer-field > textarea {
+    padding: 8px 3px;
+    font-size: 16px;
+  }
+  .chat-composer-field .message-attach,
+  .chat-composer-field .chat-composer-code {
+    width: 34px;
+    height: 40px;
+  }
+  .chat-composer-send {
+    width: 44px;
+    height: 44px;
   }
 }
+
+@media (max-width: 359px) {
+  .thread-profile-link { display: none; }
+  /* À 320 px, le bouton code sort du champ : les trois pièces jointes et
+     le texte restent prioritaires. */
+  .chat-composer-field .chat-composer-code { display: none; }
+  .chat-composer-field .message-attach { width: 32px; }
+  .chat-composer-send { width: 42px; height: 42px; }
+}
+
 .call-stage[data-minimized="true"] {
   background: transparent;
   pointer-events: none;
@@ -6345,4 +6486,1008 @@ figure[data-code-variant] > figcaption {
   .mo-pre { opacity: 1; }
   .lift-card:hover, .lift-press:hover, .lift-press:active { transform: none; }
 
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   MESSAGERIE — un lieu, pas une page
+
+   La structure reprend la grammaire d'une messagerie installée : colonne
+   de fils à gauche, fil à droite, en-tête qui nomme l'interlocuteur,
+   composeur au ras du bas. La matière reste celle du thème : papier et
+   encre pour la charte, orange sur noir pour le classique, surface sombre
+   pour le thème nuit.
+
+   La profondeur vient de trois choses, jamais d'un décor : la colonne de
+   fils est une surface posée, le fil est un fond creusé, les bulles sont
+   des objets. Aucun flou, aucun dégradé de couleur — le motif du fond est
+   un point de trame, la même texture que le papier.
+   ══════════════════════════════════════════════════════════════════════ */
+
+.wa-msg {
+  background: var(--color-page);
+}
+
+/* ── La colonne des fils ───────────────────────────────────────────── */
+
+.wa-inbox {
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-line-2);
+}
+
+.wa-inbox__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 16px 12px;
+}
+
+.wa-inbox__identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.wa-inbox__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  background: var(--color-signal);
+  color: var(--color-void);
+  border-radius: 10px;
+  box-shadow: var(--shadow-sh-1);
+}
+
+.wa-inbox__eyebrow {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-chalk-4);
+}
+
+.wa-inbox__title {
+  margin-top: 1px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  color: var(--color-chalk);
+}
+
+.wa-inbox__new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: var(--color-signal);
+  color: var(--color-void);
+  box-shadow: var(--shadow-action);
+  transition: transform var(--d-fast) var(--ease-spring),
+    box-shadow var(--d-fast) var(--ease-entrance);
+}
+
+.wa-inbox__new:hover { transform: translateY(-1px); box-shadow: var(--shadow-sh-2); }
+.wa-inbox__new:active { transform: translateY(0); }
+
+/* ── Recherche ─────────────────────────────────────────────────────── */
+
+.wa-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin: 0 12px 10px;
+  padding: 0 11px;
+  border: 1px solid var(--color-line-2);
+  border-radius: 10px;
+  background: var(--color-page);
+  color: var(--color-chalk-4);
+  transition: border-color var(--d-fast) var(--ease-entrance),
+    box-shadow var(--d-fast) var(--ease-entrance);
+}
+
+.wa-search:focus-within {
+  border-color: var(--color-signal);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-signal) 12%, transparent);
+}
+
+.wa-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-chalk);
+  font-size: 13.5px;
+}
+
+.wa-search input::placeholder { color: var(--color-chalk-4); }
+
+.wa-search__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  color: var(--color-chalk-4);
+}
+
+.wa-search__clear:hover { background: var(--color-surface-2); color: var(--color-chalk); }
+
+/* ── Filtres ───────────────────────────────────────────────────────── */
+
+.wa-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 12px 10px;
+  padding: 4px;
+  border: 1px solid var(--color-line-2);
+  border-radius: 999px;
+  background: var(--color-surface-2);
+}
+
+.wa-filter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-chalk-4);
+  transition: background var(--d-fast) var(--ease-entrance),
+    color var(--d-fast) var(--ease-entrance);
+}
+
+.wa-filter span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.wa-filter:hover { color: var(--color-chalk); }
+
+.wa-filter[aria-pressed="true"] {
+  background: var(--bl);
+  color: var(--bg);
+}
+
+.wa-filter[aria-pressed="true"] span { opacity: 0.7; }
+.wa-filter__hot { color: var(--color-signal); opacity: 1 !important; }
+
+/* ── Les fils ──────────────────────────────────────────────────────── */
+
+.wa-inbox__scroll {
+  min-height: 0;
+  padding: 0 8px 16px;
+}
+
+.wa-conv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wa-conv {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 9px 9px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  text-align: left;
+  background: transparent;
+  transition: background var(--d-fast) var(--ease-entrance),
+    border-color var(--d-fast) var(--ease-entrance),
+    transform var(--d-fast) var(--ease-spring);
+}
+
+.wa-conv--row:hover {
+  background: var(--color-surface-2);
+  border-color: var(--color-line-2);
+}
+
+.wa-conv--row:active { transform: scale(0.995); }
+
+.wa-conv.is-active {
+  background: var(--color-surface-2);
+  border-color: var(--color-line-2);
+}
+
+.wa-conv.is-active::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 11px;
+  bottom: 11px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--color-signal);
+}
+
+.wa-conv__avatar {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--color-line-2);
+}
+
+.wa-conv__main {
+  display: block;
+  min-width: 0;
+  flex: 1;
+}
+
+.wa-conv__top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.wa-conv__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-chalk);
+}
+
+.wa-conv__star { flex: 0 0 auto; color: var(--color-signal); }
+
+.wa-conv__preview {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--color-chalk-4);
+}
+
+.wa-conv.is-unread .wa-conv__name { font-weight: 800; }
+.wa-conv.is-unread .wa-conv__preview {
+  color: var(--color-chalk-2);
+  font-weight: 500;
+}
+
+.wa-conv__aside {
+  display: flex;
+  flex: 0 0 auto;
+  align-self: stretch;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 1px 0;
+}
+
+.wa-conv__time {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-chalk-4);
+}
+
+.wa-conv.is-unread .wa-conv__time { color: var(--color-signal); }
+
+.wa-conv__quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--color-line-3);
+  opacity: 0;
+  transition: opacity var(--d-fast) var(--ease-entrance);
+}
+
+.wa-conv:hover .wa-conv__quiet { opacity: 1; }
+
+.wa-inbox__empty { padding: 24px 8px; }
+
+/* Le fil « favori » reste reconnaissable sans crier : une étoile suffit. */
+.wa-conv.is-favorite .wa-conv__name { color: var(--color-chalk); }
+
+/* ── Le fil ────────────────────────────────────────────────────────── */
+
+.wa-thread {
+  background: var(--color-page);
+}
+
+.wa-thread__head {
+  position: relative;
+  z-index: 2;
+  min-height: 68px;
+  border-bottom: 1px solid var(--color-line-2);
+  background: color-mix(in srgb, var(--color-page) 93%, var(--color-chalk) 7%);
+  box-shadow: var(--shadow-sh-1);
+}
+
+.wa-thread__head > button,
+.wa-thread__head > a {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-chalk-4);
+  transition: background var(--d-fast) var(--ease-entrance),
+    color var(--d-fast) var(--ease-entrance);
+}
+
+.wa-thread__head > button:hover,
+.wa-thread__head > a:hover {
+  background: var(--color-surface-2);
+  color: var(--color-chalk);
+}
+
+.wa-thread__avatar {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px var(--color-page), 0 0 0 3px var(--color-line-2);
+}
+
+.wa-thread__sub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 1px;
+  font-size: 10.5px;
+  color: var(--color-chalk-4);
+}
+
+.wa-thread__sub .font-mono { font-size: 10px; }
+
+/* ── Épingle ───────────────────────────────────────────────────────── */
+
+.wa-pinbar {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 6px 10px 6px 12px;
+  border-bottom: 1px solid var(--color-line-2);
+  background: var(--color-surface);
+}
+
+.wa-pinbar__open {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+}
+
+.wa-pinbar__icon {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-signal) 12%, transparent);
+  color: var(--color-signal);
+}
+
+.wa-pinbar__label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-signal);
+}
+
+.wa-pinbar__text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--color-chalk-3);
+}
+
+.wa-pinbar__close {
+  display: inline-flex;
+  width: 30px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--color-chalk-4);
+}
+
+.wa-pinbar__close:hover { background: var(--color-surface-2); color: var(--color-chalk); }
+
+/* ── Recherche dans le fil ─────────────────────────────────────────── */
+
+.wa-findbar {
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--color-line-2);
+  background: var(--color-surface);
+}
+
+/* ── Le fond de conversation ───────────────────────────────────────── */
+
+.wa-chat-wall .wa-row {
+  /* Les messages hors écran ne sont pas peints : le fil garde sa fluidité
+     même après plusieurs centaines de bulles. La taille intrinsèque
+     approxime la hauteur avant le premier rendu. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 76px;
+}
+
+.wa-chat-wall {
+  background-color: var(--color-page);
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in srgb, var(--color-chalk) 6%, transparent) 1px,
+    transparent 1.2px
+  );
+  background-size: 22px 22px;
+}
+
+.wa-chat-intro {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 460px;
+  margin: 2px auto 10px;
+  padding: 5px 12px;
+  border: 1px solid var(--color-line-2);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-page) 80%, var(--color-surface));
+  color: var(--color-chalk-4);
+  font-size: 10.5px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* ── Jour ──────────────────────────────────────────────────────────── */
+
+.wa-day {
+  display: flex;
+  justify-content: center;
+  margin: 16px 0 10px;
+}
+
+.wa-day span {
+  padding: 4px 11px;
+  border: 1px solid var(--color-line-2);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-page) 82%, var(--color-surface));
+  box-shadow: var(--shadow-sh-1);
+  color: var(--color-chalk-4);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ── Les bulles ────────────────────────────────────────────────────── */
+
+.wa-row {
+  width: 100%;
+  margin-bottom: 3px;
+}
+
+.wa-row--grouped { margin-top: -1px; }
+
+.wa-bubble {
+  position: relative;
+  border: 1px solid var(--color-line-2);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sh-1);
+}
+
+.wa-bubble--in {
+  background: var(--color-surface);
+  color: var(--color-chalk);
+  border-bottom-left-radius: 4px;
+}
+
+.wa-bubble--out {
+  background: var(--bl);
+  color: var(--bg);
+  border-color: var(--bl);
+  border-bottom-right-radius: 4px;
+  --color-chalk: var(--bg);
+  --color-chalk-2: var(--bg);
+  --color-chalk-3: color-mix(in srgb, var(--bg) 80%, transparent);
+  --color-chalk-4: color-mix(in srgb, var(--bg) 68%, transparent);
+  --color-signal: var(--rouge-clair);
+}
+
+/* Sur l'encre, le rouge sombre de la charte ne tient pas : le rouge clair
+   est la seule encre d'accent mesurée pour un fond noir. */
+
+[data-theme="dark"] .wa-bubble--out {
+  background: color-mix(in srgb, var(--color-signal) 20%, var(--color-surface));
+  color: var(--color-chalk);
+  border-color: color-mix(in srgb, var(--color-signal) 34%, var(--color-line-2));
+  --color-chalk: var(--color-chalk);
+  --color-chalk-2: var(--color-chalk-2);
+  --color-chalk-3: var(--color-chalk-3);
+  --color-chalk-4: var(--color-chalk-4);
+  --color-signal: var(--or);
+}
+
+[data-theme="classique"] .wa-bubble--out {
+  background: var(--or);
+  color: var(--ink);
+  border-color: var(--or);
+  --color-chalk: var(--ink);
+  --color-chalk-2: var(--ink);
+  --color-chalk-3: color-mix(in srgb, var(--ink) 82%, transparent);
+  --color-chalk-4: color-mix(in srgb, var(--ink) 66%, transparent);
+  --color-signal: var(--ink);
+}
+
+/* Le bloc de code reste un bloc de code : il ne s'inverse pas. */
+.wa-bubble--code,
+[data-theme] .wa-bubble--code {
+  background: var(--code-bg);
+  color: var(--code-plain);
+  border-color: color-mix(in srgb, var(--code-plain) 22%, transparent);
+  border-left: 3px solid var(--color-signal);
+}
+
+[data-theme] .wa-bubble--code .text-chalk-4 { color: var(--code-comment); }
+
+.wa-bubble__meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  margin-top: 4px;
+  opacity: 0.8;
+}
+
+.wa-bubble__meta,
+.wa-bubble__meta * {
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.wa-bubble__meta button { font-size: 10px; }
+
+/* Une bulle qui contient une image respire moins : le média est le message. */
+.wa-bubble img,
+.wa-bubble video { border-radius: 6px; }
+
+/* ── Actions d'un message sur mobile ───────────────────────────────── */
+
+.message-actions__toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 24px;
+  opacity: 0.62;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--color-chalk-4);
+  transition: background var(--d-fast) var(--ease-entrance),
+    color var(--d-fast) var(--ease-entrance);
+}
+
+.message-actions__toggle:hover,
+.message-actions__toggle[aria-expanded="true"] {
+  background: var(--color-surface-2);
+  color: var(--color-signal);
+  opacity: 1;
+}
+
+@media (max-width: 54.999rem) {
+  .message-actions__toggle { display: inline-flex; }
+  .message-actions:not(.is-open) { display: none; }
+  .message-actions.is-open { display: flex; }
+}
+
+/* ── Revenir au bas du fil ─────────────────────────────────────────── */
+
+.wa-scroll-bottom {
+  position: absolute;
+  right: 20px;
+  bottom: 88px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--color-line-2);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-chalk-3);
+  box-shadow: var(--shadow-sh-2);
+  font-size: 10.5px;
+  font-weight: 600;
+  transition: transform var(--d-fast) var(--ease-spring),
+    color var(--d-fast) var(--ease-entrance);
+}
+
+.wa-scroll-bottom:hover { color: var(--color-chalk); transform: translateY(-1px); }
+
+/* ── Composeur ─────────────────────────────────────────────────────── */
+
+.wa-thread .chat-composer-bar {
+  background: var(--color-page);
+  border-top: 1px solid var(--color-line-2);
+  padding: 8px 9px max(8px, env(safe-area-inset-bottom));
+}
+
+/* La barre elle-même n'a plus de cadre : la pilule du champ est la seule
+   surface. Un cadre autour d'un cadre faisait deux contours pour un seul
+   geste. */
+.wa-thread .chat-composer-bar .glass-lens {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.wa-thread .chat-composer-field {
+  border-color: var(--color-line-2);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sh-1);
+}
+
+.wa-thread .chat-composer-field:focus-within {
+  border-color: var(--color-signal);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-signal) 14%, transparent);
+}
+
+.wa-thread .chat-composer-field > textarea {
+  line-height: 1.45;
+}
+
+/* Le fond du fil reste visible sous les messages : le composeur ne
+   fabrique pas une bande opaque qui coupe la conversation. */
+.wa-thread .chat-composer-row {
+  align-items: flex-end;
+}
+
+@media (max-width: 54.999rem) {
+  .wa-thread .chat-composer-bar {
+    padding: 7px 8px max(7px, env(safe-area-inset-bottom));
+  }
+}
+
+/* ── La page d'accueil du volet ────────────────────────────────────── */
+
+.wa-welcome {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-left: 1px solid var(--color-line-2);
+  background: var(--color-page);
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in srgb, var(--color-chalk) 5%, transparent) 1px,
+    transparent 1.2px
+  );
+  background-size: 26px 26px;
+}
+
+.wa-welcome__inner {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: clamp(24px, 4.2vh, 44px) clamp(22px, 3.4vw, 34px) 28px;
+}
+
+.wa-welcome__art {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  margin-bottom: 18px;
+  display: grid;
+  place-items: center;
+}
+
+.wa-welcome__ring {
+  position: absolute;
+  border: 1px solid var(--color-line-2);
+  border-radius: 999px;
+}
+
+.wa-welcome__ring--a { inset: 0; background: color-mix(in srgb, var(--color-surface) 55%, transparent); }
+.wa-welcome__ring--b { inset: 15px; background: var(--color-surface); box-shadow: var(--shadow-sh-2); }
+
+.wa-welcome__bubble {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--color-signal);
+  color: var(--color-void);
+  box-shadow: var(--shadow-action);
+}
+
+.wa-welcome__spark {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--color-line-2);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-signal);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: var(--shadow-sh-1);
+}
+
+.wa-welcome__spark--a { top: 4px; right: 2px; }
+.wa-welcome__spark--b { bottom: 8px; left: 0; color: var(--color-chalk-4); }
+
+.wa-welcome__eyebrow {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-signal);
+}
+
+.wa-welcome__title {
+  max-width: 14ch;
+  margin-top: 7px;
+  font-family: var(--font-display);
+  font-size: clamp(25px, 2.6vw, 33px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+  color: var(--color-chalk);
+  text-wrap: balance;
+}
+
+.wa-welcome__lead {
+  max-width: 40ch;
+  margin-top: 11px;
+  font-size: 13px;
+  line-height: 1.62;
+  color: var(--color-chalk-3);
+}
+
+.wa-welcome__cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.wa-welcome__primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 9px;
+  background: var(--color-signal);
+  color: var(--color-void);
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: var(--shadow-action);
+  transition: transform var(--d-fast) var(--ease-spring);
+}
+
+.wa-welcome__primary:hover { transform: translateY(-1px); }
+
+.wa-welcome__secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--color-line-2);
+  border-radius: 9px;
+  background: var(--color-surface);
+  color: var(--color-chalk-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wa-welcome__secondary:hover { border-color: var(--color-signal); color: var(--color-chalk); }
+
+.wa-welcome__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 20px;
+  border-top: 1px solid var(--color-line-2);
+  border-bottom: 1px solid var(--color-line-2);
+}
+
+.wa-welcome__stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 0;
+}
+
+.wa-welcome__stats > div + div {
+  padding-left: 16px;
+  border-left: 1px solid var(--color-line-2);
+}
+
+.wa-welcome__stats b {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--color-chalk);
+}
+
+.wa-welcome__stats span {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--color-chalk-4);
+}
+
+.wa-recent { margin-top: 18px; }
+
+.wa-recent__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.wa-recent__head h3 {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-chalk-4);
+}
+
+.wa-recent__head a {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--color-chalk-3);
+}
+
+.wa-recent__head a:hover { color: var(--color-signal); }
+
+.wa-conv--welcome {
+  padding: 8px 7px;
+  border-color: transparent;
+}
+
+.wa-conv--welcome:hover {
+  background: var(--color-surface);
+  border-color: var(--color-line-2);
+}
+
+.wa-recent__empty {
+  padding: 10px 8px;
+  font-size: 12px;
+  color: var(--color-chalk-4);
+}
+
+.wa-welcome__links {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-line-2);
+  font-size: 11px;
+  color: var(--color-chalk-4);
+}
+
+.wa-welcome__links a { color: var(--color-chalk-2); }
+.wa-welcome__links a:hover { color: var(--color-signal); }
+
+.wa-welcome__foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 16px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--color-chalk-4);
+}
+
+.wa-welcome__foot svg { flex: 0 0 auto; margin-top: 2px; }
+
+/* ── Ajustements de taille ─────────────────────────────────────────── */
+
+@media (min-width: 55rem) {
+  .wa-inbox__scroll { overflow-y: auto; }
+
+  .wa-chat-wall { padding-left: 1.5rem; padding-right: 1.5rem; }
+}
+
+@media (max-width: 55rem) {
+  .wa-inbox { border-right: 0; min-height: calc(100dvh - var(--h-topbar)); }
+  .wa-inbox__head { padding-top: 12px; }
+  .wa-conv-list { padding-bottom: 20px; }
+  .wa-thread__head { min-height: 58px; }
+  .wa-chat-intro { display: none; }
+  .wa-scroll-bottom { bottom: 82px; right: 12px; }
+}
+
+@media (max-width: 639px) {
+  .wa-thread__head { gap: 4px; padding-left: 8px; padding-right: 8px; }
+  .wa-thread__head > button,
+  .wa-thread__head > a { width: 34px; height: 34px; }
+  .wa-thread__sub span:last-child,
+  .wa-thread__sub span[aria-hidden] { display: none; }
+  .wa-bubble { max-width: 88% !important; }
+  .wa-welcome__title { font-size: 27px; }
+  .wa-filters { margin-left: 8px; margin-right: 8px; }
+  .wa-search { margin-left: 8px; margin-right: 8px; }
+  .wa-inbox__head { padding-left: 12px; padding-right: 12px; }
+  .wa-chat-wall { padding-left: 10px; padding-right: 10px; }
+}
+
+/* Le thème classique garde ses angles : ce sont les siens depuis le
+   premier jour. La charte, elle, garde ses arêtes vives et n'arrondit
+   que ce qui doit l'être — la bulle, jamais la page. */
+[data-theme="charte"] .wa-inbox__mark,
+[data-theme="charte"] .wa-welcome__bubble { border-radius: 2px; }
+
+[data-theme="charte"] .wa-bubble { border-radius: 4px; }
+[data-theme="charte"] .wa-bubble--in { border-bottom-left-radius: 0; }
+[data-theme="charte"] .wa-bubble--out { border-bottom-right-radius: 0; }
+
+[data-theme="charte"] .wa-thread__head { background: var(--color-page); }
+[data-theme="charte"] .wa-pinbar { background: var(--color-surface); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wa-conv,
+  .wa-inbox__new,
+  .wa-scroll-bottom,
+  .wa-welcome__primary { transition: none; }
+  .wa-conv--row:active,
+  .wa-inbox__new:hover,
+  .wa-scroll-bottom:hover,
+  .wa-welcome__primary:hover { transform: none; }
 }

@@ -92,7 +92,9 @@ export function useIncomingCalls({
     };
 
     void look();
-    const timer = window.setInterval(() => void look(), 1_500);
+    // Une seconde : la sonnerie arrive plus vite, sans transformer le
+    // téléphone en marteleur du serveur.
+    const timer = window.setInterval(() => void look(), 1_000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);

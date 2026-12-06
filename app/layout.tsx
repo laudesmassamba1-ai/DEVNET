@@ -142,6 +142,9 @@ export const viewport: Viewport = {
      champ de moins de 16 px : c'est la taille des champs qu'il faut
      corriger, pas le droit de zoomer. */
   viewportFit: "cover",
+  /* Android redimensionne la mise en page quand le clavier s’ouvre : le
+     composeur reste au-dessus, au lieu d’être recouvert. */
+  interactiveWidget: "resizes-content",
 };
 
 const mediaOrigin = process.env.R2_PUBLIC_URL?.trim().replace(/\/+$/, "") ?? "";
