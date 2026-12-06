@@ -290,9 +290,9 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
           </div>
           <Link
             href="/projects"
-            className="inline-flex h-(--h-action) items-center gap-1.5 border border-line-2
-              px-2.5 font-mono text-12 font-bold text-chalk-2 transition-colors
-              hover:border-signal-d hover:text-signal-d"
+            className="inline-flex h-(--h-action) items-center gap-1.5 rounded-(--radius-input)
+              border border-line-2 px-2.5 font-mono text-12 font-bold text-chalk-2
+              transition-colors hover:border-signal-d hover:text-signal-d"
           >
             <Icon name="plus" size={12} />
             Nouveau

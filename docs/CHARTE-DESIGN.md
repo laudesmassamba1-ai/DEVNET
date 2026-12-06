@@ -128,31 +128,32 @@ si l'on change une valeur, on remesure.
 
 ## 4. Formes
 
-**Un seul angle : droit.** L'écran de référence ne connaît pas le rayon.
-Une surface posée, un trait qui la borne, et c'est tout. Ce qui doit être
-rond ne porte pas un rayon : c'est un disque assumé, et il y en a un —
-le point de nouveauté de 6 px sur la tranche.
+**Des angles doux, jamais mous.** La charte garde le papier, l'encre et
+le rouge ; elle arrondit seulement la coupe. Quatre rayons suffisent, et
+ils restent contenus : une étiquette, un contrôle, une surface, une
+pilule. Le reste — filets, gouttières, composition — continue de tenir la
+page.
 
 | Élément | Règle |
 |---|---|
-| **Boutons** | Angle droit · hauteur 30 px · padding 15 px horizontal · contour 1 px |
-| **Champs de recherche** | Angle droit · hauteur 34 px · fond de surface · contour 1 px d'encre |
+| **Boutons** | `--radius-input` · hauteur 30 px · padding 15 px horizontal · contour 1 px |
+| **Champs de recherche** | `--radius-input` · hauteur 34 px · fond de surface · contour 1 px d'encre |
 | **Blocs de code** | Angle droit — une **plaque** d'encre, bord à bord avec son retrait · fond `--code-bg` |
 | **Icônes** | Famille **pleine** (formes remplies, aucun contour) · 15-19 px · jamais de contour |
 | **Séparations** | Filet d'un des quatre rangs : 4 plan · 3 région · 2 bloc · 1 interne |
-| **Cartes** | **Il n'y en a pas.** Une publication est une bande du plan blanc, fermée par son filet de 640 px |
-| **Avatars** | **Chanfrein** : l'angle coupé en haut à gauche, de côté ÷ φ³ (28 px → 7, 34 px → 8). Jamais le cercle |
-| **Puces d'état** | Le point de 6 px, disque, rouge — la seule forme ronde de l'interface |
+| **Cartes** | `--radius-card` sur les surfaces posées ; une publication reste une bande du plan blanc, fermée par son filet de 640 px |
+| **Avatars** | **Disque** — la composition géométrique ou la photo est rognée en cercle |
+| **Puces d'état** | Le point de 6 px, disque, rouge |
 
-### Pourquoi l'angle droit
+### Pourquoi des angles doux
 
-Un rayon est une **mollesse** : il dit « ceci est une carte, une pastille,
-une interface d'application ». L'angle droit dit « ceci est une
-composition » — un plan, un trait, un texte. C'est la différence entre une
-interface générée et une page montée.
+Un rayon n'est pas une décoration : c'est ce qui distingue un **contrôle**
+d'une **plaque**. À 10-16 px, il rapproche la charte des messageries que
+la communauté pratique tous les jours sans diluer son encre. Au-delà, la
+forme devient une bulle générique et la page perd sa tenue.
 
-Le chanfrein, lui, n'est pas un arrondi : c'est un **angle retiré**, et il
-est calculé (côté ÷ φ³). Il fait l'avatar sans le rendre mou.
+Les rayons littéraux restent dans `app/tokens.css`. Un composant qui
+écrit son propre rayon sort de l'échelle et sera repris.
 
 ### Règles de forme---
 
@@ -256,12 +257,12 @@ Verbes à l'**infinitif**, **un mot quand c'est possible** :
 11. Aucun **ressort** : une courbe dont un contrôle sort de 0 à 1 est une erreur, pas un style.
 
 Les trois derniers items de cette liste ne sont plus de la bonne volonté :
-`da-check` compte les **ressorts** (plafonné à zéro), les **rayons non
-nuls** en CSS et les **durées littérales** hors de l'échelle. Un ressort
-réintroduit fait échouer la porte, pas la relecture. Vérifié en
-l'éprouvant : un fichier temporaire avec un `border-radius: 12px` et une
-courbe à dépassement rend `RÉGRESSION : ressort 0 → 1, rayon-non-nul
-29 → 30, duree-litterale 9 → 10`.
+`da-check` compte les **ressorts** (plafonné à zéro), les **rayons
+littéraux** en CSS et les **durées littérales** hors de l'échelle. Un
+rayon hors jeton ou un ressort réintroduit fait échouer la porte, pas la
+relecture. Vérifié en l'éprouvant : un fichier temporaire avec un
+`border-radius: 12px` et une courbe à dépassement rend `RÉGRESSION :
+ressort 0 → 1, rayon-non-nul 29 → 30, duree-litterale 9 → 10`.
 
 ---
 

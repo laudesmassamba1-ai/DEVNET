@@ -21,7 +21,8 @@ const SIZE = {
  *
  * Pas d'initiale sur un pastel : la même personne garde la même
  * composition, et deux personnes ne se ressemblent pas par hasard.
- * Une photo, quand elle existe, occupe le même cadre carré.
+ * Une photo, quand elle existe, occupe le même cadre. La charte le
+ * découpe en disque ; le classique garde son carré doux.
  */
 export function Avatar({
   name,
@@ -75,12 +76,10 @@ export function Avatar({
   return (
     <div
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center overflow-hidden
-        /* Figure chanfreinée, jamais disque : la charte ne connaît qu'un
-           seul angle, droit, et coupe l'angle supérieur gauche de toute
-           figure d'identité au douzième de son côté. Le cercle était la
-           règle de l'itération d'avant ; elle est caduque. */
-        da-chanfrein border border-line bg-surface
+      className={`avatar-soft flex shrink-0 items-center justify-center overflow-hidden
+        /* Le disque est la forme d'identité de la charte douce : il laisse
+           la composition géométrique respirer sans l'encadrer d'un angle. */
+        border border-line bg-surface
         ${SIZE[size]} ${className}`}
     >
       {src ? (
