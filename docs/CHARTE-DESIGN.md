@@ -144,6 +144,7 @@ page.
 | **Cartes** | `--radius-card` sur les surfaces posées ; une publication reste une bande du plan blanc, fermée par son filet de 640 px |
 | **Avatars** | **Disque** — la composition géométrique ou la photo est rognée en cercle |
 | **Puces d'état** | Le point de 6 px, disque, rouge |
+| **Pastilles de contrôle** | `--radius-pill` · verre mesuré (voile 46 %, flou 14 px) sur les pistes segmentées, la date et le rappel de confidentialité · repli opaque sans `backdrop-filter` |
 
 ### Pourquoi des angles doux
 
@@ -154,6 +155,20 @@ forme devient une bulle générique et la page perd sa tenue.
 
 Les rayons littéraux restent dans `app/tokens.css`. Un composant qui
 écrit son propre rayon sort de l'échelle et sera repris.
+
+### Le verre, mesure
+
+Le verre n'est pas une matière de page. Il sert à **poser un contrôle sur
+un contenu** : la piste des onglets, les filtres d'un fil, la date, le
+rappel de confidentialité. Quatre objets, pas un décor.
+
+Le voile est un blanc translucide (`--glass-fill`, 46 %) ; les pastilles
+qui portent un petit texte prennent le voile plus dense
+(`--glass-fill-strong`, 64 %). Le flou est de 14 px, l'arête haute reçoit
+un filet de lumière, l'ombre reste un contact. Une seule arête claire,
+jamais deux ; aucune animation. Champs, bulles, cartes et menus restent
+opaques : on doit pouvoir lire sans que le fond bouge. Sans
+`backdrop-filter`, la pastille reprend simplement `--s2`.
 
 ### Règles de forme---
 
@@ -245,7 +260,7 @@ Verbes à l'**infinitif**, **un mot quand c'est possible** :
 À relire avant chaque écran :
 
 1. Aucun **dégradé**.
-2. Aucune **ombre portée**, aucune **lueur**, aucun **halo**, aucun **verre**.
+2. Aucune **ombre décorative**, aucune **lueur**, aucun **halo** ; le verre garde une ombre de contact, rien de plus.
 3. Aucune **couleur de fond teintée**.
 4. Aucun **mot de la liste interdite**.
 5. Aucun **texte sous 12 px** — sauf les méta monospace.

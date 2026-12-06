@@ -205,6 +205,23 @@
   --radius-card:  16px;
   --radius-pill:  999px;
 
+  /* ── Le verre des pastilles ───────────────────────────────────────
+     Pas un décor : une **coupe**. Quatre objets seulement — deux pistes
+     segmentées, la date, le rappel de confidentialité — laissent voir le
+     papier ou les points du fil à travers un voile blanc, avec une arête
+     claire et une ombre de contact. Le reste demeure opaque : un champ
+     doit rester un champ, une bulle doit rester lisible. */
+  --glass-fill: color-mix(in srgb, var(--v2) 46%, transparent);
+  --glass-fill-strong: color-mix(in srgb, var(--v2) 64%, transparent);
+  --glass-edge: color-mix(in srgb, var(--v0) 12%, transparent);
+  --glass-sheen: rgb(255 255 255 / 62%);
+  --glass-ink-sheen: rgb(255 255 255 / 18%);
+  --glass-ink-shadow: rgb(38 33 26 / 16%);
+  --glass-blur: 14px;
+  --glass-shadow:
+    0 1px 1px rgb(38 33 26 / 4%),
+    0 8px 18px -16px rgb(38 33 26 / 22%);
+
   /* En clair, l'échelle se lit dans son sens naturel : le papier est le
      fond, l'encre est la valeur la plus haute de contraste. */
   --bg: var(--v1);
