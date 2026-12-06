@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 
 /**
@@ -37,6 +37,7 @@ export function ChatComposer({
   code,
   onToggleCode,
   attachments,
+  resetKey,
 }: {
   id: string;
   value: string;
@@ -60,8 +61,37 @@ export function ChatComposer({
    * de confirmation : c'est le geste d'une messagerie, pas d'un e-mail.
    */
   attachments?: React.ReactNode;
+  /** Change de valeur pour vider le brouillon local après un envoi ou un
+   *  changement de fil, sans re-rendre tout l’écran à chaque touche. */
+  resetKey?: string | number;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const [draft, setDraft] = useState(value);
+  const lastValue = useRef(value);
+  const valueRef = useRef(value);
+  valueRef.current = value;
+
+  // Le parent reste maître du texte (correction, changement de fil), mais
+  // la frappe ne le traverse plus : le champ garde son brouillon et ne
+  // prévient le parent que pour les gestes qui en ont besoin.
+  useEffect(() => {
+    if (value === lastValue.current) return;
+    lastValue.current = value;
+    setDraft(value);
+  }, [value]);
+
+  const firstReset = useRef(true);
+  useEffect(() => {
+    // Au montage, `value` fait foi : un brouillon existant (correction,
+    // message repris) ne doit pas être effacé par la clé initiale.
+    if (resetKey === undefined) return;
+    if (firstReset.current) {
+      firstReset.current = false;
+      return;
+    }
+    setDraft("");
+    lastValue.current = valueRef.current;
+  }, [resetKey]);
 
   // La hauteur suit le contenu. On repart d'`auto` à chaque frappe :
   // mesurer sur une hauteur déjà étirée rendrait le champ impossible à
@@ -71,68 +101,62 @@ export function ChatComposer({
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
-  }, [value]);
+  }, [draft]);
 
   return (
-    <div className="chat-composer-row flex items-end gap-2">
+    <div className="chat-composer-row">
       {/* Le sélecteur d'emojis a été retiré : aucune icône colorée ne
           correspond — les réactions du projet sont des glyphes du jeu
           d'icônes, pas des émoticônes. Le champ n'a rien perdu : la
           frappe suffit. */}
 
-      {attachments}
+      <div className="chat-composer-field">
+        {attachments}
 
-      <textarea
-        id={id}
-        ref={ref}
-        value={value}
-        rows={1}
-        disabled={disabled}
-        onChange={(e) => {
-          onValueChange(e.target.value);
-          onTyping?.();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            onSend();
-          }
-        }}
-        placeholder={placeholder}
-        className="max-h-33 min-h-(--h-input) flex-1 resize-none
-          rounded-(--radius-input) border border-line-3 bg-surface px-3.5
-          py-[10px] text-base leading-[1.5] outline
-          placeholder:text-chalk-4 focus:border-signal
-          disabled:opacity-50"
-      />
+        <textarea
+          id={id}
+          ref={ref}
+          value={draft}
+          rows={1}
+          disabled={disabled}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            onValueChange(e.target.value);
+            onTyping?.();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              onSend();
+            }
+          }}
+          placeholder={placeholder}
+          className="max-h-33 min-h-9.5 flex-1 resize-none border-0 bg-transparent
+            px-1 py-[9px] text-base leading-[1.5] outline-none
+            placeholder:text-chalk-4 disabled:opacity-50"
+        />
 
-      {onToggleCode && (
-        <button
-          type="button"
-          onClick={onToggleCode}
-          aria-pressed={code}
-          aria-label="Envoyer comme code"
-          title="Envoyer comme code"
-          className={`mo-press flex size-(--h-input) shrink-0 items-center
-            justify-center rounded-[var(--radius-pill)] border transition-colors
-            ${
-              code
-                ? "border-signal bg-signal text-void"
-                : "border-line-3 bg-surface text-chalk-4 hover:text-chalk"
-            }`}
-        >
-          <Icon name="code" size={16} strokeWidth={2} />
-        </button>
-      )}
+        {onToggleCode && (
+          <button
+            type="button"
+            onClick={onToggleCode}
+            aria-pressed={code}
+            aria-label="Envoyer comme code"
+            title="Envoyer comme code"
+            className="chat-composer-code mo-press"
+            data-active={code ? "true" : "false"}
+          >
+            <Icon name="code" size={16} strokeWidth={2} />
+          </button>
+        )}
+      </div>
 
       <button
         type="button"
         onClick={onSend}
-        disabled={sending || disabled || value.trim().length === 0}
+        disabled={sending || disabled || draft.trim().length === 0}
         aria-label="Envoyer"
-        className="mo-press flex size-(--h-input) shrink-0 items-center
-          justify-center rounded-[var(--radius-pill)] border border-signal
-          bg-signal text-void shadow-(--shadow-action) disabled:opacity-40"
+        className="chat-composer-send mo-press"
       >
         {/* La flèche décolle quand l'envoi part : le geste du clic a sa
             réponse dans le glyphe, avant même que la bulle n'arrive. */}
@@ -163,7 +187,7 @@ export function ComposerBar({
 }) {
   return (
     <div
-      className="relative z-10 shrink-0 border-t border-line-2/70 glass-strong px-3
+      className="chat-composer-bar relative z-10 shrink-0 border-t border-line-2/70 glass-strong px-3
         pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2"
     >
       <div className="mx-auto w-full" style={{ maxWidth }}>

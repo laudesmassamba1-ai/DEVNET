@@ -363,7 +363,7 @@ export function AppShell({
                   immersifs, en une seule touche d'entrée. `submit` va
                   sur /search?q=…, qui existe et filtre déjà ; rien n'est
                   simulé ici. */}
-              <GlobalSearch />
+              {!immersive && <GlobalSearch />}
               </>
             ) : (
               <div className="flex flex-1 items-center gap-2.5 px-(--gutter) shell:hidden">
@@ -420,7 +420,9 @@ export function AppShell({
               et ne sont pas concernées. */}
           <div
             className={`${
-              rail && desktop && !immersive && !wide
+              immersive
+                ? "px-0"
+                : rail && desktop && !immersive && !wide
                 ? /* Le rail de contexte change la géométrie du groupe, pas la
                     colonne de lecture : main reste à 720 px (décision typographique
                     documentée plus bas), mais le couple { contenu, rail } se centre

@@ -1,12 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AppShell, IconButton } from "@/components/AppShell";
 import { CallButtons, participantsFromUsers } from "@/components/calls/CallButtons";
 import { Avatar, EmptyState, Loading } from "@/components/Avatar";
-import { RailRow } from "@/components/ContextRail";
 import { Sheet } from "@/components/Sheet";
 import { Icon } from "@/components/Icon";
 import { Receipt } from "@/components/Receipt";
@@ -103,6 +102,42 @@ function UnreadBadge({ count }: { count: number }) {
   );
 }
 
+/** Clé du carnet de conversations suivies (local à l'appareil). */
+const FAVORITES_KEY = "devnet:messaging:favorites";
+
+/** Jour calendaire d'un message, dans le fuseau de l'appareil. */
+function dayStamp(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+/**
+ * Le libellé d'un séparateur de jour, à la WhatsApp : « Aujourd'hui »,
+ * « Hier », puis la date complète. Il ne sert qu'au fil, jamais à la
+ * liste : la liste montre l'heure, le fil montre le jour.
+ */
+function dayHeading(iso: string): string {
+  const d = new Date(iso);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const target = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const days = Math.round((today.getTime() - target.getTime()) / 86_400_000);
+  if (days === 0) return "Aujourd'hui";
+  if (days === 1) return "Hier";
+  const label = d.toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+/** Aperçu court d'un message pour la conversation épinglée. */
+function previewOf(text: string, max = 66): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
+}
+
 /** Ajoute un message reçu à la liste affichée, sans doublon. */
 export default function MessagesPage() {
   const { profile } = useSession();
@@ -115,11 +150,25 @@ export default function MessagesPage() {
   });
   const [active, setActive] = useState<Peer | null>(null);
   const [messages, setMessages] = useState<MessageRow[] | null>(null);
+  // Le texte du champ vit dans le composeur ; l’écran ne garde qu’un
+  // miroir pour l’envoi et la correction. Faire remonter chaque touche
+  // re-rendait toute la conversation et rendait la frappe pâteuse sur
+  // téléphone. `composerReset` vide le brouillon après un envoi.
   const [text, setText] = useState("");
+  const textRef = useRef("");
+  const [composerReset, setComposerReset] = useState(0);
+
+  const clearDraft = useCallback(() => {
+    textRef.current = "";
+    setText("");
+    setComposerReset((value) => value + 1);
+  }, []);
   const [openNew, setOpenNew] = useState(false);
   /** Recherche dans la **liste** des conversations : filtre d'affichage. */
   const [search, setSearch] = useState("");
-  const [inboxFilter, setInboxFilter] = useState<"all" | "unread">("all");
+  const [inboxFilter, setInboxFilter] = useState<"all" | "unread" | "favorites">("all");
+  /** Conversations suivies : rangées en tête de liste, filtre « Favoris ». */
+  const [favorites, setFavorites] = useState<Set<string>>(new Set());
   /** Recherche de contacts dans la feuille « nouvelle conversation ». */
   const [userSearch, setUserSearch] = useState("");
   /** Recherche **dans** la conversation ouverte : filtre d'affichage. */
@@ -195,6 +244,9 @@ export default function MessagesPage() {
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [forwardingMessage, setForwardingMessage] = useState<DirectMessage | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  /** Le fil est-il collé au bas ? Sinon, on propose d'y revenir. */
+  const wallRef = useRef<HTMLDivElement>(null);
+  const [wallAtBottom, setWallAtBottom] = useState(true);
   /** Conversation dont le chargement est terminé — le canal peut livrer en direct. */
   const loadStateRef = useRef<{ cid: string; ready: boolean } | null>(null);
   /** Messages reçus pendant le chargement, rejoués quand il se termine. */
@@ -205,6 +257,32 @@ export default function MessagesPage() {
   const sending = messages?.some((message) => message.deliveryStatus === "sending") ?? false;
   /** Un fichier est en cours de téléversement : le composeur reste bloqué. */
   const [uploadingMedia, setUploadingMedia] = useState(false);
+
+  // Les favoris restent sur l'appareil : c'est un classement de lecture,
+  // pas une donnée du compte. Une conversation favorite remonte en tête
+  // sans toucher à l'ordre des messages.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(FAVORITES_KEY);
+      if (raw) setFavorites(new Set(JSON.parse(raw) as string[]));
+    } catch {
+      /* stockage indisponible : la fonctionnalité reste locale et silencieuse */
+    }
+  }, []);
+
+  const toggleFavorite = useCallback((conversationId: string) => {
+    setFavorites((prev) => {
+      const next = new Set(prev);
+      if (next.has(conversationId)) next.delete(conversationId);
+      else next.add(conversationId);
+      try {
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify([...next]));
+      } catch {
+        /* rien à faire : le classement reste valable pour la session */
+      }
+      return next;
+    });
+  }, []);
 
   const profileId = profile?.id;
 
@@ -379,7 +457,7 @@ export default function MessagesPage() {
       // demandé.
       setEditing(null);
       setAsCode(false);
-      setText("");
+      clearDraft();
 
       // Réactions et épingles en **deux requêtes** pour toute la
       // conversation : une par bulle rendrait l'ouverture de l'écran
@@ -990,7 +1068,7 @@ export default function MessagesPage() {
    */
   async function saveEdit() {
     if (!profile || !editing) return;
-    const body = text.trim();
+    const body = textRef.current.trim();
     if (!body) return;
 
     // Rien n'a changé : corriger n'est pas réécrire. On sort sans toast,
@@ -1014,7 +1092,7 @@ export default function MessagesPage() {
         : prev,
     );
     setEditing(null);
-    setText("");
+    clearDraft();
     setAsCode(false);
 
     const { error } = await api
@@ -1054,12 +1132,13 @@ export default function MessagesPage() {
 
   function cancelEdit() {
     setEditing(null);
-    setText("");
+    clearDraft();
     setAsCode(false);
   }
 
   function startEdit(message: DirectMessage) {
     setEditing(message);
+    textRef.current = message.text;
     setText(message.text);
     setAsCode(Boolean(message.is_code));
     setReplyTo(null);
@@ -1101,7 +1180,7 @@ export default function MessagesPage() {
       return;
     }
     if (!profile || !active) return;
-    const body = text.trim();
+    const body = textRef.current.trim();
     // Un sticker ou un GIF tient lieu de texte : le message est complet
     // sans un mot. `canSendMessage` est la même règle que le canal de
     // groupe, et elle refuse un GIF dont l'URL n'est pas sûre.
@@ -1131,7 +1210,7 @@ export default function MessagesPage() {
     pendingOutgoingRef.current.set(message.conversation_id, outgoing);
     setMessages((current) => sortMessages([...(current ?? []), message]));
     stopTyping();
-    setText("");
+    clearDraft();
     setReplyTo(null);
     // Le drapeau de code ne survit pas à l'envoi : le garder ferait partir
     // la phrase suivante en bloc monospace sans que personne l'ait demandé.
@@ -1207,17 +1286,44 @@ export default function MessagesPage() {
   // Filtre d'affichage de la liste : on cherche dans le prénom, le pseudo
   // et le dernier message. `null` (chargement) reste `null`.
   const searchedConvs = filterConversations(convs, search);
-  const visibleConvs = searchedConvs?.filter((item) =>
-    inboxFilter === "all" || (unreadConvs[item.conv.id] ?? 0) > 0,
-  ) ?? searchedConvs;
+  const visibleConvs = useMemo(() => {
+    if (!searchedConvs) return searchedConvs;
+    const filtered = searchedConvs.filter((item) => {
+      if (inboxFilter === "favorites") return favorites.has(item.conv.id);
+      if (inboxFilter === "unread") return (unreadConvs[item.conv.id] ?? 0) > 0;
+      return true;
+    });
+    // Les favoris montent en tête ; l'ordre initial (dernier message)
+    // reste intact à l'intérieur de chaque groupe.
+    return [...filtered].sort(
+      (a, b) => Number(favorites.has(b.conv.id)) - Number(favorites.has(a.conv.id)),
+    );
+  }, [searchedConvs, inboxFilter, favorites, unreadConvs]);
   const needle = search.trim();
+
+  // L'épingle la plus récente du fil : une bannière au-dessus des messages,
+  // le geste WhatsApp qu'on attend quand on a épinglé quelque chose.
+  const pinnedMessage = useMemo(() => {
+    if (pins.size === 0) return null;
+    for (let i = (messages?.length ?? 0) - 1; i >= 0; i -= 1) {
+      if (pins.has(messages![i].id)) return messages![i];
+    }
+    return null;
+  }, [messages, pins]);
+
+  function scrollToBottom() {
+    const wall = wallRef.current;
+    if (!wall) return;
+    wall.scrollTo({ top: wall.scrollHeight, behavior: "smooth" });
+    setWallAtBottom(true);
+  }
 
   return (
     <AppShell
       title="Messages"
       path="~/messages"
       wide
-      immersive={Boolean(active && peer)}
+      immersive
       action={
         <IconButton label="Nouvelle conversation" name="edit" dataTour="messages-new" onClick={() => setOpenNew(true)} />
       }
@@ -1227,35 +1333,55 @@ export default function MessagesPage() {
           tête ; la messagerie n'en avait aucun, et un lecteur d'écran
           arrivait dans une liste sans savoir sur quel écran il était. */}
       <h1 className="sr-only">Messages</h1>
-      <div className="shell:grid shell:h-[calc(100dvh-var(--h-topbar)-var(--h-banner,0px))]
-        shell:grid-cols-[300px_minmax(0,1fr)]" data-tour="messages-list">
+      <div className="wa-msg shell:grid shell:h-[calc(100dvh-var(--h-topbar)-var(--h-banner,0px))]
+        shell:grid-cols-[330px_minmax(0,1fr)]" data-tour="messages-list">
         {/* Volet conversation — plein écran sur mobile, deuxième
             colonne sur grand écran, où la liste reste visible : c'est
             la grammaire d'un tchat, pas d'un aller-retour. */}
         <section className="min-w-0 min-h-0 shell:order-2">
           {active && peer ? (
-            <div className="fixed inset-0 z-(--z-sheet) flex flex-col
+            <div className="wa-thread fixed inset-0 z-(--z-sheet) flex flex-col
               overlay-frost shell:static shell:bg-page shell:z-auto shell:h-full">
-              <header className="flex h-(--h-topbar) shrink-0 items-center gap-2.5
-                border-b-(--bw-heavy) border-edge glass-strong px-4 text-chalk
-                safe-top">
-                <button type="button" aria-label="Fermer"
+              <header className="wa-thread__head flex shrink-0 items-center gap-2.5 px-3
+                text-chalk safe-top sm:px-5">
+                <button type="button" aria-label="Fermer la conversation"
                   onClick={() => { setActive(null); setMessages(null); }}
-                  className="mo-press -ml-1.5 flex size-(--h-tap) items-center justify-center
-                    border-(--bw-thin) border-line-2/40 transition-colors hover:bg-signal
-                    shell:hidden">
-                  <Icon name="chevron-left" size={16} />
+                  className="mo-press flex size-9.5 items-center justify-center
+                    rounded-full border-0 text-chalk-4 transition-colors
+                    hover:bg-surface-2 hover:text-chalk shell:hidden">
+                  <Icon name="chevron-left" size={18} />
                 </button>
-                <Avatar name={peer.prenom} color={peer.avatar_color} src={peer.avatar_url} />
+                <Avatar
+                  name={peer.prenom}
+                  color={peer.avatar_color}
+                  src={peer.avatar_url}
+                  size="md"
+                  className="wa-thread__avatar"
+                />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-display text-13 font-bold tracking-[-0.01em]">
-                    {peer.prenom}
-                    {peer.verified && <VerifiedBadge tier={badgeFor(peer, xpOf(peer))} size="sm" className="ml-1.5 translate-y-[1px]" />}
+                  <div className="flex items-center gap-1.5 truncate font-display text-14 font-bold tracking-[-0.01em]">
+                    <span className="truncate">{peer.prenom}</span>
+                    {peer.verified && <VerifiedBadge tier={badgeFor(peer, xpOf(peer))} size="sm" className="shrink-0 translate-y-[1px]" />}
                   </div>
-                  <div className="truncate font-mono text-12 text-chalk-4">
-                    @{peer.pseudo}
+                  <div className="wa-thread__sub truncate">
+                    <Icon name="lock" size={9} strokeWidth={2.2} />
+                    <span className="font-mono">@{peer.pseudo}</span>
+                    <span aria-hidden>·</span>
+                    <span>fil privé</span>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  aria-label={favorites.has(active.conv.id) ? "Ne plus suivre cette conversation" : "Suivre cette conversation"}
+                  title={favorites.has(active.conv.id) ? "Ne plus suivre" : "Suivre la conversation"}
+                  aria-pressed={favorites.has(active.conv.id)}
+                  onClick={() => toggleFavorite(active.conv.id)}
+                  className={`mo-press hidden size-9.5 shrink-0 items-center justify-center
+                    rounded-full border-0 transition-colors hover:bg-surface-2 sm:flex
+                    ${favorites.has(active.conv.id) ? "text-signal" : "text-chalk-4 hover:text-chalk"}`}
+                >
+                  <Icon name="star" size={16} fill={favorites.has(active.conv.id) ? "currentColor" : "none"} />
+                </button>
                 <CallButtons
                   scope="direct"
                   contextId={peer.id}
@@ -1269,31 +1395,61 @@ export default function MessagesPage() {
                     if (v) setFind("");
                     return !v;
                   })}
-                  className={`mo-press flex size-(--h-tap) shrink-0 items-center justify-center
-                    border-(--bw-thin) transition-colors
+                  className={`mo-press flex size-9.5 shrink-0 items-center justify-center
+                    rounded-full border-0 transition-colors
                     ${findOpen
-                      ? "border-signal bg-signal text-void"
-                      : "border-line-2/40 text-chalk-4 hover:bg-signal hover:text-void"}`}>
-                  <Icon name="search" size={14} />
+                      ? "bg-signal text-void"
+                      : "text-chalk-4 hover:bg-surface-2 hover:text-chalk"}`}>
+                  <Icon name="search" size={15} />
                 </button>
                 <Link href={`/u/${encodeURIComponent(peer.pseudo)}?tab=posts`} aria-label="Voir les publications" title="Voir les publications"
-                  className="mo-press hidden size-(--h-tap) shrink-0 items-center justify-center border-(--bw-thin) border-line-2/40 text-chalk-4 transition-colors hover:bg-signal hover:text-void sm:flex">
-                  <Icon name="file-text" size={14} />
+                  className="mo-press hidden size-9.5 shrink-0 items-center justify-center rounded-full
+                    border-0 text-chalk-4 transition-colors hover:bg-surface-2 hover:text-chalk md:flex">
+                  <Icon name="file-text" size={15} />
                 </Link>
                 <Link href={`/u/${encodeURIComponent(peer.pseudo)}`} aria-label="Voir le profil"
                   title="Voir le profil"
-                  className="thread-profile-link mo-press flex size-(--h-tap) shrink-0 items-center
-                    justify-center border-(--bw-thin) border-line-2/40 transition-colors
-                    hover:bg-signal">
-                  <Icon name="info" size={14} />
+                  className="thread-profile-link mo-press hidden size-9.5 shrink-0 items-center
+                    justify-center rounded-full border-0 text-chalk-4 transition-colors
+                    hover:bg-surface-2 hover:text-chalk sm:flex">
+                  <Icon name="info" size={15} />
                 </Link>
               </header>
+
+              {pinnedMessage && (
+                <div className="wa-pinbar">
+                  <button
+                    type="button"
+                    className="wa-pinbar__open"
+                    onClick={() =>
+                      document
+                        .getElementById(`dm-msg-${pinnedMessage.id}`)
+                        ?.scrollIntoView({ behavior: "smooth", block: "center" })
+                    }
+                  >
+                    <span className="wa-pinbar__icon"><Icon name="pin" size={13} /></span>
+                    <span className="min-w-0 flex-1 text-left">
+                      <span className="wa-pinbar__label">Message épinglé</span>
+                      <span className="wa-pinbar__text">{previewOf(pinnedMessage.text)}</span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Désépingler ce message"
+                    title="Désépingler"
+                    onClick={() => void togglePin(pinnedMessage.id)}
+                    className="wa-pinbar__close"
+                  >
+                    <Icon name="close" size={13} />
+                  </button>
+                </div>
+              )}
 
               {/* Recherche dans la conversation. Repliée par défaut : un
                   filtre d'affichage, rien de plus — on lit ce qu'on
                   cherche sans quitter le fil. */}
               {findOpen && (
-                <div className="mo-fade flex shrink-0 items-center gap-2 border-b border-line-2 glass-flat px-4 py-2">
+                <div className="wa-findbar mo-fade flex shrink-0 items-center gap-2 px-4 py-2">
                   <Icon name="search" size={14} className="shrink-0 text-chalk-4" />
                   <input
                     ref={focusOnMount}
@@ -1315,7 +1471,18 @@ export default function MessagesPage() {
                 </div>
               )}
 
-              <div className="chat-wall min-h-0 flex-1 overflow-y-auto px-3 pt-3 pb-3">
+              <div
+                ref={wallRef}
+                onScroll={(event) => {
+                  const el = event.currentTarget;
+                  setWallAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 90);
+                }}
+                className="chat-wall wa-chat-wall min-h-0 flex-1 overflow-y-auto px-2.5 pt-3 pb-3 sm:px-6"
+              >
+                <div className="wa-chat-intro">
+                  <Icon name="lock" size={11} strokeWidth={2} />
+                  <span>Ce fil est privé. Seuls toi et {peer.prenom} pouvez le lire.</span>
+                </div>
                 {/* La bande de contexte précède les messages : c'est la
                     première chose qu'on voit en ouvrant une conversation — ce
                     que l'autre fait en ce moment, pour écrire en sachant qui
@@ -1345,12 +1512,28 @@ export default function MessagesPage() {
                   const parent = m.reply_to_id
                     ? (messages ?? []).find((x) => x.id === m.reply_to_id)
                     : null;
+                  const previous = i > 0 ? visible?.[i - 1] : null;
+                  const newDay = !previous || dayStamp(previous.created_at) !== dayStamp(m.created_at);
+                  // Messages consécutifs d'une même personne : on resserre
+                  // l'espace au lieu de répéter le geste d'une bulle isolée.
+                  const grouped =
+                    !newDay &&
+                    Boolean(previous) &&
+                    previous!.author_id === m.author_id &&
+                    new Date(m.created_at).getTime() - new Date(previous!.created_at).getTime() <
+                      5 * 60_000;
 
                   return (
+                    <Fragment key={m.id}>
+                      {newDay && (
+                        <div className="wa-day">
+                          <span>{dayHeading(m.created_at)}</span>
+                        </div>
+                      )}
                     <div
-                      key={m.id}
                       id={`dm-msg-${m.id}`}
-                      className={`${mine ? "mo-msg-in" : "mo-msg-in-alt"} group/message mb-1.5 flex flex-col
+                      className={`${mine ? "mo-msg-in" : "mo-msg-in-alt"} wa-row group/message flex flex-col
+                        ${grouped ? "wa-row--grouped" : ""}
                         ${mine ? "items-end" : "items-start"}`}
                     >
                       {parent && (
@@ -1365,13 +1548,10 @@ export default function MessagesPage() {
                           }
                         />
                       )}
-                      <div className={`dm-message-bubble max-w-[82%] rounded-(--radius-input) border px-3 py-2
+                      <div className={`dm-message-bubble wa-bubble max-w-[84%] px-3 py-2
                         text-13 leading-[1.5] break-words whitespace-pre-wrap
-                        ${m.is_code
-                          ? "border-l-[5px] border-line-2 border-l-signal glass-flat font-mono text-12 leading-[1.6] text-chalk-2"
-                          : mine
-                            ? "border-signal/60 glass-flat text-chalk"
-                            : "border-line-2 glass-flat text-chalk-2"}`}
+                        ${mine ? "wa-bubble--out" : "wa-bubble--in"}
+                        ${m.is_code ? "wa-bubble--code font-mono text-12 leading-[1.6]" : ""}`}
                       >
                         {/* Carte de la story d'origine — le contexte du message. */}
                         {m.story_id && (
@@ -1440,7 +1620,7 @@ export default function MessagesPage() {
                             <span key={j}>{segment.text}</span>
                           ),
                         )}
-                        <div className={`mt-1 text-12 ${mine ? "text-chalk/60" : "text-chalk-4"}`}>
+                        <div className="wa-bubble__meta">
                           {clockTime(m.created_at)}
                           {m.edited_at && (
                             <span
@@ -1531,6 +1711,7 @@ export default function MessagesPage() {
                         </div>
                       )}
                     </div>
+                    </Fragment>
                   );
                 })}
 
@@ -1549,6 +1730,17 @@ export default function MessagesPage() {
                 <div ref={endRef} />
 
               </div>
+              {!wallAtBottom && (
+                <button
+                  type="button"
+                  onClick={scrollToBottom}
+                  aria-label="Revenir aux derniers messages"
+                  className="wa-scroll-bottom"
+                >
+                  <Icon name="chevron-down" size={16} />
+                  <span>Derniers messages</span>
+                </button>
+              )}
               <ComposerBar>
                 {editing && (
                   <div className="mb-1.5 flex items-center gap-2 rounded-(--radius-input)
@@ -1588,7 +1780,10 @@ export default function MessagesPage() {
                 <ChatComposer
                   id="dm-composer"
                   value={text}
-                  onValueChange={setText}
+                  resetKey={composerReset}
+                  onValueChange={(next) => {
+                    textRef.current = next;
+                  }}
                   onSend={() => void send()}
                   attachments={
                     <>
@@ -1623,69 +1818,109 @@ export default function MessagesPage() {
                Il devient un résumé de la boîte : ce qui attend, avec qui,
                depuis quand. Ces chiffres existent déjà (`convs`, `unread`) ;
                ils n'étaient simplement pas montrés ici. */
-            <div className="hidden h-full flex-col gap-5 overflow-y-auto
-              border-l border-line-2 px-6 py-6 shell:flex">
-              <header>
-                <p className="label-micro text-chalk-3">Messagerie</p>
-                <h2 className="mt-2 font-display text-20 font-bold tracking-[-0.02em] text-chalk">
-                    {waiting > 0
-                      ? `${waiting} message${waiting > 1 ? "s" : ""} en attente`
-                      : "Rien à lire"}
-                  </h2>
-                <p className="mt-1.5 max-w-[38ch] text-13 leading-relaxed text-chalk-2">
-                  {waiting > 0
-                    ? "Les fils les plus récents sont en tête de la liste."
-                    : "Ouvre un fil pour répondre, ou écris à quelqu'un depuis le bouton « nouveau message »."}
+            <div className="wa-welcome hidden h-full overflow-y-auto shell:flex">
+              <div className="wa-welcome__inner">
+                <div className="wa-welcome__art" aria-hidden>
+                  <span className="wa-welcome__ring wa-welcome__ring--a" />
+                  <span className="wa-welcome__ring wa-welcome__ring--b" />
+                  <span className="wa-welcome__bubble">
+                    <Icon name="comment" size={28} strokeWidth={1.6} />
+                  </span>
+                  <span className="wa-welcome__spark wa-welcome__spark--a">+</span>
+                  <span className="wa-welcome__spark wa-welcome__spark--b">·</span>
+                </div>
+
+                <p className="wa-welcome__eyebrow">Messagerie DevNet</p>
+                <h2 className="wa-welcome__title">La conversation commence ici.</h2>
+                <p className="wa-welcome__lead">
+                  Choisis un fil à gauche ou ouvre un nouveau message. Tes échanges
+                  restent privés, au même endroit que le reste de ta vie DevNet.
                 </p>
-              </header>
 
-              <section className="rounded-(--radius-card) border border-line-2 bg-surface-2/70 p-4">
-                <p className="label-micro text-signal">DEVNET · ENSEMBLE</p>
-                <p className="mt-2 max-w-[32ch] font-display text-16 font-bold leading-snug text-chalk">Les conversations ne vivent pas isolées.</p>
-                <p className="mt-1.5 text-12 leading-relaxed text-chalk-3">Retrouve les discussions publiques, les groupes et les communautés sans perdre ton fil.</p>
-                <div className="mt-3 grid grid-cols-3 gap-1.5">
-                  <Link href="/feed" className="mo-press flex min-h-16 flex-col justify-between rounded-(--radius-chip) border border-line-2 bg-surface p-2 text-12 font-semibold text-chalk-2 transition-colors hover:border-signal hover:text-signal"><Icon name="activity" size={15} />Fil</Link>
-                  <Link href="/groups" className="mo-press flex min-h-16 flex-col justify-between rounded-(--radius-chip) border border-line-2 bg-surface p-2 text-12 font-semibold text-chalk-2 transition-colors hover:border-signal hover:text-signal"><Icon name="users" size={15} />Groupes</Link>
-                  <Link href="/communities" className="mo-press flex min-h-16 flex-col justify-between rounded-(--radius-chip) border border-line-2 bg-surface p-2 text-12 font-semibold text-chalk-2 transition-colors hover:border-signal hover:text-signal"><Icon name="layers" size={15} />Communautés</Link>
-                </div>
-              </section>
-
-              <section className="border-t border-line-2 pt-3">
-                <h3 className="label-micro mb-2 text-chalk-3">Cette boîte</h3>
-                <div className="-py-1.5">
-                  <RailRow label="conversations" value={convs?.length ?? "—"} />
-                  <RailRow
-                    label="interlocuteurs"
-                    value={new Set((convs ?? []).map((c) => c.other?.id ?? "?")).size}
-                  />
-                  <RailRow label="non lus" value={waiting} tone={waiting > 0 ? "signal" : "muted"} />
-                </div>
-              </section>
-
-              {mostRecent && (
-                <section className="border-t border-line-2 pt-3">
-                  <h3 className="label-micro mb-2 text-chalk-3">Dernier arrivé</h3>
-                  <button
-                    type="button"
-                    onClick={() => setActive(mostRecent)}
-                    className="mo-press flex w-full items-start gap-2.5 rounded-(--radius-chip) border border-line-3 px-2.5 py-2 text-left transition-colors duration-(--d-fast) hover:border-signal"
-                  >
-                    <Avatar
-                      name={mostRecent.other?.prenom ?? "?"}
-                      color={mostRecent.other?.avatar_color}
-                      src={mostRecent.other?.avatar_url}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-13 font-semibold text-chalk">
-                        {mostRecent.other?.prenom ?? "Conversation"}
-                      </span>
-                      <span className="block truncate font-mono text-12 text-chalk-4">
-                        {mostRecent.conv.last_message || "—"}
-                      </span>
-                    </span>
+                <div className="wa-welcome__cta">
+                  <button type="button" onClick={() => setOpenNew(true)} className="wa-welcome__primary">
+                    <Icon name="edit" size={15} />
+                    Nouvelle conversation
                   </button>
+                  {mostRecent && (
+                    <button type="button" onClick={() => setActive(mostRecent)} className="wa-welcome__secondary">
+                      Reprendre avec {mostRecent.other?.prenom ?? "un contact"}
+                      <Icon name="chevron-right" size={14} />
+                    </button>
+                  )}
+                </div>
+
+                <div className="wa-welcome__stats">
+                  <div>
+                    <b>{convs?.length ?? "—"}</b>
+                    <span>conversations</span>
+                  </div>
+                  <div>
+                    <b className={waiting > 0 ? "text-signal" : ""}>{waiting}</b>
+                    <span>non lus</span>
+                  </div>
+                  <div>
+                    <b>{new Set((convs ?? []).map((c) => c.other?.id ?? "?")).size}</b>
+                    <span>interlocuteurs</span>
+                  </div>
+                </div>
+
+                <section className="wa-recent">
+                  <header className="wa-recent__head">
+                    <h3>Récent</h3>
+                    <Link href="/feed">
+                      Le fil public
+                      <Icon name="chevron-right" size={12} />
+                    </Link>
+                  </header>
+                  {(convs ?? []).slice(0, 3).map((c) => (
+                    <button
+                      key={c.conv.id}
+                      type="button"
+                      onClick={() => setActive(c)}
+                      className="wa-conv wa-conv--welcome"
+                    >
+                      <Avatar
+                        name={c.other?.prenom}
+                        color={c.other?.avatar_color}
+                        src={c.other?.avatar_url}
+                        size="md"
+                      />
+                      <span className="wa-conv__main">
+                        <span className="wa-conv__top">
+                          <span className="wa-conv__name">{c.other?.prenom ?? "Conversation"}</span>
+                          {favorites.has(c.conv.id) && (
+                            <Icon name="star" size={11} fill="currentColor" className="text-signal" />
+                          )}
+                        </span>
+                        <span className="wa-conv__preview">{c.conv.last_message || "Nouveau fil"}</span>
+                      </span>
+                      <span className="wa-conv__aside">
+                        {c.conv.last_message_at && (
+                          <span className="wa-conv__time">{clockTime(c.conv.last_message_at)}</span>
+                        )}
+                        {(unreadConvs[c.conv.id] ?? 0) > 0 && <UnreadBadge count={unreadConvs[c.conv.id]} />}
+                      </span>
+                    </button>
+                  ))}
+                  {(convs?.length ?? 0) === 0 && (
+                    <p className="wa-recent__empty">Aucune conversation pour l&apos;instant.</p>
+                  )}
                 </section>
-              )}
+
+                <div className="wa-welcome__links">
+                  <Link href="/groups">Groupes</Link>
+                  <span aria-hidden>·</span>
+                  <Link href="/communities">Communautés</Link>
+                  <span aria-hidden>·</span>
+                  <Link href="/feed">Fil</Link>
+                </div>
+
+                <p className="wa-welcome__foot">
+                  <Icon name="lock" size={11} strokeWidth={2} />
+                  Les messages privés ne sont pas publics. Ils n&apos;apparaissent ni dans le fil ni dans ton profil.
+                </p>
+              </div>
             </div>
           )}
         </section>
@@ -1693,33 +1928,62 @@ export default function MessagesPage() {
         {/* Colonne liste — première colonne sur grand écran ; sur
             mobile, c'est toute la page tant qu'aucune conversation
             n'est ouverte. */}
-        <aside className={`${active ? "hidden" : "block"} shell:block shell:order-1
-          shell:overflow-y-auto`}>
-          <div className="px-(--gutter) pt-2 shell:px-3 shell:pt-2">
-            <div className="mb-3 flex items-center justify-between gap-3 px-0.5">
-              <div>
-                <p className="label-micro text-chalk-4">ESPACE PRIVÉ</p>
-                <h2 className="mt-0.5 font-display text-18 font-bold tracking-[-0.03em] text-chalk">Tes conversations</h2>
+        <aside className={`wa-inbox ${active ? "hidden" : "block"} shell:flex shell:flex-col shell:order-1
+          shell:overflow-hidden`}>
+          <div className="wa-inbox__head">
+            <div className="wa-inbox__identity">
+              <span className="wa-inbox__mark" aria-hidden>
+                <Icon name="comment" size={17} strokeWidth={1.8} />
+              </span>
+              <div className="min-w-0">
+                <p className="wa-inbox__eyebrow">Espace privé</p>
+                <h2 className="wa-inbox__title">Messages</h2>
               </div>
-              <span className="font-mono text-12 tabular-nums text-chalk-4">{convs?.length ?? "—"} FILS</span>
             </div>
-        <input value={search} onChange={(e) => setSearch(e.target.value)}
-          aria-label="Rechercher une conversation"
-          placeholder="Rechercher…"
-            className="mb-3 h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface
-              px-3.5 text-15 shadow-sh-1 placeholder:text-chalk-4
-              focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]" />
-
-          <div className="mb-3 grid grid-cols-2 gap-1 rounded-(--radius-input) border border-line-2 bg-surface-2 p-1" role="group" aria-label="Filtrer les conversations">
-            <button type="button" aria-pressed={inboxFilter === "all"} onClick={() => setInboxFilter("all")}
-              className={`mo-press flex h-9 items-center justify-center gap-2 rounded-(--radius-chip) text-12 font-bold transition-[background,color,box-shadow] ${inboxFilter === "all" ? "bg-surface text-chalk shadow-sh-1" : "text-chalk-4 hover:text-chalk"}`}>
-              Toutes <span className="font-mono text-11 tabular-nums">{convs?.length ?? "—"}</span>
-            </button>
-            <button type="button" aria-pressed={inboxFilter === "unread"} onClick={() => setInboxFilter("unread")}
-              className={`mo-press flex h-9 items-center justify-center gap-2 rounded-(--radius-chip) text-12 font-bold transition-[background,color,box-shadow] ${inboxFilter === "unread" ? "bg-surface text-chalk shadow-sh-1" : "text-chalk-4 hover:text-chalk"}`}>
-              Non lus <span className={`font-mono text-11 tabular-nums ${waiting > 0 ? "text-signal" : ""}`}>{waiting}</span>
+            <button
+              type="button"
+              onClick={() => setOpenNew(true)}
+              className="wa-inbox__new"
+              aria-label="Nouvelle conversation"
+              title="Nouvelle conversation"
+            >
+              <Icon name="edit" size={16} />
             </button>
           </div>
+
+          <div className="wa-search">
+            <Icon name="search" size={15} className="shrink-0" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Rechercher une conversation"
+              placeholder="Rechercher ou démarrer…"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Effacer la recherche"
+                className="wa-search__clear"
+              >
+                <Icon name="close" size={12} />
+              </button>
+            )}
+          </div>
+
+          <div className="wa-filters" role="group" aria-label="Filtrer les conversations">
+            <button type="button" className="wa-filter" aria-pressed={inboxFilter === "all"} onClick={() => setInboxFilter("all")}>
+              Toutes <span>{convs?.length ?? "—"}</span>
+            </button>
+            <button type="button" className="wa-filter" aria-pressed={inboxFilter === "unread"} onClick={() => setInboxFilter("unread")}>
+              Non lus <span className={waiting > 0 ? "wa-filter__hot" : ""}>{waiting}</span>
+            </button>
+            <button type="button" className="wa-filter" aria-pressed={inboxFilter === "favorites"} onClick={() => setInboxFilter("favorites")}>
+              Favoris <span>{favorites.size}</span>
+            </button>
+          </div>
+
+          <div className="wa-inbox__scroll">
 
           {friendRequests.length > 0 && (
             <button
@@ -1745,46 +2009,78 @@ export default function MessagesPage() {
           {visibleConvs === null && <Loading />}
 
           {visibleConvs?.length === 0 && (
-            <EmptyState
-              title={needle ? "Aucun résultat" : inboxFilter === "unread" ? "Tout est à jour" : "Aucune conversation"}
-              hint={needle ? undefined : inboxFilter === "unread" ? "Les nouveaux messages apparaîtront ici." : "Démarre une conversation par le crayon"}
-            />
+            <div className="wa-inbox__empty">
+              <EmptyState
+                title={
+                  needle
+                    ? "Aucun résultat"
+                    : inboxFilter === "unread"
+                      ? "Tout est à jour"
+                      : inboxFilter === "favorites"
+                        ? "Aucun favori"
+                        : "Aucune conversation"
+                }
+                hint={
+                  needle
+                    ? undefined
+                    : inboxFilter === "unread"
+                      ? "Les nouveaux messages apparaîtront ici."
+                      : inboxFilter === "favorites"
+                        ? "Ouvre un fil et touche l’étoile pour le retrouver ici."
+                        : "Démarre une conversation par le bouton en haut à droite."
+                }
+              />
+            </div>
           )}
 
-{visibleConvs?.map((peer, i) => {
-            const { conv, other } = peer;
-            const unread = unreadConvs[conv.id] ?? 0;
+          <div className="wa-conv-list">
+            {visibleConvs?.map((peer, i) => {
+              const { conv, other } = peer;
+              const unread = unreadConvs[conv.id] ?? 0;
+              const favorite = favorites.has(conv.id);
+              const selected = active?.conv.id === conv.id;
 
-            return (
-            <button key={conv.id} type="button" onClick={() => void openConversation(peer)}
-              className={`depth-card mo-rise mb-1.5 flex w-full items-center gap-3
-                rounded-(--radius-card) border glass-flat p-2.5 text-left
-                ${unread > 0 ? "border-signal" : "border-line-2/60"}`}
-              style={{ animationDelay: `${cascade(i)}ms` }}>
-              <Avatar name={other?.prenom} color={other?.avatar_color} src={other?.avatar_url} />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-15 font-bold">
-                    {other?.prenom ?? "Utilisateur"}
+              return (
+                <button
+                  key={conv.id}
+                  type="button"
+                  onClick={() => void openConversation(peer)}
+                  className={`wa-conv wa-conv--row mo-rise ${unread > 0 ? "is-unread" : ""} ${favorite ? "is-favorite" : ""} ${selected ? "is-active" : ""}`}
+                  style={{ animationDelay: `${cascade(i)}ms` }}
+                >
+                  <Avatar
+                    name={other?.prenom}
+                    color={other?.avatar_color}
+                    src={other?.avatar_url}
+                    size="md"
+                    className="wa-conv__avatar"
+                  />
+                  <span className="wa-conv__main">
+                    <span className="wa-conv__top">
+                      <span className="wa-conv__name">{other?.prenom ?? "Utilisateur"}</span>
+                      {other?.verified && <VerifiedBadge tier={badgeFor(other, xpOf(other))} size="sm" />}
+                      {favorite && (
+                        <Icon name="star" size={10} fill="currentColor" className="wa-conv__star" />
+                      )}
+                    </span>
+                    <span className="wa-conv__preview">{conv.last_message || "Nouveau fil"}</span>
                   </span>
-                  {other?.verified && <VerifiedBadge tier={badgeFor(other, xpOf(other))} size="sm" />}
-                </div>
-                <div className="mt-0.5 overflow-hidden text-12 text-chalk-3
-                  text-ellipsis whitespace-nowrap">
-                  {conv.last_message || "…"}
-                </div>
-              </div>
-              <div className="flex shrink-0 flex-col items-end gap-1.5">
-                {conv.last_message_at && (
-                  <span className="text-12 tracking-wide text-chalk-4">
-                    {clockTime(conv.last_message_at)}
+                  <span className="wa-conv__aside">
+                    {conv.last_message_at && (
+                      <span className="wa-conv__time">{clockTime(conv.last_message_at)}</span>
+                    )}
+                    {unread > 0 ? (
+                      <UnreadBadge count={unread} />
+                    ) : (
+                      <span className="wa-conv__quiet" aria-hidden>
+                        <Icon name="check" size={11} />
+                      </span>
+                    )}
                   </span>
-                )}
-                {unread > 0 && <UnreadBadge count={unread} />}
-              </div>
-            </button>
-            );
-          })}
+                </button>
+              );
+            })}
+          </div>
           </div>
         </aside>
       </div>

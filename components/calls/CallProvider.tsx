@@ -10,7 +10,7 @@ import {
 import { useSession } from "@/hooks/useSession";
 import { useToast } from "@/components/Toast";
 import { callTransport, participantFrom, type CallTransport } from "@/lib/calls/transport";
-import { iceServers, iceTransportPolicy, loadTurnServers, mediaMessage, openMedia, sameCall } from "@/lib/calls/media";
+import { capSenders, hasTurnServers, iceServers, iceTransportPolicy, loadTurnServers, lowerPlayoutDelay, mediaMessage, openMedia, sameCall } from "@/lib/calls/media";
 import { useCallPagehide } from "@/lib/calls/pagehide";
 import { useIncomingCalls } from "@/lib/calls/useIncomingCalls";
 import { createSpeakingWatcher } from "@/lib/calls/speaking";
@@ -22,10 +22,24 @@ import type {
   SignalKind,
   StartCallInput,
 } from "@/lib/calls/types";
-import { CallContext, type CallPhase, type CallValue, type PermissionState } from "./CallContext";
+import { CallContext, type CallPhase, type CallValue } from "./CallContext";
 import { useParticipantAdmin } from "./useParticipantAdmin";
 import { useScreenShare } from "./useScreenShare";
+import { useCallDevices } from "./useCallDevices";
 import { CallStage } from "./CallStage";
+
+/**
+ * L'empreinte DTLS distingue une renégociation d'une paire neuve.
+ *
+ * Une offre qui conserve la même empreinte peut être appliquée à la
+ * connexion existante (redémarrage ICE, piste ajoutée). Une empreinte
+ * différente vient d'un nouveau `RTCPeerConnection` : réutiliser l'ancien
+ * laisserait deux transports DTLS face à face, et l’appel resterait noir.
+ */
+function sdpFingerprint(sdp?: string | null): string {
+  const match = /a=fingerprint:([^\r\n]+)/.exec(sdp ?? "");
+  return match?.[1]?.trim() ?? "";
+}
 
 export function CallProvider({ children }: { children: ReactNode }) {
   const { profile } = useSession();
@@ -50,11 +64,6 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const [minimized, setMinimized] = useState(false);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [mediaError, setMediaError] = useState("");
-  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
-  const [selectedMic, setSelectedMic] = useState("");
-  const [selectedCam, setSelectedCam] = useState("");
-  const [permission, setPermission] = useState<PermissionState>("unknown");
-  const [cameraPermission, setCameraPermission] = useState<PermissionState>("unknown");
   const [draftTitle, setDraftTitle] = useState("");
   const [addingGuest, setAddingGuest] = useState(false);
 
@@ -77,10 +86,22 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const speakingRef = useRef(createSpeakingWatcher());
   const pcStartedRef = useRef(new Map<string, number>());
   const mediaStateRef = useRef<CallMediaState>({ micOn: true, camOn: true });
+  const tickBusyRef = useRef(false);
+  /** Après un premier échec, on ne tente plus que le relais : c’est le
+   *  seul chemin qui traverse deux réseaux domestiques ou mobiles. */
+  const forceRelayRef = useRef(false);
+  const relayTriedRef = useRef(false);
   const toastRef = useRef(toast);
   useEffect(() => {
     toastRef.current = toast;
   }, [toast]);
+
+  /* Les identifiants TURN sont courts et changent d'heure en heure. Les
+     charger à l'ouverture de l'application évite de découvrir tard, au
+     milieu d'une négociation, qu'il n'existe encore qu'un serveur STUN. */
+  useEffect(() => {
+    void loadTurnServers();
+  }, []);
 
   const transport = useCallback((): CallTransport => {
     if (!transportRef.current) transportRef.current = callTransport();
@@ -117,6 +138,35 @@ export function CallProvider({ children }: { children: ReactNode }) {
     }
   }, [sendSignal]);
 
+  const {
+    devices,
+    selectedMic,
+    selectedCam,
+    permission,
+    cameraPermission,
+    refreshDevices,
+    queryPermission,
+    setPermission,
+    toggleMic,
+    toggleCam,
+    selectDevice,
+  } = useCallDevices({
+    micOn,
+    camOn,
+    sharing,
+    localRef,
+    outboundVideoRef,
+    pcRef,
+    mediaStateRef,
+    speakingRef,
+    meRef,
+    toastRef,
+    setLocalStream,
+    setMicOn,
+    setCamOn,
+    broadcastMedia,
+  });
+
   const flushIce = useCallback(async (peerId: string) => {
     const pc = pcRef.current.get(peerId);
     if (!pc) return;
@@ -129,7 +179,15 @@ export function CallProvider({ children }: { children: ReactNode }) {
 
   const createPeer = useCallback(
     (peerId: string): RTCPeerConnection => {
-      const pc = new RTCPeerConnection({ iceServers: iceServers(), iceTransportPolicy: iceTransportPolicy() });
+      const pc = new RTCPeerConnection({
+        iceServers: iceServers(),
+        iceTransportPolicy: forceRelayRef.current ? "relay" : iceTransportPolicy(),
+        // Huit candidats préparés d’avance : la première offre n’attend
+        // plus la collecte STUN/TURN avant de partir.
+        iceCandidatePoolSize: 8,
+        bundlePolicy: "max-bundle",
+        rtcpMuxPolicy: "require",
+      });
       const local = localRef.current;
       if (local) {
         for (const track of local.getTracks()) {
@@ -147,11 +205,13 @@ export function CallProvider({ children }: { children: ReactNode }) {
       };
       pc.ontrack = (event) => {
         const stream = event.streams[0] ?? new MediaStream([event.track]);
+        lowerPlayoutDelay(event.receiver);
         setRemoteStreams((current) => ({ ...current, [peerId]: stream }));
         speakingRef.current.watch(peerId, stream);
       };
       pc.onconnectionstatechange = () => {
         setConnectionStates((current) => ({ ...current, [peerId]: pc.connectionState }));
+        if (pc.connectionState === "connected") pcStartedRef.current.set(peerId, Date.now());
       };
       pcRef.current.set(peerId, pc);
       pcStartedRef.current.set(peerId, Date.now());
@@ -173,10 +233,21 @@ export function CallProvider({ children }: { children: ReactNode }) {
       }
       if (signal.kind === "offer") {
         let pc = pcRef.current.get(signal.from);
-        // Une offre reçue sur une connexion déjà engagée (glare, ou reprise
-        // après un échec) repart d'une connexion neuve : empiler deux
-        // négociations sur la même paire laisse la seconde sans réponse.
-        if (pc && (pc.signalingState !== "stable" || pc.connectionState === "failed")) {
+        const offer = signal.payload as RTCSessionDescriptionInit;
+        const previous = pc?.remoteDescription?.sdp ?? "";
+        const fingerprint = sdpFingerprint(offer.sdp);
+        // Même empreinte : c’est une renégociation ou un redémarrage ICE,
+        // la connexion existante doit la recevoir. Empreinte différente :
+        // l’autre côté a créé une paire neuve (reprise, changement de
+        // réseau), l’ancienne ne peut plus lui répondre.
+        const freshPair = Boolean(
+          pc &&
+            previous &&
+            fingerprint &&
+            fingerprint !== sdpFingerprint(previous),
+        );
+        if (pc && pc.signalingState === "have-local-offer") return;
+        if (pc && (pc.signalingState === "closed" || freshPair)) {
           pc.close();
           pcRef.current.delete(signal.from);
           pcStartedRef.current.delete(signal.from);
@@ -191,10 +262,11 @@ export function CallProvider({ children }: { children: ReactNode }) {
         await loadTurnServers();
         pc = pc ?? createPeer(signal.from);
         if (pc.signalingState !== "stable") return;
-        await pc.setRemoteDescription(signal.payload as RTCSessionDescriptionInit);
+        await pc.setRemoteDescription(offer);
         await flushIce(signal.from);
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
+        void capSenders(pc);
         await sendSignal(signal.from, "answer", {
           type: answer.type,
           sdp: answer.sdp,
@@ -225,11 +297,12 @@ export function CallProvider({ children }: { children: ReactNode }) {
   );
 
   const negotiate = useCallback(
-    async (peerId: string) => {
+    async (peerId: string, iceRestart = false) => {
       const pc = pcRef.current.get(peerId);
       if (!pc || pc.signalingState !== "stable") return;
-      const offer = await pc.createOffer();
+      const offer = await pc.createOffer({ iceRestart });
       await pc.setLocalDescription(offer);
+      void capSenders(pc);
       await sendSignal(peerId, "offer", { type: offer.type, sdp: offer.sdp });
     },
     [sendSignal],
@@ -252,25 +325,47 @@ export function CallProvider({ children }: { children: ReactNode }) {
           continue;
         }
         // Une offre perdue (ou un réseau qui change) ne doit pas laisser la
-        // tuile sur « connexion… » indéfiniment : l'initiateur rejoue.
+        // tuile sur « connexion… » indéfiniment. On redémarre ICE sur la
+        // même paire : fermer la connexion pour la recréer laissait l’autre
+        // côté répondre depuis un transport DTLS périmé, et les deux tuiles
+        // restaient noires alors que les candidats relay circulaient.
         const started = pcStartedRef.current.get(participant.userId) ?? Date.now();
+        // Huit secondes suffisent pour un établissement direct entre
+        // continents ; au-delà, le relais est plus rapide que l’attente.
+        // Après une première bascule, on laisse douze secondes au relais.
+        const limit = relayTriedRef.current ? 12_000 : 5_000;
         const stuck =
           pc.connectionState === "failed" ||
           ((pc.connectionState === "new" || pc.connectionState === "connecting") &&
-            Date.now() - started > 12_000);
+            Date.now() - started > limit);
         if (!stuck) continue;
-        pc.close();
-        pcRef.current.delete(participant.userId);
-        pcStartedRef.current.delete(participant.userId);
-        speakingRef.current.forget(participant.userId);
-        setRemoteStreams((streams) => {
-          const next = { ...streams };
-          delete next[participant.userId];
-          return next;
-        });
-        await loadTurnServers();
-        createPeer(participant.userId);
-        await negotiate(participant.userId);
+        // Premier échec : paire neuve, relais uniquement. C’est le chemin
+        // qui fonctionne entre deux réseaux différents (CGNAT, mobile,
+        // continents). L’empreinte DTLS change, donc l’autre côté recrée
+        // aussi sa paire au lieu de répondre depuis l’ancienne.
+        if (!relayTriedRef.current && hasTurnServers()) {
+          relayTriedRef.current = true;
+          forceRelayRef.current = true;
+          pc.close();
+          pcRef.current.delete(participant.userId);
+          pcStartedRef.current.delete(participant.userId);
+          pendingIceRef.current.delete(participant.userId);
+          speakingRef.current.forget(participant.userId);
+          setRemoteStreams((streams) => {
+            const next = { ...streams };
+            delete next[participant.userId];
+            return next;
+          });
+          await loadTurnServers();
+          createPeer(participant.userId);
+          await negotiate(participant.userId);
+          continue;
+        }
+        // Ensuite, on garde la même paire et on redémarre ICE : une
+        // recréation en boucle empêcherait la négociation d’aboutir.
+        pcStartedRef.current.set(participant.userId, Date.now());
+        pc.restartIce();
+        await negotiate(participant.userId, true);
       }
       for (const [peerId, pc] of [...pcRef.current]) {
         if (!joined.some((participant) => participant.userId === peerId)) {
@@ -290,7 +385,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
   );
 
   const stopEverything = useCallback(() => {
-    if (pollRef.current) window.clearInterval(pollRef.current);
+    if (pollRef.current) window.clearTimeout(pollRef.current);
     if (ringRef.current) window.clearTimeout(ringRef.current);
     if (incomingTimerRef.current) window.clearTimeout(incomingTimerRef.current);
     pollRef.current = null;
@@ -306,6 +401,8 @@ export function CallProvider({ children }: { children: ReactNode }) {
     screenRef.current = null;
     outboundVideoRef.current = null;
     signalCursorRef.current = 0;
+    relayTriedRef.current = false;
+    forceRelayRef.current = false;
     speakingRef.current.stop();
   }, []);
 
@@ -367,6 +464,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
     const current = callRef.current;
     const me = meRef.current;
     if (!current || !me) return;
+    // Un tour peut durer plus de 700 ms : sans ce verrou, deux lectures
+    // concurrentes rejouent les mêmes offres et créent deux paires.
+    if (tickBusyRef.current) return;
+    tickBusyRef.current = true;
     try {
       const fresh = await transport().get(current.id);
       if (!fresh) {
@@ -400,55 +501,38 @@ export function CallProvider({ children }: { children: ReactNode }) {
       await syncPeers(fresh);
     } catch {
       /* réseau instable : le prochain tour réessaie */
+    } finally {
+      tickBusyRef.current = false;
     }
   }, [finish, handleSignal, setCallBoth, setPhaseBoth, syncPeers, transport]);
 
   const startPolling = useCallback(
     (callId: string) => {
-      if (pollRef.current) window.clearInterval(pollRef.current);
+      if (pollRef.current) window.clearTimeout(pollRef.current);
       void (async () => {
         signalCursorRef.current = 0;
         await tick();
         if (callRef.current?.id !== callId) return;
-        pollRef.current = window.setInterval(() => {
-          if (callRef.current?.id === callId) void tick();
-        }, 700);
+        // Pendant la négociation, chaque tour de 700 ms ajoutait jusqu’à
+        // une seconde au démarrage (offre, réponse, ICE). On sonde vite
+        // tant que la paire n’est pas établie, puis on ralentit : une
+        // conversation active n’a pas besoin de six requêtes par seconde.
+        const loop = async () => {
+          if (callRef.current?.id !== callId) return;
+          await tick();
+          if (callRef.current?.id !== callId) return;
+          const connected =
+            pcRef.current.size > 0 &&
+            [...pcRef.current.values()].every(
+              (pc) => pc.connectionState === "connected",
+            );
+          pollRef.current = window.setTimeout(loop, connected ? 900 : 300);
+        };
+        pollRef.current = window.setTimeout(loop, 250);
       })();
     },
     [tick],
   );
-
-  const refreshDevices = useCallback(async () => {
-    try {
-      const list = await navigator.mediaDevices.enumerateDevices();
-      setDevices(list);
-      const mic = list.find((device) => device.kind === "audioinput" && device.deviceId);
-      const cam = list.find((device) => device.kind === "videoinput" && device.deviceId);
-      setSelectedMic((value) => value || mic?.deviceId || "");
-      setSelectedCam((value) => value || cam?.deviceId || "");
-    } catch {
-      /* énumération indisponible : la feuille appareils reste vide */
-    }
-  }, []);
-
-  const queryPermission = useCallback(async () => {
-    try {
-      const permissionApi = navigator.permissions;
-      if (!permissionApi?.query) return;
-      // Safari ne connaît pas toujours `camera` : une requête qui échoue
-      // ne doit pas effacer l'état du micro, déjà lisible.
-      const [mic, camera] = await Promise.allSettled([
-        permissionApi.query({ name: "microphone" as PermissionName }),
-        permissionApi.query({ name: "camera" as PermissionName }),
-      ]);
-      if (mic.status === "fulfilled") setPermission(mic.value.state as PermissionState);
-      if (camera.status === "fulfilled") {
-        setCameraPermission(camera.value.state as PermissionState);
-      }
-    } catch {
-      setPermission("unknown");
-    }
-  }, []);
 
   const requestMedia = useCallback(
     async (wanted: CallKind): Promise<MediaStream | null> => {
@@ -490,7 +574,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
         return null;
       }
     },
-    [refreshDevices, setPhaseBoth],
+    [refreshDevices, setPermission, setPhaseBoth],
   );
 
   const connect = useCallback(
@@ -628,77 +712,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
     }
   }, [finish]);
 
-  const toggleMic = useCallback(() => {
-    const stream = localRef.current;
-    if (!stream) return;
-    const next = !micOn;
-    stream.getAudioTracks().forEach((track) => {
-      track.enabled = next;
-    });
-    mediaStateRef.current = { ...mediaStateRef.current, micOn: next };
-    setMicOn(next);
-    broadcastMedia();
-  }, [broadcastMedia, micOn]);
-
-  const toggleCam = useCallback(() => {
-    const stream = localRef.current;
-    if (!stream) return;
-    const tracks = stream.getVideoTracks();
-    if (tracks.length === 0) {
-      toastRef.current("Aucune caméra n’est active sur cet appel.", "err");
-      return;
-    }
-    const next = !camOn;
-    tracks.forEach((track) => {
-      track.enabled = next;
-    });
-    mediaStateRef.current = { ...mediaStateRef.current, camOn: next };
-    setCamOn(next);
-    broadcastMedia();
-  }, [broadcastMedia, camOn]);
-
   const { toggleShare } = useScreenShare({
     kind, sharing, screenRef, localRef, outboundVideoRef, pcRef,
     setScreenStream, setSharing, toastRef,
   });
-
-  const selectDevice = useCallback(
-    async (target: "mic" | "cam", deviceId: string) => {
-      if (!deviceId) return;
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: target === "mic" ? { deviceId: { exact: deviceId } } : false,
-          video:
-            target === "cam"
-              ? { deviceId: { exact: deviceId }, width: { ideal: 1280 } }
-              : false,
-        });
-        const track = target === "mic" ? stream.getAudioTracks()[0] : stream.getVideoTracks()[0];
-        if (!track) return;
-        const current = localRef.current;
-        if (!current) return;
-        const old = target === "mic" ? current.getAudioTracks()[0] : current.getVideoTracks()[0];
-        if (old) {
-          current.removeTrack(old);
-          old.stop();
-        }
-        current.addTrack(track);
-        for (const pc of pcRef.current.values()) {
-          const sender = pc.getSenders().find((item) => item.track?.kind === track.kind);
-          if (sender) await sender.replaceTrack(track).catch(() => undefined);
-          else if (target === "cam" && !sharing) pc.addTrack(track, current);
-        }
-        if (target === "cam" && !sharing) outboundVideoRef.current = track;
-        if (target === "mic") speakingRef.current.watch(meRef.current?.userId ?? "me", current);
-        setLocalStream(new MediaStream(current.getTracks()));
-        if (target === "mic") setSelectedMic(deviceId);
-        else setSelectedCam(deviceId);
-      } catch {
-        toastRef.current("Impossible de basculer sur cet appareil.", "err");
-      }
-    },
-    [sharing],
-  );
 
   const minimize = useCallback(() => {
     if (phaseRef.current === "active" || phaseRef.current === "outgoing") setMinimized(true);

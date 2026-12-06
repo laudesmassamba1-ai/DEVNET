@@ -425,7 +425,7 @@ export function VoiceNoteButton({
         aria-label="Enregistrer une note vocale"
         aria-haspopup="dialog"
         title={disabled ? "Choisis une conversation" : "Enregistrer une note vocale"}
-        className="mo-press flex size-(--h-input) shrink-0 items-center
+        className="message-attach message-attach--voice mo-press flex size-(--h-input) shrink-0 items-center
           justify-center rounded-[var(--radius-pill)] border border-line-3 bg-surface
           text-chalk-4 transition-colors hover:text-signal disabled:opacity-40"
       >
