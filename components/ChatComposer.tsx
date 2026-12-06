@@ -134,7 +134,11 @@ export function ChatComposer({
           justify-center rounded-[var(--radius-pill)] border border-signal
           bg-signal text-void shadow-(--shadow-action) disabled:opacity-40"
       >
-        <Icon name="send" size={18} strokeWidth={2} />
+        {/* La flèche décolle quand l'envoi part : le geste du clic a sa
+            réponse dans le glyphe, avant même que la bulle n'arrive. */}
+        <span className={sending ? "mo-launch" : "inline-flex"}>
+          <Icon name="send" size={18} strokeWidth={2} />
+        </span>
       </button>
     </div>
   );

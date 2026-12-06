@@ -155,7 +155,7 @@ function Moderation() {
                       type="button"
                       onClick={() => void decide(report.id, "resolved")}
                       disabled={busyId === report.id}
-                      className="min-h-(--h-tap) rounded-(--radius-input) border border-signal/50 px-3
+                      className="min-h-(--h-tap) rounded-(--radius-input) border border-signal px-3
                         text-12 font-semibold text-signal hover:bg-signal/10 disabled:opacity-40"
                     >
                       Traiter

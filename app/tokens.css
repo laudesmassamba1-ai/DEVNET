@@ -157,6 +157,34 @@
   --heat-1: #3A352D;
   --heat-2: #8A7F6E;
   --heat-3: #EFEAE0;
+
+  /* ── Profondeur ───────────────────────────────────────────────────
+     Sur l'encre, une ombre n'existe que si elle est **plus sombre que
+     le fond** : du noir franc, et une portée longue — c'est la seule
+     façon de creuser. Chaque palier porte un liseré interne clair : sur
+     du noir, un objet n'a pas d'arête sans cette lumière rasante.
+
+     Les `--shadow-sh-*` de `globals.css` pointent ici. */
+  --elev-1:
+    inset 0 1px 0 rgb(255 255 255 / 4%),
+    0 1px 1px rgb(0 0 0 / 45%),
+    0 2px 8px -2px rgb(0 0 0 / 50%);
+  --elev-2:
+    inset 0 1px 0 rgb(255 255 255 / 5%),
+    0 2px 6px -2px rgb(0 0 0 / 45%),
+    0 12px 28px -12px rgb(0 0 0 / 65%);
+  --elev-3:
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 6px 14px -4px rgb(0 0 0 / 50%),
+    0 30px 64px -24px rgb(0 0 0 / 75%);
+  --elev-action:
+    inset 0 1px 0 rgb(255 255 255 / 8%),
+    0 1px 1px rgb(0 0 0 / 50%),
+    0 4px 12px -4px rgb(0 0 0 / 55%);
+  --elev-lift:
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 3px 8px -3px rgb(0 0 0 / 45%),
+    0 22px 48px -20px rgb(0 0 0 / 65%);
 }
 
 [data-theme="charte"] {
@@ -234,6 +262,39 @@
      déclarée une fois ici pour que la peinture de l'app reste sans
      couleur en dur. */
   --masque-encre: #000;
+
+  /* ── Profondeur du papier ─────────────────────────────────────────
+     Une feuille posée sur une autre ne fait pas de nuage : elle fait une
+     **arête** et un **contact**. L'échelle ci-dessous emploie deux
+     couches d'encre très diluée (contact court + portée longue) et un
+     liseré interne blanc qui éclaire le bord haut — c'est lui qui donne
+     l'épaisseur, sans halo coloré, donc sans sortir de la charte.
+
+     Les valeurs restent dans l'encre chaude du thème, jamais dans un
+     gris neutre : une ombre grise sur du papier crème se lit comme une
+     salissure. */
+  --elev-1:
+    inset 0 1px 0 rgb(255 255 255 / 85%),
+    0 1px 1px rgb(38 33 26 / 6%),
+    0 2px 6px -2px rgb(38 33 26 / 10%);
+  --elev-2:
+    inset 0 1px 0 rgb(255 255 255 / 85%),
+    0 2px 5px -2px rgb(38 33 26 / 8%),
+    0 12px 26px -12px rgb(38 33 26 / 18%);
+  --elev-3:
+    inset 0 1px 0 rgb(255 255 255 / 90%),
+    0 4px 10px -4px rgb(38 33 26 / 10%),
+    0 28px 56px -24px rgb(38 33 26 / 26%);
+  /* L'action est un plein rouge : son liseré est plus franc (22 %), sinon
+     le bord se confond avec le fond de la page. */
+  --elev-action:
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    0 1px 1px rgb(38 33 26 / 10%),
+    0 3px 10px -4px rgb(38 33 26 / 16%);
+  --elev-lift:
+    inset 0 1px 0 rgb(255 255 255 / 90%),
+    0 3px 8px -3px rgb(38 33 26 / 12%),
+    0 22px 46px -20px rgb(38 33 26 / 28%);
 }
 [data-theme="classique"] {
   /* ── Le classique : l'orange sur le noir ────────────────────────────
@@ -330,9 +391,24 @@
   --radius-card:  14px;
   --radius-pill:  999px;
 
-  --shadow-sh-1:  0 1px 2px rgb(0 0 0 / 40%);
-  --shadow-sh-2:  0 2px 12px rgb(0 0 0 / 45%);
-  --shadow-sh-3:  0 10px 30px rgb(0 0 0 / 55%);
-  --shadow-action: 0 2px 8px rgb(0 0 0 / 45%);
-  --shadow-lift-2: 0 14px 36px rgb(0 0 0 / 60%);
+  --elev-1:
+    inset 0 1px 0 rgb(255 255 255 / 4%),
+    0 1px 2px rgb(0 0 0 / 45%),
+    0 3px 10px -3px rgb(0 0 0 / 55%);
+  --elev-2:
+    inset 0 1px 0 rgb(255 255 255 / 5%),
+    0 2px 12px rgb(0 0 0 / 50%),
+    0 14px 30px -14px rgb(0 0 0 / 60%);
+  --elev-3:
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 10px 30px rgb(0 0 0 / 55%),
+    0 32px 70px -28px rgb(0 0 0 / 70%);
+  --elev-action:
+    inset 0 1px 0 rgb(255 255 255 / 10%),
+    0 2px 8px rgb(0 0 0 / 50%),
+    0 6px 16px -6px rgb(0 0 0 / 55%);
+  --elev-lift:
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 14px 36px rgb(0 0 0 / 60%),
+    0 36px 74px -30px rgb(0 0 0 / 75%);
 }

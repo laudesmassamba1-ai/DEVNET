@@ -50,7 +50,6 @@ import {
   Image,
   Info,
   Keyboard,
-  Lightning,
   Link,
   List,
   ListBullets,
@@ -65,7 +64,6 @@ import {
   Moon,
   Newspaper,
   Package,
-  PaperPlaneRight,
   Pause,
   PenNib,
   PencilSimple,
@@ -187,7 +185,14 @@ export const PHOSPHOR: Record<string, PhosphorGlyph> = {
   reply: ArrowUpRight,
   repost: ArrowsClockwise,
   search: MagnifyingGlass,
-  send: PaperPlaneRight,
+  /* L'avion en papier était le symbole le plus daté de l'interface : un
+     pictogramme de courriel de 1998, illisible à 14 px et penché vers la
+     droite comme pour fuir le bouton. La flèche montante dit la même
+     chose en un geste — on envoie **vers** le fil — et, en graisse
+     pleine, elle tient dans le bouton rouge rond sans jamais le déborder.
+     C'est aussi la flèche de l'envoi des messageries contemporaines :
+     aucun apprentissage. */
+  send: ArrowUp,
   server: HardDrive,
   settings: Gear,
   share: ShareNetwork,
@@ -220,7 +225,12 @@ export const PHOSPHOR: Record<string, PhosphorGlyph> = {
   "volume-off": SpeakerX,
   wrench: Wrench,
   close: X,
-  bolt: Lightning,
+  /* L'éclair servait de puce « exécuter » et de badge « démo ». Debout sur
+     sa pointe, il ne disait rien : lance-t-il un programme, ou signale-t-il
+     une panne d'électricité ? Le triangle de lecture est le signe universel
+     du démarrage, depuis les magnétoscopes ; il se lit à 9 px comme à
+     20 px, et il a un sens — ça avance. */
+  bolt: Play,
   hash: Hash,
   tag: Tag,
   warn: Warning,

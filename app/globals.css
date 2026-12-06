@@ -85,11 +85,30 @@ fieldset { min-inline-size: 0; }
   --font-sans:    var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono:    var(--font-jetbrains), ui-monospace, monospace;
 
-  /* Aucune ombre : la profondeur vient des surfaces et des filets. */
-  --shadow-sh-1:  none;
-  --shadow-sh-2:  none;
-  --shadow-sh-3:  none;
-  --shadow-action: none;
+  /* ── Profondeur ────────────────────────────────────────────────────
+     Une ombre se lit à deux couches : un **contact** court qui dit que
+     la surface touche le fond, et une **portée** longue et diffuse qui
+     dit de combien elle s'en écarte. Une couche seule donne soit une
+     tache (contact), soit un nuage (portée).
+
+     L'échelle monte avec la hauteur réelle : `sh-1` une ligne posée,
+     `sh-2` un menu ou une carte qu'on soulève, `sh-3` une feuille ou une
+     modale — les seules à s'écarter franchement du fond. Le liseré
+     interne (`inset 0 1px 0`) est la lumière rasante du bord haut :
+     sans lui, une surface sombre sur du noir n'a pas d'arête, elle flotte
+     dans un flou noir.
+
+     Ces entrées sont des **alias**, comme les couleurs : Tailwind fige
+     la valeur d'un utilitaire `shadow-*` au moment du build. Une ombre
+     écrite ici en clair s'imprimerait donc dans tous les thèmes, et la
+     surcharge de `app/tokens.css` n'aurait aucun effet — vérifié dans le
+     navigateur, la carte de thème gardait l'ombre sombre sur du papier.
+     En pointant `var(--elev-*)`, l'utilitaire transporte la référence et
+     se résout selon le thème de l'élément. */
+  --shadow-sh-1: var(--elev-1);
+  --shadow-sh-2: var(--elev-2);
+  --shadow-sh-3: var(--elev-3);
+  --shadow-action: var(--elev-action);
   --shadow-inset-signal: inset 0 -3px 0 var(--or);
 
   /* ── Profondeur ─────────────────────────────────────────────────
@@ -99,7 +118,7 @@ fieldset { min-inline-size: 0; }
 
      Un seul palier : `lift-1` existait aussi, mais rien ne
      l'utilisait — un jeton non employé est une classe morte. */
-  --shadow-lift-2: none;
+  --shadow-lift-2: var(--elev-lift);
   /* Anneau de focus : deux pixels de fond, puis deux pixels d'orange.
      Il n'est jamais supprimé, seulement décalé du fond. */
   --shadow-ring-signal: 0 0 0 2px var(--bg), 0 0 0 4px var(--or);
@@ -113,8 +132,8 @@ fieldset { min-inline-size: 0; }
   --glass-sheen:          none;
   --glass-rim:            none;
   --color-edge:           var(--color-line-2);
-  --shadow-drop:          none;
-  --shadow-drop-lg:       var(--shadow-sh-1);
+  --shadow-drop:          var(--elev-2);
+  --shadow-drop-lg:       var(--elev-3);
   --overlay-veil-bg:  var(--overlay-veil);
   --overlay-blur:     none;
   --overlay-frost-bg: var(--color-surface);
@@ -533,6 +552,10 @@ fieldset { min-inline-size: 0; }
   padding: 0 24px;
   border-bottom: 1px solid var(--bl);
   background: var(--s1);
+  /* Le fil sous la barre marque la coupe ; l'ombre dit laquelle des deux
+     matières passe devant. Sans elle, une barre collante et le contenu
+     qui glisse dessous paraissaient sur le même plan. */
+  box-shadow: var(--shadow-sh-1);
 }
 .da-topbar__menu {
   display: flex;
@@ -1465,6 +1488,14 @@ body:has(.da-app) {
   to   { opacity: 0; transform: translateY(10px); }
 }
 
+/* Le départ de la flèche d'envoi : elle quitte le bouton par le haut, dans
+   le sens du fil qu'elle rejoint. 120 % de sa hauteur suffisent à sortir
+   du cercle sans emporter le bouton avec elle. */
+@keyframes launchUp {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to   { opacity: 0; transform: translateY(-120%) scale(0.75); }
+}
+
 /* Compression d'un bouton pressé. Le mouvement est un *enfoncement* : il
    suit la direction de l'ombre dure, donc les deux axes. */
 @keyframes pressDown {
@@ -2071,6 +2102,10 @@ body:has(.da-app) {
 @utility glass-strong {
   background-color: var(--color-surface);
   border-bottom: 1px solid var(--color-edge);
+  /* Une barre qui colle au bord **surplombe** ce qui défile dessous :
+     l'ombre ne décore pas, elle dit la hauteur relative. Une seule
+     couche, portée courte — la même que la carte posée. */
+  box-shadow: var(--shadow-sh-1);
 }
 
 @utility glass-flat {
@@ -2230,6 +2265,13 @@ input[type="search"]::-webkit-search-decoration {
 
 /* Sortie */
 @utility mo-exit { animation: exitSlide var(--d-fast) var(--ease-entrance) both; }
+
+/* L'envoi décolle : la flèche monte et s'efface pendant que le message
+   part. C'est la seule animation du produit qui **fait disparaître** un
+   glyphe au lieu de changer son état : elle répond au geste de l'envoi,
+   une seule fois, et le retour du bouton au repos se fait tout seul
+   quand `sending` retombe. */
+@utility mo-launch { animation: launchUp var(--d-fast) var(--ease-gravity) both; }
 
 /* Interactions — en transition, pas en keyframe : une réponse au survol
    doit pouvoir être interrompue sans état intermédiaire figé. */

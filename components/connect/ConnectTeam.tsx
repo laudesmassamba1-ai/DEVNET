@@ -177,7 +177,7 @@ export function ConnectTeam() {
                       type="button"
                       onClick={() => void change(account.id, "grant", `@${account.pseudo}`)}
                       disabled={busyId === account.id}
-                      className="min-h-(--h-tap) shrink-0 rounded-(--radius-input) border border-signal/50
+                      className="min-h-(--h-tap) shrink-0 rounded-(--radius-input) border border-signal
                         px-3 text-12 font-semibold text-signal hover:bg-signal/10 disabled:opacity-40"
                     >
                       Nommer

@@ -50,6 +50,7 @@ mérité).
 | `mo-soft` | hiérarchie | Surface unique, coût de filtre payé une fois. |
 | `mo-rotate` | plaisir | Marque. |
 | `mo-exit` | feedback | Sortie. |
+| `mo-launch` | feedback | Départ de la flèche d'envoi : elle quitte le bouton par le haut et s'efface. Une seule fois, au clic qui envoie. |
 | `mo-pop` | feedback | Valeur qui change. |
 | `mo-grow` | feedback | Progression (barre, anneau). |
 | `mo-press` | feedback | Cible tactile : compression de 1 px. |

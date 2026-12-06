@@ -132,7 +132,7 @@ export default function AdminPage() {
           <Link
             href="/connect"
             className="ml-auto inline-flex min-h-(--h-tap) items-center gap-1.5 rounded-(--radius-input)
-              border border-signal/50 px-2.5 text-12 font-semibold text-signal hover:bg-signal/10"
+              border border-signal px-2.5 text-12 font-semibold text-signal hover:bg-signal/10"
           >
             <Icon name="target" size={14} />
             Connect

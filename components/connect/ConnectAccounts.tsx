@@ -337,7 +337,7 @@ export function ConnectAccounts() {
                               setConfirmPseudo("");
                             }}
                             aria-label={`Supprimer le compte de ${account.prenom}`}
-                            className="min-h-(--h-tap) rounded-(--radius-input) border border-danger/40 px-2.5
+                            className="min-h-(--h-tap) rounded-(--radius-input) border border-danger px-2.5
                               text-danger hover:bg-danger/10"
                           >
                             <Icon name="trash" size={14} />

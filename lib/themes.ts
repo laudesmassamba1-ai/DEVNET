@@ -45,7 +45,7 @@ export const THEMES: readonly ThemeDef[] = [
     name: "Charte",
     tagline: "Papier chaud, encre franche, un seul rouge",
     description:
-      "Le thème actuel de DevNet : des angles droits, pas d’ombre, et le rouge réservé à ce qui agit.",
+      "Le thème actuel de DevNet : angles droits, ombres d’encre à peine posées — le papier se soulève, il ne brille pas — et le rouge réservé à ce qui agit.",
   },
   {
     id: "classique",

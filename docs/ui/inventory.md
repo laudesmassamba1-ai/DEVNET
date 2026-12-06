@@ -164,8 +164,12 @@ Constats :
 
 - Espacement : 4, 8, 12, 16, 24, 32 px ; gouttière 16 px.
 - Rayons : 6 px (champ/commande), 10 px (panneau/carte).
-- Filets : 1 px, 1,5 px, accent 3 px. Une seule ombre neutre, réservée aux
-  feuilles et menus.
+- Filets : 1 px, 1,5 px, accent 3 px. Une échelle d'ombres à trois
+  paliers (`--elev-1` posée, `--elev-2` soulevée, `--elev-3` feuille et
+  modale), chacune en deux couches — un contact court et une portée
+  longue — plus un liseré interne qui éclaire le bord haut. Chaque thème
+  relit les mêmes paliers avec sa matière (encre sombre, papier, noir
+  chaud).
 - Hauteurs : en-tête 56 px, barre d'état 22 px, barre basse 60 px, cible
   tactile 44 px.
 - Points de rupture : `shell` 880 px, `wide` 1440 px — des capacités de
