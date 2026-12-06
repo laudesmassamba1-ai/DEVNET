@@ -4,6 +4,7 @@ import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AppShell, IconButton } from "@/components/AppShell";
+import { CallButtons, participantsFromUsers } from "@/components/calls/CallButtons";
 import { Icon, asIconName } from "@/components/Icon";
 import { Avatar, EmptyState, Loading, PrimaryButton } from "@/components/Avatar";
 import { Sheet } from "@/components/Sheet";
@@ -898,10 +899,22 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5">
+                {group ? (
+                  <CallButtons
+                    scope="group"
+                    contextId={group.id}
+                    title={group.name}
+                    participants={participantsFromUsers(
+                      (members ?? []).flatMap((member) => (member.user ? [member.user] : [])),
+                    )}
+                  />
+                ) : null}
                 <IconButton label="Membres du groupe" name="groups"
                   onClick={() => setOpenMembers(true)} />
-                <IconButton label="Nouveau canal" name="plus"
-                  onClick={() => setOpenNew(true)} />
+                <span className="hidden sm:block">
+                  <IconButton label="Nouveau canal" name="plus"
+                    onClick={() => setOpenNew(true)} />
+                </span>
               </div>
             </div>
 

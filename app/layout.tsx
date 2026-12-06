@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Space_Grotesk as SpaceGrotesk } from "next/font/google";
 import Script from "next/script";
 import { BackendGate } from "@/components/BackendGate";
+import { CallProvider } from "@/components/calls/CallProvider";
 import { CookieConsent } from "@/components/CookieConsent";
 import { EventPump } from "@/components/EventPump";
 import { EquerreSprite } from "@/components/icons/EquerreSprite";
@@ -215,6 +216,7 @@ export default function RootLayout({
         </Script>
         <ToastProvider>
           <SessionProvider>
+            <CallProvider>
             <ThemeSync />
             <PwaManager>
               <RouteWarmup />
@@ -228,6 +230,7 @@ export default function RootLayout({
                 <CookieConsent />
               </TourProvider>
             </PwaManager>
+            </CallProvider>
           </SessionProvider>
         </ToastProvider>
       </body>

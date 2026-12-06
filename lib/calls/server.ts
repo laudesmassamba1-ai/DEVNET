@@ -1,0 +1,381 @@
+import type { Pool } from "pg";
+import type {
+  CallKind,
+  CallParticipant,
+  CallScope,
+  CallSession,
+  CallSignal,
+  SignalKind,
+} from "./types";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuid(value: string): boolean {
+  return UUID.test(value);
+}
+
+type Row = {
+  id: string;
+  scope: CallScope;
+  context_id: string;
+  kind: CallKind;
+  status: CallSession["status"];
+  created_by: string;
+  created_at: string;
+  ended_at: string | null;
+  group_title: string | null;
+  user_id: string;
+  state: CallParticipant["state"];
+  joined_at: string | null;
+  prenom: string;
+  pseudo: string;
+  avatar_color: string;
+  avatar_url: string | null;
+};
+
+/** Charge des appels complets et ne rend que les participants publics. */
+export async function loadCalls(
+  pool: Pool,
+  ids: string[],
+  viewerId: string,
+): Promise<CallSession[]> {
+  if (ids.length === 0) return [];
+  const { rows } = await pool.query<Row>(
+    `
+    select c.id::text as id, c.scope, c.context_id, c.kind, c.status,
+           c.created_by::text as created_by, c.created_at::text as created_at,
+           c.ended_at::text as ended_at, g.name as group_title,
+           cp.user_id::text as user_id, cp.state,
+           cp.joined_at::text as joined_at,
+           u.prenom, u.pseudo, u.avatar_color, u.avatar_url
+      from public.calls c
+      left join public.groups g on g.id::text = c.context_id
+      join public.call_participants cp on cp.call_id = c.id
+      join public.users u on u.id = cp.user_id
+     where c.id = any($1::uuid[])
+     order by c.created_at desc, u.prenom asc
+    `,
+    [ids],
+  );
+
+  const grouped = new Map<string, CallSession>();
+  for (const row of rows) {
+    let call = grouped.get(row.id);
+    if (!call) {
+      const others = rows.filter((item) => item.id === row.id && item.user_id !== viewerId);
+      const title =
+        row.scope === "group"
+          ? row.group_title ?? "Appel de groupe"
+          : others[0]?.prenom || others[0]?.pseudo || "Appel";
+      call = {
+        id: row.id,
+        scope: row.scope,
+        contextId: row.context_id,
+        kind: row.kind,
+        status: row.status,
+        title,
+        createdBy: row.created_by,
+        createdAt: row.created_at,
+        endedAt: row.ended_at,
+        participants: [],
+      };
+      grouped.set(row.id, call);
+    }
+    call.participants.push({
+      userId: row.user_id,
+      name: row.prenom,
+      pseudo: row.pseudo,
+      avatarColor: row.avatar_color,
+      avatarUrl: row.avatar_url,
+      state: row.state,
+      joinedAt: row.joined_at,
+    });
+  }
+  return [...grouped.values()];
+}
+
+export async function participantOf(
+  pool: Pool,
+  callId: string,
+  userId: string,
+): Promise<boolean> {
+  const result = await pool.query(
+    `select 1 from public.call_participants where call_id = $1 and user_id = $2`,
+    [callId, userId],
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
+let lastMaintenance = 0;
+
+/**
+ * Entretien opportuniste, au plus une fois par minute et par instance.
+ *
+ * La sonnerie est bornée à 90 s, les enveloppes SDP/ICE n'ont aucune valeur
+ * passé quelques minutes, et les appels clos n'ont plus à être relus. Le
+ * faire à chaque interrogation transformerait un simple état en quatre
+ * écritures toutes les 1,5 s par participant.
+ */
+async function maintainCalls(pool: Pool): Promise<void> {
+  if (Date.now() - lastMaintenance < 60_000) return;
+  lastMaintenance = Date.now();
+  await pool
+    .query(
+      `update public.calls
+          set status = 'ended', ended_at = now()
+        where status = 'ringing' and created_at < now() - interval '90 seconds'`,
+    )
+    .catch(() => undefined);
+  await pool
+    .query(`delete from public.call_signals where created_at < now() - interval '15 minutes'`)
+    .catch(() => undefined);
+  await pool
+    .query(
+      `delete from public.calls
+        where status = 'ended' and ended_at < now() - interval '2 days'`,
+    )
+    .catch(() => undefined);
+}
+
+/** Termine les sonneries trop anciennes et renvoie les appels visibles. */
+export async function callsForUser(pool: Pool, userId: string): Promise<CallSession[]> {
+  await maintainCalls(pool);
+
+  const { rows } = await pool.query<{ id: string }>(
+    `
+    select c.id::text as id
+      from public.calls c
+      join public.call_participants cp on cp.call_id = c.id
+     where cp.user_id = $1
+       and c.status in ('ringing', 'active')
+       and c.created_at > now() - interval '3 minutes'
+     order by c.created_at desc
+     limit 8
+    `,
+    [userId],
+  );
+  return loadCalls(pool, rows.map((row) => row.id), userId);
+}
+
+export async function loadOne(
+  pool: Pool,
+  callId: string,
+  userId: string,
+): Promise<CallSession | null> {
+  if (!(await participantOf(pool, callId, userId))) return null;
+  const calls = await loadCalls(pool, [callId], userId);
+  return calls[0] ?? null;
+}
+
+export type StartResult = { ok: true; call: CallSession } | { ok: false; error: string; status: number };
+
+/** Crée un appel direct ou de groupe, avec des participants bornés. */
+export async function startCall(
+  pool: Pool,
+  input: { userId: string; scope: CallScope; kind: CallKind; contextId: string },
+): Promise<StartResult> {
+  const { userId, scope, kind, contextId } = input;
+  if (!isUuid(contextId)) {
+    return { ok: false, error: "Destinataire invalide.", status: 400 };
+  }
+
+  const participantIds: string[] = [];
+  if (scope === "direct") {
+    if (contextId === userId) {
+      return { ok: false, error: "On ne s'appelle pas soi-même.", status: 400 };
+    }
+    const other = await pool.query(`select 1 from public.users where id = $1`, [contextId]);
+    if ((other.rowCount ?? 0) === 0) {
+      return { ok: false, error: "Compte introuvable.", status: 404 };
+    }
+    participantIds.push(userId, contextId);
+  } else {
+    const membership = await pool.query(
+      `select 1 from public.group_members where group_id = $1 and user_id = $2`,
+      [contextId, userId],
+    );
+    if ((membership.rowCount ?? 0) === 0) {
+      return { ok: false, error: "Tu n'es pas membre de ce groupe.", status: 403 };
+    }
+    const members = await pool.query<{ user_id: string }>(
+      `select user_id::text as user_id from public.group_members
+        where group_id = $1 order by joined_at asc limit 16`,
+      [contextId],
+    );
+    for (const member of members.rows) participantIds.push(member.user_id);
+    if (!participantIds.includes(userId)) participantIds.push(userId);
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    // Une seule sonnerie à la fois par contexte : l'ancienne est close.
+    await client.query(
+      `update public.calls set status = 'ended', ended_at = now()
+        where status = 'ringing' and scope = $1 and context_id = $2`,
+      [scope, contextId],
+    );
+    const created = await client.query<{ id: string }>(
+      `insert into public.calls (scope, context_id, kind, created_by)
+       values ($1, $2, $3, $4) returning id::text as id`,
+      [scope, contextId, kind, userId],
+    );
+    const callId = created.rows[0].id;
+    for (const participant of participantIds) {
+      await client.query(
+        `insert into public.call_participants (call_id, user_id, state)
+         values ($1, $2, $3) on conflict do nothing`,
+        [callId, participant, participant === userId ? "joined" : "invited"],
+      );
+    }
+    await client.query(
+      `update public.call_participants set joined_at = now()
+        where call_id = $1 and user_id = $2`,
+      [callId, userId],
+    );
+    await client.query("commit");
+    const call = await loadOne(pool, callId, userId);
+    if (!call) return { ok: false, error: "Appel introuvable après création.", status: 500 };
+    return { ok: true, call };
+  } catch (error) {
+    await client.query("rollback").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function actOnCall(
+  pool: Pool,
+  callId: string,
+  userId: string,
+  action: "join" | "decline" | "leave" | "end",
+): Promise<CallSession | null> {
+  if (!(await participantOf(pool, callId, userId))) return null;
+  const current = await pool.query<{ created_by: string; status: string; scope: string }>(
+    `select created_by::text as created_by, status, scope from public.calls where id = $1`,
+    [callId],
+  );
+  const call = current.rows[0];
+  if (!call) return null;
+
+  if (action === "join") {
+    await pool.query(
+      `update public.call_participants set state = 'joined', joined_at = coalesce(joined_at, now()), left_at = null
+        where call_id = $1 and user_id = $2`,
+      [callId, userId],
+    );
+    await pool.query(
+      `update public.calls set status = 'active' where id = $1 and status = 'ringing'`,
+      [callId],
+    );
+  } else if (action === "decline") {
+    await pool.query(
+      `update public.call_participants set state = 'declined', left_at = now()
+        where call_id = $1 and user_id = $2`,
+      [callId, userId],
+    );
+  } else if (action === "leave") {
+    await pool.query(
+      `update public.call_participants set state = 'left', left_at = now()
+        where call_id = $1 and user_id = $2`,
+      [callId, userId],
+    );
+  } else {
+    if (call.scope === "group" && call.created_by !== userId) {
+      // Dans un groupe, raccrocher ne doit pas couper l'appel des autres.
+      await pool.query(
+        `update public.call_participants set state = 'left', left_at = now()
+          where call_id = $1 and user_id = $2`,
+        [callId, userId],
+      );
+    } else {
+      await pool.query(
+        `update public.calls set status = 'ended', ended_at = now(), ended_by = $2 where id = $1`,
+        [callId, userId],
+      );
+      await pool.query(
+        `update public.call_participants set state = 'left', left_at = now()
+          where call_id = $1 and state = 'joined'`,
+        [callId],
+      );
+    }
+  }
+
+  // Plus personne dans la salle : l'appel est terminé, même en groupe.
+  const still = await pool.query<{ count: string }>(
+    `select count(*)::text as count from public.call_participants
+      where call_id = $1 and state = 'joined'`,
+    [callId],
+  );
+  if (Number(still.rows[0]?.count ?? 0) === 0) {
+    await pool.query(
+      `update public.calls set status = 'ended', ended_at = coalesce(ended_at, now()) where id = $1`,
+      [callId],
+    );
+  } else if (action === "decline" && call.scope === "direct") {
+    await pool.query(
+      `update public.calls set status = 'ended', ended_at = now(), ended_by = $2 where id = $1`,
+      [callId, userId],
+    );
+  }
+
+  return loadOne(pool, callId, userId);
+}
+
+export async function appendSignal(
+  pool: Pool,
+  input: {
+    callId: string;
+    from: string;
+    to: string;
+    kind: SignalKind;
+    payload: unknown;
+  },
+): Promise<boolean> {
+  if (input.from === input.to) return false;
+  const both = await pool.query(
+    `select count(*)::int as count from public.call_participants
+      where call_id = $1 and user_id = any($2::uuid[])`,
+    [input.callId, [input.from, input.to]],
+  );
+  if (Number((both.rows[0] as { count?: number } | undefined)?.count ?? 0) !== 2) return false;
+  await pool.query(
+    `insert into public.call_signals (call_id, from_user, to_user, kind, payload)
+     values ($1, $2, $3, $4, $5::jsonb)`,
+    [input.callId, input.from, input.to, input.kind, JSON.stringify(input.payload ?? {})],
+  );
+  return true;
+}
+
+export async function signalsFor(
+  pool: Pool,
+  callId: string,
+  userId: string,
+  since: number,
+): Promise<CallSignal[]> {
+  if (!(await participantOf(pool, callId, userId))) return [];
+  const { rows } = await pool.query<{
+    id: string;
+    from_user: string;
+    to_user: string;
+    kind: SignalKind;
+    payload: unknown;
+    created_at: string;
+  }>(
+    `select id::text as id, from_user::text as from_user, to_user::text as to_user,
+            kind, payload, created_at::text as created_at
+       from public.call_signals
+      where call_id = $1 and to_user = $2 and id > $3
+      order by id asc limit 200`,
+    [callId, userId, since],
+  );
+  return rows.map((row) => ({
+    id: Number(row.id),
+    from: row.from_user,
+    to: row.to_user,
+    kind: row.kind,
+    payload: row.payload,
+    at: row.created_at,
+  }));
+}

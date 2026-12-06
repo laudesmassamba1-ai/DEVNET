@@ -74,7 +74,7 @@ export function ChatComposer({
   }, [value]);
 
   return (
-    <div className="flex items-end gap-2">
+    <div className="chat-composer-row flex items-end gap-2">
       {/* Le sélecteur d'emojis a été retiré : aucune icône colorée ne
           correspond — les réactions du projet sont des glyphes du jeu
           d'icônes, pas des émoticônes. Le champ n'a rien perdu : la

@@ -1,0 +1,97 @@
+/**
+ * Réglages média et messages d'autorisation.
+ *
+ * Ce module est pur : il ne touche ni au DOM ni au réseau. Il est séparé du
+ * fournisseur pour que les phrases d'erreur soient relues et corrigées sans
+ * traverser le cycle de vie d'un appel.
+ */
+import type { CallKind, CallSession } from "./types";
+
+/** STUN public, TURN si l'installation en fournit un (réseaux restrictifs). */
+export function iceServers(): RTCIceServer[] {
+  const servers: RTCIceServer[] = [
+    { urls: process.env.NEXT_PUBLIC_CALL_STUN || "stun:stun.l.google.com:19302" },
+  ];
+  const turn = process.env.NEXT_PUBLIC_CALL_TURN_URL?.trim();
+  if (turn) {
+    servers.push({
+      urls: turn,
+      username: process.env.NEXT_PUBLIC_CALL_TURN_USER || "",
+      credential: process.env.NEXT_PUBLIC_CALL_TURN_PASSWORD || "",
+    });
+  }
+  return servers;
+}
+
+/** Une erreur `getUserMedia` traduite en geste concret, jamais en code brut. */
+export function mediaMessage(error: unknown, kind: CallKind): string {
+  const name = error instanceof Error ? error.name : "";
+  if (name === "NotAllowedError" || name === "SecurityError") {
+    return `L’accès au ${kind === "video" ? "micro et à la caméra" : "micro"} a été refusé. Ouvre l’icône cadenas du navigateur, autorise ce site, puis réessaie.`;
+  }
+  if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+    return kind === "video"
+      ? "Aucune caméra utilisable n’a été trouvée. Tu peux rejoindre en audio."
+      : "Aucun micro utilisable n’a été trouvé.";
+  }
+  if (name === "NotReadableError" || name === "TrackStartError") {
+    return "Le micro ou la caméra est déjà utilisé par une autre application. Ferme-la puis réessaie.";
+  }
+  if (name === "OverconstrainedError") {
+    return "Ce matériel ne supporte pas le réglage demandé. Essaie un autre appareil dans les réglages d’appel.";
+  }
+  if (typeof navigator !== "undefined" && !navigator.mediaDevices?.getUserMedia) {
+    return "Ce navigateur ne permet pas les appels. Ouvre DevNet dans un navigateur récent, en HTTPS.";
+  }
+  return "Le matériel audio/vidéo n’a pas pu démarrer. Vérifie les autorisations puis réessaie.";
+}
+
+/** Évite de répéter le rendu quand l'état distant n'a pas bougé. */
+export function sameCall(a: CallSession | null, b: CallSession): boolean {
+  return Boolean(
+    a &&
+      a.status === b.status &&
+      a.participants.length === b.participants.length &&
+      a.participants.every((participant, index) => {
+        const other = b.participants[index];
+        return (
+          other &&
+          participant.userId === other.userId &&
+          participant.state === other.state
+        );
+      }),
+  );
+}
+
+/**
+ * Ouvre le micro (et la caméra) demandés.
+ *
+ * Une caméra absente ne doit pas bloquer un appel vidéo : on retombe sur
+ * l'audio et l'appelant le signale. Les autres erreurs remontent intactes
+ * pour que `mediaMessage` explique le geste à faire.
+ */
+export async function openMedia(
+  kind: CallKind,
+): Promise<{ stream: MediaStream; withoutCamera: boolean }> {
+  const audio = {
+    echoCancellation: true,
+    noiseSuppression: true,
+    autoGainControl: true,
+  };
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio,
+      video:
+        kind === "video"
+          ? { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" }
+          : false,
+    });
+    return { stream, withoutCamera: false };
+  } catch (error) {
+    if (kind === "video" && (error as Error).name === "NotFoundError") {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio, video: false });
+      return { stream, withoutCamera: true };
+    }
+    throw error;
+  }
+}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AppShell, IconButton } from "@/components/AppShell";
+import { CallButtons, participantsFromUsers } from "@/components/calls/CallButtons";
 import { Avatar, EmptyState, Loading } from "@/components/Avatar";
 import { RailRow } from "@/components/ContextRail";
 import { Sheet } from "@/components/Sheet";
@@ -1238,6 +1239,12 @@ export default function MessagesPage() {
                     @{peer.pseudo}
                   </div>
                 </div>
+                <CallButtons
+                  scope="direct"
+                  contextId={peer.id}
+                  title={peer.prenom}
+                  participants={participantsFromUsers([peer])}
+                />
                 <button type="button" aria-label="Chercher dans les échanges"
                   title="Chercher dans les échanges"
                   aria-pressed={findOpen}
@@ -1258,8 +1265,9 @@ export default function MessagesPage() {
                 </Link>
                 <Link href={`/u/${encodeURIComponent(peer.pseudo)}`} aria-label="Voir le profil"
                   title="Voir le profil"
-                  className="mo-press flex size-(--h-tap) shrink-0 items-center justify-center
-                    border-(--bw-thin) border-line-2/40 transition-colors hover:bg-signal">
+                  className="thread-profile-link mo-press flex size-(--h-tap) shrink-0 items-center
+                    justify-center border-(--bw-thin) border-line-2/40 transition-colors
+                    hover:bg-signal">
                   <Icon name="info" size={14} />
                 </Link>
               </header>

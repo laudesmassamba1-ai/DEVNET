@@ -17,6 +17,7 @@
  * bases de données enregistrent des noms, pas des composants.
  */
 import { PHOSPHOR } from "./icons/phosphor-map";
+import type { GlyphName } from "./icons/equerre";
 import type { IconWeight } from "@phosphor-icons/react";
 import { SectionIcon } from "./SectionIcon";
 
@@ -32,7 +33,8 @@ export const ICON_NAMES = [
   "bolt", "layers", "grid", "cursor", "keyboard", "file", "stop", "play",
   "pin", "star", "verified", "globe", "lock", "flame", "trophy", "chart",
   "medal", "fork", "target", "info", "flag", "smile", "droplet", "align",
-  "sun", "moon", "gif", "video", "pause", "volume", "volume-off",
+  "sun", "moon", "gif", "video", "video-off", "phone", "phone-off",
+  "mic", "mic-off", "screen", "pause", "volume", "volume-off",
   "studio", "execute", "sticker",
   "undo", "redo", "text", "pen", "crop", "filter",
 ] as const;
@@ -111,7 +113,7 @@ export function Icon({
   }
   return (
     <SectionIcon
-      name={name}
+      name={name as GlyphName}
       size={size}
       strokeWidth={strokeWidth}
       fill={fill}
