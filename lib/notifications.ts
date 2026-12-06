@@ -227,6 +227,12 @@ export async function fetchUnreadSummary(me: string): Promise<UnreadSummary> {
  * qui empêche de réécrire le `kind` d'une notification pour la faire
  * ressembler à autre chose.
  */
+function announceUnreadChange(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("devnet:unread-changed"));
+  }
+}
+
 export async function markRead(ids: string[]): Promise<{ error: string | null }> {
   if (ids.length === 0) return { error: null };
 
@@ -235,6 +241,7 @@ export async function markRead(ids: string[]): Promise<{ error: string | null }>
     .update({ read_at: new Date().toISOString() })
     .in("id", ids);
 
+  if (!error) announceUnreadChange();
   return { error: error?.message ?? null };
 }
 
@@ -248,6 +255,7 @@ export async function markAllRead(me: string): Promise<{ error: string | null }>
     .eq("recipient_id", me)
     .is("read_at", null);
 
+  if (!error) announceUnreadChange();
   return { error: error?.message ?? null };
 }
 
@@ -276,6 +284,7 @@ export async function markConversationRead(
     .eq("conversation_id", conversationId)
     .is("read_at", null);
 
+  if (!error) announceUnreadChange();
   return { error: error?.message ?? null };
 }
 
@@ -284,6 +293,7 @@ export async function dismissNotifications(ids: string[]): Promise<{ error: stri
   if (ids.length === 0) return { error: null };
 
   const { error } = await api.from("notifications").delete().in("id", ids);
+  if (!error) announceUnreadChange();
   return { error: error?.message ?? null };
 }
 
@@ -303,6 +313,7 @@ export async function clearNotifications(me: string): Promise<{ error: string | 
     .delete()
     .eq("recipient_id", me);
 
+  if (!error) announceUnreadChange();
   return { error: error?.message ?? null };
 }
 

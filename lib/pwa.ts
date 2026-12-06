@@ -14,14 +14,31 @@ export const PWA_NAME = "DevNet — Le réseau des développeurs africains";
 export const PWA_SHORT_NAME = "DevNet";
 export const PWA_DESCRIPTION =
   "La plateforme d'échange entre étudiants et professionnels du numérique en Afrique.";
+/**
+ * Barre d'état et fond de lancement — la charte papier, le thème par défaut.
+ *
+ * Le manifeste est statique ; la couleur réellement peinte est reposée au
+ * changement de thème (`lib/themes.ts`). Ces deux constantes disent ce que
+ * voient les systèmes avant toute session : la matière de la charte.
+ */
 export const PWA_THEME_COLOR = "#EFEAE0";
 export const PWA_BACKGROUND_COLOR = "#EFEAE0";
+
+/**
+ * La couleur de barre d'état de chaque thème, lue avant la première peinture
+ * par le script de `app/layout.tsx` — un utilisateur du classique ne doit pas
+ * voir une barre de papier sur un écran noir.
+ */
+export const PWA_THEME_COLORS = {
+  charte: "#EFEAE0",
+  classique: "#0C0C0B",
+} as const;
 export const PWA_START_URL = "/feed";
 export const PWA_SCOPE = "/";
 export const PWA_MANIFEST_URL = "/manifest.webmanifest";
 
 /**
- * Icônes de l'application — le mark « terminal » de la marque.
+ * Icônes de l'application — le cadre encre et la pastille rouge de la marque.
  *
  * iOS ne lit que PNG ; Android accepte le maskable ; les navigateurs de
  * bureau prennent le 48 et le 192. Toutes ces images sont produites par

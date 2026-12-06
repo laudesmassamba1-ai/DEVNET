@@ -43,10 +43,18 @@ export function cachedQuery<T>(
     return Promise.resolve(entry.data as T);
   }
 
-  const promise = fetcher().then((data) => {
-    cache.set(key, { data, timestamp: Date.now() });
-    return data;
-  });
+  const promise = fetcher()
+    .then((data) => {
+      cache.set(key, { data, timestamp: Date.now() });
+      return data;
+    })
+    .catch((error: unknown) => {
+      // Une erreur réseau ne doit pas devenir la réponse définitive :
+      // sans cette purge, le rejet restait en cache et chaque réessai
+      // relisait la même promesse rejetée jusqu'au rechargement complet.
+      cache.delete(key);
+      throw error;
+    });
 
   cache.set(key, { data: null as unknown as T, timestamp: now, promise });
   return promise;

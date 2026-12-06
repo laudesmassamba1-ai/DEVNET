@@ -24,6 +24,7 @@ import type {
 } from "../../ports/stories-repository";
 import { StoriesRepositoryError } from "../../ports/stories-repository";
 import { isConnectionFailure } from "@/shared/postgres/connection-error";
+import { sealProtectedValue } from "@/lib/security/fields";
 
 export type StoriesSqlQuery = <T extends Record<string, unknown> = Record<string, unknown>>(
   sql: string,
@@ -307,6 +308,8 @@ export class PostgresStoriesRepository implements StoriesRepository {
     body: string,
   ): Promise<{ id: string; conversationId: string; messageId: string }> {
     const text = `Réponse à ta story : ${body}`;
+    const sealedText = await sealProtectedValue(text);
+    const sealedBody = await sealProtectedValue(body);
 
     try {
       return await this.dependencies.asUser(readerId, async (query) => {
@@ -316,7 +319,7 @@ export class PostgresStoriesRepository implements StoriesRepository {
              from public.stories s
             where s.id = $1 and s.expires_at > now() and s.author_id <> $2
            returning id::text as id, to_id::text as to_id`,
-          [storyId, readerId, body],
+          [storyId, readerId, sealedBody],
         );
 
         const row = rows[0];
@@ -338,7 +341,7 @@ export class PostgresStoriesRepository implements StoriesRepository {
             await query(
               `insert into public.conversations (id, participants, last_message, last_message_at)
                values ($1, array[$2::uuid, $3::uuid], $4, now())`,
-              [conversationId, readerId, row.to_id, text],
+              [conversationId, readerId, row.to_id, sealedText],
             );
           } catch (error) {
             // Conversation créée entre-temps par l'autre personne :
@@ -360,12 +363,12 @@ export class PostgresStoriesRepository implements StoriesRepository {
              (conversation_id, author_id, author_name, text, story_id)
            values ($1, $2, $3, $4, $5)
            returning id::text as id`,
-          [conversationId, readerId, pseudo[0]?.pseudo ?? "", text, storyId],
+          [conversationId, readerId, pseudo[0]?.pseudo ?? "", sealedText, storyId],
         );
 
         await query(
           "update public.conversations set last_message = $2, last_message_at = now() where id = $1",
-          [conversationId, text],
+          [conversationId, sealedText],
         );
 
         return {

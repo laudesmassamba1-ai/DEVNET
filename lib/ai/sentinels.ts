@@ -31,6 +31,7 @@ import { readBackupState } from "@/lib/backup-status";
 import { inspectStorage } from "@/lib/storage-inventory";
 import { evaluateText, recordModerationFlag } from "@/lib/moderation/service";
 import { recordSecurityEvent, countRecentSecurityEvents } from "@/lib/security/events";
+import { openProtectedValue } from "@/lib/security/fields";
 
 export type SentinelSeverity = "info" | "warning" | "critical";
 
@@ -208,10 +209,18 @@ async function recentTexts(): Promise<CandidateText[]> {
       .catch(() => ({ rows: [] })),
   ]);
 
+  const openedMessages = await Promise.all(
+    messages.rows.map(async (row) => ({
+      ...row,
+      text: await openProtectedValue(row.text),
+      target: "message" as const,
+    })),
+  );
+
   return [
     ...posts.rows.map((row) => ({ ...row, target: "post" as const })),
     ...comments.rows.map((row) => ({ ...row, target: "comment" as const })),
-    ...messages.rows.map((row) => ({ ...row, target: "message" as const })),
+    ...openedMessages,
     ...stories.rows
       .filter((row) => typeof row.text === "string" && row.text.trim().length > 0)
       .map((row) => ({ ...row, target: "story" as const })),

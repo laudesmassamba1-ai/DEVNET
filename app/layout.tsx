@@ -10,6 +10,7 @@ import { OfflineBanner } from "@/components/OfflineBanner";
 import { PwaManager } from "@/components/PwaManager";
 import { RouteWarmup } from "@/components/RouteWarmup";
 import { SessionProvider } from "@/hooks/useSession";
+import { ThemeSync } from "@/components/ThemeSync";
 import { TelemetryProvider } from "@/components/TelemetryProvider";
 import { ToastProvider } from "@/components/Toast";
 import { TourProvider } from "@/components/TourProvider";
@@ -18,9 +19,13 @@ import {
   PWA_SHORT_NAME,
   PWA_SPLASHES,
   PWA_THEME_COLOR,
+  PWA_THEME_COLORS,
 } from "@/lib/pwa";
 import { MOTION_LEVEL_KEY, REDUCED_MOTION_KEY } from "@/lib/ui-preferences";
+import { DEFAULT_THEME, THEMES, THEME_KEY } from "@/lib/themes";
 import "./globals.css";
+// La peau du second thème : elle ne touche qu'aux formes de `classique`.
+import "./classique.css";
 
 /**
  * Typographie DevNet — deux familles, deux rôles.
@@ -105,6 +110,9 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: PWA_SHORT_NAME,
+    // La charte est claire : une barre « black-translucent » y poserait
+    // du texte blanc sur du papier. Le thème par défaut décide, le
+    // classique garde sa propre couleur de barre au changement.
     statusBarStyle: "default",
     startupImage: PWA_SPLASHES.map(({ url, media }) => ({ url, media })),
   },
@@ -137,6 +145,10 @@ export const viewport: Viewport = {
 
 const mediaOrigin = process.env.R2_PUBLIC_URL?.trim().replace(/\/+$/, "") ?? "";
 
+/** Les idéaux de thème, pour le script de pré-peinture (source unique). */
+const THEME_IDS = JSON.stringify(THEMES.map((theme) => theme.id));
+const THEME_COLORS = JSON.stringify(PWA_THEME_COLORS);
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -151,17 +163,23 @@ export default function RootLayout({
       // dit à Next de ne pas l'appliquer pendant une navigation de route,
       // sinon la page défile visiblement vers le haut à chaque clic.
       data-scroll-behavior="smooth"
-      data-theme="light"
+      data-theme={DEFAULT_THEME}
       className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <body className="antialiased">
         <EquerreSprite />
-        {/* Le thème suit le réglage du système, posé avant la peinture.
-        {/* Un seul thème : le papier. La charte dit « clair d'abord, le
-           sombre viendra accordé paire par paire » — et un thème qui suit
-           l'heure du système n'est pas un thème, c'est deux interfaces dont
-           l'une n'a jamais été dessinée. Rien à commuter. */}
+        {/*
+          Deux thèmes habitent l'app (`lib/themes.ts`) : la charte papier par
+          défaut, le classique orange/noir pour qui le réclame. Le réglage
+          vit dans `localStorage` ; le script ci-dessous le pose sur `<html>`
+          **avant** la première peinture — un thème qui arrive après peinture
+          est un thème qui clignote. Le thème du compte sert ensuite de valeur
+          de départ sur un appareil qui n'a jamais choisi (`ThemeSync`).
+        */}
+        <Script id="devnet-theme" strategy="beforeInteractive">
+          {`try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});if(t&&${THEME_IDS}.indexOf(t)>=0){document.documentElement.dataset.theme=t;var c=${THEME_COLORS}[t];if(c){var m=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<m.length;i++)m[i].setAttribute("content",c);}}}catch(e){}`}
+        </Script>
         {/*
           Les médias vivent sur R2, pas sur le domaine de l'app : sans
           indication, le navigateur ne résout ce domaine qu'au moment de la
@@ -197,6 +215,7 @@ export default function RootLayout({
         </Script>
         <ToastProvider>
           <SessionProvider>
+            <ThemeSync />
             <PwaManager>
               <RouteWarmup />
               <TourProvider>

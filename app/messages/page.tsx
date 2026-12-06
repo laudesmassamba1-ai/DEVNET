@@ -875,6 +875,7 @@ export default function MessagesPage() {
     }
 
     let confirmed: DirectMessage | null = null;
+    let refusal: string | null = null;
     try {
       const { data, error } = await api
         .from("direct_messages")
@@ -896,6 +897,7 @@ export default function MessagesPage() {
         .single();
 
       confirmed = error ? null : data as DirectMessage | null;
+      refusal = error?.message ?? null;
       if (!confirmed) {
         const { data: existing, error: lookupError } = await api
           .from("direct_messages")
@@ -931,7 +933,12 @@ export default function MessagesPage() {
       if (loadStateRef.current?.cid === message.conversation_id) {
         setMessages((current) => setMessageDeliveryStatus(current, message.id, "failed"));
       }
-      toast("Message non envoyé. Tu peux réessayer depuis la conversation.", "err");
+      toast(
+        refusal
+          ? `Message non envoyé : ${refusal}`
+          : "Message non envoyé. Tu peux réessayer depuis la conversation.",
+        "err",
+      );
       return;
     }
 
@@ -1572,10 +1579,10 @@ export default function MessagesPage() {
                   onToggleCode={() => setAsCode((v) => !v)}
                   placeholder={
                     editing
-                      ? "Corrige ton message…"
+                      ? "Corriger…"
                       : asCode
-                        ? "Colle le code à envoyer…"
-                        : "Écris un message…"
+                        ? "Code…"
+                        : "Message…"
                   }
                 />
               </ComposerBar>

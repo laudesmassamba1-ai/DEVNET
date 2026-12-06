@@ -185,6 +185,28 @@ function assertPixelBudget(width: number, height: number, limit: number): void {
 }
 
 /**
+ * Le décodeur natif est-il chargé ?
+ *
+ * `@napi-rs/image` publie un binaire par plateforme : sous workerd, la
+ * construction Cloudflare l'alias vers `cf-native-image-stub.ts`, dont le
+ * `Transformer` lève à la construction. On interroge donc une fois, et
+ * seulement en cas de besoin : sur Node le binaire est là, et le probe ne
+ * coûte qu'un objet vide.
+ */
+let nativeDecoder: boolean | null = null;
+function nativeDecoderAvailable(): boolean {
+  if (nativeDecoder === null) {
+    try {
+      new Transformer(new Uint8Array(0));
+      nativeDecoder = true;
+    } catch {
+      nativeDecoder = false;
+    }
+  }
+  return nativeDecoder;
+}
+
+/**
  * Métadonnées d'une image, sans la décoder entièrement.
  *
  * Pour le GIF, `@napi-rs/image` ne sait rien dire : on lit l'en-tête GIF pour
@@ -227,6 +249,21 @@ export async function imageMetadata(
         animated: animation.frames.length > 1,
       };
     }
+  }
+
+  /* Workers n'embarque pas le décodeur natif (voir `cf-native-image-stub.ts`).
+     Les formats dont l'en-tête suffit (PNG, JPEG, WebP fixe, BMP) sont alors
+     validés sur l'en-tête seul : l'image est publiée telle quelle et le
+     navigateur la décode. AVIF/HEIC n'ont pas de lecture d'en-tête ici et
+     restent refusés plutôt que servis sans contrôle. */
+  if (declared && !nativeDecoderAvailable()) {
+    return {
+      format: format as ImageFormat,
+      width: declared.width,
+      height: declared.height,
+      pages: 1,
+      animated: false,
+    };
   }
 
   const metadata = await new Transformer(bytes).metadata();

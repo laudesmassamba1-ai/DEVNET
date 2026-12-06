@@ -1,0 +1,655 @@
+/*
+ * DevNet — la peau « classique ».
+ *
+ * Le thème classique n'est pas la charte recolorée : c'est l'interface
+ * d'origine, celle que la communauté a connue avant le papier. Elle a sa
+ * propre matière — un noir chaud, des cartes posées en surface, des angles
+ * doux, une barre haute soulignée d'orange, une barre basse à cinq
+ * destinations dont la porte d'écriture se soulève.
+ *
+ * Ce fichier ne touche qu'à la **forme**. Les couleurs, les angles et les
+ * ombres viennent de `app/tokens.css` (`[data-theme="classique"]`) ; ici on
+ * recompose les pièces de la coque et la lecture du fil, sans changer un
+ * seul comportement : mêmes composants, mêmes écrans, mêmes fonctions.
+ *
+ * Tout est porté par `[data-theme="classique"]` : la charte ne reçoit
+ * aucune de ces règles, et la fenêtre de prévisualisation
+ * (`components/ThemePreview.tsx`) en profite puisqu'elle porte elle aussi
+ * l'attribut.
+ */
+
+/* ══════════════════════════════════════════════════════════════════
+   LA BARRE HAUTE — la marque, puis la recherche et le compte.
+   Le filet orange court sur le bord supérieur : c'est la signature du
+   thème d'origine, et il ne prend la place de rien.
+   ══════════════════════════════════════════════════════════════════ */
+[data-theme="classique"] .da-topbar {
+  background: var(--bg);
+  border-bottom: 2px solid var(--or);
+}
+
+/* Le nom de section et son filet vertical étaient la ponctuation de la
+   charte ; l'ancienne barre ne portait que la marque. */
+[data-theme="classique"] .da-topbar__vr,
+[data-theme="classique"] .da-topbar__sn {
+  display: none;
+}
+
+/* Le mot revient à côté du signe, comme dans l'ancienne barre. */
+[data-theme="classique"] .da-brandm__word {
+  display: inline-flex;
+  margin-left: 8px;
+  color: var(--tx);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+[data-theme="classique"] .da-brandm__mark {
+  width: 32px;
+  height: 32px;
+}
+[data-theme="classique"] .da-brandm__ink { stroke: var(--tx); }
+[data-theme="classique"] .da-brandm__accent { stroke: var(--or); }
+
+/* Les commandes de la barre redeviennent des pastilles : un filet au
+   survol, jamais un cadre permanent. */
+[data-theme="classique"] .da-topbar__search,
+[data-theme="classique"] .da-topbar__ic,
+[data-theme="classique"] .da-topbar__searchlink,
+[data-theme="classique"] .da-topbar__admin {
+  border-color: transparent;
+  border-radius: 10px;
+  background: transparent;
+}
+[data-theme="classique"] .da-topbar__search {
+  border-color: var(--ln);
+  background: var(--s1);
+}
+[data-theme="classique"] .da-topbar__ic:hover,
+[data-theme="classique"] .da-topbar__searchlink:hover {
+  border-color: var(--ln);
+  background: var(--s2);
+  color: var(--tx);
+}
+[data-theme="classique"] .da-topbar__me {
+  border-color: var(--ln);
+  border-radius: 10px;
+  clip-path: none;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   LA TÊTE DU FIL — un titre compact, puis les filtres en segments.
+   L'ancienne application ne criait pas : elle annonçait.
+   ══════════════════════════════════════════════════════════════════ */
+/* L'ancien fil n'ouvrait pas sur un titre de une : la lecture commençait
+   sur les filtres. Le titre reste dans le document — il est le `h1` de la
+   page — mais il ne prend plus la scène. */
+[data-theme="classique"] .da-hero {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+[data-theme="classique"] .da-hero::after { display: none; }
+
+/* Les onglets de l'ancienne interface : des mots en mono, capitales,
+   posés sur un filet, et le seul orange pour dire lequel est ouvert.
+   Mêmes sections que la charte — Mixte, Populaire, Suivis, Récents —
+   pour qu'un fil se lise et se partage pareil dans les deux thèmes. */
+[data-theme="classique"] .da-tabs {
+  margin: 0 0 6px;
+  padding: 0 22px;
+  align-items: stretch;
+  border-bottom: 1px solid var(--ln);
+}
+[data-theme="classique"] .da-tabs::after { display: none; }
+[data-theme="classique"] .da-center--nu .da-tabs {
+  padding-left: 14px;
+  padding-right: 14px;
+}
+[data-theme="classique"] .da-center--nu .da-tabs__list,
+[data-theme="classique"] .da-tabs__list {
+  display: flex;
+  width: auto;
+  justify-content: flex-start;
+  gap: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+[data-theme="classique"] .da-tabs__list::-webkit-scrollbar { display: none; }
+[data-theme="classique"] .da-tabs__item {
+  position: relative;
+  flex: none;
+  width: auto;
+  justify-content: flex-start;
+  min-height: 36px;
+  padding: 0 0 9px;
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--tx-4);
+}
+[data-theme="classique"] .da-tabs__item:hover { color: var(--tx); }
+[data-theme="classique"] .da-tabs__item--on {
+  background: transparent;
+  color: var(--or);
+}
+[data-theme="classique"] .da-tabs__item--on::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--or);
+}
+[data-theme="classique"] .da-tabs__note { color: var(--tx-4); }
+
+/* La colonne de lecture du fil. Sur un grand écran, une carte qui prend
+   toute la largeur de la fenêtre donne des lignes de 150 caractères :
+   la mesure reste celle d'un texte suivi, et le couple se centre. */
+[data-theme="classique"] .cl-column {
+  max-width: 700px;
+  margin-inline: auto;
+}
+
+[data-theme="classique"] .da-feed-stories {
+  width: auto;
+  margin: 0 14px 12px;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   LA PUBLICATION — une carte compacte, posée sur le noir.
+   Le rang de gouttière et le filet de fin disparaissent ; le vote
+   remonte dans le coin, là où l'ancienne interface le posait. Les
+   mesures sont resserrées : la carte porte le texte, elle ne le noie
+   pas dans du vide.
+   ══════════════════════════════════════════════════════════════════ */
+[data-theme="classique"] .feed-post {
+  display: block;
+  margin: 0 14px 10px;
+  padding: 12px 14px 2px;
+  border: 1px solid var(--ln);
+  border-radius: 14px;
+  background: var(--s1);
+}
+[data-theme="classique"] .feed-post:hover { background: var(--s2); }
+[data-theme="classique"] .feed-post::after,
+[data-theme="classique"] .feed-post__gutter,
+[data-theme="classique"] .feed-post__index { display: none; }
+[data-theme="classique"] .feed-post__rail {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  z-index: 2;
+}
+[data-theme="classique"] .feed-post__vote {
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+}
+[data-theme="classique"] .feed-post__vote svg { width: 13px; height: 12px; }
+[data-theme="classique"] .feed-post__vote .n {
+  margin-top: 0;
+  font-size: 11.5px;
+  color: var(--or);
+}
+[data-theme="classique"] .feed-post__main {
+  flex: 1 1 auto;
+  padding: 0;
+}
+[data-theme="classique"] .feed-post__l1 {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding: 0 40px 0 0;
+  margin-bottom: 7px;
+}
+[data-theme="classique"] .feed-post__txt { margin-left: 0; }
+[data-theme="classique"] .feed-post__who {
+  font-size: 14.5px;
+  letter-spacing: -0.01em;
+}
+[data-theme="classique"] .feed-post__when {
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+}
+[data-theme="classique"] .feed-post__sujet {
+  font-size: 20px;
+  line-height: 1.14;
+  letter-spacing: -0.035em;
+  margin-bottom: 6px;
+}
+[data-theme="classique"] .feed-post__corps {
+  font-size: 14px;
+  line-height: 1.55;
+  margin-bottom: 8px;
+}
+[data-theme="classique"] .feed-post__acts {
+  margin-top: 6px;
+  gap: 2px;
+}
+[data-theme="classique"] .feed-post__acts .feed-post__a,
+[data-theme="classique"] .feed-post__acts button {
+  height: 28px;
+  padding: 0 9px;
+  font-size: 11.5px;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   LES BLOCS ET LES FIGURES — une section se nomme en mono, sous un
+   filet doux ; les visages sont des carrés à angles doux, jamais des
+   losanges chanfreinés.
+   ══════════════════════════════════════════════════════════════════ */
+[data-theme="classique"] .da-center .da-blk { margin: 0 14px 24px; }
+[data-theme="classique"] .da-blk__ttl {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ln);
+  color: var(--mu);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+}
+[data-theme="classique"] .da-blk__ttl strong,
+[data-theme="classique"] .da-blk__ttl b { color: var(--or); }
+
+[data-theme="classique"] .da-chanfrein {
+  clip-path: none;
+  border-radius: 10px;
+}
+[data-theme="classique"] .da-topbar__me { clip-path: none; }
+
+[data-theme="classique"] .card-flat {
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-card);
+  background: var(--s1);
+}
+[data-theme="classique"] .glass-strong,
+[data-theme="classique"] .glass-pill {
+  border-color: var(--ln);
+  background: var(--s1);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   LA NAVIGATION — la tranche de bureau et la barre du bas.
+   ══════════════════════════════════════════════════════════════════ */
+[data-theme="classique"] .da-spine {
+  background: var(--bg);
+  border-right: 1px solid var(--ln);
+  color: var(--tx);
+}
+[data-theme="classique"] .da-spine__item { color: var(--tx); }
+[data-theme="classique"] .da-spine__door {
+  background: var(--or);
+  border-radius: 10px;
+  color: var(--ink);
+}
+[data-theme="classique"] .da-spine__door:hover {
+  background: var(--or-hover);
+  color: var(--ink);
+}
+
+[data-theme="classique"] .da-mobile {
+  border-top: 1px solid var(--ln);
+  background: var(--bg);
+}
+[data-theme="classique"] .da-mobile__item {
+  margin: 0;
+  border-radius: 0;
+  color: var(--mu);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+}
+[data-theme="classique"] .da-mobile__item--on {
+  background: transparent;
+  color: var(--or);
+}
+[data-theme="classique"] .da-mobile__item--on::before { display: none; }
+/* L'onglet ouvert s'entoure comme une touche : un filet orange autour de
+   l'icône, pas un fond teinté. */
+[data-theme="classique"] .da-mobile__item--on > svg {
+  box-sizing: content-box;
+  width: 18px;
+  height: 18px;
+  padding: 4px;
+  border: 1px solid var(--or);
+  border-radius: 10px;
+}
+[data-theme="classique"] .da-mobile__publish {
+  align-self: center;
+  height: 46px;
+  margin: 0 6px;
+  border-radius: 12px;
+  background: var(--or);
+  color: var(--ink);
+  box-shadow: var(--shadow-sh-2);
+  transform: translateY(-13px);
+}
+[data-theme="classique"] .da-mobile__publish:hover { background: var(--or-hover); }
+
+/* Le dock de bureau : une barre posée sur le noir, la touche retenue
+   passe à l'orange au lieu de s'inverser en beige. */
+[data-theme="classique"] .da-dock {
+  border-color: var(--ln);
+  background: var(--s1);
+  box-shadow: var(--shadow-sh-3);
+}
+[data-theme="classique"] .da-key--on,
+[data-theme="classique"] .da-key--primary {
+  background: var(--or);
+  border-color: var(--or);
+  color: var(--ink);
+}
+[data-theme="classique"] .da-key--on:hover,
+[data-theme="classique"] .da-key--primary:hover {
+  background: var(--or-hover);
+  border-color: var(--or-hover);
+  color: var(--ink);
+}
+[data-theme="classique"] .da-key__n {
+  border-color: var(--bg);
+  background: var(--or);
+  color: var(--ink);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   LE PROFIL — la tête se resserre, l'identité garde son carré doux.
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ══════════════════════════════════════════════════════════════════
+   LES PAGES DE PORTE — connexion, inscription, réglages : la surface
+   est une carte franche, sans verre ni dégradé.
+   ══════════════════════════════════════════════════════════════════ */
+[data-theme="classique"] .glass-strong { backdrop-filter: none; }
+
+/* Le libellé d'une section du fil retrouve la mono de l'ancienne
+   interface : petit, espacé, sans gras. */
+[data-theme="classique"] .prompt-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mu);
+}
+
+/* Le plan de lecture n'a pas de filet de colonne : la carte porte le
+   contenu, la page respire autour. */
+[data-theme="classique"] .da-center--nu {
+  border-right: 1px solid var(--ln);
+  background: var(--bg);
+}
+
+/* Une vignette de projet reste sombre : le bleu de composition de la
+   charte était clair dans ce thème, et une dalle blanche au milieu du
+   fil attirerait l'œil plus que le contenu. */
+[data-theme="classique"] .da-tile { background: var(--s2); }
+
+/* La nature d'une publication se lit comme une étiquette : un filet et
+   l'orange de la maison, jamais un bloc inversé. */
+[data-theme="classique"] .feed-post__kind {
+  padding: 3px 7px;
+  border: 1px solid var(--ln);
+  background: transparent;
+  color: var(--or);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  margin-right: -0.16em;
+}
+
+/* ── Les boutons ─────────────────────────────────────────────────────
+   Dans l'ancienne interface, une action plein-orange n'avait pas de
+   filet : le fond disait tout. Les boutons secondaires gardent leur
+   contour, c'est le seul écart entre les deux rangs. */
+[data-theme="classique"] [class~="bg-signal"] {
+  border-color: transparent;
+  box-shadow: var(--shadow-sh-1);
+}
+[data-theme="classique"] [class~="bg-signal"]:hover {
+  background: var(--or-hover);
+}
+
+/* La tête de profil respire comme sur l'ancien écran : un grand carré
+   de couleur, un nom large, des compteurs qui se lisent. */
+[data-theme="classique"] [data-tour="profile-header"] h2 {
+  font-size: 30px;
+  letter-spacing: -0.035em;
+}
+[data-theme="classique"] [data-tour="profile-header"] .da-chanfrein {
+  width: 84px;
+  height: 84px;
+  border-radius: 18px;
+}
+
+/* Le visage de l'auteur, dans la carte de publication. Il existe dans
+   les deux thèmes, mais la charte ne le montre pas : sa lecture est
+   portée par la marge et le nom, pas par une vignette. */
+.feed-post__avatar { display: none; }
+[data-theme="classique"] .feed-post__avatar {
+  display: flex;
+  border-radius: 9px;
+}
+[data-theme="classique"] .feed-post__avatar svg,
+[data-theme="classique"] .feed-post__avatar img { border-radius: 9px; }
+
+/* Les actions d'une publication : des mots et des comptes, sans cadre.
+   L'ancienne interface ne dessinait pas de boîte autour d'un cœur. */
+[data-theme="classique"] .feed-post__acts button {
+  min-width: 0;
+  border-color: transparent;
+  background: transparent;
+}
+[data-theme="classique"] .feed-post__acts button:hover {
+  border-color: transparent;
+  background: transparent;
+  color: var(--or);
+}
+
+/* Une étiquette d'état (Étudiant, Mentor…) se remplit de vert, avec
+   l'encre du fond : c'est une information, pas un contour. */
+[data-theme="classique"] [class~="bg-ok/10"] {
+  border-color: var(--gl);
+  background: var(--gl);
+  color: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ── Le vote ─────────────────────────────────────────────────────────
+   L'ancien thème votait au cœur ; la charte vote au triangle. Les deux
+   signes existent dans le même bouton, un seul se montre. */
+.feed-post__vote-heart { display: none; }
+[data-theme="classique"] .feed-post__vote-heart { display: inline-block; }
+[data-theme="classique"] .feed-post__vote-tri { display: none; }
+
+/* Une conversation non lue garde son compteur orange, pas un cadre
+   orange : le filet reste doux, comme sur l'ancien fil. */
+[data-theme="classique"] .depth-card { border-color: var(--ln); }
+
+/* ── La fenêtre d'aperçu ─────────────────────────────────────────────
+   Le classique se présente avec ses compteurs dans une carte, son
+   visage d'auteur et sa barre basse dont la porte d'écriture se lève. */
+[data-theme="classique"] .tp-metrics {
+  margin: 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  background: var(--s2);
+}
+[data-theme="classique"] .tp-avatar { border-radius: 8px; }
+[data-theme="classique"] .tp-dock { padding-bottom: 8px; }
+[data-theme="classique"] .tp-tab-on { color: var(--or); }
+[data-theme="classique"] .tp-fab {
+  transform: translateY(-6px);
+  border-radius: 10px;
+  box-shadow: var(--shadow-sh-2);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   LES VISAGES — une initiale sur une pastelle, comme à l'origine.
+   La composition géométrique est la figure de la charte ; elle n'a
+   jamais existé ici.
+   ══════════════════════════════════════════════════════════════════ */
+[data-theme="classique"] .avatar-ini {
+  border-radius: 8px;
+  line-height: 1;
+  letter-spacing: 0;
+}
+[data-theme="classique"] .avatar-ini[data-size="xs"] {
+  width: 22px; height: 22px; font-size: 10px;
+}
+[data-theme="classique"] .avatar-ini[data-size="sm"] {
+  width: 34px; height: 34px; font-size: 13px;
+}
+[data-theme="classique"] .avatar-ini[data-size="md"] {
+  width: 36px; height: 36px; font-size: 14px;
+}
+[data-theme="classique"] .avatar-ini[data-size="lg"] {
+  width: 72px; height: 72px; font-size: 26px;
+  border-width: 2px;
+  box-shadow: inset 0 0 0 2px rgb(0 0 0 / 8%);
+}
+[data-theme="classique"] .avatar-ini[data-size="xl"] {
+  width: 88px; height: 88px; font-size: 30px;
+  border-width: 2px;
+  box-shadow: inset 0 0 0 2px rgb(0 0 0 / 8%);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   L'EN-TÊTE DU FIL — le titre, la densité, la plume.
+   C'est la tête de novembre : pas de cartouche, pas de chapô. Le
+   titre dit l'écran, les deux réglages tiennent la droite.
+   ══════════════════════════════════════════════════════════════════ */
+[data-theme="classique"] .cl-head {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 14px 10px;
+}
+[data-theme="classique"] .cl-head__title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--tx);
+}
+[data-theme="classique"] .cl-head__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+[data-theme="classique"] .cl-seg {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--ln);
+  border-radius: 9px;
+  background: var(--s2);
+}
+[data-theme="classique"] .cl-seg button {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mu);
+  transition: color 120ms, background 120ms;
+}
+[data-theme="classique"] .cl-seg button[aria-pressed="true"] {
+  background: var(--s1);
+  color: var(--tx);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 35%);
+}
+[data-theme="classique"] .cl-head__write {
+  display: inline-flex;
+  width: auto;
+  min-width: 38px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--or);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: var(--shadow-sh-1);
+}
+[data-theme="classique"] .cl-head__write:hover { background: var(--or-hover); }
+[data-theme="classique"] .cl-head__write-lbl { display: none; }
+@media (min-width: 640px) {
+  [data-theme="classique"] .cl-head__write-lbl { display: inline; }
+}
+
+/* La marque de novembre finissait par un point orange : c'est un
+   détail du mot, pas l'ancien logo. */
+[data-theme="classique"] .da-brandm__word::after {
+  content: ".";
+  color: var(--or);
+}
+
+/* Les médias et le code restent **dans** la carte : la carte classique est
+   posée avec ses marges et son rayon, un bloc qui prend le bord à bord la
+   traverse. Les images gardent donc la mesure, le code son cadre. */
+[data-theme="classique"] .feed-post__txt > :is(.mo-scale, .mo-fade) {
+  margin-left: 0;
+  margin-right: 0;
+}
+[data-theme="classique"] .feed-post__txt :is(img, video) {
+  width: 100% !important;
+  max-width: 100% !important;
+  border: 1px solid var(--ln);
+  border-radius: 10px !important;
+}
+[data-theme="classique"] .feed-post__txt figure {
+  width: 100% !important;
+  max-width: 100% !important;
+  border-radius: 10px !important;
+}
+[data-theme="classique"] .feed-post__txt figure :is(img, video) {
+  border: 0;
+  border-radius: 0 !important;
+}
+
+/* À 320 px, trois pastilles d'action et un grand avatar ne laissent plus
+   la place au prénom : on rend au nom la largeur qu'il lui faut. */
+@media (max-width: 359px) {
+  [data-theme="classique"] [data-tour="profile-header"] h2 {
+    font-size: 22px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  [data-theme="classique"] [data-tour="profile-header"] .avatar-ini[data-size="lg"] {
+    width: 56px;
+    height: 56px;
+    font-size: 20px;
+  }
+}

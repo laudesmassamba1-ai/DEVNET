@@ -22,6 +22,8 @@ import { Sheet } from "@/components/Sheet";
 import { groupStoriesByAuthor, StoryRail, StoryViewer } from "@/components/StoryRail";
 import { useToast } from "@/components/Toast";
 import { FeedHero } from "@/components/ui/FeedHero";
+import { useTheme } from "@/hooks/useTheme";
+import { FEED_DENSITY_KEY, type FeedDensity } from "@/lib/ui-preferences";
 import { FeedRail } from "@/components/da/FeedRail";
 import { api, usingDemoData } from "@/lib/api/client";
 import { useSession } from "@/hooks/useSession";
@@ -138,6 +140,23 @@ function FeedScreen() {
   // est vide, donc l'hydratation reste identique au HTML rendu.
   // Posts arrivés en temps réel, pas encore affichés (§7.3).
   const [pendingNew, setPendingNew] = useState(0);
+  /** Le thème courant : deux interfaces, un seul comportement. */
+  const [theme] = useTheme();
+  const classique = theme === "classique";
+  /** Densité de lecture, comme dans l'ancienne interface. */
+  const [density, setDensity] = useState<FeedDensity>("comfortable");
+  const [densityReady, setDensityReady] = useState(false);
+
+  /* La densité choisie se garde d'une visite à l'autre : c'est un réglage
+     de lecture, pas un état de page. */
+  useEffect(() => {
+    const saved = window.localStorage.getItem(FEED_DENSITY_KEY);
+    if (saved === "compact" || saved === "comfortable") setDensity(saved);
+    setDensityReady(true);
+  }, []);
+  useEffect(() => {
+    if (densityReady) window.localStorage.setItem(FEED_DENSITY_KEY, density);
+  }, [density, densityReady]);
   const [posts, setPosts] = useState<PostWithAuthor[] | null>(() => {
     if (typeof window === "undefined") return null;
     return peekCachedQuery<{ rows: PostWithAuthor[] }>("feedPage")?.rows ?? null;
@@ -1268,21 +1287,21 @@ function FeedScreen() {
       path="~/fil"
       rail={
         <FeedRail
-                    tags={trendingTags}
+          tags={trendingTags}
           activeDays={activeDays}
-        natures={natures}
-        nature={nature}
-        onNature={setNature}
-        compte={compteNature}
-        suggestions={rail.suggestions}
-        cercles={rail.cercles}
-        ateliers={rail.ateliers}
-        me={profile?.id ?? null}
+          natures={natures}
+          nature={nature}
+          onNature={setNature}
+          compte={compteNature}
+          suggestions={rail.suggestions}
+          cercles={rail.cercles}
+          ateliers={rail.ateliers}
+          me={profile?.id ?? null}
           builders={buildersRail}
         />
       }
     >
-      <div>
+      <div data-feed-density={classique ? density : undefined}>
         {/*
           Deux volets, et **aucun écrasement**.
 
@@ -1301,19 +1320,57 @@ function FeedScreen() {
           jamais comprimer par le panneau.
         */}
         <div className="flex w-full min-w-0 items-start gap-6 overflow-x-clip">
-        <div className="w-full min-w-0 flex-1">
-        {/* L'onglet IDE est posé par la coque DA (une seule source pour
-            toutes les vues) : le redire ici faisait deux onglets. */}
- <FeedHero />
+        <div className="cl-column w-full min-w-0 flex-1">
+        {/* ── Deux têtes, une seule fonction ──
+            Le classique reprend l'en-tête de novembre : le titre du fil,
+            le choix de densité et la plume. La charte garde son cartouche
+            de journal et ses onglets. */}
+        {classique ? (
+          <div className="cl-head">
+            <h1 className="cl-head__title">Fil</h1>
+            <div className="cl-head__tools">
+              <div role="group" aria-label="Densité des publications" className="cl-seg">
+                {([
+                  ["comfortable", "Confortable"],
+                  ["compact", "Compacte"],
+                ] as const).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={density === value}
+                    onClick={() => setDensity(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpen(true)}
+                aria-label="Publier une publication"
+                data-tour="composer"
+                className="cl-head__write"
+              >
+                <Icon name="edit" size={16} strokeWidth={1.8} />
+                <span className="cl-head__write-lbl">Publier</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <FeedHero />
+        )}
 
        {/* Le niveau 2 est l'en-tête de la liste, pas une seconde barre de
-           navigation : il se pose sous le cartouche, sur la mesure. */}
+           navigation : il se pose sous la tête, sur la mesure. Les deux
+           thèmes portent les mêmes sections — Mixte, Populaire, Suivis,
+           Récents — pour que le fil se lise et se partage pareil. */}
        <DaTabs node={destinationActive(pathname)} />
 
         {/* L'action d'écriture est une ligne, pas un bouton flottant : on
             voit à quoi on écrit, et le geste reste à la même place sur
-            téléphone comme sur bureau. */}
-        <button
+            téléphone comme sur bureau. L'ancienne interface n'avait pas
+            cette ligne : la plume de l'en-tête suffisait. */}
+        {!classique && <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Publier une publication"
@@ -1333,7 +1390,7 @@ function FeedScreen() {
             <Icon name="edit" size={14} strokeWidth={1.8} />
             <span>Écrire</span>
           </span>
-        </button>
+        </button>}
 
         {/* Le rail des statuts est la seule rangée de personnes du fil :
             les cercles ouvrent la série de chacun, et le cercle personnel

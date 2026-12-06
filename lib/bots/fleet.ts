@@ -101,12 +101,37 @@ function fromSentinel(finding: SentinelFinding): BotFinding {
 async function runAtlas(): Promise<{ findings: BotFinding[]; summary: Record<string, unknown> }> {
   try {
     const report = await runSentinels();
+    const findings = report.findings.map(fromSentinel);
+    // Auto-surveillance : un bot qui ne tourne plus ne peut plus alerter.
+    // On mesure le silence, pas la présence, pour ne pas crier au premier tour.
+    let lastRunHours: number | null = null;
+    try {
+      const heartbeat = await getPostgresPool().query<{ hours: number | null }>(
+        `select extract(epoch from now() - max(started_at)) / 3600 as hours
+           from public.bot_runs`,
+      );
+      const hours = heartbeat.rows[0]?.hours;
+      lastRunHours = hours === null || hours === undefined ? null : Number(hours);
+      if (lastRunHours !== null && lastRunHours > 2) {
+        findings.push({
+          bot: "atlas",
+          severity: "warning",
+          title: "La flotte ne tourne plus",
+          detail: `Aucun tour enregistré depuis ${Math.round(lastRunHours)} h. Le cron horaire est peut-être arrêté.`,
+          evidence: { last_run_hours: Math.round(lastRunHours) },
+          action: "vérifier le cron /api/cron/bots et le secret CRON_SECRET",
+        });
+      }
+    } catch {
+      // Table absente : l'historique n'est pas encore configuré, pas d'alerte.
+    }
     return {
-      findings: report.findings.map(fromSentinel),
+      findings,
       summary: {
         scanned: report.scanned,
         sentinelFindings: report.findings.length,
         durationMs: report.durationMs,
+        lastRunHours,
       },
     };
   } catch (error) {
@@ -128,7 +153,7 @@ async function runAtlas(): Promise<{ findings: BotFinding[]; summary: Record<str
 async function runArgus(): Promise<{ findings: BotFinding[]; summary: Record<string, unknown> }> {
   try {
     const pool = getPostgresPool();
-    const [queues, stale, reporters] = await Promise.all([
+    const [queues, stale, reporters, watchlist, raid] = await Promise.all([
       pool.query<{
         open_reports: number;
         oldest_hours: number | null;
@@ -145,14 +170,14 @@ async function runArgus(): Promise<{ findings: BotFinding[]; summary: Record<str
             where assigned_to is null and status in ('open', 'triaged', 'investigating')
               and created_at < now() - interval '24 hours') as unassigned
       `),
-      pool.query<{ id: string; reports: number; priority: string }>(`
+      pool.query<{ id: string; reporters: number; priority: string }>(`
         select c.id::text as id, c.priority,
-               (select count(*)::int from public.reports r
-                 where r.case_id = c.id and r.status = 'open') as reports
+               (select count(distinct r.reporter_id)::int from public.reports r
+                 where r.case_id = c.id and r.status = 'open') as reporters
           from public.moderation_cases c
          where c.status in ('open', 'triaged')
            and c.priority in ('low', 'normal')
-         order by reports desc, c.created_at asc
+         order by reporters desc, c.created_at asc
          limit 20
       `),
       pool.query<{ reporters: number }>(`
@@ -165,6 +190,28 @@ async function runArgus(): Promise<{ findings: BotFinding[]; summary: Record<str
             having count(*) >= 3
           ) as repeated
       `),
+      pool.query<{ target_type: string; target_id: string; reporters: number }>(`
+        select coalesce(target_type, 'cible') as target_type,
+               coalesce(post_id, comment_id, message_id, reported_user,
+                        story_id, direct_message_id)::text as target_id,
+               count(distinct reporter_id)::int as reporters
+          from public.reports
+         where status = 'open' and created_at > now() - interval '7 days'
+           and coalesce(post_id, comment_id, message_id, reported_user,
+                        story_id, direct_message_id) is not null
+         group by 1, 2
+        having count(distinct reporter_id) >= 3
+         order by reporters desc
+         limit 5
+      `),
+      pool.query<{ recent_reporters: number }>(`
+        select count(distinct r.reporter_id)::int as recent_reporters
+          from public.reports r
+          join public.users u on u.id = r.reporter_id
+         where r.status = 'open'
+           and r.created_at > now() - interval '24 hours'
+           and u.created_at > now() - interval '7 days'
+      `),
     ]);
 
     const counts = queues.rows[0] ?? {
@@ -174,7 +221,7 @@ async function runArgus(): Promise<{ findings: BotFinding[]; summary: Record<str
       unassigned: 0,
     };
     const findings: BotFinding[] = [];
-    const escalated = stale.rows.filter((row) => row.reports >= 3);
+    const escalated = stale.rows.filter((row) => row.reporters >= 3);
 
     if (counts.urgent_cases > 0) {
       findings.push({
@@ -245,6 +292,33 @@ async function runArgus(): Promise<{ findings: BotFinding[]; summary: Record<str
         action: "vérifier s'il s'agit d'un veilleur légitime ou d'un raid",
       });
     }
+    if (watchlist.rows.length > 0) {
+      // Plusieurs comptes distincts sur la même cible : ce n'est plus un
+      // désaccord isolé, c'est un faisceau. On le montre sans trancher.
+      findings.push({
+        bot: "argus",
+        severity: "warning",
+        title: "Même cible signalée par plusieurs comptes",
+        detail: `${watchlist.rows.length} cible(s) ont au moins 3 signaleurs distincts sur 7 jours.`,
+        evidence: {
+          targets: watchlist.rows.map(
+            (row) => `${row.target_type}:${row.target_id.slice(0, 8)} (${row.reporters})`,
+          ),
+        },
+        action: "relire la cible et comparer les signaleurs avant toute sanction",
+      });
+    }
+    const recentReporters = Number(raid.rows[0]?.recent_reporters ?? 0);
+    if (recentReporters >= 3) {
+      findings.push({
+        bot: "argus",
+        severity: "warning",
+        title: "Comptes récents qui signalent en série",
+        detail: `${recentReporters} comptes créés depuis moins de 7 jours ont signalé en 24 h.`,
+        evidence: { recent_reporters: recentReporters },
+        action: "vérifier l'âge des comptes et les cibles communes (raid possible)",
+      });
+    }
 
     return {
       findings,
@@ -253,6 +327,8 @@ async function runArgus(): Promise<{ findings: BotFinding[]; summary: Record<str
         urgentCases: counts.urgent_cases,
         unassigned: counts.unassigned,
         escalated: escalated.length,
+        watchlist: watchlist.rows.length,
+        recentReporters,
       },
     };
   } catch {
@@ -273,9 +349,14 @@ async function runArgus(): Promise<{ findings: BotFinding[]; summary: Record<str
 
 async function runPulse(): Promise<{ findings: BotFinding[]; summary: Record<string, unknown> }> {
   try {
-    const [overview, telemetry] = await Promise.all([
+    const [overview, telemetry, freshness] = await Promise.all([
       readOverview("bot:pulse"),
       readTelemetry("bot:pulse"),
+      getPostgresPool().query<{ hours: number | null; last_24h: number }>(`
+        select extract(epoch from now() - max(created_at)) / 3600 as hours,
+               (count(*) filter (where created_at > now() - interval '24 hours'))::int as last_24h
+          from public.telemetry_events
+      `),
     ]);
     const findings: BotFinding[] = [];
     const { totals, activity, signups } = overview;
@@ -285,6 +366,8 @@ async function runPulse(): Promise<{ findings: BotFinding[]; summary: Record<str
         : null;
     const errorRate =
       telemetry.totals.events > 0 ? telemetry.totals.errors / telemetry.totals.events : null;
+    const silentHours = Number(freshness.rows[0]?.hours ?? 0);
+    const events24h = Number(freshness.rows[0]?.last_24h ?? 0);
 
     if (telemetry.totals.events === 0) {
       findings.push({
@@ -295,6 +378,17 @@ async function runPulse(): Promise<{ findings: BotFinding[]; summary: Record<str
           "Zéro événement sur 30 jours. Soit l'instrumentation est coupée, soit la migration 098 n'est pas appliquée.",
         evidence: { windowDays: 30 },
         action: "vérifier /api/telemetry et la table telemetry_events",
+      });
+    } else if (telemetry.totals.events > 0 && silentHours > 6) {
+      // Des événements existent sur 30 jours mais plus rien depuis des heures :
+      // l'instrumentation s'est tue, ou les écrans ne sont plus visités.
+      findings.push({
+        bot: "pulse",
+        severity: "warning",
+        title: "Télémétrie silencieuse",
+        detail: `Dernier événement il y a ${Math.round(silentHours)} h, ${events24h} événement(s) sur 24 h.`,
+        evidence: { silent_hours: Math.round(silentHours), events_24h: events24h },
+        action: "vérifier l'envoi client et /api/telemetry",
       });
     } else if (crashFree !== null && crashFree < 0.95) {
       findings.push({
@@ -370,6 +464,8 @@ async function runPulse(): Promise<{ findings: BotFinding[]; summary: Record<str
         events: telemetry.totals.events,
         crashFree,
         errorRate,
+        silentHours,
+        events24h,
       },
     };
   } catch {
@@ -385,6 +481,43 @@ async function runPulse(): Promise<{ findings: BotFinding[]; summary: Record<str
       ],
       summary: { error: true },
     };
+  }
+}
+
+/**
+ * Donne une mémoire aux constats : un même titre déjà vu garde son âge et son
+ * nombre de passages. L'alerte devient un suivi, pas une notification neuve.
+ */
+async function annotateFindings(findings: BotFinding[]): Promise<BotFinding[]> {
+  if (findings.length === 0) return findings;
+  try {
+    const rows = await getPostgresPool().query<{
+      bot: string;
+      title: string;
+      seen: number;
+      first_seen: string;
+    }>(`
+      select bot, title, count(*)::int as seen, min(created_at)::text as first_seen
+        from public.bot_findings
+       where created_at > now() - interval '30 days'
+       group by bot, title
+    `);
+    const history = new Map(
+      rows.rows.map((row) => [`${row.bot}|${row.title.slice(0, 160)}`, row]),
+    );
+    return findings.map((finding) => {
+      const past = history.get(`${finding.bot}|${finding.title.slice(0, 160)}`);
+      return {
+        ...finding,
+        evidence: {
+          ...(finding.evidence ?? {}),
+          seen: past ? past.seen + 1 : 1,
+          ...(past ? { firstSeenAt: past.first_seen } : {}),
+        },
+      };
+    });
+  } catch {
+    return findings;
   }
 }
 
@@ -449,7 +582,11 @@ export async function runBotFleet(input: {
   const startedAt = new Date(started).toISOString();
 
   const [atlas, argus, pulse] = await Promise.all([runAtlas(), runArgus(), runPulse()]);
-  const findings = [...atlas.findings, ...argus.findings, ...pulse.findings];
+  const findings = await annotateFindings([
+    ...atlas.findings,
+    ...argus.findings,
+    ...pulse.findings,
+  ]);
   const critical = findings.filter((finding) => finding.severity === "critical").length;
 
   // Un incident par famille critique, jamais un par constat : la sécurité

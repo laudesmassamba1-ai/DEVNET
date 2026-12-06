@@ -102,6 +102,9 @@ const ACTIVITY: { href: string; label: string; icon: IconName }[] = [
 ];
 
 export function BottomNav({ isAdmin }: { isAdmin: boolean }) {
+  // La barre ne change pas de destinations avec le thème : Fil, Messages
+  // et Profil restent, et « Plus » ouvre toutes les sections.
+  const leftLinks = MOBILE_LINKS.slice(0, 2);
   const pathname = usePathname();
   const router = useRouter();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -123,12 +126,13 @@ export function BottomNav({ isAdmin }: { isAdmin: boolean }) {
       data-shell="dock"
       aria-label="Navigation principale"
       data-allow-tiny
-      className="fixed inset-x-0 bottom-0 z-(--z-nav) grid grid-cols-5
+      className={`fixed inset-x-0 bottom-0 z-(--z-nav) grid
+        grid-cols-5
         h-(--h-bottomnav) items-stretch border-t-(--bw-heavy)
         border-edge glass-strong pb-[env(safe-area-inset-bottom)]
-        rounded-(--radius-card) shell:hidden"
+        rounded-(--radius-card) shell:hidden`}
     >
-      {MOBILE_LINKS.slice(0, 2).map((l) => {
+      {leftLinks.map((l) => {
         const active = pathname.startsWith(l.href);
         return (
           <Link

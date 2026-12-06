@@ -150,6 +150,7 @@ const EMPTY_PROFILE_SUMMARY = {
   scoreAverage: 0,
   scoreCount: 0,
   scoreLoading: true,
+  scoreFailed: false,
 };
 
 export default function ProfilePage() {
@@ -231,6 +232,17 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!profileId) return;
     let alive = true;
+    // Un dépôt peut mettre très longtemps à rendre son arbre de commits.
+    // Sans ce garde-fou, la carte « Score moyen » restait bloquée sur
+    // « Calcul en cours… » même quand le reste du profil était prêt.
+    const scoreFallback = setTimeout(() => {
+      if (!alive) return;
+      setProfileSummary((previous) =>
+        previous.scoreLoading
+          ? { ...previous, scoreLoading: false, scoreFailed: true }
+          : previous,
+      );
+    }, 8_000);
 
     cachedQuery("profilePosts", [profileId], async () => {
       const { data } = await api
@@ -259,13 +271,24 @@ export default function ProfilePage() {
         scoreAverage: scores.average,
         scoreCount: scores.count,
         scoreLoading: false,
+        scoreFailed: false,
       };
     }, 60_000).then((summary) => {
+      clearTimeout(scoreFallback);
       if (alive) setProfileSummary(summary);
+    }).catch(() => {
+      // Une lecture de dépôts peut échouer (GitHub indisponible, dépôt
+      // supprimé entre deux requêtes). Sans ce repli, la carte restait
+      // éternellement sur « Calcul en cours… ».
+      clearTimeout(scoreFallback);
+      if (alive) {
+        setProfileSummary({ ...EMPTY_PROFILE_SUMMARY, scoreLoading: false, scoreFailed: true });
+      }
     });
 
     return () => {
       alive = false;
+      clearTimeout(scoreFallback);
     };
   }, [profileId]);
 
@@ -537,6 +560,13 @@ export default function ProfilePage() {
                   <div className="mt-1 flex items-center gap-2">
                     <Loading label="" />
                     <span className="text-12 text-chalk-4">Calcul en cours…</span>
+                  </div>
+                ) : profileSummary.scoreFailed ? (
+                  <div className="mt-1 font-display text-20 font-bold leading-none text-chalk-3">
+                    —
+                    <div className="mt-1 font-sans text-12 font-normal text-chalk-4">
+                      score indisponible
+                    </div>
                   </div>
                 ) : (
                   <>

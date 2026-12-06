@@ -4,12 +4,56 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
+import { Sheet } from "@/components/Sheet";
 import { DaBrand } from "@/components/da/DaBrand";
 import { DaRail } from "@/components/da/DaRail";
 import { DaTabs } from "@/components/da/DaTabs";
 import { DaIcon } from "@/components/da/DaIcon";
 import { RAIL, destinationActive } from "@/lib/nav";
+import { useTheme } from "@/hooks/useTheme";
+
+/**
+ * Les écrans qui ne sont pas une intention du rail gardent un nom juste
+ * dans la barre du haut. Sans cette table, `/notifications`, `/search`
+ * ou `/settings` affichaient « FIL », le libellé de repli — un écran qui
+ * ment sur l'endroit où il se trouve.
+ */
+const UTILITY_SECTIONS: { prefix: string; label: string }[] = [
+  { prefix: "/notifications", label: "Notifications" },
+  { prefix: "/search", label: "Recherche" },
+  { prefix: "/signets", label: "Signets" },
+  { prefix: "/settings", label: "Paramètres" },
+  { prefix: "/aide", label: "Aide" },
+  { prefix: "/a-propos", label: "À propos" },
+  { prefix: "/confidentialite", label: "Confidentialité" },
+  { prefix: "/cgu", label: "Conditions" },
+  { prefix: "/setup", label: "Diagnostic" },
+  { prefix: "/moderation", label: "Modération" },
+  { prefix: "/admin", label: "Administration" },
+];
+/**
+ * Toutes les pages de l'application, pour la feuille « Plus » du thème
+ * classique. Une liste, pas un menu à tiroirs : la barre basse n'a que
+ * trois places, la feuille porte le reste. Aucune entrée ne pointe vers
+ * une route qui n'existe pas.
+ */
+const MORE_SECTIONS: { href: string; label: string; icon: IconName }[] = [
+  { href: "/feed", label: "Fil", icon: "feed" },
+  { href: "/messages", label: "Messages", icon: "messages" },
+  { href: "/profile", label: "Profil", icon: "profile" },
+  { href: "/search", label: "Recherche", icon: "search" },
+  { href: "/github", label: "Code", icon: "code" },
+  { href: "/projects", label: "Projets", icon: "package" },
+  { href: "/groups", label: "Groupes", icon: "groups" },
+  { href: "/communities", label: "Communautés", icon: "globe" },
+  { href: "/signets", label: "Signets", icon: "bookmark" },
+  { href: "/notifications", label: "Notifications", icon: "notifications" },
+  { href: "/settings", label: "Paramètres", icon: "settings" },
+  { href: "/aide", label: "Aide", icon: "help" },
+  { href: "/admin", label: "Administration", icon: "lock" },
+];
+
 import { useSession } from "@/hooks/useSession";
 import { fetchUnreadSummary } from "@/lib/notifications";
 import { OPEN_POST_COMPOSER_EVENT } from "@/lib/ui-events";
@@ -30,16 +74,39 @@ export function DaShell({
   action?: React.ReactNode;
   children: React.ReactNode;
 }) {
-   const pathname = usePathname();
+  const pathname = usePathname();
+  const [theme] = useTheme();
+  /* Le thème classique reprend la barre de novembre : Fil, Messages,
+     Profil, et la porte « Plus » qui ouvre **toutes** les pages de
+     l'app. Explorer n'y a plus sa place : la barre porte des
+     destinations, pas un détour. */
+  const mobileRail =
+    theme === "classique"
+      ? [
+          { href: "/feed", label: "Fil", icon: "feed" as const },
+          { href: "/messages", label: "Messages", icon: "messages" as const },
+          { href: "/profile", label: "Profil", icon: "profile" as const },
+        ]
+      : RAIL;
   /* Le nom de section, lu dans l'arborescence : la barre du haut nomme
      l'écran où l'on est, en capitales, comme le faisceau d'un journal.
      C'est la tranche qui dit l'intention, la barre qui dit la page. */
   const intention = destinationActive(pathname);
-  const section = (intention?.label ?? "Fil").toUpperCase();
+  const utility = UTILITY_SECTIONS.find(
+    (entry) => pathname === entry.prefix || pathname.startsWith(`${entry.prefix}/`),
+  );
+  const section = (utility?.label ?? intention?.label ?? "Fil").toUpperCase();
+  const moreActive = !mobileRail.some(
+    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
+  );
   const search = useRef<HTMLInputElement>(null);
   /* Le hamburger ne fait qu'une chose : ranger la colonne, pour rendre
      toute la largeur à la lecture. */
   const [sideOpen, setSideOpen] = useState(true);
+  /* La feuille « Plus » de la barre mobile : toutes les sections de
+     l'application, comme le bouton du même nom dans l'interface de
+     novembre. */
+  const [moreOpen, setMoreOpen] = useState(false);
   /* Le hamburger sert à une seule chose : ranger ou rouvrir le panneau
      Répertoire, pour laisser la place à la lecture sur les petits écrans. */
 
@@ -53,15 +120,23 @@ export function DaShell({
   useEffect(() => {
     if (!profile?.id) return;
     let alive = true;
-    (async () => {
+    const load = async () => {
       try {
         const summary = await fetchUnreadSummary(profile.id);
         if (alive) setUnread({ total: summary.total, message: summary.byKind.message });
       } catch {
         /* sans non-lus, la colonne reste silencieuse */
       }
-    })();
-    return () => { alive = false; };
+    };
+    void load();
+    // Lire une notification ou une conversation ne change pas de route :
+    // sans ce signal, la cloche gardait le chiffre du chargement.
+    const onChanged = () => void load();
+    window.addEventListener("devnet:unread-changed", onChanged);
+    return () => {
+      alive = false;
+      window.removeEventListener("devnet:unread-changed", onChanged);
+    };
   }, [profile?.id]);
 
   /** Le compteur du répertoire, et rien quand il n'y a rien à dire. */
@@ -288,6 +363,9 @@ export function DaShell({
         {/* Le niveau 2 ne se pose pas au-dessus d'un cartouche de journal :
             la page qui en a un le réclame elle-même, à la place qui lui
             revient — ici, sous la tête de fil. */}
+        {/* Le niveau 2 existe dans les deux thèmes : les sections d'une
+            intention ne dépendent pas de la peau. Les pages qui portent
+            leur propre tête (le fil) le désactivent et le posent elles-mêmes. */}
         {tabs ? (
           <Suspense fallback={null}>
             <DaTabs node={destinationActive(pathname)} />
@@ -301,18 +379,21 @@ export function DaShell({
       </aside>
 
       <nav className="da-mobile" aria-label="Navigation mobile">
-        {RAIL.slice(0, 2).map((item) => (
+        {mobileRail.slice(0, 2).map((item) => {
+          const active = intention?.href === item.href;
+          return (
           <Link
             key={item.href}
             href={item.href}
             aria-label={item.label}
-            aria-current={pathname.startsWith(item.href) ? "page" : undefined}
-            className={`da-mobile__item ${pathname.startsWith(item.href) ? "da-mobile__item--on" : ""}`}
+            aria-current={active ? "page" : undefined}
+            className={`da-mobile__item ${active ? "da-mobile__item--on" : ""}`}
           >
             <DaIcon name={item.icon} size={18} />
             <span className="da-mobile__label">{item.label}</span>
           </Link>
-        ))}
+          );
+        })}
         <button
           type="button"
           onClick={compose}
@@ -321,19 +402,64 @@ export function DaShell({
         >
           <DaIcon name="plus" size={18} />
         </button>
-        {RAIL.slice(2).map((item) => (
+        {mobileRail.slice(2).map((item) => {
+          const active = intention?.href === item.href;
+          return (
           <Link
             key={item.href}
             href={item.href}
             aria-label={item.label}
-            aria-current={pathname.startsWith(item.href) ? "page" : undefined}
-            className={`da-mobile__item ${pathname.startsWith(item.href) ? "da-mobile__item--on" : ""}`}
+            aria-current={active ? "page" : undefined}
+            className={`da-mobile__item ${active ? "da-mobile__item--on" : ""}`}
           >
             <DaIcon name={item.icon} size={18} />
             <span className="da-mobile__label">{item.label}</span>
           </Link>
-        ))}
+          );
+        })}
+        {theme === "classique" && (
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            aria-expanded={moreOpen}
+            aria-haspopup="dialog"
+            aria-label="Toutes les sections"
+            className={`da-mobile__item ${moreActive ? "da-mobile__item--on" : ""}`}
+          >
+            <DaIcon name="dots" size={18} />
+            <span className="da-mobile__label">Plus</span>
+          </button>
+        )}
       </nav>
+
+      {/* Toutes les sections de l'app, pour le thème classique : la barre
+          basse n'en tient que trois. Chaque entrée est une page réelle —
+          aucune porte morte. */}
+      {theme === "classique" && (
+        <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title="Toutes les sections">
+          <nav aria-label="Toutes les sections" className="grid gap-1 pb-2">
+            {MORE_SECTIONS
+              .filter((entry) => entry.href !== "/admin" || profile?.is_admin === true)
+              .map((entry) => {
+                const active =
+                  pathname === entry.href || pathname.startsWith(`${entry.href}/`);
+                return (
+                  <Link
+                    key={entry.href}
+                    href={entry.href}
+                    onClick={() => setMoreOpen(false)}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex min-h-(--h-tap) items-center gap-3 rounded-(--radius-input) px-3 text-15
+                      ${active ? "bg-surface-2 text-signal" : "text-chalk-2 hover:bg-surface-2"}`}
+                  >
+                    <Icon name={entry.icon} size={17} strokeWidth={1.7} />
+                    {entry.label}
+                  </Link>
+                );
+              })}
+          </nav>
+        </Sheet>
+      )}
     </div>
     </>
   );

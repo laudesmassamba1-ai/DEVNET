@@ -58,7 +58,7 @@ export function PostOwnerTools({
             onClick={cancelDelete}
             className="btn-action rounded-(--radius-chip) border border-line-3 px-2.5 py-1.5 text-chalk-3 transition-colors duration-(--d-fast) hover:text-chalk"
           >
-            Ànnuler
+            Annuler
           </button>
           <button
             type="button"

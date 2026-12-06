@@ -163,7 +163,7 @@ export async function fetchIncomingFriendRequests(
 ): Promise<IncomingFriendRequest[]> {
   const { data } = await api
     .from("friend_requests")
-    .select("id, sender_id, recipient_id, created_at, sender:users(id, prenom, pseudo, avatar_color, avatar_url, verified, account_type)")
+    .select("id, sender_id, recipient_id, created_at, sender:users!friend_requests_sender_id_fkey(id, prenom, pseudo, avatar_color, avatar_url, verified, account_type)")
     .eq("recipient_id", me)
     .eq("status", "pending")
     .order("created_at", { ascending: false })

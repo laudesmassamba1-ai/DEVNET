@@ -4,7 +4,10 @@
 > 2026-11-09**. Le dump distant a été restauré dans une base locale vide, puis
 > les tests RLS et stories ont passé. La clé de chiffrement reste locale : elle
 > doit être déplacée hors machine et la tâche doit être planifiée. La politique
-> de sauvegarde Systalink n'est toujours pas connue.
+> de sauvegarde Systalink n'est toujours pas connue. Les champs sensibles du dump
+> sont chiffrés par l'application (`DATA_ENCRYPTION_*`) : une restauration sans
+> ces clés laisse messages, signalements et secrets push illisibles. Sauvegarder
+> et restaurer les clés séparément du dump.
 
 ## 1. Objectifs proposés
 

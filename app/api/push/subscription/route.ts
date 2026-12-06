@@ -12,6 +12,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { currentUserId } from "@/lib/api/server";
+import { sealProtectedValue } from "@/lib/security/fields";
 import { pushConfigured, vapidPublicKey } from "@/lib/push/web-push";
 import { withUser } from "@/platform/infrastructure/postgres/with-user";
 
@@ -62,6 +63,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   const userAgent = request.headers.get("user-agent")?.slice(0, 300) ?? null;
+  const sealed = {
+    p256dh: await sealProtectedValue(subscription.p256dh),
+    auth: await sealProtectedValue(subscription.auth),
+  };
 
   try {
     await withUser(userId, (query) =>
@@ -75,7 +80,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
                user_agent = excluded.user_agent,
                last_seen_at = now(),
                last_error = null`,
-        [userId, subscription.endpoint, subscription.p256dh, subscription.auth, userAgent],
+        [userId, subscription.endpoint, sealed.p256dh, sealed.auth, userAgent],
       ),
     );
   } catch (error) {

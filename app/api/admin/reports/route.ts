@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_NO_STORE, requireAdmin } from "@/lib/admin-server";
+import { openProtectedValue } from "@/lib/security/fields";
 import { getPostgresPool } from "@/platform/infrastructure/postgres/pool";
 
 export const runtime = "nodejs";
@@ -51,7 +52,14 @@ export async function GET(): Promise<NextResponse> {
       order by r.status = 'open' desc, r.created_at desc
       limit 250
     `);
-    return NextResponse.json({ reports: result.rows }, { headers: ADMIN_NO_STORE });
+    const reports = await Promise.all(
+      result.rows.map(async (row) => ({
+        ...row,
+        details: await openProtectedValue(row.details),
+        target_preview: await openProtectedValue(row.target_preview),
+      })),
+    );
+    return NextResponse.json({ reports }, { headers: ADMIN_NO_STORE });
   } catch {
     return NextResponse.json(
       { error: "lecture des signalements impossible" },

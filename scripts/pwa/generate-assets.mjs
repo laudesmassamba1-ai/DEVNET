@@ -1,5 +1,5 @@
 /**
- * Icônes et écrans de démarrage du PWA DevNet.
+ * Icônes, favicon et écrans de démarrage du PWA DevNet.
  *
  * Une seule source de vérité : le cadre graphite et le nœud rouge de
  * `components/Logo.tsx`, redessinés en SVG autonome aux mêmes coordonnées.
@@ -21,16 +21,21 @@ import path from "node:path";
 import { Transformer, ResizeFit } from "@napi-rs/image";
 
 const ROOT = process.cwd();
-const ICONS_DIR = path.join(ROOT, "public", "icons");
-const SPLASH_DIR = path.join(ROOT, "public", "splash");
+const PUBLIC_DIR = path.join(ROOT, "public");
+const ICONS_DIR = path.join(PUBLIC_DIR, "icons");
+const SPLASH_DIR = path.join(PUBLIC_DIR, "splash");
 
+/** Les trois matières de la charte, lues dans `app/tokens.css`. */
 const COLORS = {
   bg: "#EFEAE0",
   ink: "#0B0B0B",
   signal: "#B3120F",
 };
 
-/** Le mark, en coordonnées 64×64 — celles de `Logo.tsx`. */
+/**
+ * Le signe, en coordonnées 48×48 — celles de `components/Logo.tsx`.
+ * Cadre de 33 unités, trait de 6, angle de 8 ; pastille de 13 en coin.
+ */
 const MARK = `
   <rect x="7.5" y="7.5" width="33" height="33" rx="8"
     fill="none" stroke="${COLORS.ink}" stroke-width="6" />
@@ -39,7 +44,7 @@ const MARK = `
 `;
 
 /**
- * Même mark, en monochrome : un seul aplat clair, pour les contextes qui
+ * Même signe en monochrome : un seul aplat clair, pour les contextes qui
  * teintent eux-mêmes l'icône (badge Android, barre d'état).
  */
 const MARK_MONO = `
@@ -54,9 +59,9 @@ const MARK_MONO = `
  * la part du côté occupée par le dessin — 0,82 pour une icône classique,
  * 0,56 pour une icône maskable, dont le bord peut être rogné.
  */
-function iconSvg({ coverage = 0.82, background = COLORS.bg, mono = false } = {}) {
-  const scale = (512 * coverage) / 64;
-  const offset = (512 - 64 * scale) / 2;
+function iconSvg({ coverage = 0.82, background = COLORS.paper, mono = false } = {}) {
+  const scale = (512 * coverage) / 48;
+  const offset = (512 - 48 * scale) / 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   ${background ? `<rect width="512" height="512" fill="${background}" />` : ""}
   <g transform="translate(${offset.toFixed(3)} ${offset.toFixed(3)}) scale(${scale.toFixed(4)})">
@@ -65,14 +70,26 @@ function iconSvg({ coverage = 0.82, background = COLORS.bg, mono = false } = {})
 </svg>`;
 }
 
+/** Le favicon : le même signe, dans un carré de papier aux angles doux. */
+function faviconSvg() {
+  const scale = 1.1;
+  const offset = (64 - 48 * scale) / 2;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="DevNet">
+  <rect width="64" height="64" rx="12" fill="${COLORS.paper}" />
+  <g transform="translate(${offset} ${offset}) scale(${scale})">
+    ${MARK}
+  </g>
+</svg>`;
+}
+
 /** Écran de démarrage iOS : fond plein, mark centré, rien d'autre. */
 function splashSvg(width, height) {
   const side = Math.round(Math.min(width, height) * 0.26);
-  const scale = side / 64;
+  const scale = side / 48;
   const x = (width - side) / 2;
   const y = (height - side) / 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-  <rect width="${width}" height="${height}" fill="${COLORS.bg}" />
+  <rect width="${width}" height="${height}" fill="${COLORS.paper}" />
   <g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(4)})">
     ${MARK}
   </g>
@@ -112,7 +129,7 @@ const SPLASHES = [
  * du noir).
  */
 async function render(svg, width, height, file, { flatten = false } = {}) {
-  const source = Transformer.fromSvg(svg, flatten ? COLORS.bg : null);
+  const source = Transformer.fromSvg(svg, flatten ? COLORS.paper : null);
   const png = await source.resize({ width, height, fit: ResizeFit.Fill }).png();
   await writeFile(file, png);
 }
@@ -130,6 +147,10 @@ async function main() {
   await writeFile(path.join(ICONS_DIR, "app-icon.svg"), icon);
   await writeFile(path.join(ICONS_DIR, "app-icon-maskable.svg"), maskable);
   await writeFile(path.join(ICONS_DIR, "app-icon-monochrome.svg"), mono);
+  // `logo.svg` est la marque détourée pour les usages hors application
+  // (partages, documents) ; le favicon reprend le carré de papier.
+  await writeFile(path.join(PUBLIC_DIR, "logo.svg"), icon);
+  await writeFile(path.join(PUBLIC_DIR, "favicon.svg"), faviconSvg());
 
   for (const size of ICON_SIZES) {
     await render(icon, size, size, path.join(ICONS_DIR, `icon-${size}.png`));
@@ -151,7 +172,7 @@ async function main() {
   }
 
   console.log(
-    `PWA : ${ICON_SIZES.length + 3} icônes et ${SPLASHES.length} écrans de démarrage générés.`,
+    `PWA : ${ICON_SIZES.length + 3} icônes, le favicon et ${SPLASHES.length} écrans de démarrage générés.`,
   );
 }
 

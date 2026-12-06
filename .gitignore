@@ -110,3 +110,11 @@ __pycache__/
 
 # Captures et preuves locales du système d’assurance
 /artifacts/
+
+# Build Cloudflare Workers (vinext / vite / wrangler)
+/dist/
+/.vinext/
+/.cloudflare/
+
+# Secrets locaux du Worker : `wrangler dev` et `CF_PREVIEW=1` les lisent
+/.dev.vars

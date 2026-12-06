@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api/client";
+import { api, usingDemoData } from "@/lib/api/client";
 import { AppShell } from "@/components/AppShell";
 import { ApiTokens } from "@/components/settings/ApiTokens";
 import { PwaInstallSection } from "@/components/settings/PwaInstallSection";
+import { AppearanceSettings } from "@/components/settings/AppearanceSettings";
 import { useSession } from "@/hooks/useSession";
+import { useTheme } from "@/hooks/useTheme";
+import type { ThemeId } from "@/lib/themes";
 import { Icon } from "@/components/Icon";
 import { Loading } from "@/components/Avatar";
 import {
@@ -55,6 +58,14 @@ export default function SettingsPage() {
     message: "",
     failed: false,
   });
+  /** Demandes de conformité déjà déposées, pour ne pas en empiler deux. */
+  const [compliance, setCompliance] = useState<
+    { id: string; kind: "export" | "deletion"; status: "pending" | "in_progress" | "done" | "refused"; created_at: string }[] | null
+  >(null);
+  const [deletionAsk, setDeletionAsk] = useState(false);
+  const [deletionBusy, setDeletionBusy] = useState(false);
+  const [deletionNotice, setDeletionNotice] = useState("");
+  const [deletionError, setDeletionError] = useState("");
 
   useEffect(() => {
     // Les deux lectures sont faites dans le callback asynchrone : la
@@ -66,6 +77,80 @@ export default function SettingsPage() {
       setNotifyState(notificationState());
     });
   }, []);
+
+  useEffect(() => {
+    // En démonstration il n’y a pas de session serveur : la route répondrait
+    // 401 et l’écran afficherait une erreur qui n’existe pas pour l’utilisateur.
+    if (!profile?.id || usingDemoData()) return;
+    let alive = true;
+    fetch("/api/compliance", { cache: "no-store" })
+      .then(async (response) => {
+        const payload = (await response.json()) as {
+          requests?: typeof compliance;
+          error?: string;
+        };
+        if (!response.ok) throw new Error(payload.error ?? "Demandes indisponibles.");
+        if (alive) setCompliance(payload.requests ?? []);
+      })
+      .catch((error: unknown) => {
+        if (alive) {
+          setDeletionError(
+            error instanceof Error ? error.message : "Demandes indisponibles.",
+          );
+        }
+      });
+    return () => {
+      alive = false;
+    };
+  }, [profile?.id]);
+
+  const deletionRequest = (compliance ?? []).find(
+    (request) =>
+      request.kind === "deletion" &&
+      (request.status === "pending" || request.status === "in_progress"),
+  );
+
+  async function requestDeletion() {
+    setDeletionBusy(true);
+    setDeletionError("");
+    try {
+      const response = await fetch("/api/compliance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "deletion",
+          note: "Demande déposée depuis les paramètres.",
+        }),
+      });
+      const payload = (await response.json()) as { id?: string; error?: string };
+      if (response.status === 409) {
+        setDeletionNotice(payload.error ?? "Une demande est déjà en cours.");
+        setDeletionAsk(false);
+        return;
+      }
+      if (!response.ok) {
+        setDeletionError(payload.error ?? "Demande refusée.");
+        return;
+      }
+      setDeletionNotice(
+        "Demande enregistrée. L’équipe la vérifie puis supprime le compte ; tu peux encore demander son annulation depuis l’aide tant qu’elle est en attente.",
+      );
+      setDeletionAsk(false);
+      setCompliance((current) => [
+        ...(current ?? []),
+        {
+          id: payload.id ?? "nouvelle",
+          kind: "deletion",
+          status: "pending",
+          created_at: new Date().toISOString(),
+        },
+      ]);
+    } catch {
+      setDeletionError("Réseau indisponible : la demande n’est pas partie.");
+    } finally {
+      setDeletionBusy(false);
+    }
+  }
 
   async function enableNotifications() {
     setNotifyBusy(true);
@@ -153,6 +238,9 @@ export default function SettingsPage() {
   }
   const [feedDensity, setFeedDensity] = useState<FeedDensity>("comfortable");
   const [motionLevel, setMotionLevel] = useState<MotionLevel>("standard");
+  /** Le thème d'apparence — appliqué et mémorisé par `useTheme`. */
+  const [theme, setTheme] = useTheme();
+  const [themeMessage, setThemeMessage] = useState("");
   const [appearanceMessage, setAppearanceMessage] = useState("");
   const [appearanceError, setAppearanceError] = useState("");
   const [signOutError, setSignOutError] = useState("");
@@ -177,6 +265,11 @@ export default function SettingsPage() {
       router.replace("/login");
     }
   }, [loading, session, router]);
+
+  function saveTheme(id: ThemeId) {
+    setTheme(id);
+    setThemeMessage("Thème appliqué et enregistré sur cet appareil.");
+  }
 
   function saveDensity(next: FeedDensity) {
     setFeedDensity(next);
@@ -348,88 +441,17 @@ export default function SettingsPage() {
             </form>
           </section>
 
-          <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
-            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
-              <Icon name="settings" size={18} strokeWidth={2} />
-              Lecture du fil
-            </h2>
-            <p className="mt-1 text-13 text-chalk-3">
-              La densité change la quantité d’information affichée par
-              publication, sans toucher aux cibles tactiles.
-            </p>
-            <fieldset className="mt-6">
-              <legend className="label text-chalk-3">Densité du fil</legend>
-              <p className="mt-1 text-12 text-chalk-4">
-                Le choix est appliqué au prochain affichage du fil.
-              </p>
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                {([
-                  ["comfortable", "Confortable"],
-                  ["compact", "Compacte"],
-                ] as const).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => saveDensity(value)}
-                    aria-pressed={feedDensity === value}
-                    className={`min-h-(--h-tap) rounded-(--radius-input) border px-3
-                      text-13 font-semibold ${
-                        feedDensity === value
-                          ? "border-signal bg-signal text-void"
-                          : "border-line-3 bg-surface text-chalk hover:border-signal"
-                      }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset className="mt-5 border-t border-line-2 pt-4">
-              <legend className="text-13 font-semibold text-chalk">Mouvement de l’interface</legend>
-              <p className="mt-1 text-12 text-chalk-4">
-                Trois niveaux, du plus calme au plus vivant. Les indicateurs
-                de chargement restent toujours visibles : « ça travaille »
-                est une information.
-              </p>
-              {appearanceMessage || appearanceError ? (
-                <p
-                  role={appearanceError ? "alert" : "status"}
-                  className={`mt-3 text-12 ${appearanceError ? "text-warn" : "text-ok"}`}
-                >
-                  {appearanceError || appearanceMessage}
-                </p>
-              ) : null}
-              <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                {([
-                  ["sobre", "Sobre", "Tout est coupé, l’interface est figée."],
-                  ["essentiel", "Essentiel", "Entrées et actions restent, l’ambiance continue disparaît."],
-                  ["standard", "Standard", "La grammaire de mouvement complète."],
-                ] as const).map(([value, label, hint]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => saveMotionLevel(value)}
-                    aria-pressed={motionLevel === value}
-                    className={`flex min-h-(--h-tap) flex-col items-start rounded-(--radius-input) border px-3 py-2
-                      text-left text-13 font-semibold ${
-                        motionLevel === value
-                          ? "border-signal bg-signal text-void"
-                          : "border-line-3 bg-surface text-chalk hover:border-signal"
-                      }`}
-                  >
-                    {label}
-                    <span
-                      className={`mt-0.5 font-normal leading-(--lh-label) ${
-                        motionLevel === value ? "text-void/80" : "text-chalk-4"
-                      }`}
-                    >
-                      {hint}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          </section>
+          <AppearanceSettings
+            theme={theme}
+            onTheme={saveTheme}
+            themeMessage={themeMessage}
+            feedDensity={feedDensity}
+            onDensity={saveDensity}
+            motionLevel={motionLevel}
+            onMotionLevel={saveMotionLevel}
+            motionMessage={appearanceMessage}
+            motionError={appearanceError}
+          />
 
           <PwaInstallSection />
 
@@ -650,9 +672,62 @@ export default function SettingsPage() {
               Suppression du compte
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-chalk-2">
-              La suppression automatisée n&apos;est pas disponible. Aucun bouton de cette page
-              ne supprimera tes données ni ne désactivera ton compte.
+              La suppression n’est pas instantanée : dépose une demande, l’équipe la vérifie
+              puis supprime le compte. Tant qu’elle est en attente, tu peux demander son
+              annulation depuis l’aide.
             </p>
+            {usingDemoData() ? (
+              <p className="mt-3 rounded-(--radius-input) border border-line-2 bg-surface-2 px-3.5 py-2.5 text-13 text-chalk-3">
+                Mode démonstration : aucune demande réelle ne peut être déposée.
+              </p>
+            ) : deletionRequest ? (
+              <p className="mt-3 rounded-(--radius-input) border border-warn/40 bg-warn/8 px-3.5 py-2.5 text-13 text-chalk-2">
+                Demande enregistrée le{" "}
+                {new Date(deletionRequest.created_at).toLocaleDateString("fr-FR")} ·{" "}
+                {deletionRequest.status === "in_progress" ? "en cours de traitement" : "en attente"}
+              </p>
+            ) : deletionAsk ? (
+              <div className="mt-3 rounded-(--radius-input) border border-danger/50 bg-danger/8 p-3.5">
+                <p className="text-13 font-bold text-danger">Confirmer la demande ?</p>
+                <p className="mt-1 text-12 leading-relaxed text-chalk-2">
+                  Elle ne supprime rien immédiatement. Elle ouvre un dossier que l’équipe
+                  traitera après vérification.
+                </p>
+                {deletionError && <p role="alert" className="mt-2 text-12 text-danger">{deletionError}</p>}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void requestDeletion()}
+                    disabled={deletionBusy}
+                    className="lift-press flex h-(--h-tap) items-center justify-center rounded-(--radius-input) border border-danger bg-danger px-4 text-13 font-bold text-void disabled:opacity-60"
+                  >
+                    {deletionBusy ? "Envoi…" : "Oui, déposer la demande"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setDeletionAsk(false); setDeletionError(""); }}
+                    disabled={deletionBusy}
+                    className="flex h-(--h-tap) items-center justify-center rounded-(--radius-input) border border-line-3 px-4 text-13 font-bold text-chalk-2"
+                  >
+                    Annuler
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => { setDeletionAsk(true); setDeletionNotice(""); setDeletionError(""); }}
+                className="mt-3 inline-flex min-h-(--h-tap) items-center justify-center rounded-(--radius-input) border border-warn/60 px-4 text-13 font-bold text-warn hover:border-warn"
+              >
+                Demander la suppression du compte
+              </button>
+            )}
+            {deletionNotice && (
+              <p role="status" className="mt-3 text-13 leading-relaxed text-chalk-2">{deletionNotice}</p>
+            )}
+            {deletionError && !deletionAsk && (
+              <p role="alert" className="mt-3 text-12 text-danger">{deletionError}</p>
+            )}
             <Link href="/aide" className="mt-3 inline-flex min-h-(--h-tap) items-center font-semibold text-signal hover:underline">
               Consulter l&apos;aide
             </Link>

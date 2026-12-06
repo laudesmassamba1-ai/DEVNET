@@ -28,6 +28,7 @@ type BotFindingRow = {
   evidence: Record<string, unknown>;
   action: string;
   created_at: string;
+  active: boolean;
 };
 
 type BotMeta = {
@@ -77,6 +78,7 @@ export function ConnectBots() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -95,6 +97,14 @@ export function ConnectBots() {
       void load();
     }, 0);
     return () => window.clearTimeout(timer);
+  }, [load]);
+
+  // La flotte bouge toute seule : la tour se rafraîchit sans clic.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      void load();
+    }, 60_000);
+    return () => window.clearInterval(timer);
   }, [load]);
 
   async function run() {
@@ -125,14 +135,23 @@ export function ConnectBots() {
   if (!payload) return null;
 
   const last = payload.runs[0];
-  const findings = payload.findings.slice(0, 24);
+  const staleCount = payload.findings.filter((finding) => finding.active === false).length;
+  const findings = payload.findings
+    .filter((finding) => showHistory || finding.active !== false)
+    .slice(0, 24);
+  const nextPass = (() => {
+    const next = new Date();
+    next.setMinutes(0, 0, 0);
+    next.setHours(next.getHours() + 1);
+    return next.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  })();
 
   return (
     <div className="space-y-4">
       <SectionHeader
         eyebrow="Surveillance autonome"
         title="Flotte de bots"
-        description="Trois mandats, des règles mesurables, une preuve par constat. Les bots observent et escaladent ; ils ne bannissent pas et ne classent pas un signalement à la place d'un humain."
+        description="Trois mandats, des règles mesurables, une preuve par constat. Chaque constat garde son âge et son nombre de passages : une alerte qui revient est un suivi, pas une nouveauté. Les bots observent et escaladent ; ils ne bannissent pas."
         actions={
           <>
             <Link
@@ -170,7 +189,7 @@ export function ConnectBots() {
         </p>
       ) : null}
 
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         <Kpi
           label="Dernier tour"
           value={last ? since(last.started_at) : "jamais"}
@@ -189,12 +208,25 @@ export function ConnectBots() {
           tone={last?.status === "critical" ? "danger" : last?.status === "warning" ? "warn" : "good"}
           hint="dernier tour"
         />
+        <Kpi label="Prochaine passe" value={nextPass} hint="cron horaire" />
       </div>
 
       <div className="grid gap-3 md:grid-cols-3">
-        {payload.roster.map((bot) => (
+        {payload.roster.map((bot) => {
+          const botFindings = payload.findings.filter(
+            (finding) => finding.bot === bot.id && finding.active !== false,
+          );
+          const latest = botFindings[0];
+          const severity = latest ? SEVERITY[latest.severity] ?? SEVERITY.info : null;
+          return (
           <Panel key={bot.id} title={bot.name} hint={bot.role}>
             <p className="text-12 leading-relaxed text-chalk-2">{bot.mandate}</p>
+            <p className="mt-2 flex items-center gap-1.5 font-mono text-11 uppercase tracking-wider text-chalk-4">
+              <span
+                className={`size-1.5 rounded-full ${severity ? severity.dot : "bg-good"} motion-safe:animate-pulse`}
+              />
+              {botFindings.length} constat(s) · {latest ? since(latest.created_at) : "passe propre"}
+            </p>
             <dl className="mt-3 space-y-1.5 border-t border-line pt-2 text-11">
               <div className="flex justify-between gap-2">
                 <dt className="text-chalk-4">Cadence</dt>
@@ -206,14 +238,24 @@ export function ConnectBots() {
               </div>
             </dl>
           </Panel>
-        ))}
+          );
+        })}
       </div>
 
       <Panel title="Derniers constats" hint="Chaque ligne garde la preuve agrégée qui l'a déclenchée.">
+        <label className="mb-2 flex items-center gap-2 text-12 text-chalk-3">
+          <input
+            type="checkbox"
+            checked={showHistory}
+            onChange={(event) => setShowHistory(event.target.checked)}
+            className="size-4"
+          />
+          Inclure l&apos;historique ({staleCount} constat(s) résolu(s) ou ancien(s))
+        </label>
         {findings.length === 0 ? (
           <Empty>
-            Aucun constat sur le dernier tour. C&apos;est une bonne nouvelle, pas une
-            preuve d&apos;absence de problème : les règles sont volontairement
+            Aucun constat actif sur le dernier tour. C&apos;est une bonne nouvelle, pas
+            une preuve d&apos;absence de problème : les règles sont volontairement
             bornées.
           </Empty>
         ) : (
@@ -229,6 +271,15 @@ export function ConnectBots() {
                       <span className="font-mono text-11 uppercase tracking-wider text-chalk-4">
                         {botName(payload.roster, finding.bot)} · {severity.label}
                       </span>
+                      {Number(finding.evidence?.seen) > 1 ? (
+                        <span className="rounded border border-line-3 px-1.5 font-mono text-11 uppercase tracking-wider text-chalk-4">
+                          revu {String(finding.evidence.seen)}×
+                        </span>
+                      ) : (
+                        <span className="rounded border border-signal/40 bg-signal/10 px-1.5 font-mono text-11 uppercase tracking-wider text-signal">
+                          nouveau
+                        </span>
+                      )}
                     </div>
                     <p className="mt-0.5 text-12 leading-relaxed text-chalk-2">
                       {finding.detail}
@@ -299,8 +350,8 @@ export function ConnectBots() {
         <ul className="grid gap-2 text-12 leading-relaxed text-chalk-2 sm:grid-cols-2">
           <li className="rounded-(--radius-input) border border-line px-3 py-2">
             <strong className="text-chalk">Peuvent :</strong> lire les agrégats,
-            ouvrir un incident critique, escalader un dossier à 3 signalements,
-            écrire un constat preuvé.
+            ouvrir un incident critique, escalader un dossier à 3 signaleurs
+            distincts, écrire un constat preuvé et se signaler s'ils cessent de tourner.
           </li>
           <li className="rounded-(--radius-input) border border-line px-3 py-2">
             <strong className="text-chalk">Ne peuvent pas :</strong> supprimer un
@@ -314,8 +365,8 @@ export function ConnectBots() {
           </li>
           <li className="rounded-(--radius-input) border border-line px-3 py-2">
             <strong className="text-chalk">MCP :</strong> les agents lisent la
-            télémétrie et les signalements avec les portées de leur jeton ; la
-            flotte, elle, reste pilotée par la tour.
+            télémétrie, les signalements et la flotte avec les portées de leur
+            jeton ; lancer un tour exige <code className="font-mono text-11">admins:write</code>.
           </li>
         </ul>
       </Panel>

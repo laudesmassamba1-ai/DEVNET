@@ -1,5 +1,5 @@
 /**
- * Porte de contraste — WCAG 2 x AA, sur les deux thèmes.
+ * Porte de contraste — WCAG 2 x AA, sur chaque thème.
  *
  *     node scripts/check-contrast.mjs
  *
@@ -11,9 +11,10 @@
  * 2. **Contour de contrôle** (3:1, WCAG 1.4.11) — `line-2`, `line-3`,
  *    `edge-strong` sur la page, la surface et `surface-2`. Un champ n'est
  *    délimité que par son filet ; un filet à 1,7:1 est un champ invisible.
- * 3. **Encre sur aplat d'action** (4,5:1) — le bouton plein, dans les deux
- *    thèmes, y compris le survol en thème clair où l'encre change.
- * 4. **Avatars** (4,5:1) — cinq pastilles partagées par les deux thèmes.
+ * 3. **Encre sur aplat d'action** (4,5:1) — le bouton plein, dans chaque
+ *    thème, y compris le survol en thème clair où l'encre change.
+ * 4. **Avatars** (4,5:1) — cinq pastilles par thème, partagées par les
+ *    mêmes noms (`lib/ui/avatar.ts`) qui ne sont que des étiquettes.
  * 5. **Filets composés** (3:1) — `border-line-2/40`, `border-signal/60`…
  *    Une opacité n'est pas une couleur : elle se compose avec la surface
  *    dessous, donc elle ne peut pas être jugée sur le jeton seul.
@@ -73,7 +74,8 @@ function parse(text) {
 const TOKENS = existsSync("app/tokens.css") ? readFileSync("app/tokens.css", "utf8") : "";
 
 const rawDark = parse(slice('[data-theme="dark"] {', "\n}", TOKENS));
-const rawLight = parse(slice('[data-theme="light"] {', "\n}", TOKENS));
+const rawLight = parse(slice('[data-theme="charte"] {', "\n}", TOKENS));
+const rawClassique = parse(slice('[data-theme="classique"] {', "\n}", TOKENS));
 const alias = parse(slice("@theme {", "\n}"));
 
 /* Deux namespaces, comme dans le CSS réel : les jetons bruts de
@@ -82,6 +84,17 @@ const alias = parse(slice("@theme {", "\n}"));
    auto-référence : `--color-or: var(--or)` écrasait le `#FF5B1F` brut. */
 const dark = { raw: rawDark, alias };
 const light = { raw: { ...rawDark, ...rawLight }, alias };
+const classique = { raw: { ...rawDark, ...rawClassique }, alias };
+
+/* Trois lectures de la même échelle, toutes peintes par l'app : la base
+   sombre, la charte papier (`charte`) et le classique orange/noir. La porte
+   mesure ce qu'un utilisateur lira — thème par thème, jamais l'un pour les
+   autres : un contraste tenu en papier ne dit rien du classique. */
+const THEMES = [
+  ["sombre", dark],
+  ["clair", light],
+  ["classique", classique],
+];
 
 const hex = (value) => {
   const m = String(value).match(/^#([0-9a-f]{6})$/i);
@@ -255,9 +268,10 @@ function check(themeName, tokens) {
     }
   }
 
-  /* Encre du bouton plein : `text-void` sur `signal` en sombre ; en clair,
-     la règle force une encre papier (#FBFAF7) — c'est elle qu'on mesure. */
-  const ink = themeName === "sombre" ? color(tokens, "void") : hex("#FBFAF7");
+  /* Encre du bouton plein : `text-void` sur `signal` en sombre et en
+     classique ; en clair, la règle force une encre papier (#FBFAF7) —
+     c'est elle qu'on mesure. */
+  const ink = themeName === "clair" ? hex("#FBFAF7") : color(tokens, "void");
   /* Le remplissage peint des boutons primaires vient de `.bg-signal`, qui
      utilise `--color-signal-fill` : mesurer `signal` jugerait une couleur
      que le navigateur ne peint pas. */
@@ -358,10 +372,9 @@ function worstComposite(layer, tokens, themeName) {
 }
 
 for (const layer of composites) {
-  const results = [
-    worstComposite(layer, dark, "sombre"),
-    worstComposite(layer, light, "clair"),
-  ].filter(Boolean);
+  const results = THEMES.map(([name, tokens]) =>
+    worstComposite(layer, tokens, name),
+  ).filter(Boolean);
   if (!results.length) continue;
   const worst = results.reduce((a, b) => (a.ratio <= b.ratio ? a : b));
   if (layer.filled || worst.ratio >= 3) continue;
@@ -380,10 +393,7 @@ const generalRule = CSS.match(
 if (!generalRule) {
   problems.push("globals.css : règle générale des surfaces arrondies introuvable");
 } else {
-  for (const [themeName, tokens] of [
-    ["sombre", dark],
-    ["clair", light],
-  ]) {
+  for (const [themeName, tokens] of THEMES) {
     const painted = color(tokens, generalRule[1]);
     for (const surface of ["surface", "surface-2"]) {
       const base = color(tokens, surface);
@@ -402,16 +412,17 @@ if (!generalRule) {
   }
 }
 
-check("sombre", dark);
-check("clair", light);
+for (const [themeName, tokens] of THEMES) {
+  check(themeName, tokens);
 
-for (const name of ["lime", "sage", "pink", "orange", "violet"]) {
-  const fg = color(dark, `av-${name}-fg`);
-  const bg = color(dark, `av-${name}-bg`);
-  if (fg && bg) {
-    const r = ratio(fg, bg);
-    if (r < 4.5) {
-      problems.push(`avatar ${name} = ${r.toFixed(2)}:1 (min 4,5)`);
+  for (const name of ["lime", "sage", "pink", "orange", "violet"]) {
+    const fg = color(tokens, `av-${name}-fg`);
+    const bg = color(tokens, `av-${name}-bg`);
+    if (fg && bg) {
+      const r = ratio(fg, bg);
+      if (r < 4.5) {
+        problems.push(`avatar ${name} (${themeName}) = ${r.toFixed(2)}:1 (min 4,5)`);
+      }
     }
   }
 }
@@ -423,8 +434,9 @@ if (problems.length) {
 }
 
 console.log(
-  `contraste : tenu (${TEXT_PAIRS.length * 2} paires de texte, ` +
-    `${BORDER_PAIRS.length * 2} contours, 2 boutons, 5 avatars, ` +
+  `contraste : tenu (${TEXT_PAIRS.length * THEMES.length} paires de texte, ` +
+    `${BORDER_PAIRS.length * THEMES.length} contours, ${THEMES.length} boutons, ` +
+    `${5 * THEMES.length} avatars, ` +
     `${composites.length} filets composés de contrôle + ${decorative} décoratifs ` +
-    `— deux thèmes)`,
+    `— ${THEMES.length} thèmes)`,
 );

@@ -5,6 +5,8 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+fieldset { min-inline-size: 0; }
+
 /* Les dossiers de build ne sont pas des sources. Tailwind les scanne
    autrement, et un ancien chunk y contenant une classe disparue réapparaît
    alors dans la feuille — avec des caractères corrompus quand le chunk
@@ -327,6 +329,87 @@
      et il coûte une ombre de plus à composer. La hiérarchie tient
      au filet (`--color-line-*`) et à l'ombre neutre (`--shadow-sh-*`).
      Le focus garde son anneau : `--shadow-ring-signal`. */
+}
+
+/* ── Portées de thème : la table d'alias relue localement ─────────────
+   Les alias ci-dessus sont déclarés sur `:root`. Une custom property qui
+   contient `var()` est résolue **là où elle est déclarée** : un sous-arbre
+   qui re-lit un thème (`<div data-theme="classique">` — la fenêtre de
+   prévisualisation de `components/ThemePreview.tsx`) ne re-thémerait donc
+   pas les utilitaires, qui liraient les valeurs racine.
+
+   Ce bloc relit la table d'alias dans toute portée `[data-theme]`, où les
+   rôles (`--s1`, `--or`, `--tx`…) sont déjà ceux du thème local. À la
+   racine, il redit des valeurs identiques — il ne change rien ; dans une
+   prévisualisation, il change tout.
+
+   C'est le **miroir exact** de la table `@theme` ci-dessus : tout alias
+   couleur ajouté là-bas doit l'être ici, sous peine d'un thème qui se
+   lit en deux moitiés. Les entrées qui en référencent une autre
+   (`--color-edge`) restent des références : dans une même portée, `var()`
+   se résout sur les déclarations locales. */
+[data-theme] {
+  --color-void:       var(--bg);
+  --color-ink:        var(--ink);
+  --color-page:       var(--bg);
+  --color-page-end:   var(--bg);
+  --color-surface:    var(--s1);
+  --color-surface-2:  var(--s2);
+  --color-surface-3:  color-mix(in srgb, var(--s2) 78%, var(--tx) 6%);
+  --color-chalk:      var(--tx);
+  --color-chalk-2:    color-mix(in srgb, var(--tx) 82%, var(--mu) 18%);
+  --color-chalk-3:    var(--mu);
+  --color-chalk-4:    var(--tx-4);
+  --color-line:       var(--ln);
+  --color-line-2:     color-mix(in srgb, var(--ln) 30%, var(--mu) 70%);
+  --color-line-3:     var(--mu);
+  --color-edge-strong:var(--mu);
+  --color-signal:     var(--or);
+  --color-or:         var(--or);
+  --color-signal-d:   var(--or-tx);
+  --color-signal-fill:var(--or-tx);
+  --color-level:      var(--or);
+
+  --color-phosphor:   var(--gl);
+  --color-phosphor-d: var(--gl);
+  --color-moss:       var(--gd);
+
+  --color-ok:      var(--gl);
+  --color-danger:  var(--or-tx);
+  --color-warn:    var(--gd);
+  --color-info:    var(--mu);
+
+  --color-av-lime-bg:   var(--av-1); --color-av-lime-fg:   var(--av-1-fg);
+  --color-av-sage-bg:   var(--av-2); --color-av-sage-fg:   var(--av-2-fg);
+  --color-av-pink-bg:   var(--av-3); --color-av-pink-fg:   var(--av-3-fg);
+  --color-av-orange-bg: var(--av-4); --color-av-orange-fg: var(--av-4-fg);
+  --color-av-violet-bg: var(--av-5); --color-av-violet-fg: var(--av-5-fg);
+
+  --color-code-bg:      var(--code-bg);
+  --color-code-plain:   var(--code-plain);
+  --color-code-keyword: var(--code-keyword);
+  --color-code-string:  var(--code-string);
+  --color-code-number:  var(--code-number);
+  --color-code-function:var(--code-function);
+  --color-code-type:    var(--code-type);
+  --color-code-prop:    var(--code-prop);
+  --color-code-comment: var(--code-comment);
+  --color-code-punct:   var(--code-punct);
+  --color-diff-add:     var(--diff-add);
+  --color-diff-del:     var(--diff-del);
+  --color-diff-add-tx:  var(--diff-add-tx);
+  --color-diff-del-tx:  var(--diff-del-tx);
+  --color-signal-soft:  var(--signal-soft);
+  --color-edge:         var(--color-line-2);
+
+  /* Composites qui consomment des alias : relus ici pour qu'un anneau de
+     pastille ou un fond de feuille suive lui aussi la portée locale. */
+  --glass-bg:        var(--color-surface);
+  --glass-bg-strong: var(--color-surface);
+  --overlay-frost-bg: var(--color-surface);
+  --overlay-panel-bg: var(--color-surface);
+  --shadow-avatar-ring: 0 0 0 2px var(--color-void), 0 0 0 4px var(--color-line-2),
+    0 0 14px 2px var(--signal-ring-glow);
 }
 
 /* ── Ressorts réels ──────────────────────────────────────────────────
@@ -1150,6 +1233,10 @@ body:has(.da-app) {
      les composants, pas dans une marge extérieure qui rognait la page. */
   .da-app { display: block; padding: 0; }
   .da-topbar__name { display: none; }
+  /* Sur téléphone, le bouton du panneau n'a pas de panneau à ranger :
+     il ne faisait que pousser l'avatar à la ligne sous la barre, créant
+     une seconde rangée vide. L'inspecteur est déjà replié sous 819 px. */
+  .da-topbar__menu { display: none; }
   .da-side, .da-rail { display: none; }
   .da-center { padding: 16px 0 96px; }
   .da-mobile {
@@ -1808,10 +1895,10 @@ body:has(.da-app) {
 .hover\:text-signal:hover,
 .group:hover .group-hover\:text-signal,
 [class~="text-signal/70"] { color: var(--color-signal-d); }
-[data-theme="light"] .text-signal,
-[data-theme="light"] .hover\:text-signal:hover,
-[data-theme="light"] .group:hover .group-hover\:text-signal,
-[data-theme="light"] [class~="text-signal/70"] { color: var(--or-tx); }
+[data-theme="charte"] .text-signal,
+[data-theme="charte"] .hover\:text-signal:hover,
+[data-theme="charte"] .group:hover .group-hover\:text-signal,
+[data-theme="charte"] [class~="text-signal/70"] { color: var(--or-tx); }
 .text-danger, .hover\:text-danger:hover { color: var(--color-danger); }
 .text-ok     { color: var(--color-ok); }
 .text-warn   { color: var(--color-warn); }
@@ -5384,11 +5471,15 @@ figure[data-code-variant] > figcaption {
   /* Le code et les médias sont la matière du fil : ils prennent toute
      la largeur, sans rayon ni bord latéral. Le texte garde sa gouttière,
      l'image n'en perd pas un. */
-  .feed-post__txt > :is(.mo-scale, .mo-fade):has(figure, img, video) {
+  /* Seuls les médias prennent le bord à bord. Le code et les diffs sont
+     des surfaces de lecture : ils restent dans la mesure de la carte,
+     avec leur cadre et leurs angles. Les inclure ici les faisait sortir
+     de la colonne et couper leur dernière colonne au bord de l'écran. */
+  .feed-post__txt > :is(.mo-scale, .mo-fade):has(img, video) {
     margin-left: calc(var(--mob-gutter) * -1);
     margin-right: calc(var(--mob-gutter) * -1);
   }
-  .feed-post__txt :is(figure, img, video) {
+  .feed-post__txt :is(img, video) {
     width: 100% !important;
     max-width: none !important;
     border-left: 0 !important;

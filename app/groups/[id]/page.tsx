@@ -1139,7 +1139,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
             {editingMessage && (
               <div className="mb-1.5 flex items-center gap-2 rounded-(--radius-input)
                 border border-signal/50 bg-surface px-2.5 py-1.5 text-12 text-chalk-3">
-                <Icon name="pencil" size={12} className="shrink-0 text-signal" />
+                <Icon name="pen" size={12} className="shrink-0 text-signal" />
                 <span className="min-w-0 flex-1 truncate">
                   Correction de votre message
                 </span>

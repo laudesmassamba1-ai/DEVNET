@@ -19,6 +19,17 @@
  * physique, pas un thème : elles sont posées une fois et ne bougent pas.
  * Chaque thème les relit à sa façon dans son propre bloc.
  *
+ * La communauté habite deux thèmes (`data-theme` sur `<html>`) :
+ *
+ *   charte     — le papier : la charte ci-dessus, telle quelle.
+ *   classique  — l'orange sur le noir : le thème d'origine de DevNet,
+ *                revenu parce qu'une partie de la communauté le réclame.
+ *
+ * Mêmes composants, mêmes écrans, mêmes fonctions : seuls les rôles
+ * changent de lecture. Le classique est un thème à part entière — sa
+ * palette, ses angles et ses ombres sont mesurés ici, pas improvisés
+ * dans les composants.
+ *
  * Contrastes mesurés sur le papier `#EFEAE0` :
  *   encre #0B0B0B   16,4:1   méta #4A4238   8,2:1
  *   plancher #6E6558 4,8:1  rouge #B3120F   6,9:1 avec du blanc
@@ -33,11 +44,11 @@
 [data-theme="dark"] {
   /* ── L'échelle de la charte, posée une seule fois ─────────────
      Le contrat de `app/tokens.css` : la matière commune vit dans le bloc
-     sombre ; le bloc clair ne redit que la lecture des rôles. La porte de
-     contraste (`scripts/check-contrast.mjs`) lit les deux blocs, pas un
-     troisième — en sortir l'échelle, c'est casser sa résolution. */
+     sombre ; chaque bloc de thème ne redit que la lecture des rôles. La
+     porte de contraste (`scripts/check-contrast.mjs`) lit ces blocs, pas
+     un de plus — en sortir l'échelle, c'est casser sa résolution. */
   /* ── L'échelle de la charte ─────────────────────────────────────
-     Posée une fois, commune aux deux thèmes. */
+     Posée une fois, commune à tous les thèmes. */
   --v0: #0B0B0B;   /* l'encre — le noir de la charte            */
   --v1: #EFEAE0;   /* le papier — le fond de page               */
   --v2: #FFFFFF;   /* le blanc — la surface posée               */
@@ -148,7 +159,7 @@
   --heat-3: #EFEAE0;
 }
 
-[data-theme="light"] {
+[data-theme="charte"] {
   /* Les contrôles natifs (sélecteurs, ascenseurs) suivent eux aussi le
      thème : sans cette ligne, ils restaient habillés en sombre. */
   color-scheme: light;
@@ -223,4 +234,105 @@
      déclarée une fois ici pour que la peinture de l'app reste sans
      couleur en dur. */
   --masque-encre: #000;
+}
+[data-theme="classique"] {
+  /* ── Le classique : l'orange sur le noir ────────────────────────────
+     Le thème d'origine de DevNet, celui que la communauté a connu avant
+     la charte. Il ne copie pas le papier : il relit les mêmes rôles avec
+     sa propre matière — un noir chaud, des surfaces posées, un orange
+     franc pour tout ce qui agit, et le vert pour ce qui va bien.
+
+     L'échelle (`--v*`, `--w*`, `--rouge*`) reste celle du bloc sombre :
+     c'est la mesure commune. Ici, seules les couleurs de rôle changent
+     de lecture, avec les angles et les ombres que ce thème a toujours
+     portés — lui redonner les angles droits de la charte le rendrait
+     méconnaissable.
+
+     Contrastes mesurés sur le noir `#0C0C0B` :
+       encre #F4F2EE  17,2:1   méta #A79E90   6,8:1
+       plancher #978F82  5,1:1  orange #FF7A45  7,3:1 (sombre dessous) */
+  color-scheme: dark;
+
+  --bg: #0C0C0B;
+  --s1: #171613;
+  --s2: #211F1B;
+  --ln: #2F2C27;
+  --tx: #F4F2EE;
+  --mu: #A79E90;
+  --tx-4: #978F82;
+
+  /* L'orange : la seule couleur qui s'allume. Il porte l'accent, le
+     remplissage des boutons et les liens d'action. L'encre du bouton
+     plein est sombre : sur l'orange, le noir tient 7,7:1. */
+  --or: #FF7A45;
+  --or-hover: #FF9466;
+  --or-tx: #FF7A45;
+  --bl: #F4F2EE;
+  --gd: #5FBF86;
+  --gl: #5FBF86;
+  --pp: #171613;
+  --pi: #0C0C0B;
+  --ink: #241007;
+
+  /* Avatars pastel — la composition d'origine : une pastelle douce, une
+     lettre sombre, jamais deux personnes distinguées par un trait. */
+  --av-1: #C9E88C; --av-1-fg: #24300E; --av-1-ink: #6E8C36;
+  --av-2: #F2BFD6; --av-2-fg: #3A1028; --av-2-ink: #A45E82;
+  --av-3: #FFB694; --av-3-fg: #3D150A; --av-3-ink: #B56742;
+  --av-4: #A9D8F0; --av-4-fg: #0B2B3D; --av-4-ink: #4E87A4;
+  --av-5: #EDE6D6; --av-5-fg: #2B2418; --av-5-ink: #867B62;
+
+  /* Le panneau de code est le même objet dans tous les thèmes : une
+     surface d'éditeur sombre, sa palette mesurée une fois. */
+  --code-bg: #08080A;
+  --code-plain: #E6E6E3;
+  --code-keyword: #FF7B72;
+  --code-string: #A5D6FF;
+  --code-number: #79C0FF;
+  --code-function: #D2A8FF;
+  --code-type: #7EE787;
+  --code-prop: #FFDD88;
+  --code-comment: #8B949E;
+  --code-punct: #B9BDC1;
+  --diff-add: #86E58F;
+  --diff-del: #FF9B91;
+  --diff-add-bg: rgb(134 229 143 / 9%);
+  --diff-del-bg: rgb(255 155 145 / 9%);
+  --diff-ctx: #8B949E;
+  /* Le comptage d'un patch vit hors du panneau, sur le noir : il prend
+     donc les encres claires, mesurées sur le fond du thème. */
+  --diff-add-tx: #86E58F;
+  --diff-del-tx: #FF9B91;
+
+  --hero-grid: color-mix(in srgb, var(--pi) 12%, var(--pp));
+  /* Le classique a toujours eu ses lueurs : une souplesse d'orange autour
+     de la pastille active, jamais un halo de page. La charte les interdit
+     — le classique les assume, à cette place seulement. */
+  --signal-soft: var(--or);
+  --signal-glow: rgb(255 122 69 / 35%);
+  --signal-ring-glow: rgb(255 122 69 / 30%);
+  --overlay-veil: rgb(12 12 11 / 82%);
+
+  --heat-0: #211F1B;
+  --heat-1: #3E3A33;
+  --heat-2: #8C8272;
+  --heat-3: #F4F2EE;
+
+  --masque-encre: #000;
+
+  /* ── La forme du classique ────────────────────────────────────────
+     Les jetons de `globals.css` sont posés à zéro pour la charte
+     (l'angle droit). Le classique relit les mêmes noms avec ses angles
+     doux et ses ombres portées : aucun composant ne change, seules les
+     valeurs qu'ils consomment. */
+  --radius-chip:  8px;
+  --radius-input: 10px;
+  --radius-card:  14px;
+  --radius-pill:  999px;
+
+  --shadow-sh-1:  0 1px 2px rgb(0 0 0 / 40%);
+  --shadow-sh-2:  0 2px 12px rgb(0 0 0 / 45%);
+  --shadow-sh-3:  0 10px 30px rgb(0 0 0 / 55%);
+  --shadow-action: 0 2px 8px rgb(0 0 0 / 45%);
+  --shadow-lift-2: 0 14px 36px rgb(0 0 0 / 60%);
 }

@@ -90,6 +90,12 @@ export function NotificationBell() {
   }, [load]);
 
   useEffect(() => {
+    const onChanged = () => void load();
+    window.addEventListener("devnet:unread-changed", onChanged);
+    return () => window.removeEventListener("devnet:unread-changed", onChanged);
+  }, [load]);
+
+  useEffect(() => {
     let alive = true;
     (async () => {
       if (!me) {

@@ -33,6 +33,7 @@
  * push et le pool PostgreSQL n'ont rien à faire dans un bundle client.
  */
 import { buildPushPayload } from "@block65/webcrypto-web-push";
+import { openProtectedValue } from "@/lib/security/fields";
 import { getPostgresPool, hasDatabaseUrl } from "@/platform/infrastructure/postgres/pool";
 
 export type PushPayload = {
@@ -160,7 +161,13 @@ export async function sendPushToUsers(
         where user_id = any($1::uuid[])`,
       [userIds],
     );
-    rows = result.rows;
+    rows = await Promise.all(
+      result.rows.map(async (row) => ({
+        ...row,
+        p256dh: await openProtectedValue(row.p256dh),
+        auth: await openProtectedValue(row.auth),
+      })),
+    );
   } catch (error) {
     console.error(
       "[push] lecture des abonnements impossible",

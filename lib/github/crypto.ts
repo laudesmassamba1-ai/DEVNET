@@ -13,20 +13,28 @@
  * Le coffre **local** est un cookie `httpOnly` : le jeton ne
  * traverse jamais le JavaScript du navigateur, n'est jamais dans
  * le localStorage, et n'est dans aucune table. Il y est rangé
- * **chiffré** (AES-GCM) sous une clé dérivée de `GITHUB_CRYPT_KEY`
- * — une fuite du cookie ne donne que l'enveloppe, et une fuite
- * de l'application seule ne donne que la clé.
+ * **chiffré** : soit une enveloppe RSA-OAEP + AES-GCM quand
+ * `DATA_ENCRYPTION_*` est configuré, soit l'ancien format
+ * AES-GCM dérivé de `GITHUB_CRYPT_KEY`.
  *
- * AES-GCM, pas « XOR + base64 » : l'authentification du chiffre
- * est ce qui rend un cookie trafiqué **détectable** plutôt que
- * silencieusement déchiffrable en charabia.
+ * L'authentification du chiffre est ce qui rend un cookie
+ * trafiqué **détectable** plutôt que silencieusement
+ * déchiffrable en charabia.
  *
- * ## Ce que cette module ne fait pas
+ * ## Rotation
  *
- * Il ne gère pas la rotation de clé. Changer `GITHUB_CRYPT_KEY`
- * invalide tous les cookies existants : les utilisateurs se
- * reconnectent. C'est le comportement d'un coffre, pas un bug.
+ * Les nouvelles enveloppes portent l'identifiant de clé actif.
+ * Changer cet identifiant, la paire RSA ou `GITHUB_CRYPT_KEY`
+ * rend les enveloppes existantes illisibles : les utilisateurs
+ * se reconnectent. C'est le comportement d'un coffre, pas un bug.
  */
+
+import {
+  hasEnvelopeKeyPair,
+  isEnvelope,
+  openEnvelope,
+  sealEnvelope,
+} from "@/lib/security/envelope";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -91,8 +99,9 @@ async function decryptLegacyValue(
   return dec.decode(plain);
 }
 
-/** La phrase secrète est-elle présente et d'une longueur utile ? */
+/** Le coffre a-t-il une clé utilisable (paire RSA ou secret historique) ? */
 export function hasVaultKey(): boolean {
+  if (hasEnvelopeKeyPair()) return true;
   if (typeof process === "undefined") return false;
   const key = process.env.GITHUB_CRYPT_KEY ?? "";
   return key.length >= 32;
@@ -108,6 +117,11 @@ export async function encryptValue(
   secret: string,
   plaintext: string,
 ): Promise<string> {
+  if (hasEnvelopeKeyPair()) return sealEnvelope(plaintext);
+  if (secret.length < 32) {
+    throw new Error("GITHUB_CRYPT_KEY must contain at least 32 characters");
+  }
+
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const cipher = await crypto.subtle.encrypt(
@@ -135,6 +149,8 @@ export async function decryptValue(
   secret: string,
   envelope: string,
 ): Promise<string | null> {
+  if (isEnvelope(envelope)) return openEnvelope(envelope);
+
   try {
     if (!envelope.startsWith(ENVELOPE_VERSION)) {
       if (envelope.includes(".")) return null;

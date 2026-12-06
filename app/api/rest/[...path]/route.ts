@@ -12,6 +12,7 @@ import { dispatchDirectMessagePush } from "@/lib/push/notify-message";
 import { dispatchActivityPush } from "@/lib/push/notify-activity";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { recordSecurityEvent, requestIp } from "@/lib/security/events";
+import { openProtectedRow, sealProtectedRow } from "@/lib/security/fields";
 import { checkComment, checkDirectMessage, checkMentions, mutualFollows } from "@/lib/trust-safety/incoming";
 
 export const runtime = "nodejs";
@@ -258,6 +259,8 @@ async function handle(
         prefer,
         accept,
         query,
+        encodeRow: sealProtectedRow,
+        decodeRow: openProtectedRow,
       });
     };
 

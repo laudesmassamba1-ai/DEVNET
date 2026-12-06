@@ -30,6 +30,7 @@ type FindingRow = {
   evidence: Record<string, unknown>;
   action: string;
   created_at: string;
+  active: boolean;
 };
 
 /** État de la flotte et historique récent. */
@@ -55,13 +56,21 @@ export async function GET(): Promise<NextResponse> {
          order by r.started_at desc
          limit 20
       `),
+      // Un constat répété n'est affiché qu'une fois ; `active` dit s'il
+      // appartient encore au dernier tour, pour ne pas alerter sur du résolu.
       pool.query<FindingRow>(`
-        select f.id::text as id, f.run_id::text as run_id, f.bot, f.severity,
-               f.title, f.detail, f.evidence, f.action,
-               f.created_at::text as created_at
-          from public.bot_findings f
-         order by f.created_at desc
-         limit 60
+        with latest as (
+          select id from public.bot_runs order by started_at desc limit 1
+        ), dedup as (
+          select distinct on (f.bot, f.title)
+                 f.id::text as id, f.run_id::text as run_id, f.bot, f.severity,
+                 f.title, f.detail, f.evidence, f.action,
+                 f.created_at::text as created_at,
+                 (f.run_id = (select id from latest)) as active
+            from public.bot_findings f
+           order by f.bot, f.title, f.created_at desc
+        )
+        select * from dedup order by created_at desc limit 60
       `),
     ]);
     return NextResponse.json(

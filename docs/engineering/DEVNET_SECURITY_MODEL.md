@@ -94,6 +94,16 @@ de l'origine publique.
   terminé au pooler, contexte vérifié).
 - Secrets : jamais dans Git (`.env*` ignorés, gitleaks en CI). Le dépôt ne
   contient pas de valeur ; les noms sont documentés dans `.env.example`.
+- Chiffrement applicatif : enveloppe RSA-OAEP + AES-256-GCM
+  (`lib/security/envelope.ts`), clés `DATA_ENCRYPTION_*`. Les champs sensibles
+  au repos sont les messages privés et de groupe, les réponses aux stories,
+  l'aperçu de conversation, les détails de signalement et les secrets push
+  (`lib/security/fields.ts`). La passerelle REST et les écritures directes
+  scellent après la modération ; les lectures serveur rouvrent avant l'envoi.
+  Les anciennes valeurs en clair restent lisibles ; sans paire de clés, les
+  nouvelles écritures restent en clair (mode migration). Changer d'identifiant
+  de clé ou de paire rend les enveloppes existantes illisibles : prévoir une
+  rotation multi-clés avant de changer la clé en production.
 - Sauvegardes : voir `docs/ops/backups.md` (dump chiffré GPG, restauration
   testée, minuterie quotidienne). La phrase de passe reste hors coffre :
   point ouvert.
@@ -111,6 +121,7 @@ de l'origine publique.
 | Story pointant vers un tiers | allowlist d'URL | `scripts/test-media-security.ts` |
 | Lire le média d'une story `followers`/`private` | audience + auteur + expiration dans `can_read_media_file` | `scripts/test-stories-audience.ts` (26 vérifications) |
 | Rejeu de session | jeton haché, expiration, révocation | `scripts/test-auth-postgres.ts` |
+| Lire un dump de base | champs sensibles chiffrés au repos (RSA-OAEP + AES-256-GCM) | `scripts/test-encrypted-fields.ts` |
 | Fuite de secret | gitignore + gitleaks + noms seuls | CI `secrets` |
 | Déni de service média | limites de taille, timeout ffmpeg | à compléter par rate limiting |
 

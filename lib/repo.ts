@@ -1183,7 +1183,10 @@ export async function fetchProjectsWithCounts(userId: string): Promise<ProjectCa
   const [links, commits, refs] = await Promise.all([
     api.from("post_projects").select("project_id").in("project_id", ids),
     api.from("git_commits")
-      .select(PROJECT_COLUMNS)
+      // La carte n'a besoin ni de l'arbre ni du diff : charger `tree`
+      // pour compter des révisions transférait plusieurs mégaoctets par
+      // dépôt et bloquait le profil. On ne lit que la chaîne minimale.
+      .select("sha, project_id, parent_sha, message, created_at")
       .in("project_id", ids)
       .order("created_at", { ascending: false }),
     api.from("git_refs").select("project_id, name, kind, sha, updated_at")

@@ -19,6 +19,10 @@ export interface RestInput {
   prefer: string;
   accept: string;
   query: RestQuery;
+  /** Chiffre les champs sensibles après la modération, avant l'écriture. */
+  encodeRow?: (table: string, row: RestRow) => Promise<RestRow>;
+  /** Déchiffre les champs sensibles avant de rendre la ligne au client. */
+  decodeRow?: (table: string, row: RestRow) => Promise<RestRow>;
 }
 
 export interface RestOutput {
@@ -458,6 +462,24 @@ async function readRows(query: RestQuery, sql: string, values: unknown[]): Promi
   }
 }
 
+async function encodeRows(
+  input: RestInput,
+  table: string,
+  rows: RestRow[],
+): Promise<RestRow[]> {
+  if (!input.encodeRow) return rows;
+  return Promise.all(rows.map((row) => input.encodeRow!(table, row)));
+}
+
+async function decodeRows(
+  input: RestInput,
+  table: string,
+  rows: RestRow[] | null,
+): Promise<RestRow[] | null> {
+  if (!rows || !input.decodeRow) return rows;
+  return Promise.all(rows.map((row) => input.decodeRow!(table, row)));
+}
+
 async function countRows(
   query: RestQuery,
   table: RestTable,
@@ -675,14 +697,16 @@ export async function executeRest(input: RestInput): Promise<RestOutput> {
         `${limitSql(input.searchParams)}`.trim();
       const rows = await readRows(input.query, sql, filter.values);
       const count = countWanted ? await countRows(input.query, table, where, filter.values) : null;
-      return { rows: method === "HEAD" ? null : rows, count, single: isSingle(input.accept) };
+      const decoded = method === "HEAD" ? rows : await decodeRows(input, table.name, rows);
+      return { rows: method === "HEAD" ? null : decoded, count, single: isSingle(input.accept) };
     }
 
     assertWritable(table);
 
     if (method === "POST") {
-      const rows = bodyRows(input.body);
-      const flags = await moderateWrite(table, rows);
+      const plaintextRows = bodyRows(input.body);
+      const flags = await moderateWrite(table, plaintextRows);
+      const rows = await encodeRows(input, table.name, plaintextRows);
       const columns = mutationColumns(table, rows);
       const values: unknown[] = [];
       const tuples = rows.map((row) => {
@@ -731,12 +755,16 @@ export async function executeRest(input: RestInput): Promise<RestOutput> {
       }
       await storeFlags(flags, inserted);
       await analyzeInserted(table.name, inserted);
-      return { rows: wantsRepresentation(input.prefer) ? inserted : null, count: null, single: isSingle(input.accept) };
+      const decoded = wantsRepresentation(input.prefer)
+        ? await decodeRows(input, table.name, inserted)
+        : null;
+      return { rows: decoded, count: null, single: isSingle(input.accept) };
     }
 
     if (method === "PATCH" || method === "PUT") {
-      const [patch] = bodyRows(input.body);
-      const flags = await moderateWrite(table, [patch]);
+      const [plaintextPatch] = bodyRows(input.body);
+      const flags = await moderateWrite(table, [plaintextPatch]);
+      const [patch] = await encodeRows(input, table.name, [plaintextPatch]);
       const columns = mutationColumns(table, [patch]);
       const values = [...filter.values];
       const set = columns.map((column) => {
@@ -754,7 +782,10 @@ export async function executeRest(input: RestInput): Promise<RestOutput> {
       if (!wantsRepresentation(input.prefer)) await readRows(input.query, sql, values);
       await storeFlags(flags, updated);
       await analyzeInserted(table.name, updated);
-      return { rows: updated, count: null, single: isSingle(input.accept) };
+      const decoded = wantsRepresentation(input.prefer)
+        ? await decodeRows(input, table.name, updated)
+        : null;
+      return { rows: decoded, count: null, single: isSingle(input.accept) };
     }
 
     if (method === "DELETE") {
@@ -766,7 +797,10 @@ export async function executeRest(input: RestInput): Promise<RestOutput> {
         ? await readRows(input.query, sql, filter.values)
         : null;
       if (!wantsRepresentation(input.prefer)) await readRows(input.query, sql, filter.values);
-      return { rows: deleted, count: null, single: isSingle(input.accept) };
+      const decoded = wantsRepresentation(input.prefer)
+        ? await decodeRows(input, table.name, deleted)
+        : null;
+      return { rows: decoded, count: null, single: isSingle(input.accept) };
     }
 
     throw new RestError(405, "PGRST105", `method ${method} not allowed`);

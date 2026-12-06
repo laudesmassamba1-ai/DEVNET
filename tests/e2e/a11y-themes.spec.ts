@@ -8,13 +8,11 @@ import { demoSession } from "./session";
  * Moteur interne (`lib/a11y/audit.ts`) : `axe-core` était sous MPL-2.0 et a
  * été remplacé par des règles écrites ici, sous la licence du dépôt.
  *
- * **Un seul thème : le papier.** La charte dit « clair d'abord, le sombre
- * viendra accordé paire par paire » — et un thème qui suit l'heure du
- * système n'est pas un thème, c'est deux interfaces dont l'une n'a jamais
- * été dessinée. L'attribut `data-theme="light"` est posé en dur sur
- * `<html>` ; la garde ci-dessous vérifie qu'il y est bien resté, quoi que
- * fasse le système. Quand le thème sombre viendra, il ajoutera sa propre
- * passe — il ne remplacera pas celle-ci.
+ * **Deux thèmes, deux passes.** Depuis `lib/themes.ts`, l'app porte la
+ * charte papier (`charte`) et le classique orange/noir (`classique`).
+ * Chaque thème a sa propre mesure de contraste : il ne suffit pas que la
+ * charte passe, le classique doit passer aussi. La garde vérifie que le
+ * thème attendu est bien posé sur `<html>` avant d'auditer.
  *
  * Blocage sur `critical` et `serious` uniquement : c'est le seuil de la
  * porte AX-05, et `moderate` contient des règles de style contestables.
@@ -26,13 +24,15 @@ const ROUTES = [
   { path: "/messages", label: "messages", session: true },
 ];
 
-const THEMES = [{ id: "light", label: "papier" }] as const;
+const THEMES = [{ id: "charte", label: "papier" }, { id: "classique", label: "orange" }] as const;
 
 for (const theme of THEMES) {
   for (const route of ROUTES) {
     test(`a11y · ${route.label} · thème ${theme.label}`, async ({ page }) => {
       if (route.session) await demoSession(page);
-      await page.emulateMedia({ colorScheme: theme.id });
+      await page.addInitScript((id) => {
+        localStorage.setItem("devnet:theme", id);
+      }, theme.id);
 
       await page.goto(route.path, { waitUntil: "domcontentloaded" });
       await page.waitForTimeout(2_500);

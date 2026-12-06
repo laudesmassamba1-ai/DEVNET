@@ -16,6 +16,7 @@ import { isAdminAccount, API_NO_STORE } from "@/lib/api/authorize";
 import { deleteAccount, setAdminRole } from "@/lib/admin-actions";
 import { listAdmins, listReports, readOverview, readTelemetry, searchAccounts, systemStatus } from "@/lib/api/v1-data";
 import { writeAudit } from "@/lib/admin-audit";
+import { BOT_ROSTER, runBotFleet } from "@/lib/bots/fleet";
 import { getPostgresPool } from "@/platform/infrastructure/postgres/pool";
 import { rateLimit } from "@/lib/security/rate-limit";
 
@@ -23,6 +24,16 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type JsonRpcId = string | number | null;
+
+/** Versions que le serveur sait réellement parler, de la plus récente à la plus ancienne. */
+export const SUPPORTED_PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
+
+/** Négocie la version : on ne renvoie jamais une version qu'on n'implémente pas. */
+export function negotiateProtocol(requested: string | undefined): string {
+  return SUPPORTED_PROTOCOLS.includes(requested as (typeof SUPPORTED_PROTOCOLS)[number])
+    ? (requested as string)
+    : SUPPORTED_PROTOCOLS[0];
+}
 
 type JsonRpcRequest = {
   jsonrpc?: string;
@@ -146,6 +157,28 @@ const TOOLS: readonly ToolDefinition[] = [
       additionalProperties: false,
     },
   },
+  {
+    name: "devnet_bots",
+    title: "Flotte de bots",
+    description:
+      "Derniers tours et constats preuvés d'Atlas (infrastructure), Argus (modération) et Pulse (produit). Lecture seule.",
+    scope: "analytics:read",
+    inputSchema: {
+      type: "object",
+      properties: {
+        limit: { type: "integer", minimum: 1, maximum: 50, default: 12 },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "devnet_run_bots",
+    title: "Lancer un tour de bots",
+    description:
+      "Exécute une passe des trois bots, écrit l'historique et ouvre un incident par constat critique. Ne sanctionne aucun compte.",
+    scope: "admins:write",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
 ] as const;
 
 function text(value: unknown): string {
@@ -244,6 +277,45 @@ async function dispatchTool(
       return toolResult({ ok: true, report: result.rows[0] });
     }
 
+    case "devnet_bots": {
+      const pool = getPostgresPool();
+      const limit = integer(args.limit, 12, 1, 50);
+      const [runs, findings] = await Promise.all([
+        pool.query(
+          `select id::text as id, trigger_kind, status, findings, critical,
+                  duration_ms, started_at::text as started_at,
+                  finished_at::text as finished_at
+             from public.bot_runs
+            order by started_at desc
+            limit $1`,
+          [limit],
+        ),
+        pool.query(
+          `with latest as (
+             select id from public.bot_runs order by started_at desc limit 1
+           ), dedup as (
+             select distinct on (bot, title)
+                    id::text as id, bot, severity, title, detail, evidence, action,
+                    created_at::text as created_at,
+                    (run_id = (select id from latest)) as active
+               from public.bot_findings
+              order by bot, title, created_at desc
+           )
+           select * from dedup order by created_at desc limit 40`,
+        ),
+      ]);
+      return toolResult({
+        roster: BOT_ROSTER,
+        runs: runs.rows,
+        findings: findings.rows,
+      });
+    }
+
+    case "devnet_run_bots": {
+      const run = await runBotFleet({ trigger: "manual", actorId: identity.userId });
+      return toolResult({ run });
+    }
+
     case "devnet_system_status":
       return toolResult(await systemStatus(identity.userId));
 
@@ -272,13 +344,14 @@ async function handleMessage(
     return jsonError(id, -32600, "Requête JSON-RPC invalide.");
   }
 
-  if (message.method.startsWith("notifications/")) return null;
+  // Une notification JSON-RPC (sans id) ne reçoit jamais de réponse, même en
+  // erreur : le client ne l'attend pas et un corps inattendu casserait le flux.
+  if (message.method.startsWith("notifications/") || message.id === undefined) return null;
 
   switch (message.method) {
     case "initialize": {
-      const requested = text(message.params?.protocolVersion);
       return jsonResult(id, {
-        protocolVersion: requested || "2025-06-18",
+        protocolVersion: negotiateProtocol(text(message.params?.protocolVersion)),
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "devnet", title: "DevNet", version: "1.0.0" },
         instructions:
@@ -393,7 +466,8 @@ export async function GET(): Promise<NextResponse> {
       title: "DevNet MCP",
       transport: "streamable-http",
       endpoint: "/api/mcp",
-      protocolVersion: "2025-06-18",
+      protocolVersion: SUPPORTED_PROTOCOLS[0],
+      protocolVersions: SUPPORTED_PROTOCOLS,
       authentication: "Authorization: Bearer devnet_pat_…",
       tools: TOOLS.map((tool) => ({ name: tool.name, title: tool.title, scope: tool.scope })),
     },

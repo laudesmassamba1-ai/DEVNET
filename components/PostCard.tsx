@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Avatar } from "./Avatar";
 import { LinkPreviewCard } from "./LinkPreviewCard";
 import { natureDe } from "@/lib/ui/nature";
 import { CodeBlock } from "./CodeBlock";
@@ -274,8 +275,18 @@ export function PostCard({
           className={`feed-post__vote${liked ? " feed-post__vote--on" : ""}`}
         >
           <Motion className="chev" key={String(liked)} role="pop" as="span" delay={0}>
-            <svg viewBox="0 0 17 11" width="17" height="11" aria-hidden="true">
+            {/* Deux signes pour un seul geste : le triangle de la charte,
+                le cœur de l'ancienne interface. Le thème décide lequel se
+                montre (`app/classique.css`) — le compte et l'état, eux, ne
+                changent pas. */}
+            <svg className="feed-post__vote-tri" viewBox="0 0 17 11" width="17" height="11" aria-hidden="true">
               <path d="M8.5 0L17 11H0z" fill="currentColor" />
+            </svg>
+            <svg className="feed-post__vote-heart" viewBox="0 0 24 22" width="16" height="15" aria-hidden="true">
+              <path
+                d="M12 21.35 10.55 20C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35Z"
+                fill="currentColor"
+              />
             </svg>
           </Motion>
           <span className="n tnum">{likes}</span>
@@ -315,6 +326,18 @@ export function PostCard({
             n'y est pas non plus : il descend en fin de carte, avec les
             autres gestes. */}
         <Motion role="rise" className="feed-post__l1">
+          {/* Le visage de l'auteur dans la carte : l'ancienne interface le
+              posait là, et il ne sert qu'au thème classique — il reste dans
+              le document pour la charte, simplement hors de la vue
+              (`app/classique.css`), sans changer le rendu. */}
+          <Avatar
+            name={name}
+            handle={pseudo}
+            color={author?.avatar_color}
+            src={author?.avatar_url}
+            size="md"
+            className="feed-post__avatar"
+          />
           {pseudo ? (
             <button
               type="button"

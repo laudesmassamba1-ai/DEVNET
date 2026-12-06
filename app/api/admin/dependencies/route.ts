@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ADMIN_NO_STORE, requireAdmin } from "@/lib/admin-server";
+import { hasEnvelopeKeyPair } from "@/lib/security/envelope";
 import { getFailoverState } from "@/platform/infrastructure/postgres/failover";
 import { hasDatabaseUrl } from "@/platform/infrastructure/postgres/pool";
 import { REGISTERED_PLUGINS } from "@/platform/registry.generated";
@@ -171,7 +172,7 @@ function externalServices(): { name: string; configured: boolean; role: string }
       configured:
         configured(process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID) &&
         configured(process.env.GITHUB_CLIENT_SECRET) &&
-        configured(process.env.GITHUB_CRYPT_KEY),
+        (configured(process.env.GITHUB_CRYPT_KEY) || hasEnvelopeKeyPair()),
       role: "Lecture des dépôts d'un profil",
     },
     {

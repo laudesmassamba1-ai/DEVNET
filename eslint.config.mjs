@@ -17,6 +17,12 @@ const eslintConfig = defineConfig([
     "playwright-report/**",
     "coverage/**",
     ".vercel/**",
+    // Sorties de construction Cloudflare (`vite build` → `.vinext`, wrangler →
+    // `.cloudflare`, prévisualisation → `dist`) : du JavaScript minifié, pas
+    // du code source. Le lint n'a rien à y mesurer et ses règles y hurlent.
+    ".vinext/**",
+    ".cloudflare/**",
+    "dist/**",
     // Adaptateurs locaux chargés par `require()` depuis des paquets tiers
     // (`@tailwindcss/node` exige `lightningcss`, Next exige `sharp`) : ils
     // sont en CommonJS par obligation, pas par goût. Voir `vendor/*/README.md`.

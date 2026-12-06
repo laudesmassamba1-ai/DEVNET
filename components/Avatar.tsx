@@ -4,6 +4,8 @@ import { Icon } from "./Icon";
 import { LoadingLogo } from "./LoadingLogo";
 
 import { avatarSpec } from "@/lib/ui/avatar";
+import { avatarClass, initials } from "@/lib/utils";
+import { useTheme } from "@/hooks/useTheme";
 
 const SIZE = {
   /** Pastille de présence (liste d'édition, fil d'équipe). */
@@ -43,7 +45,32 @@ export function Avatar({
   size?: keyof typeof SIZE;
   className?: string;
 }) {
+  const [theme] = useTheme();
   const spec = avatarSpec(handle ?? name ?? "devnet", color);
+
+  /**
+   * Le classique a ses visages : une initiale sur une pastelle, cadrée en
+   * carré doux. La composition géométrique appartient à la charte — sous
+   * l'ancien thème, on retrouvait les triangles dans des carrés colorés,
+   * ce que cette interface n'a jamais montré.
+   */
+  if (theme === "classique") {
+    return (
+      <div
+        aria-hidden="true"
+        data-size={size}
+        className={`avatar-ini flex shrink-0 items-center justify-center overflow-hidden border
+          font-display font-bold ${avatarClass(color)} ${className}`}
+      >
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element -- avatar déjà dimensionné, URL média arbitraire
+          <img src={src} alt="" className="size-full object-cover" loading="lazy" />
+        ) : (
+          initials(name ?? handle)
+        )}
+      </div>
+    );
+  }
 
   return (
     <div

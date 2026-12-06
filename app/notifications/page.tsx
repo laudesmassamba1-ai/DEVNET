@@ -98,11 +98,14 @@ export default function NotificationsPage() {
 
   const load = useCallback(async () => {
     if (!me) return;
+    // Le compteur et la liste partent ensemble : attendre la page avant de
+    // demander le compteur laissait « aucune non lue » à l'écran pendant
+    // tout le chargement de la liste, alors que des non-lues existaient.
+    void loadUnread();
     const first = await cachedQuery("notificationPage", [me, filter], () =>
       fetchNotificationPage(me, { kind: filter === "all" ? null : filter }),
     );
     setPage(first);
-    void loadUnread();
   }, [me, filter, loadUnread]);
 
   useEffect(() => {
@@ -290,9 +293,11 @@ export default function NotificationsPage() {
             la destructive en contour. */}
         <div className="mb-3 flex items-center gap-2">
           <p className="label-micro flex-1 text-chalk-4">
-            {unreadTotal > 0
-              ? `${unreadTotal} non lue${unreadTotal > 1 ? "s" : ""}`
-              : "aucune non lue"}
+            {unread === null
+              ? "comptage…"
+              : unreadTotal > 0
+                ? `${unreadTotal} non lue${unreadTotal > 1 ? "s" : ""}`
+                : "aucune non lue"}
           </p>
 
           {unreadTotal > 0 && (

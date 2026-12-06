@@ -15,6 +15,42 @@
 | Temps réel | Diffusion locale `BroadcastChannel` (le polling reste la référence serveur) |
 | Polices | `next/font` — Space Grotesk (titres Encre/Papier), Instrument Sans (texte), Inter + Poppins (Savane), IBM Plex Mono (données) |
 
+## Deux cibles, un seul code
+
+L'application tourne telle quelle sur **Vercel** (`next build`) et sur
+**Cloudflare Workers** (via `vinext`, Next.js sur Vite). Rien dans `app/`,
+`lib/` ou `components/` ne connaît la cible : ce sont deux configurations de
+build qui s'adaptent.
+
+```bash
+npm run dev:vinext         # le rendu Workers en local (port 3001)
+npm run build:vinext       # bundle Worker dans .cloudflare/
+npm run start:vinext       # prévisualisation du bundle, secrets lus dans .dev.vars
+npm run deploy:vinext      # publication (demande une authentification Cloudflare)
+npx cf deploy --secrets-file .env.production   # publication avec secrets
+```
+
+Trois pièces seulement portent la différence :
+
+| Fichier | Rôle |
+|---|---|
+| `cloudflare.config.ts` | nom du Worker, liaisons (`ASSETS`, R2), secrets envoyés au déploiement |
+| `vite.config.ts` | les deux alias ci-dessous + les greffons `vinext` et `cloudflare` |
+| `cf-pg-neon.ts`, `cf-native-image-stub.ts` | les deux seules dépendances que workerd ne peut pas charger |
+
+**`pg`** garde un pool de sockets ; workerd interdit de réutiliser une socket
+entre deux requêtes, et le pool rend des clients dont le contexte est déjà
+annulé. L'alias branche `@neondatabase/serverless` : lectures en HTTP, une
+connexion neuve par transaction.
+
+**`@napi-rs/image`** publie un binaire natif par plateforme ; aucun ne se
+charge dans workerd. L'alias branche un stub qui lève : `lib/media/image.ts`
+interroge une fois si le décodeur est là, et se rabat sur l'en-tête
+(dimensions lues dans les 30 premiers octets) pour PNG, JPEG, WebP fixe et
+BMP. Le fichier est alors publié tel quel et décodé par le navigateur ;
+AVIF et HEIC sont refusés plutôt que servis sans contrôle. Sur Node, le vrai
+décodeur répond et rien ne change.
+
 ## Démarrage
 
 ```bash
@@ -31,6 +67,14 @@ cp .env.local.example .env.local
 
 npm run dev
 ```
+
+Pour la cible Workers, `.dev.vars` joue le rôle de `.env.local` : il est lu par
+`vite preview` et `wrangler dev`, et n'est jamais commité. Le déploiement, lui,
+ne l'envoie pas : les secrets de production passent par
+`cf deploy --secrets-file <fichier>` (JSON ou `.env`), et seuls les noms
+déclarés dans ce fichier sont téléversés. `npm run deploy:vinext` enchaîne le
+build et le déploiement, sans secrets — d'où la variable `CF_PREVIEW=1` qui
+n'existe que pour la prévisualisation locale.
 
 ## Mode démonstration
 
@@ -260,6 +304,9 @@ Un document de référence : `ROADMAP.md` (état du produit et plan de fonctionn
 ```bash
 npm run dev                # développement
 npm run build              # build de production
+npm run dev:vinext         # rendu Workers en local (port 3001)
+npm run build:vinext       # bundle Cloudflare Worker
+npm run deploy:vinext      # publication sur Cloudflare Workers
 npm run lint               # ESLint
 npm run test               # toutes les suites unitaires (1223 vérifications)
 npm run test:demo          # backend de démonstration
