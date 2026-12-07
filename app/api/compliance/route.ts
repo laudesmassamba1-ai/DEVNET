@@ -90,6 +90,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         note,
       ]),
     );
+    // `user.deletion_requested` est émis par le déclencheur de
+    // `compliance_requests`, dans la même transaction que la demande.
     return NextResponse.json({ id: rows[0]?.id ?? null }, { headers: NO_STORE });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";

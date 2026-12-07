@@ -180,6 +180,7 @@ export async function fetchUnreadSummary(me: string): Promise<UnreadSummary> {
     like: 0,
     follow: 0,
     mention: 0,
+    comment: 0,
     message: 0,
     moderation: 0,
     appeal: 0,
@@ -394,6 +395,8 @@ export function notificationHref(group: NotificationGroup): string {
         const suffix = query.toString();
         return `/projects/${n.project_id}${suffix ? `?${suffix}` : ""}`;
       }
+      return n.post_id ? `/post/${n.post_id}` : "/feed";
+    case "comment":
       return n.post_id ? `/post/${n.post_id}` : "/feed";
     case "message":
       return "/messages";

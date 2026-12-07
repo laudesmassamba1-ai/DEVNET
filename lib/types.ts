@@ -833,6 +833,7 @@ export type NotificationKind =
   | "like"
   | "follow"
   | "mention"
+  | "comment"
   | "message"
   | "moderation"
   | "appeal";

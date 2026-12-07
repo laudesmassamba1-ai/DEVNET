@@ -12,7 +12,7 @@
  * Trois horloges (section 14) : drainage toutes les 5 minutes, maintenance
  * et digest quotidien à 03:15 UTC, rapport hebdomadaire le lundi à 08:00.
  */
-import { verify, timingSafeEqual } from "./security/signature";
+import { verify, sha256Hex, timingSafeEqual } from "./security/signature";
 import { idempotencyStore } from "./security/idempotency";
 import { parseEvent, MAX_EVENT_BYTES, type AutomationEvent } from "./schemas/events";
 import { routeEvent, type WorkflowDispatchers } from "./services/event-router";
@@ -49,7 +49,7 @@ type Env = {
 // Cloudflare fournit le type WorkflowBinding via workers-types ; on s'appuie
 // sur la forme minimale du routeur pour rester testable hors runtime.
 type WorkflowBinding<T> = {
-  create(options: { payload: T }): Promise<{ id: string }>;
+  create(options: { params: T }): Promise<{ id: string }>;
 };
 
 function json(body: unknown, status = 200): Response {
@@ -132,7 +132,7 @@ export default {
         type: event.type,
         version: event.version,
         correlationId: event.correlationId,
-        payloadHash: rawBody.length.toString(16),
+        payloadHash: await sha256Hex(rawBody),
       });
       await tracking.bump("events.received");
 
@@ -160,11 +160,30 @@ export default {
         const dead = await env.AUTOMATION_DB
           .prepare("select count(*) as n from dead_letter")
           .first<{ n: number }>();
+        // Les dernières opérations, sans contenu métier : identifiant, type,
+        // statut, tentatives et erreur technique. Une console honnête montre
+        // des lignes réelles, pas des chiffres d'exemple.
+        const recent = await env.AUTOMATION_DB
+          .prepare(
+            `select id, type, version, status, attempts, updated_at, last_error, workflow_id
+               from events order by updated_at desc limit 25`,
+          )
+          .all<{
+            id: string;
+            type: string;
+            version: number;
+            status: string;
+            attempts: number;
+            updated_at: number;
+            last_error: string | null;
+            workflow_id: string | null;
+          }>();
         return json({
           environment: env.AUTOMATION_ENVIRONMENT,
           schemaVersion: env.AUTOMATION_SCHEMA_VERSION,
           events: counts.results,
           deadLetter: dead?.n ?? 0,
+          recent: recent.results,
         });
       }
 
@@ -223,15 +242,15 @@ export default {
     // 03:15 UTC — maintenance + digest quotidien (un seul passage pour
     // les deux, la mission l'y invite explicitement).
     if (hour === 3 && minute === 15) {
-      await env.MAINTENANCE_WORKFLOW.create({ payload: {} });
-      await env.DIGEST_WORKFLOW.create({ payload: { period: "daily" } });
+      await env.MAINTENANCE_WORKFLOW.create({ params: {} });
+      await env.DIGEST_WORKFLOW.create({ params: { period: "daily" } });
       await tracking.log("cron", "maintenance + digest quotidien");
       return;
     }
 
     // Lundi 08:00 UTC — rapport hebdomadaire.
     if (weekday === 1 && hour === 8 && minute === 0) {
-      await env.DIGEST_WORKFLOW.create({ payload: { period: "weekly" } });
+      await env.DIGEST_WORKFLOW.create({ params: { period: "weekly" } });
       await tracking.log("cron", "rapport hebdomadaire");
       return;
     }
@@ -239,15 +258,30 @@ export default {
     // Toutes les 5 minutes — drainage de la boîte d'envoi.
     const claimed = await backend.post("/api/internal/automation/outbox/claim", { limit: 25 });
     if (!claimed.ok) {
-      await tracking.log("cron", `drainage impossible (${claimed.status})`);
+      // Le message exact compte : « backend 0 » sans cause ne dit rien.
+      const detail =
+        typeof claimed.body === "object" && claimed.body !== null && "error" in claimed.body
+          ? String((claimed.body as { error: unknown }).error)
+          : String(claimed.status);
+      await tracking.log("cron", `drainage impossible (${detail})`.slice(0, 190));
       return;
     }
 
     const events = ((claimed.body as { events?: unknown[] })?.events ?? []) as unknown[];
+    const idempotency = idempotencyStore(env.AUTOMATION_DB);
     for (const raw of events) {
       const parsed = parseEvent(raw);
       if (!parsed.ok) continue;
       const event = parsed.event;
+
+      // Même règle que le webhook : un événement déjà traité est acquitté
+      // sans recréer d'instance. La boîte d'envoi peut le livrer deux fois.
+      const first = await idempotency.first(`event:${event.id}`);
+      if (!first) {
+        await backend.post("/api/internal/automation/outbox/ack", { eventId: event.id });
+        continue;
+      }
+
       try {
         const route = await routeEvent(event, workflowsOf(env));
         await backend.post("/api/internal/automation/outbox/ack", { eventId: event.id });
@@ -256,12 +290,19 @@ export default {
           type: event.type,
           version: event.version,
           correlationId: event.correlationId,
-          payloadHash: "outbox",
+          payloadHash: await sha256Hex(JSON.stringify(raw)),
         });
         await tracking.setStatus(event.id, "processing", undefined, route.workflowId ?? undefined);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        await backend.post("/api/internal/automation/outbox/fail", { eventId: event.id, error: message });
+        // `claimDue` a déjà incrémenté le compteur en base ; on transmet la
+        // valeur courante pour que la lettre morte finisse par être atteinte.
+        const attempts = Number((raw as { attempts?: number }).attempts ?? 0) + 1;
+        await backend.post("/api/internal/automation/outbox/fail", {
+          eventId: event.id,
+          error: message,
+          attempts,
+        });
         await tracking.recordAttempt(event.id, "retry", message);
       }
     }

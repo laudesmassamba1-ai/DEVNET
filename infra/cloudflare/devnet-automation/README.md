@@ -28,7 +28,7 @@ Application (Neon Postgres)                 Cloudflare (forfait gratuit)
                                     devnet-automation (Worker)
                                        ├─ D1 : idempotence, journal, usage
                                        ├─ 7 workflows Cloudflare
-                                       └─ 3 déclencheurs Cron
+                                       └─ 1 horloge Cron (3 moments : 5 min, 03:15, lundi 08:00)
 ```
 
 - **Jamais de requête SQL directe sur la base de production depuis le Worker** :
@@ -77,9 +77,36 @@ npm run db:remote      # schéma D1 distant
 
 `wrangler secret put <NOM>` pour chacun. Voir [OPERATIONS.md](./OPERATIONS.md).
 
+## Production d'événements
+
+Les gestes métier réels publient dans `public.event_outbox` **dans la même
+transaction** que l'écriture, par des déclencheurs PostgreSQL : publication,
+édition, suppression, commentaire, abonnement, statut, signalement, mention,
+média, sondage, inscription, demande de suppression. Une écriture annulée
+n'émet rien. La correspondance complète est dans [EVENTS.md](./EVENTS.md).
+
+Aucun événement n'est créé pour une lecture, une vue, une frappe ou une
+présence. Les notifications unitaires sont elles aussi écrites par des
+déclencheurs ; l'automatisation ajoute seulement le push et réserve
+`push_sent_at` pour ne pas vibrer deux fois.
+
 ## Points d'intégration
 
-Les opérations qui touchent à une logique métier dont le service exact doit
-être branché répondent **501** avec le nom du module concerné et la marche à
-suivre — une absence se documente, elle ne se simule pas. La liste est tenue à
-jour dans [OPERATIONS.md](./OPERATIONS.md).
+Les routes internes sont implémentées sur les tables et services existants
+(voir [INTERNAL_API.md](./INTERNAL_API.md)), y compris `maintenance/close-polls`
+sur la table `polls`. Les sondages ont leurs routes publiques
+(`/api/polls`, `/api/polls/:id`, `/api/polls/:id/vote`) et leur comptage reste
+transactionnel dans le backend.
+
+## Documentation
+
+- [AUDIT.md](./AUDIT.md) — état du dépôt avant travaux.
+- [EVENTS.md](./EVENTS.md) — contrat, production, absences assumées.
+- [INTERNAL_API.md](./INTERNAL_API.md) — contrat des routes internes.
+- [OPERATIONS.md](./OPERATIONS.md) — déploiement, rejeu, erreurs, restauration.
+- [MCP.md](./MCP.md) — configuration MCP vérifiée.
+- [MIGRATION.md](./MIGRATION.md) — passage à Kestra ou Windmill.
+
+La console d'administration existante expose ces données dans
+`/admin/automation` : événements récents, tentatives, erreurs, lettres mortes
+et rejeu explicite. Elle lit le Worker déployé, jamais une copie locale.

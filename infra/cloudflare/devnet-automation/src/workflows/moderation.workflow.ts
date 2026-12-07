@@ -10,11 +10,22 @@
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import type { AutomationEvent } from "../schemas/events";
 import { callBackend, type AutomationEnv } from "../services/backend-client";
+import { markCompleted } from "../monitoring/logger";
 
 type Env = AutomationEnv & { AUTOMATION_DB: D1Database };
 
 export class ModerationWorkflow extends WorkflowEntrypoint<Env, AutomationEvent> {
+  /** Clôture unique : le runtime ne notifie pas la fin d'une instance. */
   async run(event: WorkflowEvent<AutomationEvent>, step: WorkflowStep) {
+    const result = await this.execute(event, step);
+    await step.do("clôture", async () => {
+      await markCompleted(this.env.AUTOMATION_DB, event.payload.id);
+      return { closed: true };
+    });
+    return result;
+  }
+
+  private async execute(event: WorkflowEvent<AutomationEvent>, step: WorkflowStep) {
     const payload = event.payload;
 
     const result = await step.do("traitement du signalement", async () => {
@@ -23,7 +34,7 @@ export class ModerationWorkflow extends WorkflowEntrypoint<Env, AutomationEvent>
         type: payload.type,
         data: payload.data,
       });
-      if (!response.ok) throw new Error(`backend ${response.status}`);
+      if (!response.ok) throw new Error(`backend ${response.status} ${JSON.stringify(response.body)}`);
       return response.body as Record<string, string | number | boolean | null>;
     });
 
@@ -33,7 +44,7 @@ export class ModerationWorkflow extends WorkflowEntrypoint<Env, AutomationEvent>
           eventId: payload.id,
           reason: String(result.reason ?? "signal"),
         });
-        if (!response.ok) throw new Error(`backend ${response.status}`);
+        if (!response.ok) throw new Error(`backend ${response.status} ${JSON.stringify(response.body)}`);
       });
     }
 

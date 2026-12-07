@@ -22,6 +22,12 @@ function hex(buffer: ArrayBuffer): string {
     .join("");
 }
 
+/** Empreinte SHA-256 d'un corps : consignée au lieu du contenu. */
+export async function sha256Hex(rawBody: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawBody));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 /** Calcule la signature d'un corps pour un horodatage donné. */
 export async function sign(
   secret: string,

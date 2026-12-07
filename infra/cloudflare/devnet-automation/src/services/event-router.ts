@@ -18,7 +18,9 @@ export interface WorkflowDispatchers {
 }
 
 export type WorkflowBinding<T> = {
-  create(options: { payload: T }): Promise<{ id: string }>;
+  // Le runtime attend le champ `params` — `payload` est lu de l'autre côté
+  // dans `WorkflowEvent`, ne pas confondre les deux.
+  create(options: { params: T }): Promise<{ id: string }>;
 };
 
 export interface RouteResult {
@@ -34,11 +36,11 @@ export async function routeEvent(
   if (!family) return { family: null, workflowId: null };
 
   if (family === "maintenance") {
-    const instance = await workflows.maintenance.create({ payload: {} });
+    const instance = await workflows.maintenance.create({ params: {} });
     return { family, workflowId: instance.id };
   }
 
   const dispatcher = workflows[family] as WorkflowBinding<AutomationEvent>;
-  const instance = await dispatcher.create({ payload: event });
+  const instance = await dispatcher.create({ params: event });
   return { family, workflowId: instance.id };
 }

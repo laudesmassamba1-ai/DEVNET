@@ -57,6 +57,21 @@ async function releaseReservation(ownerId: string, path: string): Promise<void> 
     ),
   ).catch(() => undefined);
 }
+
+/**
+ * Une réservation abandonnée devient `failed` AVANT d'être supprimée : le
+ * déclencheur émet `media.failed`, puis la ligne technique disparaît. Sans
+ * cette étape, un échec d'écriture ne laisserait aucune trace événementielle.
+ */
+async function markReservationFailed(ownerId: string, path: string): Promise<void> {
+  await withUser(ownerId, (query) =>
+    query(
+      `update public.media_files set status = 'failed'
+        where path = $1 and owner_id = $2 and octet_length(bytes) = 0 and url = ''`,
+      [path, ownerId],
+    ),
+  ).catch(() => undefined);
+}
 const COMPRESSIBLE = /^image\/(png|jpeg|webp|avif)$/;
 
 function kindOf(raw: string): "image" | "video" | "audio" | null {
@@ -405,7 +420,8 @@ export async function POST(request: Request): Promise<NextResponse> {
       query<{ path: string }>(
         `update public.media_files
             set mime = $3, kind = $4, bytes = $5, byte_size = $6, url = $7,
-                phash = $8, poster_url = $9, origin_mime = $10, transcoded = $11
+                phash = $8, poster_url = $9, origin_mime = $10, transcoded = $11,
+                status = 'ready'
           where path = $1 and owner_id = $2
           returning path`,
         [
@@ -425,6 +441,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   } catch (error) {
     if ((error as { code?: string }).code !== "42703") {
+      await markReservationFailed(ownerId, requested);
       await releaseReservation(ownerId, requested);
       throw error;
     }
@@ -433,7 +450,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     updated = await withUser(ownerId, (query) =>
       query<{ path: string }>(
         `update public.media_files
-            set mime = $3, bytes = $4, byte_size = $5, url = $6
+            set mime = $3, bytes = $4, byte_size = $5, url = $6,
+                status = 'ready'
           where path = $1 and owner_id = $2
           returning path`,
         [requested, ownerId, mime, storedBytes, bytes.length, remoteUrl],
@@ -441,6 +459,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
   if (updated.length === 0) {
+    await markReservationFailed(ownerId, requested);
     await releaseReservation(ownerId, requested);
     return NextResponse.json(
       { error: "ce nom de fichier est déjà pris" },

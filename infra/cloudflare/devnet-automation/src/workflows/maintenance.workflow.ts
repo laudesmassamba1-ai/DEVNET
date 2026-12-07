@@ -19,7 +19,7 @@ export class MaintenanceWorkflow extends WorkflowEntrypoint<Env, unknown> {
         "POST",
         "/api/internal/automation/maintenance/expire-statuses",
       );
-      if (!response.ok) throw new Error(`backend ${response.status}`);
+      if (!response.ok) throw new Error(`backend ${response.status} ${JSON.stringify(response.body)}`);
       return response.body as Record<string, string | number | boolean | null>;
     });
 
@@ -29,7 +29,7 @@ export class MaintenanceWorkflow extends WorkflowEntrypoint<Env, unknown> {
         "POST",
         "/api/internal/automation/maintenance/close-polls",
       );
-      if (!response.ok) throw new Error(`backend ${response.status}`);
+      if (!response.ok) throw new Error(`backend ${response.status} ${JSON.stringify(response.body)}`);
       return response.body as Record<string, string | number | boolean | null>;
     });
 
@@ -39,7 +39,7 @@ export class MaintenanceWorkflow extends WorkflowEntrypoint<Env, unknown> {
         "POST",
         "/api/internal/automation/maintenance/cleanup-media",
       );
-      if (!response.ok) throw new Error(`backend ${response.status}`);
+      if (!response.ok) throw new Error(`backend ${response.status} ${JSON.stringify(response.body)}`);
       return response.body as Record<string, string | number | boolean | null>;
     });
 

@@ -201,6 +201,17 @@ export const ADMIN_MODULES = [
     reason: "Jobs avec preuve mesurable, boîte d'envoi, stories, limites lues sur le serveur et secrets de tâches.",
   },
   {
+    key: "automation",
+    href: "/admin/automation",
+    label: "Automatisations",
+    icon: "server",
+    priority: "P1",
+    status: "complet",
+    surface: "backend",
+    reason:
+      "Worker Cloudflare, workflows et boîte d'envoi : événements récents, tentatives, erreurs, lettres mortes et rejeu explicite. Données lues sur le Worker, jamais une copie locale.",
+  },
+  {
     key: "team",
     href: "/admin/team",
     label: "Équipe",

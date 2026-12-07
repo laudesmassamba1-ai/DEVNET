@@ -115,6 +115,9 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
 
     await setSessionCookie(result.token, result.expiresAt);
+
+    // `user.registered` est écrit par le déclencheur de `public.users`, dans
+    // la transaction de la création du compte. Le publier ici le doublerait.
     return NextResponse.json(
       {
         user: {

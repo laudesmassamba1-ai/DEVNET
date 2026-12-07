@@ -282,6 +282,9 @@ async function handle(
       await dispatchActivityPush(callerId, path[0], output.rows, body);
     }
 
+    // Les événements métier ne sont plus publiés ici : ils naissent dans la
+    // transaction de l'écriture, par les déclencheurs de `event_outbox`.
+    // Une écriture annulée ne peut donc pas laisser d'événement derrière elle.
     return successResponse(output, method);
   } catch (error) {
     if (error instanceof RestError) return errorResponse(error);

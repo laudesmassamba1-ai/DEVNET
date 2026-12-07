@@ -55,6 +55,7 @@ export const NOTIFICATION_KINDS: NotificationKindKey[] = [
   "like",
   "follow",
   "mention",
+  "comment",
   "message",
   "moderation",
   "appeal",
@@ -66,6 +67,7 @@ export const KIND_LABEL: Record<NotificationKindKey, string> = {
   like: "Likes",
   follow: "Abonnements",
   mention: "Mentions",
+  comment: "Commentaires",
   message: "Messages",
   moderation: "Modération",
   appeal: "Recours",
@@ -230,6 +232,8 @@ export function notificationPhrase(kind: NotificationKind, count: number): strin
       return "s'abonne à ton compte";
     case "mention":
       return many ? `te mentionne ${count} fois` : "te mentionne";
+    case "comment":
+      return many ? `a commenté ${count} de tes publications` : "a commenté ta publication";
     case "message":
       return many ? `t'écrit ${count} messages` : "t'écrit";
     case "moderation":

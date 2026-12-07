@@ -47,6 +47,13 @@ describe("parseEvent", () => {
     if (!result.ok) expect(result.reason).toBe("version inconnue");
   });
 
+  it("accepte les événements du cycle de vie commentaire, média et sondage", () => {
+    for (const type of ["comment.created", "media.uploaded", "media.ready", "poll.created", "poll.closed"]) {
+      const result = parseEvent(validEvent({ type }));
+      expect(result.ok).toBe(true);
+    }
+  });
+
   it("refuse un sujet dont les valeurs ne sont pas des chaînes", () => {
     const result = parseEvent(validEvent({ subject: { post: 123 as unknown as string } }));
     expect(result.ok).toBe(false);

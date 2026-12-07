@@ -31,6 +31,7 @@ function cloneEvent(event: StoredEvent): OutboxEvent {
     id: event.id,
     type: event.type,
     version: event.version,
+    attempts: event.attempts,
     actor: event.actor,
     subject: { ...event.subject },
     data: { ...event.data },

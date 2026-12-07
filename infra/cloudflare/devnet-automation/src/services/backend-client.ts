@@ -58,7 +58,10 @@ export class BackendClient {
     this.baseUrl = options.baseUrl.replace(/\/$/, "");
     this.hmacSecret = options.hmacSecret;
     this.internalToken = options.internalToken;
-    this.fetchImpl = options.fetchImpl ?? fetch;
+    // Attention : ne jamais détacher `fetch` de son récepteur global. Sous
+    // Workers, `const f = fetch; f(url)` lève « Illegal invocation ». Un
+    // lambda rappelle le global avec le bon `this`.
+    this.fetchImpl = options.fetchImpl ?? ((input, init) => fetch(input, init));
     this.maxAttempts = options.maxAttempts ?? 4;
   }
 

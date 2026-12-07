@@ -29,6 +29,14 @@ export interface TrackingStore {
   log(kind: string, summary: string): Promise<void>;
 }
 
+/**
+ * Clôture par le workflow lui-même : le runtime ne notifie pas la fin d'une
+ * instance, donc la dernière étape consigne le succès dans la base technique.
+ */
+export async function markCompleted(db: D1Database, eventId: string): Promise<void> {
+  await trackingStore(db).setStatus(eventId, "completed");
+}
+
 export function trackingStore(db: D1Database): TrackingStore {
   const now = () => Date.now();
 

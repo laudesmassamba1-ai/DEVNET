@@ -19,6 +19,7 @@ import { AdminSettingsForm } from "@/components/AdminSettingsForm";
 import { AdminSettingsPanel } from "@/components/AdminSettingsPanel";
 import { AdminPlatform } from "@/components/AdminPlatform";
 import { AdminTeam } from "@/components/AdminTeam";
+import { AdminAutomation } from "@/components/AdminAutomation";
 import { ADMIN_MODULES, type AdminModuleKey } from "@/lib/admin-modules";
 import { isDemoMode } from "@/lib/backend";
 
@@ -50,6 +51,7 @@ const RENDERERS: Partial<Record<AdminModuleKey, () => React.ReactElement>> = {
   settings: () => <AdminSettingsForm />,
   progress: () => <AdminSettingsPanel />,
   team: () => <AdminTeam />,
+  automation: () => <AdminAutomation />,
 };
 
 export default async function AdminSectionPage({

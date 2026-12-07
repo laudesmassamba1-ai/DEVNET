@@ -20,6 +20,7 @@ interface OutboxRow {
   id: string;
   type: string;
   version: number;
+  attempts: number;
   actor: string | null;
   subject: unknown;
   data: unknown;
@@ -37,7 +38,7 @@ interface DeliveryRow {
 }
 
 const OUTBOX_COLUMNS =
-  "id, type, version, actor, subject, data, correlation_id, occurred_at";
+  "id, type, version, attempts, actor, subject, data, correlation_id, occurred_at";
 const DELIVERY_COLUMNS =
   "event_id, plugin_id, status, attempts, available_at, last_error";
 
@@ -63,6 +64,7 @@ function toEvent(row: OutboxRow): OutboxEvent {
     id: row.id,
     type: row.type,
     version: row.version,
+    attempts: row.attempts,
     actor: row.actor,
     subject: asStringRecord(row.subject),
     data: asRecord(row.data),

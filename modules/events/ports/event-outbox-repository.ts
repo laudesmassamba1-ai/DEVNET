@@ -13,6 +13,8 @@ export interface OutboxEvent {
   id: string;
   type: string;
   version: number;
+  /** Nombre de réclamations déjà effectuées (compteur de reprise). */
+  attempts: number;
   actor: string | null;
   subject: Record<string, string>;
   data: Record<string, unknown>;
