@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "./Avatar";
 import { PostLinkBlock } from "./feed/PostLinkBlock";
@@ -42,7 +42,11 @@ const BOOKMARK = {
  * la feuille ouverte depuis l'en-tête — jamais dans une gouttière
  * décorative qui ne dit rien.
  */
-export function PostCard({
+/* Mémoïsé : dans le fil, une seule carte doit re-rendre quand elle est
+   touchée — un like ne doit pas repeindre les douze autres. Les gestion
+   naires arrivent d'identités stables (voir le fil), sinon `memo` ne
+   protège de rien. */
+function PostCardInner({
   post,
   index,
   liked,
@@ -792,3 +796,5 @@ export function PostCard({
     </article>
   );
 }
+
+export const PostCard = memo(PostCardInner);

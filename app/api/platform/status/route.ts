@@ -19,7 +19,13 @@ export const dynamic = "force-dynamic";
  * page de connexion doit aussi se fermer.
  */
 export async function GET(): Promise<NextResponse> {
-  const headers = { "Cache-Control": "no-store" } as const;
+  /* Côté navigateur aussi : ce drapeau est lu à chaque ouverture d'app,
+     et 30 s de fraîcheur suffisent à un drapeau d'exploitation. Le
+     serveur tient déjà le même cache — les deux étages évitent le même
+     aller-retour inutile. */
+  const headers = {
+    "Cache-Control": "private, max-age=30, stale-while-revalidate=60",
+  } as const;
 
   let userId: string | null = null;
   try {

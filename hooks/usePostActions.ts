@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useToast } from "@/components/Toast";
 import { deletePost, updatePost } from "@/lib/social";
 import type { PostWithAuthor } from "@/lib/types";
@@ -38,23 +38,30 @@ export function usePostActions(options?: {
   const [editing, setEditing] = useState<PostWithAuthor | null>(null);
   /** Texte du post en cours de modification. */
   const [editText, setEditText] = useState("");
-  /** Post dont la suppression a été demandée, en attente de confirmation. */
+  /** Post dont la suppression attend confirmation. */
   const [pendingDelete, setPendingDelete] = useState<PostWithAuthor | null>(null);
   const [busy, setBusy] = useState(false);
 
+  /* Les callbacks d'option passent par un miroir : leur identité vient de
+     l'écran appelant, qui les recrée parfois à chaque rendu — et une
+     identité qui bouge emporterait toutes les cartes avec elle. */
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+  const meId = options?.meId ?? null;
+
   /** Ouvre la modification, amorcée avec le texte existant. */
-  function startEdit(post: PostWithAuthor) {
+  const startEdit = useCallback((post: PostWithAuthor) => {
     setEditing(post);
     setEditText(post.text);
-  }
+  }, []);
 
   /** Referme la feuille sans écrire. */
-  function cancelEdit() {
+  const cancelEdit = useCallback(() => {
     setEditing(null);
-  }
+  }, []);
 
   /** Enregistre la modification du texte. */
-  async function saveEdit() {
+  const saveEdit = useCallback(async () => {
     if (!editing) return;
 
     const body = editText.trim();
@@ -68,22 +75,26 @@ export function usePostActions(options?: {
 
     if (error) return toast(`Erreur : ${error}`, "err");
 
-    await options?.onUpdated?.(editing.id, body);
+    await optionsRef.current?.onUpdated?.(editing.id, body);
     setEditing(null);
     toast("Post modifié");
-  }
+  }, [editing, editText, toast]);
 
   /**
    * Première étape : la suppression est **demandée**, pas faite.
    *
-   * La confirmation vit dans la barre d'actions de la carte, pas dans
-   * une modale. Une modale masquerait le fil pour demander de confirmer
-   * quelque chose dont on voit déjà l'objet — et le contexte est
-   * précisément ce qui rend la décision facile.
+   * La confirmation est rendue par `PostOwnerTools` en barre fixe : sur
+   * un fil plus haut que l'écran, une barre posée en fin de liste
+   * échappait au regard et le geste semblait ne rien faire. La barre
+   * fixe garde la question visible quel que soit le défilement.
    */
-  function askDelete(post: PostWithAuthor) {
+  /* Les gestes posés sur une carte — modifier, supprimer — doivent garder
+     une identité stable, sinon chaque rendu de l'écran re-rend toutes les
+     cartes du fil. `askDelete` ne touche qu'à un `setState`, il n'a aucune
+     dépendance. */
+  const askDelete = useCallback((post: PostWithAuthor) => {
     setPendingDelete(post);
-  }
+  }, []);
 
   function cancelDelete() {
     setPendingDelete(null);
@@ -92,14 +103,26 @@ export function usePostActions(options?: {
   async function confirmDelete() {
     if (!pendingDelete) return;
     const id = pendingDelete.id;
-
     setPendingDelete(null);
+
     const { error } = await deletePost(id);
     if (error) return toast(`Erreur : ${error}`, "err");
 
-    await options?.onDeleted?.(id);
+    await optionsRef.current?.onDeleted?.(id);
     toast("Post supprimé");
   }
+
+  /** Ce post est-il à toi ? Les actions d'auteur ne s'affichent que là. */
+  const isMine = useCallback(
+    (post: PostWithAuthor) => Boolean(meId) && post.author_id === meId,
+    [meId],
+  );
+
+  /** À étaler tel quel sur un `PostCard`, avec `isMine` calculé à part. */
+  const cardProps = useMemo(
+    () => ({ onEdit: startEdit, onDelete: askDelete }),
+    [startEdit, askDelete],
+  );
 
   return {
     editing,
@@ -113,13 +136,7 @@ export function usePostActions(options?: {
     askDelete,
     cancelDelete,
     confirmDelete,
-    /** Ce post est-il à toi ? Les actions d'auteur ne s'affichent que là. */
-    isMine: (post: PostWithAuthor) => Boolean(options?.meId) && post.author_id === options?.meId,
-
-    /** À étaler tel quel sur un `PostCard`, avec `isMine` calculé à part. */
-    cardProps: {
-      onEdit: startEdit,
-      onDelete: askDelete,
-    },
+    isMine,
+    cardProps,
   };
 }

@@ -250,6 +250,22 @@ function FeedScreen() {
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
   /** Post dont on ouvre le fil de commentaires. */
   const [commentsFor, setCommentsFor] = useState<string | null>(null);
+
+  /* Miroirs d'état pour les gestionnaires de carte. Une fonction recréée
+     à chaque rendu emporte toutes les cartes avec elle au moindre like :
+     `memo` n'isole que des identités stables. Les lectures passent donc
+     par des refs (toujours à jour), les écritures par les `setState`
+     fonctionnels — et une carte ne re-rend que quand **elle** change. */
+  const profileRef = useRef(profile);
+  profileRef.current = profile;
+  const likedIdsRef = useRef(likedIds);
+  likedIdsRef.current = likedIds;
+  const reactionsRef = useRef(reactions);
+  reactionsRef.current = reactions;
+  const repostedIdsRef = useRef(repostedIds);
+  repostedIdsRef.current = repostedIds;
+  const bookmarkedIdsRef = useRef(bookmarkedIds);
+  bookmarkedIdsRef.current = bookmarkedIds;
   /**
    * Les commentaires ne s'ancrent à droite que si la place existe vraiment.
    *
@@ -989,10 +1005,11 @@ function FeedScreen() {
    * clic raté. En cas d'erreur on **revient en arrière** — un compteur
    * qui reste menti ne vaut pas mieux qu'un délai de 300 ms.
    */
-  async function onToggleLike(id: string) {
+  const onToggleLike = useCallback(async (id: string) => {
+    const profile = profileRef.current;
     if (!profile) return;
 
-    const wasLiked = likedIds.includes(id);
+    const wasLiked = likedIdsRef.current.includes(id);
     setLikedIds((prev) =>
       wasLiked ? prev.filter((x) => x !== id) : [...prev, id],
     );
@@ -1026,7 +1043,7 @@ function FeedScreen() {
       liked ? [...new Set([...prev, id])] : prev.filter((x) => x !== id),
     );
     void refresh();
-  }
+  }, [toast, refresh]);
 
   /**
    * Réaction : on pose, on remplace ou on retire.
@@ -1035,10 +1052,11 @@ function FeedScreen() {
    * base refuse. Le compteur, lui, n'est pas deviné : il se relit sur la
    * publication après coup, parce que c'est le déclencheur qui fait foi.
    */
-  async function onReact(id: string, emoji: string | null) {
+  const onReact = useCallback(async (id: string, emoji: string | null) => {
+    const profile = profileRef.current;
     if (!profile) return;
 
-    const before = reactions[id] ?? null;
+    const before = reactionsRef.current[id] ?? null;
     setReactions((prev) => {
       const next = { ...prev };
       if (emoji) next[id] = emoji;
@@ -1063,13 +1081,14 @@ function FeedScreen() {
     }
 
     void refresh();
-  }
+  }, [toast, refresh]);
 
   /** Repost : le post rejoint le fil du lecteur, source conservée. */
-  async function onRepost(id: string) {
+  const onRepost = useCallback(async (id: string) => {
+    const profile = profileRef.current;
     if (!profile) return;
 
-    const wasReposted = repostedIds.includes(id);
+    const wasReposted = repostedIdsRef.current.includes(id);
     setRepostedIds((prev) =>
       wasReposted ? prev.filter((x) => x !== id) : [...prev, id],
     );
@@ -1106,7 +1125,7 @@ function FeedScreen() {
      * « Abonnements ».
      */
     void refresh(true);
-  }
+  }, [toast, refresh]);
 
   /**
    * Signet : garder une publication pour soi.
@@ -1117,10 +1136,11 @@ function FeedScreen() {
    * dirait deux fois la même chose, et le lecteur commence à ignorer
    * le premier des deux.
    */
-  async function onBookmark(id: string) {
+  const onBookmark = useCallback(async (id: string) => {
+    const profile = profileRef.current;
     if (!profile) return;
 
-    const was = bookmarkedIds.includes(id);
+    const was = bookmarkedIdsRef.current.includes(id);
     setBookmarkedIds((prev) =>
       was ? prev.filter((x) => x !== id) : [...prev, id],
     );
@@ -1137,7 +1157,7 @@ function FeedScreen() {
     setBookmarkedIds((prev) =>
       bookmarked ? [...new Set([...prev, id])] : prev.filter((x) => x !== id),
     );
-  }
+  }, [toast]);
 
   /**
    * « Pas intéressé » retire la carte sans toucher à l'auteur.
@@ -1146,7 +1166,7 @@ function FeedScreen() {
    * carte qui disparaît puis revient au rechargement serait pire qu'un
    * échec explicite. L'appel est idempotent côté serveur.
    */
-  async function onHide(post: PostWithAuthor) {
+  const onHide = useCallback(async (post: PostWithAuthor) => {
     const response = await fetch("/api/feed/hide", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1160,7 +1180,26 @@ function FeedScreen() {
 
     setPosts((prev) => prev?.filter((row) => row.id !== post.id) ?? prev);
     toast("Publication masquée du fil", "ok");
-  }
+  }, [toast]);
+
+  /* Trois dernières identités à figer : ouvrir un profil, un projet, ou
+     relire le fil après une citation — des flèches inline ici referaient
+     vivre toutes les cartes à chaque rendu. */
+  const onQuoted = useCallback(() => {
+    void refresh();
+  }, [refresh]);
+  const onOpenProfile = useCallback(
+    (pseudo: string) => {
+      void router.push(`/u/${pseudo}`);
+    },
+    [router],
+  );
+  const onOpenProject = useCallback(
+    (projectId: string) => {
+      void router.push(`/projects/${projectId}`);
+    },
+    [router],
+  );
 
   /**
    * Partager une publication, c'est partager **son adresse**, pas
@@ -1562,12 +1601,12 @@ function FeedScreen() {
             bookmarked={bookmarkedIds.includes(p.id)}
             onBookmark={onBookmark}
             onHide={onHide}
-            onQuoted={() => void refresh()}
+            onQuoted={onQuoted}
             onToggleLike={onToggleLike}
             onOpenComments={setCommentsFor}
-            onOpenProfile={(pseudo) => router.push(`/u/${pseudo}`)}
+            onOpenProfile={onOpenProfile}
             project={postProjects.get(p.id) ?? null}
-            onOpenProject={(projectId) => router.push(`/projects/${projectId}`)}
+            onOpenProject={onOpenProject}
             isMine={postActions.isMine(p)}
             {...postActions.cardProps}
           />
