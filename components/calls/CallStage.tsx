@@ -219,7 +219,7 @@ function Incoming({ call, kind }: { call: CallSession; kind: "audio" | "video" }
   const group = call.scope === "group";
   return (
     <div className="call-screen flex min-h-0 flex-1 flex-col items-center justify-center gap-6">
-      <p className="call-eyebrow call-muted font-mono text-11 uppercase">
+      <p className="call-eyebrow call-muted font-mono text-11">
         {group ? "Appel de groupe entrant" : kind === "video" ? "Appel vidéo entrant" : "Appel audio entrant"}
       </p>
       <div className="call-ringing">
@@ -305,7 +305,7 @@ function Lobby() {
       <div className="call-card">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="call-eyebrow call-muted font-mono text-11 uppercase">
+            <p className="call-eyebrow call-muted font-mono text-11">
               {kind === "video" ? "Appel vidéo" : "Appel audio"}
             </p>
             <h1 className="call-card__title mt-2">{title}</h1>
@@ -412,7 +412,7 @@ function DevicesSheet({ onClose }: { onClose: () => void }) {
             <Icon name="close" size={15} />
           </button>
         </div>
-        <label className="call-muted mt-4 block font-mono text-11 uppercase tracking-wider">
+        <label className="call-muted mt-4 block font-mono text-11">
           Microphone
           <select
             className="call-select mt-2"
@@ -428,7 +428,7 @@ function DevicesSheet({ onClose }: { onClose: () => void }) {
           </select>
         </label>
         {kind === "video" ? (
-          <label className="call-muted mt-4 block font-mono text-11 uppercase tracking-wider">
+          <label className="call-muted mt-4 block font-mono text-11">
             Caméra
             <select
               className="call-select mt-2"

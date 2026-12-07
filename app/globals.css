@@ -7041,7 +7041,7 @@ body {
 }
 
 .call-stage .call-muted { color: var(--call-muted); }
-.call-stage .call-eyebrow { letter-spacing: 0.18em; }
+.call-stage .call-eyebrow { letter-spacing: 0; }
 .call-stage .call-line { border-color: var(--call-line); }
 .call-stage .call-panel {
   background: var(--call-panel);
@@ -7116,8 +7116,6 @@ body {
   gap: 6px;
   font-family: var(--font-mono);
   font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--call-muted);
 }
 .call-tile__badge {
@@ -7165,9 +7163,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background:
-    linear-gradient(135deg, transparent 0 49.6%, var(--call-line) 49.6% 50.4%, transparent 50.4%),
-    var(--call-panel-2);
+  background: var(--call-panel-2);
 }
 .call-avatar {
   display: inline-flex;
@@ -8199,12 +8195,6 @@ body {
 
 .wa-chat-wall {
   background-color: var(--color-page);
-  background-image: radial-gradient(
-    circle at 1px 1px,
-    color-mix(in srgb, var(--color-chalk) 6%, transparent) 1px,
-    transparent 1.2px
-  );
-  background-size: 22px 22px;
 }
 
 .wa-chat-intro {
@@ -8446,12 +8436,6 @@ body {
   overscroll-behavior: contain;
   border-left: 1px solid var(--color-line-2);
   background: var(--color-page);
-  background-image: radial-gradient(
-    circle at 1px 1px,
-    color-mix(in srgb, var(--color-chalk) 5%, transparent) 1px,
-    transparent 1.2px
-  );
-  background-size: 26px 26px;
 }
 
 .wa-welcome__inner {
