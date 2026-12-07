@@ -151,6 +151,8 @@ useEffect(() => () => controllerRef.current?.abort(), []);
       // publication, qui l'entendrait comme « ouvrir ce post ».
       event.stopPropagation();
       if (!truncated) return;
+      // Les boutons du bandeau (tout déplier, copier) ont leur propre geste.
+      if ((event.target as HTMLElement).closest("button, a")) return;
       // Du texte sélectionné, c'est une prise, pas une demande d'écran.
       if (window.getSelection?.()?.toString()) return;
       setViewer(true);
@@ -183,7 +185,10 @@ useEffect(() => () => controllerRef.current?.abort(), []);
     <>
     <figure
       data-code-variant={variant}
-      className="mb-1 overflow-hidden rounded-(--radius-card) border
+      /* Au-dessus du masque-lien de la carte : sinon le clic sur le code
+         ouvrait la publication, et le code paraissait tronqué sans recours. */
+      onClick={openViewer}
+      className="relative z-1 mb-1 overflow-hidden rounded-(--radius-card) border
         border-line-3 bg-(--color-code-bg)"
     >
       <figcaption

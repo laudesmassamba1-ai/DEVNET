@@ -53,7 +53,7 @@ export function VideoEmbedCard({
 
   if (playing) {
     return (
-      <div className="mb-3 overflow-hidden rounded-(--radius-input) border border-line-2 bg-void">
+      <div className="relative z-1 mb-3 overflow-hidden rounded-(--radius-input) border border-line-2 bg-void">
         <iframe
           src={`${embed.embedUrl}${embed.embedUrl.includes("?") ? "&" : "?"}autoplay=1`}
           title={`Lire la vidéo — ${label}`}
@@ -68,7 +68,7 @@ export function VideoEmbedCard({
   }
 
   return (
-    <div className="mb-3 overflow-hidden rounded-(--radius-input) border border-line-2 bg-surface-2">
+    <div className="relative z-1 mb-3 overflow-hidden rounded-(--radius-input) border border-line-2 bg-surface-2">
       <button
         type="button"
         onClick={() => setPlaying(true)}

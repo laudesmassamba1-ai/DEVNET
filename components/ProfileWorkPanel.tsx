@@ -240,7 +240,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
         aria-labelledby="profile-score-title"
         className="border-b border-line-2 pb-4"
       >
-        <p className="label-micro text-signal-d">00 / SCORE</p>
+        <p className="label-micro text-signal-d">Score</p>
         <h2
           id="profile-score-title"
           className="mt-1 font-display text-17 font-bold"
@@ -263,7 +263,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
             <div className="tnum mt-1 font-display text-17 font-bold leading-none text-chalk">
               {scores?.count ?? 0}
             </div>
-            <div className="mt-0.5 text-12 uppercase tracking-[0.08em] text-chalk-4">
+            <div className="mt-0.5 text-12 text-chalk-4">
               {scores && scores.count > 0 ? `moyenne ${scores.average}` : "aucun dépôt"}
             </div>
           </div>
@@ -283,7 +283,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
       <section aria-labelledby="profile-projects-title">
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
-            <p className="label-micro text-signal-d">01 / DÉPÔTS</p>
+            <p className="label-micro text-signal-d">Dépôts</p>
             <h2 id="profile-projects-title" className="mt-1 font-display text-17 font-bold">
               Projets
             </h2>
@@ -334,7 +334,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
       <section aria-labelledby="profile-groups-title">
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
-            <p className="label-micro text-signal-d">02 / ÉQUIPE</p>
+            <p className="label-micro text-signal-d">Équipe</p>
             <h2 id="profile-groups-title" className="mt-1 font-display text-17 font-bold">
               Groupes de travail
             </h2>
@@ -384,7 +384,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
 
       <section aria-labelledby="profile-github-title" className="border-t border-line-2 pt-4">
         <div className="mb-3">
-          <p className="label-micro text-signal-d">03 / IDENTITÉ DE CODE</p>
+          <p className="label-micro text-signal-d">Identité de code</p>
           <h2 id="profile-github-title" className="mt-1 font-display text-17 font-bold">
             GitHub
           </h2>

@@ -5597,45 +5597,6 @@ a,
   flex: none;
   background: var(--ln);
 }
-/* Quatre natures, quatre lignes qui ne se confondent pas :
-   — code      : le plein. Tout le trait est d'encre, la masse brute.
-   — projet    : le **double**. Deux filets, comme les deux bords d'une
-                 pièce qu'on assemble.
-   — trouvaille: le **pointillé**. Une découverte se suit au fil, elle
-                 ne se lit pas d'un trait.
-   — texte     : le **simple**. Un filet centré — une ligne de voix.
-
-   Un projet et un texte ne peuvent pas partager un style de ligne : l'un
-   se construit, l'autre se dit. Le projet avait un double filet, le texte
-   un aplat gris — lequel se lisait comme « pas de ligne ». Désormais les
-   deux portent un trait, et c'est leur **nombre** qui les sépare. */
-.feed-post[data-kind="code"] .feed-post__gutter {
-  background: var(--bl);
-}
-.feed-post[data-kind="projet"] .feed-post__gutter {
-  background: linear-gradient(
-    to right,
-    var(--bl) 0 1.5px,
-    transparent 1.5px 3.5px,
-    var(--bl) 3.5px 5px
-  );
-}
-.feed-post[data-kind="trouvaille"] .feed-post__gutter {
-  background: repeating-linear-gradient(
-    to bottom,
-    var(--bl) 0 5px,
-    transparent 5px 10px
-  );
-}
-.feed-post[data-kind="texte"] .feed-post__gutter {
-  background: linear-gradient(
-    to right,
-    transparent 0 2px,
-    var(--bl) 2px 3px,
-    transparent 3px 5px
-  );
-}
-
 /* ── La marge de titre (77 → 146) ──
    Elle ne porte que deux choses : le rang et le vote. Pas l'avatar — la
    maquette l'a retiré de là, et un visage dans la marge concurrence le
@@ -5652,7 +5613,6 @@ a,
   font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1;
-  letter-spacing: 0.12em;
   color: var(--tx-4);
   margin-top: 5px;
   margin-bottom: 16px;
@@ -5745,8 +5705,6 @@ a,
   margin-left: auto;
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   color: var(--tx-4);
 }
 

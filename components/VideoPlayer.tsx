@@ -541,6 +541,10 @@ export function VideoPlayer({
       aria-label={label}
       tabIndex={0}
       onKeyDown={onKeyDown}
+      /* Un clic dans le lecteur ne regarde que le lecteur : jamais la
+         carte dessous (qui ouvre la publication), jamais le fond de la
+         visionneuse (qui se ferme au clic extérieur). */
+      onClick={(event) => event.stopPropagation()}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -549,7 +553,7 @@ export function VideoPlayer({
         if (gesture.current) gesture.current = null;
         if (playing && !scrubbing) scheduleHide();
       }}
-      className={`group/vp relative touch-none select-none overflow-hidden outline-none
+      className={`group/vp relative z-1 touch-none select-none overflow-hidden outline-none
         focus-visible:shadow-(--shadow-ring-signal) ${
           fullscreen
             ? "h-full w-full bg-void"
