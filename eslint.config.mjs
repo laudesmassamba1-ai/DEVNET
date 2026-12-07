@@ -17,6 +17,9 @@ const eslintConfig = defineConfig([
     "playwright-report/**",
     "coverage/**",
     ".vercel/**",
+    // Projet Android TWA généré : il a son propre outillage Gradle/ESLint
+    // et ne fait pas partie de l'application Next.js.
+    "android-twa/**",
     // Sorties de construction Cloudflare (`vite build` → `.vinext`, wrangler →
     // `.cloudflare`, prévisualisation → `dist`) : du JavaScript minifié, pas
     // du code source. Le lint n'a rien à y mesurer et ses règles y hurlent.

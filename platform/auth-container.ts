@@ -26,3 +26,16 @@ export const serverOAuthClient = {
   exchangeCode: exchangeOAuthCode,
   fetchProfile: fetchOAuthProfile,
 };
+/**
+ * Une requête SQL nue, pour les adaptateurs qui n'ont pas de service.
+ *
+ * Les billets de dépôt de session n'ont ni règle métier ni port : une
+ * écriture, une lecture, rien à abstraire. Le pool reste le même que
+ * celui du dépôt d'authentification — une seule connexion par instance.
+ */
+export function getAuthDatabase() {
+  return async <T extends Record<string, unknown> = Record<string, unknown>>(
+    sql: string,
+    values?: unknown[],
+  ): Promise<T[]> => (await getPostgresPool().query(sql, values)).rows as T[];
+}

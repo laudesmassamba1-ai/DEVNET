@@ -83,6 +83,29 @@ check(
   "état : mauvais secret refusé",
   openOAuthState("x".repeat(32), sealed, "google", NOW + 1_000) === null,
 );
+
+// ── Billet de dépôt vers le bureau ─────────────────────────
+// Le billet traverse deux sauts, donc il voyage **dans l'état signé** :
+// c'est la seule façon qu'il ne puisse pas être inventé côté navigateur.
+const TICKET = "billet_de_test_0123456789";
+const desktopState = createOAuthState("github", "/feed", NOW, TICKET);
+const desktopSealed = sealOAuthState(SECRET, desktopState);
+check(
+  "billet : conservé dans l'état",
+  openOAuthState(SECRET, desktopSealed, "github", NOW + 1_000)?.desktop === TICKET,
+);
+check(
+  "billet : absent quand non demandé",
+  reopened?.desktop === undefined,
+);
+check(
+  "billet : caractères hors base64url refusés",
+  createOAuthState("github", "/feed", NOW, "pas un billet!").desktop === undefined,
+);
+check(
+  "billet : trop court refusé",
+  createOAuthState("github", "/feed", NOW, "court").desktop === undefined,
+);
 check(
   "état : état directement forgé refusé",
   openOAuthState(

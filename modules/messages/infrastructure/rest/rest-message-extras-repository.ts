@@ -84,12 +84,19 @@ export class RestMessageExtrasRepository implements MessageExtrasRepository {
   }
 
   async deleteMessage(messageId: string): Promise<{ error: string | null }> {
-    const { error } = await api
+    const { data, error } = await api
       .from("direct_messages")
       .delete()
       .eq("id", messageId);
 
-    return { error: error ? error.message : null };
+    if (error) return { error: error.message };
+    // La RLS de `direct_messages` ne supprime que la ligne de son
+    // auteur, et Postgres ignore les autres **sans erreur**. Zéro ligne
+    // renvoyée est donc un refus, pas un succès.
+    if (Array.isArray(data) && data.length === 0) {
+      return { error: "Suppression impossible : ce message ne t'appartient pas ou n'existe plus." };
+    }
+    return { error: null };
   }
 
   async listPinnedIds(

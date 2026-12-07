@@ -38,6 +38,43 @@ const ROUTES = [
 const warmedUsers = new Set<string>();
 const warmedDynamicUsers = new Set<string>();
 
+/* La chaîne de préchauffage vit au niveau module, et non dans le cycle de
+   l'effet : un remontage (rafraîchissement de session, transition) lançait
+   le nettoyage, qui coupait la chaîne en vol — et le garde `warmedUsers`
+   empêchait toute reprise. Les routes restaient froides et le premier clic
+   vers chaque onglet restait muet des secondes : la barre de navigation
+   avait l'aise d'être cassée. Une chaîne de module ne se coupe qu'au
+   démontage du document. */
+let warmRouter: { prefetch: (href: string) => void } | null = null;
+let warmTimer: ReturnType<typeof setTimeout> | undefined;
+
+function stepWarmup(routes: string[], index: number) {
+  if (index >= routes.length) return;
+  const href = routes[index];
+  if (href !== window.location.pathname) warmRouter?.prefetch(href);
+  warmTimer = setTimeout(() => stepWarmup(routes, index + 1), 220);
+}
+
+function startWarmup(
+  routes: string[],
+  router: { prefetch: (href: string) => void },
+  userId: string,
+) {
+  if (warmedUsers.has(userId)) return;
+  warmedUsers.add(userId);
+  warmRouter = router;
+
+  void navigator.serviceWorker?.ready
+    .then((registration) => {
+      registration.active?.postMessage({ type: "WARM_ROUTES", routes });
+    })
+    .catch(() => undefined);
+
+  const begin = () => stepWarmup(routes, 0);
+  if (window.requestIdleCallback) window.requestIdleCallback(begin, { timeout: 4_000 });
+  else warmTimer = setTimeout(begin, 1_600);
+}
+
 export function RouteWarmup() {
   const router = useRouter();
   const { session, loading } = useSession();
@@ -45,6 +82,7 @@ export function RouteWarmup() {
 
   useEffect(() => {
     const reset = () => {
+      if (warmTimer) clearTimeout(warmTimer);
       warmedUsers.clear();
       warmedDynamicUsers.clear();
       warmedFor.current = null;
@@ -55,12 +93,6 @@ export function RouteWarmup() {
 
   useEffect(() => {
     if (loading || !session) return;
-    if (warmedFor.current === session.user.id) return;
-    // Le composant peut être remonté par une transition de route : le
-    // garde module-level évite de relancer treize préchargements à chaque
-    // remontage, ce qui finissait par saturer le routeur et le SW.
-    if (warmedUsers.has(session.user.id)) return;
-    warmedUsers.add(session.user.id);
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
 
     const connection = (navigator as Navigator & {
@@ -69,42 +101,7 @@ export function RouteWarmup() {
     if (connection?.saveData || connection?.effectiveType === "slow-2g") return;
 
     warmedFor.current = session.user.id;
-    const routes = ROUTES;
-    let index = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    // Le document HTML des destinations, pas seulement le RSC : sans lui,
-    // un lancement à froid depuis un raccourci PWA hors-ligne tomberait
-    // sur la page « hors ligne » alors que l'écran a déjà été visité.
-    void navigator.serviceWorker?.ready
-      .then((registration) => {
-        registration.active?.postMessage({ type: "WARM_ROUTES", routes });
-      })
-      .catch(() => undefined);
-
-    const step = () => {
-      if (index >= routes.length) return;
-      const href = routes[index];
-      index += 1;
-      if (typeof window === "undefined" || href !== window.location.pathname) {
-        router.prefetch(href);
-      }
-      timer = setTimeout(step, 220);
-    };
-
-    const idle = window.requestIdleCallback?.(
-      () => {
-        timer = setTimeout(step, 900);
-      },
-      { timeout: 4_000 },
-    );
-
-    if (idle === undefined) timer = setTimeout(step, 1_600);
-
-    return () => {
-      if (timer) clearTimeout(timer);
-      if (idle !== undefined) window.cancelIdleCallback?.(idle);
-    };
+    startWarmup(ROUTES, router, session.user.id);
   }, [loading, router, session]);
 
   useEffect(() => {

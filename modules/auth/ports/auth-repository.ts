@@ -88,7 +88,11 @@ export class AuthRepositoryError extends Error {
       | "link-identity"
       | "create-session"
       | "find-session"
-      | "delete-session",
+      | "delete-session"
+      // Le dépôt de session vers la coquille de bureau (migration 107).
+      | "open-handoff"
+      | "deposit-handoff"
+      | "redeem-handoff",
     readonly code: string,
     options?: ErrorOptions,
   ) {

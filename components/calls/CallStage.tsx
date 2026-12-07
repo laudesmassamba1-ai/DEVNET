@@ -218,7 +218,7 @@ function Incoming({ call, kind }: { call: CallSession; kind: "audio" | "video" }
   const peer = otherParticipants(call, me?.userId)[0];
   const group = call.scope === "group";
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 p-6">
+    <div className="call-screen flex min-h-0 flex-1 flex-col items-center justify-center gap-6">
       <p className="call-eyebrow call-muted font-mono text-11 uppercase">
         {group ? "Appel de groupe entrant" : kind === "video" ? "Appel vidéo entrant" : "Appel audio entrant"}
       </p>
@@ -301,7 +301,7 @@ function Lobby() {
   }, [localStream]);
   const title = (call?.title ?? draftTitle) || "Appel";
   return (
-    <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-4">
+    <div className="call-screen flex min-h-0 flex-1 items-center justify-center overflow-y-auto">
       <div className="call-card">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -363,7 +363,7 @@ function Lobby() {
 function Denied() {
   const { mediaError, retryMedia, hangUp, incoming, kind } = useCall();
   return (
-    <div className="flex min-h-0 flex-1 items-center justify-center p-4">
+    <div className="call-screen flex min-h-0 flex-1 items-center justify-center">
       <div className="call-card">
         <span className="call-perm__icon">
           <Icon name="lock" size={16} />

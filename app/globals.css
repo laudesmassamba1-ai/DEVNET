@@ -7338,7 +7338,11 @@ body {
   background: var(--call-panel);
   border-left: 1px solid var(--call-line);
   border-top: 1px solid var(--call-line);
-  padding: 18px;
+  padding:
+    18px
+    calc(18px + env(safe-area-inset-right))
+    calc(18px + env(safe-area-inset-bottom))
+    calc(18px + env(safe-area-inset-left));
 }
 .call-sheet__row {
   display: flex;
@@ -7544,6 +7548,13 @@ body {
   pointer-events: none;
 }
 .call-stage[data-minimized="true"] .call-mini { pointer-events: auto; }
+.call-screen {
+  padding:
+    calc(var(--space-md) + env(safe-area-inset-top))
+    calc(var(--space-md) + env(safe-area-inset-right))
+    calc(var(--space-md) + env(safe-area-inset-bottom))
+    calc(var(--space-md) + env(safe-area-inset-left));
+}
 .call-mini {
   position: fixed;
   right: 16px;
@@ -7667,7 +7678,13 @@ body {
   align-items: center;
   gap: 8px;
   min-height: 56px;
-  padding: 8px 12px;
+  /* L'encoche et l'heure de l'iPhone X passent par-dessus l'appel : la
+     scène est en plein écran, donc elle doit reculer sous elles. */
+  padding:
+    calc(8px + env(safe-area-inset-top))
+    calc(12px + env(safe-area-inset-right))
+    8px
+    calc(12px + env(safe-area-inset-left));
 }
 .call-stage__head .call-iconbtn { width: 36px; height: 36px; flex: none; }
 .call-stage__meta { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -7705,7 +7722,14 @@ body {
 
 @media (max-width: 640px) {
   .call-grid[data-count="2"][data-kind="audio"] { grid-template-columns: minmax(0, 1fr); }
-  .call-stage__head { padding: 6px 8px; min-height: 50px; }
+  .call-stage__head {
+    min-height: 50px;
+    padding:
+      calc(6px + env(safe-area-inset-top))
+      calc(8px + env(safe-area-inset-right))
+      6px
+      calc(8px + env(safe-area-inset-left));
+  }
   .call-meta-optional { display: none; }
   .call-controls {
     flex-wrap: nowrap;

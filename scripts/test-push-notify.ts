@@ -11,7 +11,8 @@
  * 3. commentaire → auteur du commentaire parent, sinon du post ;
  * 4. message de groupe → tous les membres du groupe sauf l'auteur ;
  * 5. réponse à un statut → l'autre participant, avec le bon lien ;
- * 6. table neutre, corps sans identifiant → aucun envoi.
+ * 6. appel entrant → les invités, un lien vers l'appel, un tag stable ;
+ * 7. table neutre, corps sans identifiant → aucun envoi.
  *
  * Exécuter avec : npm run test:push-notify
  */
@@ -20,7 +21,14 @@ import { createRequire } from "node:module";
 type Row = Record<string, unknown>;
 type Sent = {
   endpoint: string;
-  payload: { title: string; body: string; url: string; tag?: string };
+  payload: {
+    title: string;
+    body: string;
+    url: string;
+    tag?: string;
+    kind?: string;
+    callId?: string;
+  };
 };
 
 let passed = 0;
@@ -67,6 +75,7 @@ async function main() {
 
   const { dispatchDirectMessagePush } = await import("../lib/push/notify-message");
   const { dispatchActivityPush, dispatchStoryReplyPush } = await import("../lib/push/notify-activity");
+  const { dispatchCallPush } = await import("../lib/push/notify-call");
 
   function reset(rows: Row[] = []) {
     sent.length = 0;
@@ -239,7 +248,51 @@ async function main() {
     check("statut : lien", sent[0]?.payload.url === `/messages?c=${encodeURIComponent(conv)}`, sent[0]?.payload);
     check("statut : tag", sent[0]?.payload.tag === `story-${conv}`, sent[0]?.payload);
 
-    // 6. Cas muets : table neutre, ligne sans identifiant.
+    // 6. Appel entrant : l'invité reçoit, le lanceur non, et la bannière
+    // garde le lien de l'appel même après plusieurs notifications.
+    const callId = "99999999-9999-4999-8999-999999999999";
+    reset([device("https://push.test/call", other)]);
+    await dispatchCallPush({
+      id: callId,
+      scope: "direct",
+      contextId: author,
+      kind: "video",
+      status: "ringing",
+      title: "",
+      createdBy: author,
+      createdAt: new Date().toISOString(),
+      endedAt: null,
+      participants: [
+        {
+          userId: author,
+          name: "Koffi",
+          pseudo: "koffi",
+          avatarColor: "#B3120F",
+          avatarUrl: null,
+          state: "joined",
+          joinedAt: null,
+        },
+        {
+          userId: other,
+          name: "Awa",
+          pseudo: "awa",
+          avatarColor: "#0B0B0B",
+          avatarUrl: null,
+          state: "invited",
+          joinedAt: null,
+        },
+      ],
+    });
+    check("appel : un envoi", sent.length === 1, sent.length);
+    check("appel : appareil de l'invité", sent[0]?.endpoint === "https://push.test/call", sent[0]?.endpoint);
+    check("appel : titre lanceur", sent[0]?.payload.title === "Koffi", sent[0]?.payload);
+    check("appel : type", sent[0]?.payload.body === "Appel vidéo entrant", sent[0]?.payload);
+    check("appel : lien", sent[0]?.payload.url === `/messages?call=${callId}`, sent[0]?.payload);
+    check("appel : tag", sent[0]?.payload.tag === `call-${callId}`, sent[0]?.payload);
+    check("appel : marqueur", sent[0]?.payload.kind === "call", sent[0]?.payload);
+    check("appel : identifiant", sent[0]?.payload.callId === callId, sent[0]?.payload);
+
+    // 7. Cas muets : table neutre, ligne sans identifiant.
     reset([device("https://push.test/other", other)]);
     await dispatchActivityPush(author, "posts", null, { text: "x" });
     check("table neutre ignorée", sent.length === 0, sent.length);

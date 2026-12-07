@@ -24,6 +24,14 @@ export interface OAuthState {
   next: string;
   issuedAt: number;
   nonce: string;
+  /**
+   * Billet de dépôt vers la coquille de bureau, s'il y en a un.
+   *
+   * Présent seulement quand la connexion a été lancée **depuis**
+   * l'application (WebView) et poursuivie dans le navigateur du système.
+   * L'état reste signé : un billet injecté dans le cookie ne passe pas.
+   */
+  desktop?: string;
 }
 
 export interface OAuthProfile {
@@ -65,17 +73,25 @@ export function sealOAuthState(
   return `${payload}.${signature}`;
 }
 
+/** Un billet de dépôt : base64url, 32 octets à la source. */
+function isTicketId(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{16,128}$/.test(value);
+}
+
 export function createOAuthState(
   provider: OAuthProvider,
   next: string,
   now = Date.now(),
+  desktop?: string,
 ): OAuthState {
-  return {
+  const state: OAuthState = {
     provider,
     next: safeNextPath(next),
     issuedAt: now,
     nonce: randomBytes(16).toString("base64url"),
   };
+  if (isTicketId(desktop)) state.desktop = desktop;
+  return state;
 }
 
 /**
@@ -127,11 +143,14 @@ export function openOAuthState(
   if (value.issuedAt > now + 60_000) return null;
   if (now - value.issuedAt > OAUTH_STATE_TTL_MS) return null;
 
+  if (value.desktop !== undefined && !isTicketId(value.desktop)) return null;
+
   return {
     provider: expectedProvider,
     next: value.next,
     issuedAt: value.issuedAt,
     nonce: value.nonce,
+    ...(value.desktop ? { desktop: value.desktop } : {}),
   };
 }
 

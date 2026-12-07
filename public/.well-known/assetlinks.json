@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.devnet.twa",
+      "sha256_cert_fingerprints": [
+        "B6:84:3C:68:A0:4F:11:EF:25:A3:92:2B:26:01:37:35:06:02:6B:1C:F3:EE:52:EA:5D:45:DD:73:DE:B5:B1:2C"
+      ]
+    }
+  }
+]

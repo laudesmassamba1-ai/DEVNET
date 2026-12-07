@@ -1,0 +1,24 @@
+name = "devnet-cron"
+main = "src/index.js"
+compatibility_date = "2026-12-04"
+workers_dev = true
+
+# Trois horloges, un seul Worker. Cloudflare Cron Triggers n'impose ni
+# serveur ni carte bancaire ; le plan gratuit autorise cinq déclencheurs
+# par Worker, largement au-delà des trois besoins de DevNet.
+[triggers]
+crons = [
+  "*/30 * * * *", # sentinelles, toutes les 30 minutes
+  "0 9 * * *",    # flotte de bots, une fois par jour
+  "0 3 * * *",    # purge des médias expirés, la nuit
+]
+
+[vars]
+# Cible principale : le Worker Cloudflare qui sert l'application.
+APP_ORIGIN = "https://devnet.laudesmassamba1.workers.dev"
+# Repli si le Worker principal répond 5xx ou ne répond pas. Les deux
+# origines partagent la même base et le même CRON_SECRET.
+FALLBACK_ORIGIN = "https://devnet-brown.vercel.app"
+
+[observability]
+enabled = true

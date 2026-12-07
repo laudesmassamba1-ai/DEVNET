@@ -1,4 +1,4 @@
-const VERSION = "devnet-pwa-v9";
+const VERSION = "devnet-pwa-v12";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const DATA_CACHE = `${VERSION}-data`;
@@ -35,7 +35,17 @@ const PRECACHE = [
   "/icons/app-icon.svg",
   "/logo.svg",
   "/favicon.svg",
+  /* Les téléchargements des bureautiques font partie de l'application :
+     les garder dès l'installation, c'est pouvoir installer le client
+     Linux ou Windows depuis un réseau capricieux. Chaque fichier est
+     facultatif : un binaire absent ne doit pas faire échouer le
+     pré-cache et laisser l'application sans coquille hors ligne. */
+  "/downloads/devnet.deb",
+  "/downloads/DevNet-windows-x64.zip",
 ];
+
+/* Ces fichiers ne sont pas critiques : on les garde s'ils répondent. */
+const OPTIONAL_PRECACHE = new Set(["/downloads/devnet.deb", "/downloads/DevNet-windows-x64.zip"]);
 
 const PUBLIC_PAGES = new Set([
   "/",
@@ -51,7 +61,13 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const staticCache = await caches.open(STATIC_CACHE);
-      await staticCache.addAll(PRECACHE);
+      await Promise.all(
+        PRECACHE.map((asset) =>
+          staticCache.add(asset).catch(() => {
+            if (!OPTIONAL_PRECACHE.has(asset)) throw new Error(asset);
+          }),
+        ),
+      );
       // Les pages publiques n'ont pas besoin d'une session : les garder dès
       // l'installation évite la page « hors ligne » au premier lancement,
       // avant même que l'application ait eu le temps de préchauffer.
@@ -113,6 +129,16 @@ self.addEventListener("message", (event) => {
   }
 });
 
+/** Base64url → Uint8Array, pour réabonner sans dépendre de l'application. */
+function bytesFromBase64Url(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+  const raw = atob(padded);
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
+  return bytes;
+}
+
 self.addEventListener("push", (event) => {
   let payload = { title: "DevNet", body: "Nouveau message", url: "/messages" };
   try {
@@ -121,15 +147,47 @@ self.addEventListener("push", (event) => {
     if (event.data) payload.body = event.data.text();
   }
 
+  const isCall = payload.kind === "call";
+  const tag = payload.tag || (isCall && payload.callId ? `call-${payload.callId}` : "devnet");
+
   event.waitUntil(
     (async () => {
-      await self.registration.showNotification(payload.title, {
+      const options = {
         body: payload.body,
-        tag: payload.tag || "devnet",
+        tag,
         icon: "/icons/icon-192.png",
         badge: "/icons/icon-96.png",
-        data: { url: payload.url || "/messages" },
-      });
+        data: {
+          url: payload.url || (isCall ? "/feed" : "/messages"),
+          kind: payload.kind || "message",
+          callId: payload.callId,
+        },
+        /* Le son est celui du système : aucune API Web Push ne permet
+           d'imposer un fichier audio. `silent: false` demande seulement de
+           ne pas le taire, et `renotify` fait réagir la bannière quand elle
+           remplace celle du même appel ou de la même conversation. */
+        silent: false,
+        renotify: true,
+        timestamp: Date.now(),
+        vibrate: isCall
+          ? [500, 250, 500, 250, 500, 250, 500, 250, 500]
+          : [120, 60, 120],
+      };
+      if (isCall) {
+        /* Un appel ne s'efface pas comme un message : la bannière reste
+           jusqu'à ce qu'on la touche. Les actions sont ignorées par iOS,
+           honorées par Android, où « Refuser » agit sans ouvrir l'app. */
+        options.requireInteraction = true;
+        options.actions = [
+          { action: "answer", title: "Répondre" },
+          { action: "decline", title: "Refuser" },
+        ];
+      }
+      try {
+        await self.registration.showNotification(payload.title, options);
+      } catch {
+        // Une notification refusée ne doit pas empêcher le badge.
+      }
       try {
         if (self.navigator.setAppBadge) await self.navigator.setAppBadge();
       } catch {
@@ -141,14 +199,32 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const data = event.notification.data || {};
+
+  // « Refuser » depuis la bannière : l'appel se termine côté serveur sans
+  // faire clignoter l'écran d'accueil. Le cookie de session part avec la
+  // requête, comme depuis l'application.
+  if (event.action === "decline" && data.callId) {
+    event.waitUntil(
+      fetch(`/api/calls/${encodeURIComponent(data.callId)}`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "decline" }),
+      }).catch(() => undefined),
+    );
+    return;
+  }
+
   // N'ouvrir que des destinations internes : le payload push ne doit pas
   // pouvoir transformer une notification DevNet en redirection externe.
-  let target = new URL("/messages", self.location.origin).href;
+  const fallback = data.kind === "call" ? "/feed" : "/messages";
+  let target = new URL(fallback, self.location.origin).href;
   try {
-    const candidate = new URL(event.notification.data?.url || "/messages", self.location.origin);
+    const candidate = new URL(data.url || fallback, self.location.origin);
     if (candidate.origin === self.location.origin) target = candidate.href;
   } catch {
-    // Destination invalide : garder le centre de messages.
+    // Destination invalide : garder la route de repli.
   }
 
   event.waitUntil(
@@ -161,6 +237,40 @@ self.addEventListener("notificationclick", (event) => {
         return;
       }
       await self.clients.openWindow(target);
+    })(),
+  );
+});
+
+/**
+ * L'abonnement peut expirer sans que l'application soit ouverte : le
+ * navigateur renouvelle parfois l'endpoint tout seul et prévient ici. Sans
+ * ce rattrapage, l'appareil restait abonné à une adresse morte — donc
+ * silencieux — jusqu'à ce qu'on rouvre les réglages.
+ */
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        const response = await fetch("/api/push/subscription", {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+        if (!response.ok) return;
+        const keys = await response.json();
+        if (!keys.configured || !keys.publicKey) return;
+        const subscription = await self.registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: bytesFromBase64Url(keys.publicKey),
+        });
+        await fetch("/api/push/subscription", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ subscription: subscription.toJSON() }),
+        });
+      } catch {
+        // Permission retirée ou navigateur sans push : rien à réparer ici.
+      }
     })(),
   );
 });

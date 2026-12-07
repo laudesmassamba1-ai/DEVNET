@@ -16,7 +16,7 @@ import { MediaCropper, type MediaEdit } from "@/components/MediaCropper";
 import { StickerGifPicker } from "@/components/StickerGifPicker";
 import type { StickerRowView } from "@/lib/stickers";
 import { safeHttpUrl } from "@/lib/links";
-import { readMediaSize } from "@/lib/media-size";
+import { readMediaSize, readVideoFrame } from "@/lib/media-size";
 import { renderEditedVideo } from "@/lib/video-edit";
 import { StatusComposerStage } from "@/components/StatusComposerStage";
 import { StatusComposerContext, StatusComposerFooter } from "@/components/StatusComposerTools";
@@ -104,6 +104,8 @@ function EditorShell({
    * lue dans le fichier, au moment où le média arrive.
    */
   const [mediaSize, setMediaSize] = useState<{ width: number; height: number } | null>(null);
+  /** Une image tirée d'une vidéo, pour que la scène ne soit jamais noire. */
+  const [stillFrame, setStillFrame] = useState<string | null>(null);
   /**
    * Montage de la vidéo : début, fin et son.
    *
@@ -151,6 +153,30 @@ function EditorShell({
   }, [mediaFile]);
 
   const measuredSize = mediaFile ? mediaSize : null;
+
+  /* Une vidéo se montre dans la scène par **une image tirée du fichier**.
+     Lire la vidéo directement dans l'éditeur échoue là où le fichier
+     n'est pas décodable (un .mov HEVC sur Chrome d'ordinateur) : la
+     scène restait noire, comme si le statut était vide. La première
+     image, elle, passe par le décodeur fiable — c'est aussi ce que la
+     préparation à l'envoi utilise pour décider d'une conversion. */
+  const isVideoFile = mediaFile?.type.startsWith("video/") ?? false;
+  useEffect(() => {
+    // Sans vidéo, l'image de la précédente ne doit pas rester : la clé est
+    // le fichier lui-même, donc on rend la main à la vidéo brute.
+    if (!mediaFile || !isVideoFile) return;
+    let alive = true;
+    void readVideoFrame(mediaFile)
+      .then((frame) => {
+        if (alive) setStillFrame(frame);
+      })
+      .catch(() => {
+        if (alive) setStillFrame(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [mediaFile, isVideoFile]);
 
   useEffect(() => {
     // Le lien vit dans la légende : il survit à l'export de l'image, et
@@ -444,7 +470,15 @@ function EditorShell({
             zoom={zoom}
             backgroundCss={backgroundCss}
             imageUrl={isPhoto ? source.url : null}
+            /* Le fichier et la scène ne partagent pas le même tarissement.
+               Chrome d'ordinateur ne décode pas un .mov HEVC, et n'en
+               dessine alors que le noir : l'aperçu semblait ne rien
+               afficher. La surface de la scène affiche une image tirée du
+               fichier, ce qui passe par le décodeur fiable — le même qui
+               prépare la vidéo à l'envoi. La publication, elle, garde la
+               vidéo entière : l'aperçu est une image, pas une conversion. */
             videoUrl={isVideo ? source.url : null}
+            posterUrl={isVideo ? stillFrame : null}
             gifUrl={gif?.url ?? null}
             gifAlt={gif?.alt ?? ""}
             mediaSize={measuredSize}

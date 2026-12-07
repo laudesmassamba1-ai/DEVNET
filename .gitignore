@@ -118,3 +118,18 @@ __pycache__/
 
 # Secrets locaux du Worker : `wrangler dev` et `CF_PREVIEW=1` les lisent
 /.dev.vars
+
+# Android TWA : la clé de signature et son mot de passe ne doivent jamais
+# partir dans Git (perte = plus aucune mise à jour possible de l'APK).
+/android-twa/*.keystore
+/android-twa/.keystore-password
+/android-twa/.gradle/
+/android-twa/build/
+/android-twa/app/build/
+/android-twa/*.apk
+/android-twa/*.aab
+
+# Coquille de bureau Tauri : dépendances npm, sorties Rust, paquets.
+/desktop/node_modules/
+/desktop/src-tauri/target/
+/desktop/src-tauri/gen/

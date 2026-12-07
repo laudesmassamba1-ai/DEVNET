@@ -42,6 +42,15 @@ export type StageProps = {
    * lisent la même formule de pose.
    */
   mediaSize: { width: number; height: number } | null;
+  /**
+   * Une image tirée de la vidéo.
+   *
+   * Chrome d'ordinateur ne décode pas un `.mov` HEVC venu d'un iPhone :
+   * la balise vidéo n'en dessine que du noir, et le statut semblait vide.
+   * L'image, elle, est déjà décodée — elle s'affiche sous la vidéo, qui
+   * prend le dessus dès qu'elle sait se lire.
+   */
+  posterUrl?: string | null;
   /** Part du média visible. */
   crop: CropRect;
   /** Aucun média, aucun calque : la scène affiche son mode d'emploi. */
@@ -69,7 +78,7 @@ export type StageProps = {
 
 export function StatusComposerStage(props: StageProps) {
   const {
-    layers, filter, zoom, backgroundCss, imageUrl, videoUrl, gifUrl, gifAlt,
+    layers, filter, zoom, backgroundCss, imageUrl, videoUrl, posterUrl, gifUrl, gifAlt,
     mediaSize, crop, empty, stageWidth, stageHeight, interactive, selectedId,
     editingId, textRef, stageRef, onTextChange, onTextDone, onPointerDown,
     onPointerMove, onPointerUp, drawing, rotation, flipH, flipV, fit,
@@ -149,8 +158,23 @@ export function StatusComposerStage(props: StageProps) {
             height: placement.height * ky,
           }}
         >
+          {posterUrl ? (
+            <span
+              aria-hidden="true"
+              className="absolute left-1/2 top-1/2 block max-w-none"
+              style={{
+                width: mediaSize.width * placement.scale * kx,
+                height: mediaSize.height * placement.scale * ky,
+                backgroundImage: `url("${posterUrl.replace(/"/g, "%22")}")`,
+                backgroundSize: "100% 100%",
+                backgroundRepeat: "no-repeat",
+                transform: `translate(-50%, -50%) rotate(${rotation}deg) scaleX(${flipH ? -1 : 1}) scaleY(${flipV ? -1 : 1})`,
+              }}
+            />
+          ) : null}
           <video
             src={videoUrl}
+            poster={posterUrl ?? undefined}
             className="absolute left-1/2 top-1/2 max-w-none"
             style={{
               width: mediaSize.width * placement.scale * kx,

@@ -1,0 +1,44 @@
+{
+  "packageId": "app.devnet.twa",
+  "host": "devnet-brown.vercel.app",
+  "name": "DevNet",
+  "launcherName": "DevNet",
+  "display": "standalone",
+  "themeColor": "#EFEAE0",
+  "themeColorDark": "#0B0B0B",
+  "navigationColor": "#EFEAE0",
+  "navigationColorDark": "#0B0B0B",
+  "navigationDividerColor": "#EFEAE0",
+  "navigationDividerColorDark": "#0B0B0B",
+  "backgroundColor": "#EFEAE0",
+  "enableNotifications": true,
+  "startUrl": "/feed",
+  "iconUrl": "https://devnet-brown.vercel.app/icons/icon-512.png",
+  "maskableIconUrl": "https://devnet-brown.vercel.app/icons/maskable-512.png",
+  "monochromeIconUrl": "https://devnet-brown.vercel.app/icons/monochrome-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "/home/laudes/Documents/Hackathon/devnet/android-twa/devnet-release.keystore",
+    "alias": "devnet"
+  },
+  "appVersion": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://devnet-brown.vercel.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "orientation": "any",
+  "fingerprints": [
+    {
+      "name": "DevNet upload key",
+      "value": "B6:84:3C:68:A0:4F:11:EF:25:A3:92:2B:26:01:37:35:06:02:6B:1C:F3:EE:52:EA:5D:45:DD:73:DE:B5:B1:2C"
+    }
+  ],
+  "additionalTrustedOrigins": [],
+  "minSdkVersion": 24,
+  "launchHandlerClientMode": "navigate-existing"
+}
