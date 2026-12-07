@@ -67,20 +67,30 @@ export function PwaInstallSection() {
         </p>
       )}
 
-      {/* Le paquet Linux n'a de sens ni sur Android ni sur iPhone. */}
+      {/* Les paquets bureautiques n'ont de sens ni sur Android ni sur iPhone. */}
       {!isIos && !isAndroidClient() && (
-        <p className="mt-2 text-xs leading-relaxed text-chalk-3">
-          Version bureau (Linux, .deb) :{" "}
-          <a
-            href="/downloads/devnet-linux.deb"
-            download="devnet-linux.deb"
-            className="font-semibold text-signal underline underline-offset-2"
-          >
-            télécharger le paquet
-          </a>{" "}
-          — elle charge le même site, avec les notifications et la zone de
-          notification natives.
-        </p>
+        <div className="mt-3 space-y-1 text-xs leading-relaxed text-chalk-3">
+          <p>
+            Version bureau Linux (.deb) :{" "}
+            <a
+              href="/downloads/devnet-linux.deb"
+              download="devnet-linux.deb"
+              className="font-semibold text-signal underline underline-offset-2"
+            >
+              télécharger le paquet
+            </a>
+          </p>
+          <p>
+            Version bureau Windows (.zip, sans installation) :{" "}
+            <a
+              href="/downloads/devnet-windows-x64.zip"
+              download="devnet-windows-x64.zip"
+              className="font-semibold text-signal underline underline-offset-2"
+            >
+              télécharger l&apos;exécutable
+            </a>
+          </p>
+        </div>
       )}
 
       <PermissionCenter />
