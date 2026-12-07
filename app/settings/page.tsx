@@ -220,21 +220,38 @@ export default function SettingsPage() {
   const dmMedia = dmMediaOverride ?? profile?.dm_media ?? true;
 
   async function saveDmMedia(enabled: boolean) {
+    const previous = dmMedia;
+    // Le choix s'affiche tout de suite : attendre la réponse pour bouger la
+    // case donne l'impression que le clic n'a pas été pris en compte.
+    setDmMediaOverride(enabled);
     setDmMediaBusy(true);
     setDmMediaMessage("");
     setDmMediaError("");
-    const { error } = await api
-      .from("users")
-      .update({ dm_media: enabled })
-      .eq("id", profile?.id ?? "");
-    setDmMediaBusy(false);
-    if (error) return setDmMediaError(error.message);
-    setDmMediaOverride(enabled);
-    setDmMediaMessage(
-      enabled
-        ? "Les photos et vidéos sont acceptées dans vos messages."
-        : "Les photos et vidéos ne seront plus acceptées dans vos messages.",
-    );
+    try {
+      const { error } = await api
+        .from("users")
+        .update({ dm_media: enabled })
+        .eq("id", profile?.id ?? "");
+      if (error) {
+        setDmMediaOverride(previous);
+        setDmMediaError(error.message);
+        return;
+      }
+      setDmMediaMessage(
+        enabled
+          ? "Les photos et vidéos sont acceptées dans vos messages."
+          : "Les photos et vidéos ne seront plus acceptées dans vos messages.",
+      );
+    } catch (error) {
+      setDmMediaOverride(previous);
+      setDmMediaError(
+        error instanceof Error
+          ? `Enregistrement impossible : ${error.message}`
+          : "Enregistrement impossible.",
+      );
+    } finally {
+      setDmMediaBusy(false);
+    }
   }
   const [feedDensity, setFeedDensity] = useState<FeedDensity>("comfortable");
   const [motionLevel, setMotionLevel] = useState<MotionLevel>("standard");

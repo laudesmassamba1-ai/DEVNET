@@ -613,7 +613,7 @@ afficherait une promesse permanente pour une action momentanée. */}
           <EmptyState
             icon={<Icon name="file" size={20} strokeWidth={1.5} />}
             title="Aucun fichier ouvert"
-            hint="Sélectionnez un fichier dans l&apos;arborescence."
+            hint="Sélectionnez un fichier dans l'arborescence."
             action={
               <button
                 type="button"

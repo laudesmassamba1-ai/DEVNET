@@ -30,6 +30,9 @@ export function GlobalSearch() {
   function run(term: string) {
     const q = term.trim();
     if (!q) return;
+    // Sur téléphone, le champ déplié se replie après le départ : le laisser
+    // ouvert au-dessus de la page de résultats masque la barre pour rien.
+    setOpen(false);
     router.push(`/search?q=${encodeURIComponent(q)}`);
   }
 
@@ -55,8 +58,9 @@ export function GlobalSearch() {
         <Icon name="search" size={16} strokeWidth={1.6} />
       </button>
 
+      {/* Le repère « recherche » est déjà porté par `<search>` : un second
+          `role="search"` sur le formulaire le faisait annoncer deux fois. */}
       <form
-        role="search"
         onSubmit={(e) => {
           e.preventDefault();
           run(value);

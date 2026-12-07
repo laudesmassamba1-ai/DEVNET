@@ -29,8 +29,8 @@ import {
   readBy,
 } from "@/lib/reads";
 import {
-  channelLabel, countUnreadByChannel, findBySlug, isValidChannelName, orderChannels, slugify,
-  uniqueSlug, type ChannelLite,
+  canEditMessage, channelLabel, countUnreadByChannel, findBySlug, isValidChannelName,
+  orderChannels, slugify, uniqueSlug, type ChannelLite,
 } from "@/lib/groups/channels";
 import {
   deleteGroupMessage, fetchMembers, isStaff, myRole, removeMember,
@@ -52,12 +52,6 @@ import { fetchSharedGroupPinnedIds, toggleSharedGroupPin } from "@/lib/group-pin
 import { fetchProjectsForGroup } from "@/lib/repo";
 
 const CHANNEL_KEY = "c";
-
-/** Les 15 minutes de correction, calculées hors du rendu. */
-const EDIT_WINDOW_MS = 15 * 60_000;
-function withinEditWindow(createdAt: string): boolean {
-  return Date.now() - Date.parse(createdAt) <= EDIT_WINDOW_MS;
-}
 
 export default function GroupChatPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -299,13 +293,13 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
   // auquel ils appartiennent, `messages` vaut `null` tant que la réponse
   // n'est pas arrivée, sans avoir à écrire dans un effet.
   const channelId = active?.id;
-  useEffect(() => {
-    activeChannelRef.current = channelId ?? null;
-  }, [channelId]);
   const messages =
     loaded && channelId && loaded.channelId === channelId ? loaded.rows : null;
 
   useEffect(() => {
+    // Le canal actif est mémorisé hors du rendu : écrire une ref pendant
+    // le rendu est une erreur React (et une source de valeurs périmées).
+    activeChannelRef.current = channelId ?? null;
     if (!channelId) return;
 
     let alive = true;
@@ -381,7 +375,6 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
       alive = false;
     };
   }, [channelId, id, profile?.id]);
-
   useEffect(() => {
     if (messages) scrollDown();
   }, [messages, scrollDown]);
@@ -575,8 +568,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
   }
 
   function startEdit(message: GroupMessage) {
-    if (!withinEditWindow(message.created_at)) {
-      return toast("La correction est limitée aux 15 premières minutes.", "err");
+    if (!canEditMessage(message.created_at)) {      return toast("La correction est limitée aux 15 premières minutes.", "err");
     }
     setEditingMessage(message);
     setText(message.text);
@@ -592,7 +584,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
 
   async function saveEdit() {
     if (!profile || !editingMessage || !active) return;
-    if (Date.now() - Date.parse(editingMessage.created_at) > 15 * 60_000) {
+    if (!canEditMessage(editingMessage.created_at)) {
       cancelEdit();
       return toast("Le délai de correction est dépassé.", "err");
     }
@@ -1103,8 +1095,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                         setReplyTo(m);
                       }}
                       onEdit={
-                        mine && withinEditWindow(m.created_at)
-                          ? () => startEdit(m)
+                        mine && canEditMessage(m.created_at)                          ? () => startEdit(m)
                           : undefined
                       }
                       onTogglePin={() => void togglePin(m.id)}
@@ -1177,8 +1168,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
             {editingMessage && (
               <div className="mb-1.5 flex items-center gap-2 rounded-(--radius-input)
                 border border-signal/50 bg-surface px-2.5 py-1.5 text-12 text-chalk-3">
-                <Icon name="pen" size={12} className="shrink-0 text-signal" />
-                <span className="min-w-0 flex-1 truncate">
+                <Icon name="edit" size={12} className="shrink-0 text-signal" />                <span className="min-w-0 flex-1 truncate">
                   Correction de votre message
                 </span>
                 <button type="button" onClick={cancelEdit}

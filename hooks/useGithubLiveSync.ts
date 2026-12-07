@@ -83,9 +83,15 @@ export function useGithubLiveSync(options: {
 
   const reload = useCallback(async () => {
     if (!projectId) return;
-    const found = await fetchProjectLink(projectId);
-    linkRef.current = found;
-    setLink(found);
+    try {
+      const found = await fetchProjectLink(projectId);
+      linkRef.current = found;
+      setLink(found);
+    } catch {
+      // Hors ligne, la lecture du lien échoue : on garde le dernier état
+      // connu plutôt que de laisser remonter un rejet non géré depuis
+      // l'effet de montage.
+    }
   }, [projectId]);
 
   useEffect(() => {

@@ -66,6 +66,24 @@ const KIND_ICON: Record<NotificationKindKey, IconName> = {
   appeal: "flag",
 };
 
+/**
+ * Le titre d'un filtre vide.
+ *
+ * Écrit par type plutôt que dérivé du libellé : « Messages » mis au
+ * féminin donnait « Aucune messages », et « Recours » donnait « Aucune
+ * recours ». Le genre d'un mot ne se calcule pas depuis sa première
+ * lettre.
+ */
+const EMPTY_TITLE: Record<NotificationKindKey, string> = {
+  challenge: "Rien à annoncer",
+  like: "Aucun like",
+  follow: "Aucun abonnement",
+  mention: "Aucune mention",
+  message: "Aucun message",
+  moderation: "Aucune décision de modération",
+  appeal: "Aucun recours",
+};
+
 type Filter = NotificationKindKey | "all";
 
 export default function NotificationsPage() {
@@ -426,12 +444,10 @@ className="mb-3 hidden gap-x-0.5 border-b border-line-2 sm:flex sm:flex-wrap"
         {emptyAll && filter !== "all" && (
           <EmptyState
             icon={<Icon name={KIND_ICON[filter]} size={20} strokeWidth={1.5} />}
-            title={
-              // « Aucune défis » serait faux deux fois : le genre, et le
-              // fait que les défis existent — ils sont juste déjà vus. On
-              // dit donc la vérité plutôt qu'un pluriel par défaut.
-              filter === "challenge" ? "Rien à annoncer" : `Aucune ${KIND_LABEL[filter].toLowerCase()}`
-            }
+            // « Aucune défis » serait faux deux fois : le genre, et le
+            // fait que les défis existent — ils sont juste déjà vus. On
+            // dit donc la vérité plutôt qu'un pluriel par défaut.
+            title={EMPTY_TITLE[filter]}
             hint={
               filter === "challenge"
                 ? "Tu as vu les défis du jour. Le tirage change à minuit."

@@ -64,6 +64,13 @@ export function ConnectOverview({ system }: { system: SystemPayload | null }) {
     };
   }, [refresh]);
 
+  // Réarmé au clic, pas dans l'effet : `setLoading` synchrone dans un
+  // effet déclenche un rendu en cascade (règle React du dépôt).
+  function reload() {
+    setLoading(true);
+    setRefresh((value) => value + 1);
+  }
+
   const totals = analytics?.totals;
   const activity = analytics?.product?.activity;
   const funnel = analytics?.product?.funnel;
@@ -86,7 +93,7 @@ export function ConnectOverview({ system }: { system: SystemPayload | null }) {
         actions={
           <button
             type="button"
-            onClick={() => setRefresh((value) => value + 1)}
+            onClick={reload}
             className="inline-flex min-h-(--h-tap) items-center gap-2 rounded-(--radius-input)
               border border-line-3 px-3 text-12 font-semibold text-chalk-2 hover:border-signal"
           >
@@ -95,7 +102,7 @@ export function ConnectOverview({ system }: { system: SystemPayload | null }) {
         }
       />
 
-      <LoadState loading={loading} error={error && !analytics ? error : ""} onRetry={() => setRefresh((v) => v + 1)} />
+      <LoadState loading={loading} error={error && !analytics ? error : ""} onRetry={reload} />
 
       {analytics && totals ? (
         <>

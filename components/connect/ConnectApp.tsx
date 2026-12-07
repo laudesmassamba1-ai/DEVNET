@@ -41,21 +41,6 @@ export function ConnectApp() {
   const [system, setSystem] = useState<SystemPayload | null>(null);
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
-  const [clock, setClock] = useState("—");
-
-  useEffect(() => {
-    const tick = () => {
-      setClock(
-        new Intl.DateTimeFormat("fr-FR", {
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-        }).format(new Date()),
-      );
-    };
-    const id = window.setInterval(tick, 1000);
-    return () => window.clearInterval(id);
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -168,7 +153,7 @@ export function ConnectApp() {
             <p className="truncate text-13 font-semibold text-chalk">{current.hint}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden font-mono text-12 text-chalk-3 sm:inline">{clock}</span>
+            <LiveClock />
             <button
               type="button"
               onClick={reload}
@@ -225,6 +210,31 @@ export function ConnectApp() {
       ) : null}
     </div>
   );
+}
+
+/**
+ * L'horloge de la tour, isolée dans son propre composant.
+ *
+ * Le `setInterval` d'une seconde vivait dans `ConnectApp` : chaque tick
+ * re-rendait tout le tableau de bord (navigation, section active, mascotte)
+ * pour rafraîchir deux chiffres. Isolée ici, seule cette ligne se re-rend.
+ */
+function LiveClock() {
+  const [clock, setClock] = useState("—");
+
+  useEffect(() => {
+    const formatter = new Intl.DateTimeFormat("fr-FR", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+    const tick = () => setClock(formatter.format(new Date()));
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  return <span className="hidden font-mono text-12 text-chalk-3 sm:inline">{clock}</span>;
 }
 
 function AccessGate({ message }: { message: string }) {

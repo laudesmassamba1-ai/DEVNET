@@ -63,11 +63,17 @@ export function NotificationBell() {
       void syncBadge(0);
       return;
     }
-    const next = await fetchUnreadSummary(me);
-    setSummary(next);
-    // Le chiffre de l'icône est le même que celui de la cloche : deux
-    // compteurs séparés finiraient par diverger.
-    void syncBadge(next.total);
+    try {
+      const next = await fetchUnreadSummary(me);
+      setSummary(next);
+      // Le chiffre de l'icône est le même que celui de la cloche : deux
+      // compteurs séparés finiraient par diverger.
+      void syncBadge(next.total);
+    } catch {
+      // Une panne réseau ne doit pas produire un rejet non géré à chaque
+      // tick de 45 s : on garde le dernier chiffre connu jusqu'au retour
+      // du serveur.
+    }
   }, [me]);
 
   // L'audio d'iOS ne démarre qu'après un geste : on l'ouvre au premier
@@ -96,19 +102,15 @@ export function NotificationBell() {
   }, [load]);
 
   useEffect(() => {
-    let alive = true;
-    (async () => {
-      if (!me) {
-        if (alive) setSummary(null);
-        return;
-      }
-      const next = await fetchUnreadSummary(me);
-      if (alive) setSummary(next);
+    // On passe par `load` et non par un second `fetchUnreadSummary` :
+    // c'était le même calcul sans `syncBadge`, donc l'icône de l'onglet
+    // restait figée à l'ancien chiffre après un changement de page.
+    // L'IIFE asynchrone garde le `setState` hors du corps synchrone de
+    // l'effet, comme le demande la règle React du dépôt.
+    void (async () => {
+      await load();
     })();
-    return () => {
-      alive = false;
-    };
-  }, [me, pathname]);
+  }, [load, pathname]);
 
   useEffect(() => {
     if (!me) return;
@@ -184,7 +186,7 @@ export function NotificationBell() {
       onClick={() => router.push("/notifications")}
       aria-label={
         unread > 0
-          ? `Notifications — ${summary?.saturated ? "plus de" : ""} ${unread} non lue${unread > 1 ? "s" : ""}`
+          ? `Notifications — ${summary?.saturated ? "plus de " : ""}${unread} non lue${unread > 1 ? "s" : ""}`
           : "Notifications — rien de non lu"
       }
       aria-current={here ? "page" : undefined}

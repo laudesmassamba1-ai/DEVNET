@@ -81,6 +81,7 @@ export function ConnectBots() {
   const [showHistory, setShowHistory] = useState(false);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const next = await getJson<FleetPayload>("/api/admin/bots");
       setPayload(next);

@@ -118,7 +118,7 @@ function WeeklyGoalCard({ profileId }: { profileId: string }) {
       </div>
       <p className="mb-3 text-sm leading-[1.5] text-chalk-3">
         {reached
-          ? "Objectif atteint. Le fil t&apos;attend pour la suite."
+          ? "Objectif atteint. Le fil t'attend pour la suite."
           : "Ajoute encore un post pour tenir ta semaine."}
       </p>
       <div

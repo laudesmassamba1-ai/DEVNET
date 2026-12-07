@@ -41,6 +41,7 @@ function Moderation() {
   const [filter, setFilter] = useState<"open" | "all">("open");
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const payload = await getJson<ReportsPayload>("/api/admin/reports");
       setReports(payload.reports);
@@ -189,6 +190,7 @@ function System() {
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
+    setLoading(true);
     const [systemResult, securityResult] = await Promise.allSettled([
       getJson<SystemPayload>("/api/admin/system"),
       getJson<SecurityPayload>("/api/admin/security"),
@@ -399,6 +401,7 @@ function Audit() {
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       setData(await getJson<AuditPayload>("/api/admin/audit"));
       setError("");

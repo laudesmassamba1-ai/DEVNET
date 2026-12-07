@@ -400,7 +400,7 @@ export function ProjectSettingsPanel({ project, me, canAdmin, onChanged, onDelet
         {members === null ? (
           <Loading label="Chargement de l'équipe" />
         ) : members.length === 0 ? (
-          <EmptyState title="Aucun membre" hint="Personne n&apos;est encore rattaché à ce projet." />
+          <EmptyState title="Aucun membre" hint="Personne n'est encore rattaché à ce projet." />
         ) : (
           <ul className="flex flex-col gap-2">
             {members.map((m) => {

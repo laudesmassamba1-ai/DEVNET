@@ -58,6 +58,12 @@ export function ConnectTelemetry() {
     };
   }, [refresh]);
 
+  // Réarmé au clic, pas dans l'effet : voir ConnectOverview.
+  function reload() {
+    setLoading(true);
+    setRefresh((value) => value + 1);
+  }
+
   const needle = query.trim().toLowerCase();
   const events: TelemetryEvent[] = (data?.recent ?? []).filter((event) => {
     if (kind !== "all" && event.kind !== kind) return false;
@@ -78,7 +84,7 @@ export function ConnectTelemetry() {
         actions={
           <button
             type="button"
-            onClick={() => setRefresh((value) => value + 1)}
+            onClick={reload}
             className="inline-flex min-h-(--h-tap) items-center gap-2 rounded-(--radius-input)
               border border-line-3 px-3 text-12 font-semibold text-chalk-2 hover:border-signal"
           >
@@ -87,7 +93,7 @@ export function ConnectTelemetry() {
         }
       />
 
-      <LoadState loading={loading} error={error} onRetry={() => setRefresh((v) => v + 1)} />
+      <LoadState loading={loading} error={error} onRetry={reload} />
 
       {data ? (
         <>

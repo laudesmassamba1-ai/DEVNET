@@ -355,8 +355,14 @@ function FeedScreen() {
       setPosts((prev) => (replace ? page.rows : mergePosts(prev, page.rows)));
       setHasMore(page.more);
     } catch (error) {
-      if (!(error instanceof FeedRepositoryError)) throw error;
-      setFeedError(error.message);
+      // Une erreur qui n'est pas du dépôt (réseau coupé, réponse illisible)
+      // laissait remonter un rejet non géré : le fil restait alors sur son
+      // squelette de chargement, sans message ni bouton pour réessayer.
+      setFeedError(
+        error instanceof FeedRepositoryError
+          ? error.message
+          : "Le fil n'a pas pu être chargé. Vérifie ta connexion et réessaie.",
+      );
     }
   }, [scope, profile]);
 
@@ -378,8 +384,11 @@ function FeedScreen() {
     try {
       page = await fetchFeedPage({ scope, me: profile?.id, before: cursor });
     } catch (error) {
-      if (!(error instanceof FeedRepositoryError)) throw error;
-      setFeedError(error.message);
+      setFeedError(
+        error instanceof FeedRepositoryError
+          ? error.message
+          : "La suite du fil n'a pas pu être chargée. Vérifie ta connexion et réessaie.",
+      );
       return;
     } finally {
       setLoadingMore(false);
@@ -586,8 +595,11 @@ function FeedScreen() {
       );
     }).catch((error: unknown) => {
       if (!alive || genRef.current !== gen) return;
-      if (!(error instanceof FeedRepositoryError)) throw error;
-      setFeedError(error.message);
+      setFeedError(
+        error instanceof FeedRepositoryError
+          ? error.message
+          : "Le fil n'a pas pu être chargé. Vérifie ta connexion et réessaie.",
+      );
     });
     return () => {
       alive = false;

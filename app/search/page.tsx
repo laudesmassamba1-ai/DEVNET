@@ -318,7 +318,13 @@ function SearchScreen() {
               role="tab"
               type="button"
               aria-selected={tab === value}
-              onClick={() => setTab(value)}
+              onClick={() => {
+                // Un tag n'a de sens que dans « Publications » : le garder
+                // en changeant d'onglet laissait le champ afficher « #x »
+                // au-dessus d'une liste de personnes qui l'ignorait.
+                if (value !== "posts" && tag) clearTag();
+                setTab(value);
+              }}
               className={`-mb-0.5 flex min-h-(--h-tap) items-center gap-1.5 tab-underline px-3
                 font-mono text-12 font-bold uppercase tracking-[0.12em]
                 transition-colors duration-(--d-fast)
@@ -352,10 +358,7 @@ function SearchScreen() {
              vide doit rester une exception, pas l'écran d'entrée. */
           <SearchDefaults
             tags={tags ?? []}
-            onTag={(t) => {
-              setTag(t);
-              setQuery("");
-            }}
+            onTag={openTag}
           />
         )}
 
@@ -411,10 +414,7 @@ function SearchScreen() {
         {tab === "posts" && !postsBusy && !postsError && term === "" && !tag && (
           <SearchDefaults
             tags={tags ?? []}
-            onTag={(t) => {
-              setTag(t);
-              setQuery("");
-            }}
+            onTag={openTag}
           />
         )}
 
@@ -517,7 +517,7 @@ function SearchDefaults({
   const top = tags.slice(0, 8);
 
   return (
-    <div className="px-(--gutter) py-4">
+    <div className="py-4">
       <section>
         <h2 className="label-micro mb-2 text-chalk-3">Tags actifs</h2>
         {top.length === 0 ? (

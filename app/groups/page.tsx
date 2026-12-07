@@ -152,20 +152,22 @@ export default function GroupsPage() {
     // Le backfill de 004_foundation.sql fait la même chose pour les
     // groupes créés avant les canaux.
     const gid = (data as { id: string } | null)?.id;
+    let setupError: string | null = null;
     if (gid) {
       // Le créateur est membre **owner** de son groupe : sans cette
       // ligne, il ne serait membre d'aucun rôle, les fonctions de rôle
       // le liraient comme un inconnu, et il ne pourrait pas être
       // reconnu comme propriétaire dans la salle des membres.
-      await api.from("group_members").insert({
+      const { error: ownerError } = await api.from("group_members").insert({
         group_id: gid,
         user_id: profile.id,
         role: "owner",
       });
+      if (ownerError) setupError = `rôle de créateur non enregistré (${ownerError.message})`;
       invalidateCache("groupsList");
       invalidateCache("groupMemberships");
       setMyGroupIds((prev) => new Set(prev).add(gid));
-      await api.from("channels").insert({
+      const { error: channelError } = await api.from("channels").insert({
         group_id: gid,
         slug: "general",
         name: "général",
@@ -173,11 +175,23 @@ export default function GroupsPage() {
         position: 0,
         created_by: profile.id,
       });
+      // Un groupe sans canal s'ouvre sur un écran qui ne peut rien
+      // afficher. Le groupe existe déjà : on le dit au lieu de laisser
+      // croire que tout est prêt.
+      if (channelError) {
+        setupError = setupError
+          ? `${setupError} ; canal #général non créé (${channelError.message})`
+          : `canal #général non créé (${channelError.message})`;
+      }
     }
 
     setOpen(false);
     setName(""); setDesc("");
-    toast("Groupe créé");
+    if (setupError) {
+      toast(`Groupe créé, mais ${setupError}.`, "err");
+    } else {
+      toast("Groupe créé");
+    }
     load();
   }
 

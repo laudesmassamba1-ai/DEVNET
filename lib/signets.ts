@@ -110,8 +110,8 @@ export async function fetchBookmarkedPostIds(
  */
 export async function fetchBookmarks(
   me: string,
-): Promise<{ rows: PostWithAuthor[]; empty: boolean }> {
-  if (!me) return { rows: [], empty: true };
+): Promise<{ rows: PostWithAuthor[]; error: string | null }> {
+  if (!me) return { rows: [], error: null };
 
   const { data: links, error } = await api
     .from("bookmarks")
@@ -119,12 +119,15 @@ export async function fetchBookmarks(
     .eq("user_id", me)
     .order("created_at", { ascending: false });
 
-  if (error) return { rows: [], empty: true };
+  // Un échec de lecture n'est pas une liste vide. Les confondre affichait
+  // « Aucun signet » à quelqu'un qui en avait : l'écran lui disait que sa
+  // collection n'existait pas, alors que la requête avait échoué.
+  if (error) return { rows: [], error: error.message };
 
   const rows = (links as Bookmark[] | null) ?? [];
-  if (rows.length === 0) return { rows: [], empty: true };
+  if (rows.length === 0) return { rows: [], error: null };
 
-  const { data: posts } = await api
+  const { data: posts, error: postsError } = await api
     .from("posts")
     .select(`*, author:users!posts_author_id_fkey(${POST_AUTHOR})`)
     .in(
@@ -143,7 +146,7 @@ export async function fetchBookmarks(
     rows: rows
       .map((r) => parDate.get(r.post_id))
       .filter((p): p is PostWithAuthor => p !== undefined),
-    empty: false,
+    error: postsError?.message ?? null,
   };
 }
 

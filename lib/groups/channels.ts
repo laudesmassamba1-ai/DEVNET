@@ -63,6 +63,22 @@ export function uniqueSlug(name: string, taken: string[]): string {
   return `${stem}-${n}`;
 }
 
+/**
+ * Fenêtre pendant laquelle l'auteur d'un message peut le corriger.
+ *
+ * La règle vit ici, hors du composant : `Date.now()` appelé dans le rendu
+ * React est une fonction impure (règle `react-hooks/purity`). Le calcul
+ * reste le même, mais il est lisible et testable sans JSX.
+ */
+export const EDIT_WINDOW_MS = 15 * 60_000;
+
+/** Le message est-il encore dans la fenêtre de correction ? */
+export function canEditMessage(createdAt: string, now = Date.now()): boolean {
+  const created = Date.parse(createdAt);
+  if (Number.isNaN(created)) return false;
+  return now - created <= EDIT_WINDOW_MS;
+}
+
 /** Le nom tel qu'il s'affiche dans la liste : préfixe dièse compris. */
 export const channelLabel = (c: Pick<ChannelLite, "name" | "slug">): string =>
   `#${c.name || c.slug}`;

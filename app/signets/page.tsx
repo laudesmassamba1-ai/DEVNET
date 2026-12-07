@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { ContextRail, RailRow, RailSection } from "@/components/ContextRail";
@@ -39,28 +39,25 @@ export default function BookmarksPage() {
   const toast = useToast();
 
   const [rows, setRows] = useState<PostWithAuthor[] | null>(null);
-  // `vide` n'est plus un état : une liste de signets vide **est** une
-  // liste vide. Un second état qui recopie le premier finit par diverger —
-  // et un état mort jeté au linter n'est qu'un symptôme.
+  /** Une lecture ratée n'est pas une collection vide : elle se dit. */
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let alive = true;
-
+  const load = useCallback(async () => {
     if (!profile) {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
       setRows([]);
+      setLoadError(null);
       return;
     }
-
-    fetchBookmarks(profile.id).then((res) => {
-      if (!alive) return;
-      setRows(res.rows);
-    });
-
-    return () => {
-      alive = false;
-    };
+    const res = await fetchBookmarks(profile.id);
+    setRows(res.rows);
+    setLoadError(res.error);
   }, [profile]);
+
+  useEffect(() => {
+    void (async () => {
+      await load();
+    })();
+  }, [load]);
 
   /**
    * Retirer un signet depuis cette page.
@@ -83,6 +80,7 @@ export default function BookmarksPage() {
       // mentirait sur l'état.
       const res = await fetchBookmarks(profile.id);
       setRows(res.rows);
+      setLoadError(res.error);
     }
   }
 
@@ -131,9 +129,18 @@ export default function BookmarksPage() {
           </header>
         </Motion>
 
-        {rows === null && <Loading label="Lecture de tes signets" />}
+        {rows === null && !loadError && <Loading label="Lecture de tes signets" />}
 
-        {rows !== null && rows.length === 0 && (
+        {loadError && (
+          <EmptyState
+            icon={<Icon name="flag" size={20} strokeWidth={1.5} className="text-danger" />}
+            title="Signets indisponibles"
+            hint={loadError}
+            action={<PrimaryButton onClick={() => void load()}>Réessayer</PrimaryButton>}
+          />
+        )}
+
+        {!loadError && rows !== null && rows.length === 0 && (
           <Motion role="scale" delay={120}>
             <EmptyState
               icon={<Icon name="bookmark" size={20} strokeWidth={1.5} />}
@@ -147,7 +154,7 @@ export default function BookmarksPage() {
           </Motion>
         )}
 
-        {rows?.map((p) => (
+        {!loadError && rows?.map((p) => (
           <PostCard
             key={p.id}
             post={p}

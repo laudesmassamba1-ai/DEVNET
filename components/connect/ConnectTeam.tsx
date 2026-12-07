@@ -24,6 +24,7 @@ export function ConnectTeam() {
   const [candidates, setCandidates] = useState<{ id: string; prenom: string; pseudo: string; email: string }[]>([]);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const payload = await getJson<TeamPayload>("/api/admin/team");
       setAdmins(payload.admins);

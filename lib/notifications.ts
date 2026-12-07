@@ -198,7 +198,10 @@ export async function fetchUnreadSummary(me: string): Promise<UnreadSummary> {
 
   const groups = foldNotifications((data as NotificationWithActor[]) ?? []);
 
-  for (const g of groups) byKind[g.kind] += 1;
+  // Un `kind` inconnu (ligne plus récente que ce client) ne doit pas
+  // produire `NaN` : on le compte sous sa clé plutôt que de casser le
+  // total. La cloche affiche alors un chiffre vrai, pas « NaN ».
+  for (const g of groups) byKind[g.kind] = (byKind[g.kind] ?? 0) + 1;
 
   // L'alerte des défis du jour est non lue tant qu'elle n'a pas été
   // acquittée. Elle compte **une fois**, comme un groupe : la cloche et
@@ -214,7 +217,10 @@ export async function fetchUnreadSummary(me: string): Promise<UnreadSummary> {
     // dédoublonnés : dès que la lecture a coupé des lignes, il peut en
     // rester plus en dessous — même si les plis les ramenaient à peu de
     // groupes. Un total « plein » affiche alors son « + » honnête.
-    saturated: (data as NotificationWithActor[]).length >= UNREAD_CAP,
+    // `data` peut être `null` quand la lecture échoue : sans le garde,
+    // cette ligne levait un `TypeError` qui remontait jusqu'à la cloche
+    // et faisait échouer tout le rafraîchissement.
+    saturated: ((data as NotificationWithActor[] | null)?.length ?? 0) >= UNREAD_CAP,
   };
 }
 
