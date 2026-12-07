@@ -41,6 +41,17 @@ function normalise(raw: unknown): PlatformSettings {
   };
 }
 
+/* Les réglages changent rarement (bascule de maintenance, ouverture des
+ * inscriptions) et sont lus par **chaque ouverture d'application** — à un
+ * million d'utilisateurs, c'est le point de lecture le plus fréquent du
+ * système. Un cache de 30 s transforme ce coût en quasi-rien, par instance
+ * serveur : la bascule d'un administrateur met au pire 30 s à se
+ * propager, ce qui reste juste pour un drapeau d'exploitation. Une lecture
+ * en échec n'est jamais cachée : c'est la panne qui doit se résorber, pas
+ * le cache. */
+const SETTINGS_CACHE_MS = 30_000;
+let settingsCache: { at: number; value: PlatformSettings } | null = null;
+
 /**
  * Lit les réglages avec une fonction de requête fournie.
  *
@@ -48,11 +59,16 @@ function normalise(raw: unknown): PlatformSettings {
  * pool direct pour les chemins sans session, comme l'inscription.
  */
 export async function readPlatformSettings(query: Query): Promise<PlatformSettings> {
+  if (settingsCache && Date.now() - settingsCache.at < SETTINGS_CACHE_MS) {
+    return settingsCache.value;
+  }
   try {
     const rows = await query<{ settings: unknown }>(
       "select settings from public.plugin_state where plugin_id = 'platform' limit 1",
     );
-    return normalise(rows[0]?.settings);
+    const value = normalise(rows[0]?.settings);
+    settingsCache = { at: Date.now(), value };
+    return value;
   } catch {
     return { ...PLATFORM_SETTINGS_DEFAULTS };
   }

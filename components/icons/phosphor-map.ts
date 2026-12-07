@@ -7,6 +7,7 @@ import {
   ArrowsClockwise,
   ArrowsIn,
   ArrowsOut,
+  PictureInPicture,
   Bell,
   BookmarkSimple,
   CaretDown,
@@ -232,6 +233,9 @@ export const PHOSPHOR: Record<string, PhosphorGlyph> = {
      un sens. */
   expand: ArrowsOut,
   compress: ArrowsIn,
+  /* Le lecteur se décroche de la page : même image, plus petit, au-dessus
+     du défilement. */
+  pip: PictureInPicture,
   /* L'éclair servait de puce « exécuter » et de badge « démo ». Debout sur
      sa pointe, il ne disait rien : lance-t-il un programme, ou signale-t-il
      une panne d'électricité ? Le triangle de lecture est le signe universel

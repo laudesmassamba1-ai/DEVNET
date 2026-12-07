@@ -46,27 +46,52 @@ export function OfflineBanner() {
     sync();
     window.addEventListener("online", sync);
     window.addEventListener("offline", sync);
+    // Le bureau sait lire la carte réseau de la machine : la sonde arrive
+    // en une seconde au lieu d'attendre l'échec d'une requête.
+    const onDesktop = (event: Event) => {
+      const detail = (event as CustomEvent<"online" | "offline">).detail;
+      if (detail === "offline") setDeviceOffline(true);
+      else if (detail === "online") setDeviceOffline(!navigator.onLine);
+    };
+    window.addEventListener("devnet:desktop-network", onDesktop);
     return () => {
       window.removeEventListener("online", sync);
       window.removeEventListener("offline", sync);
+      window.removeEventListener("devnet:desktop-network", onDesktop);
     };
   }, []);
 
   // La file s'exécute même quand le bandeau est invisible : c'est elle qui
-  // rend vraie la phrase « les envois attendront le réseau ».
+  // rend vraie la phrase « les envois attendront le réseau ». En mode
+  // démonstration, il n'y a ni file ni réseau : ne rien lancer du tout.
   useEffect(() => {
+    if (isDemoAllowed()) return;
     let alive = true;
+    // Seul un changement réel re-rend : le cas vide est le cas courant,
+    // c'est lui qui doit rester gratuit.
+    const adopt = (next: { pending: number; failed: number }) => {
+      setQueue((prev) =>
+        prev.pending === next.pending && prev.failed === next.failed ? prev : next,
+      );
+    };
     const refresh = () => {
       void offlineQueueSummary().then((next) => {
-        if (alive) setQueue(next);
+        if (alive) adopt(next);
       });
     };
     const flush = () => {
       if (!navigator.onLine) return;
-      setFlushing(true);
-      void flushOfflineQueue()
-        .then((next) => { if (alive) setQueue(next); })
-        .finally(() => { if (alive) setFlushing(false); });
+      void offlineQueueSummary().then((before) => {
+        if (!alive) return;
+        if (before.pending + before.failed === 0) {
+          adopt(before);
+          return;
+        }
+        setFlushing(true);
+        void flushOfflineQueue()
+          .then((next) => { if (alive) adopt(next); })
+          .finally(() => { if (alive) setFlushing(false); });
+      });
     };
 
     refresh();

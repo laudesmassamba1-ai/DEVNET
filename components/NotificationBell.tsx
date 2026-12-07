@@ -155,8 +155,19 @@ export function NotificationBell() {
 
   useEffect(() => {
     if (!me) return;
-    const timer = setInterval(() => void load(), 45_000);
-    return () => clearInterval(timer);
+    // La cloche ne rafraîchit que si quelqu'un regarde : un onglet masqué
+    // n'affichera pas les nouvelles qu'il irait chercher, et à un million
+    // d'utilisateurs ces rappels muets pèsent des millions de requêtes.
+    // Le retour à l'onglet rattrape l'écart immédiatement.
+    const tick = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    const timer = setInterval(tick, 45_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, [me, load]);
 
   const unread = summary?.total ?? 0;

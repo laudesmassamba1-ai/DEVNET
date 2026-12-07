@@ -89,6 +89,8 @@ export function VideoPlayer({
   const [scrubbing, setScrubbing] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  const [pip, setPip] = useState(false);
+  const [pipSupported, setPipSupported] = useState(false);
   const [failed, setFailed] = useState(false);
 
   /* ── Vie du lecteur ── */
@@ -110,8 +112,13 @@ export function VideoPlayer({
     };
   }, []);
 
-  // L'auto-pause : une vidéo qui joue hors écran gaspille la batterie et
-  // la data — surtout dans un fil qui défile.
+  // Le défilement et la puissance de calcul. Quand le lecteur quitte
+  // l'écran en jouant, on tente de le **décrocher** (mini-fenêtre) pour
+  // que le regard suive le défilement — c'est le mode PiP. Sans
+  // mini-fenêtre (refusée, ou non supportée), la règle du fil reprend :
+  // on coupe. Une vidéo hors écran qui continuerait à décoder, c'est de
+  // la batterie et de la data dépensées pour rien — un appareil partagé
+  // entre dix fonctionnalités ne peut pas se le permettre.
   useEffect(() => {
     if (!autoPause) return;
     const shell = shellRef.current;
@@ -119,7 +126,19 @@ export function VideoPlayer({
     if (!shell || !video || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry.isIntersecting && !video.paused) video.pause();
+        if (entry.isIntersecting || video.paused) return;
+        const pipable = video as HTMLVideoElement & {
+          requestPictureInPicture?: () => Promise<unknown>;
+        };
+        if (
+          document.pictureInPictureEnabled &&
+          !document.pictureInPictureElement &&
+          typeof pipable.requestPictureInPicture === "function"
+        ) {
+          pipable.requestPictureInPicture().catch(() => video.pause());
+        } else {
+          video.pause();
+        }
       },
       { threshold: 0.25 },
     );
@@ -131,6 +150,41 @@ export function VideoPlayer({
     const onFsChange = () => setFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", onFsChange);
     return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+
+  // La mini-fenêtre suit son propre état : entrée, sortie, ou fermeture
+  // par l'utilisateur depuis le système.
+  useEffect(() => {
+    setPipSupported(
+      typeof document !== "undefined" && document.pictureInPictureEnabled === true,
+    );
+    const onEnter = () => setPip(true);
+    const onLeave = () => setPip(false);
+    document.addEventListener("enterpictureinpicture", onEnter);
+    document.addEventListener("leavepictureinpicture", onLeave);
+    return () => {
+      document.removeEventListener("enterpictureinpicture", onEnter);
+      document.removeEventListener("leavepictureinpicture", onLeave);
+    };
+  }, []);
+
+  // Onglet masqué, vidéo pas décrochée : on arrête de décoder. Le
+  // processeur de l'appareil est partagé — l'écran éteint ne doit pas
+  // garder le moteur vidéo chaud.
+  useEffect(() => {
+    const onVisibility = () => {
+      const video = videoRef.current;
+      if (
+        document.visibilityState === "hidden" &&
+        video &&
+        !video.paused &&
+        !document.pictureInPictureElement
+      ) {
+        video.pause();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
 
   function showFeedback(text: string, icon: NonNullable<Feedback>["icon"]) {
@@ -213,6 +267,24 @@ export function VideoPlayer({
       void shell.requestFullscreen().catch(() => video?.webkitEnterFullscreen?.());
     } else {
       video?.webkitEnterFullscreen?.();
+    }
+    wake();
+  }
+
+  /** La vidéo se décroche de la page — ou y revient. */
+  function togglePiP() {
+    const video = videoRef.current as (HTMLVideoElement & {
+      requestPictureInPicture?: () => Promise<unknown>;
+      webkitSetPresentationMode?: (mode: string) => void;
+    }) | null;
+    if (!video) return;
+    if (document.pictureInPictureElement) {
+      void document.exitPictureInPicture().catch(() => undefined);
+    } else if (typeof video.requestPictureInPicture === "function") {
+      void video.requestPictureInPicture().catch(() => undefined);
+    } else {
+      // Safari ancien : le mode de présentation natif.
+      video.webkitSetPresentationMode?.("picture-in-picture");
     }
     wake();
   }
@@ -559,6 +631,21 @@ export function VideoPlayer({
           >
             {String(rate).replace(".", ",")}×
           </button>
+
+          {/* Décrocher : la vidéo suit le défilement dans un coin de
+              l'écran. Là où le navigateur ne sait pas, le bouton n'existe
+              pas — mieux vaut rien qu'un bouton qui échoue. */}
+          {pipSupported ? (
+            <button
+              type="button"
+              onClick={togglePiP}
+              aria-label={pip ? "Revenir la vidéo dans la page" : "Décrocher la vidéo en mini-fenêtre"}
+              className={`mo-press flex items-center justify-center rounded-(--radius-chip)
+                text-chalk transition-colors hover:text-signal ${fullscreen ? "size-12" : "size-10"}`}
+            >
+              <Icon name="pip" size={fullscreen ? 21 : 17} strokeWidth={1.8} />
+            </button>
+          ) : null}
 
           <button
             type="button"
