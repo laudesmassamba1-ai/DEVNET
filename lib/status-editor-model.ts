@@ -29,8 +29,18 @@ export const INK_LABEL = ["Blanc", "Encre", "Ambre", "Menthe"] as const;
 export const STROKE_WIDTHS = [0.012, 0.024, 0.045] as const;
 export const STROKE_LABEL = ["Fin", "Moyen", "Épais"] as const;
 
-/** Stickers émoji, rendus comme du texte : identiques partout. */
+/** Émojis proposés en complément des stickers d'image. */
 export const STICKER_GLYPHS = ["😂", "🔥", "❤️", "😍", "🎉", "👏", "😮", "💯", "🌿", "📍"] as const;
+
+/**
+ * Choix de cadrage de la photo dans la scène 9:16.
+ *
+ * `cover` remplit la scène (le bord excédentaire est rogné), `contain`
+ * montre l'image entière avec des bandes de fond. C'est le « remplir /
+ * entier » des éditeurs de statut : un vrai choix de rognage, pas un zoom
+ * déguisé.
+ */
+export type ImageFit = "cover" | "contain";
 
 /** Taille d'un sticker, fraction de la largeur de scène. */
 export const STICKER_SCALE = 0.16;
@@ -67,7 +77,7 @@ export const FILTERS: { label: string; css: string }[] = [
  * (`drawImage`) utilisent ces mêmes facteurs.
  */
 export const ZOOMS = [1, 1.25, 1.5] as const;
-export const ZOOM_LABEL = ["Plein", "Serré", "Très serré"] as const;
+export const ZOOM_LABEL = ["1×", "1,25×", "1,5×"] as const;
 
 /** Couleurs de dessin, en index de `INK_VARS`. */
 export const PEN_COLORS = [0, 1, 2, 3] as const;
@@ -108,9 +118,16 @@ export type StrokeLayer = {
 export type StickerLayer = {
   id: string;
   kind: "sticker";
+  /** Emoji, ou vide pour un sticker d'image. */
   glyph: string;
+  /** Adresse de l'image d'un sticker du catalogue (jamais une data URL). */
+  src?: string;
+  /** Nom lisible, pour l'alternative et la trace. */
+  name?: string;
   x: number;
   y: number;
+  /** Facteur de taille (1 = taille de base). Un sticker reste petit. */
+  scale?: number;
 };
 
 export type Layer = TextLayer | StrokeLayer | StickerLayer;
@@ -122,6 +139,12 @@ export type Snapshot = {
   background: number;
   /** Index dans `ZOOMS`. */
   zoom: number;
+  /** Quarts de tour dans le sens horaire (0 à 3). */
+  rotation: number;
+  /** Miroirs appliqués à la photo. */
+  flipH: boolean;
+  flipV: boolean;
+  fit: ImageFit;
 };
 
 export type History = {
@@ -146,7 +169,21 @@ export function clampPct(value: number): number {
 }
 
 export function emptySnapshot(): Snapshot {
-  return { layers: [], filter: 0, background: 0, zoom: 0 };
+  return {
+    layers: [],
+    filter: 0,
+    // Le premier fond (noir) est un choix, pas un défaut : un statut neuf
+    // s'ouvre sur le dégradé chaud de la maison, sinon la scène paraît
+    // éteinte avant même qu'on ait touché à quoi que ce soit.
+    background: 1,
+    zoom: 0,
+    rotation: 0,
+    flipH: false,
+    flipV: false,
+    // Une photo s'ouvre **entière** : la rogner est un choix (Remplir),
+    // pas la première chose qu'on lui fait subir.
+    fit: "contain",
+  };
 }
 
 export function createHistory(initial: Snapshot = emptySnapshot()): History {
@@ -237,9 +274,26 @@ export function appendStrokePoint(layers: Layer[], id: string, point: [number, n
   );
 }
 
-export function addStickerLayer(layers: Layer[], glyph: string, x = 50, y = 40): { layers: Layer[]; id: string } {
+export function addStickerLayer(
+  layers: Layer[],
+  sticker: string | { glyph?: string; src?: string; name?: string },
+  x = 50,
+  y = 40,
+): { layers: Layer[]; id: string } {
   const id = nextLayerId("sticker");
-  const layer: StickerLayer = { id, kind: "sticker", glyph, x: clampPct(x), y: clampPct(y) };
+  // Un emoji reste une chaîne dans les anciens appels et les tests : il
+  // n'a pas de source, seulement un glyphe.
+  const value = typeof sticker === "string" ? { glyph: sticker } : sticker;
+  const layer: StickerLayer = {
+    id,
+    kind: "sticker",
+    glyph: value.glyph ?? "",
+    src: value.src,
+    name: value.name,
+    scale: 1,
+    x: clampPct(x),
+    y: clampPct(y),
+  };
   return { layers: [...layers, layer], id };
 }
 

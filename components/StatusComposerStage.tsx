@@ -7,7 +7,6 @@
  * et le fichier publié ne peuvent pas diverger.
  */
 import type { PointerEventHandler, RefObject } from "react";
-import { Icon } from "@/components/Icon";
 import {
   INK_VARS,
   STAGE_H,
@@ -48,6 +47,11 @@ export type StageProps = {
   onPointerMove: PointerEventHandler<HTMLDivElement>;
   onPointerUp: PointerEventHandler<HTMLDivElement>;
   drawing: boolean;
+  rotation: number;
+  flipH: boolean;
+  flipV: boolean;
+  fit: "cover" | "contain";
+  onEmptyText?: () => void;
 };
 
 export function StatusComposerStage(props: StageProps) {
@@ -55,6 +59,7 @@ export function StatusComposerStage(props: StageProps) {
     layers, filter, zoom, backgroundCss, imageUrl, videoUrl, gifUrl, gifAlt,
     empty, stageWidth, interactive, selectedId, editingId, textRef, stageRef,
     onTextChange, onTextDone, onPointerDown, onPointerMove, onPointerUp, drawing,
+    rotation, flipH, flipV, fit, onEmptyText,
   } = props;
   const strokes = layers.filter((layer) => layer.kind === "stroke");
 
@@ -67,9 +72,10 @@ export function StatusComposerStage(props: StageProps) {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      className={`relative h-full max-h-full touch-none overflow-hidden rounded-(--radius-card) border border-line-2 shadow-sh-1 ${drawing ? "cursor-crosshair" : ""}`}
+      className={`status-stage relative h-full max-h-full touch-none overflow-hidden rounded-(--radius-card) ${drawing ? "cursor-crosshair" : ""}`}
       style={{ aspectRatio: "9 / 16", background: backgroundCss }}
     >
+      <span className="status-stage__veil" aria-hidden="true" />
       {gifUrl ? (
         /* eslint-disable-next-line @next/next/no-img-element */
         <img src={gifUrl} alt={gifAlt} draggable={false} className="absolute inset-0 h-full w-full object-contain" />
@@ -80,8 +86,19 @@ export function StatusComposerStage(props: StageProps) {
           src={imageUrl}
           alt=""
           draggable={false}
-          className="absolute inset-0 h-full w-full object-cover"
-          style={{ filter: FILTERS[filter].css, transform: `scale(${ZOOMS[zoom]})` }}
+          className="absolute"
+          style={{
+            // La boîte échange largeur et hauteur pour un quart de tour :
+            // c'est ce qui fait correspondre l'aperçu au canvas, qui
+            // couvre la scène dans le repère tourné.
+            width: rotation % 2 === 1 ? `${(STAGE_H / STAGE_W) * 100}%` : "100%",
+            height: rotation % 2 === 1 ? `${(STAGE_W / STAGE_H) * 100}%` : "100%",
+            left: "50%",
+            top: "50%",
+            objectFit: fit,
+            filter: FILTERS[filter].css,
+            transform: `translate(-50%, -50%) rotate(${rotation * 90}deg) scale(${ZOOMS[zoom]}) scaleX(${flipH ? -1 : 1}) scaleY(${flipV ? -1 : 1})`,
+          }}
         />
       ) : null}
       {videoUrl ? (
@@ -89,15 +106,25 @@ export function StatusComposerStage(props: StageProps) {
       ) : null}
 
       {empty ? (
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2.5 px-8 text-center">
-          <Icon name="image" size={24} className="text-chalk-4" />
-          <p className="font-display text-15 font-semibold text-chalk">
-            Commence par un média ou un texte
-          </p>
-          <p className="text-12 leading-relaxed text-chalk-3">
-            Choisis une photo, un GIF, ou pose un mot. Le fond et les filtres
-            viennent après.
-          </p>
+        <div className="status-empty">
+          <div className="status-empty__center">
+            <button
+              type="button"
+              aria-label="Écrire le texte du statut"
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation();
+                onEmptyText?.();
+              }}
+              className="status-empty__prompt"
+            >
+              <span className="status-empty__prompt-text">Écris ton statut…</span>
+              <span className="status-empty__prompt-caret" aria-hidden="true" />
+            </button>
+            <p className="status-empty__hint">
+              Ou choisis une photo, un GIF ou un fond dans l&apos;atelier.
+            </p>
+          </div>
         </div>
       ) : null}
 
@@ -139,9 +166,20 @@ export function StatusComposerStage(props: StageProps) {
         } as const;
 
         if (layer.kind === "sticker") {
+          const size = STICKER_SCALE * stageWidth * (layer.scale ?? 1);
           return (
-            <div key={layer.id} {...common} style={{ ...common.style, fontSize: STICKER_SCALE * stageWidth, lineHeight: 1 }}>
-              <span aria-hidden="true">{layer.glyph}</span>
+            <div key={layer.id} {...common} style={{ ...common.style, width: size, height: size, lineHeight: 1 }}>
+              {layer.src ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={layer.src}
+                  alt={layer.name ?? ""}
+                  draggable={false}
+                  className="h-full w-full select-none object-contain"
+                />
+              ) : (
+                <span aria-hidden="true" style={{ fontSize: size }}>{layer.glyph}</span>
+              )}
             </div>
           );
         }
@@ -181,9 +219,19 @@ export function StatusComposerStage(props: StageProps) {
                     }
                   }}
                   rows={1}
-                  placeholder="Votre statut"
-                  className="w-full resize-none appearance-none border-0 bg-transparent p-0 font-extrabold leading-tight shadow-none ring-0 placeholder:text-chalk-3"
+                  placeholder="Écris ton statut…"
+                  className="w-full resize-none appearance-none border-0 bg-transparent p-0 font-extrabold leading-tight shadow-none ring-0 placeholder:text-chalk-4 [field-sizing:content] [max-height:56vh] overflow-hidden"
                   style={{ color: "inherit", textAlign: "inherit", fontSize: "inherit" }}
+                  onFocus={(event) => {
+                    const el = event.currentTarget;
+                    el.style.height = "auto";
+                    el.style.height = `${el.scrollHeight}px`;
+                  }}
+                  onInput={(event) => {
+                    const el = event.currentTarget;
+                    el.style.height = "auto";
+                    el.style.height = `${el.scrollHeight}px`;
+                  }}
                 />
               </>
             ) : layer.text.trim() ? (

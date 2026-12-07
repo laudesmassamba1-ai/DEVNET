@@ -29,6 +29,10 @@ const FAQ: { theme: string; items: { q: string; a: string }[] }[] = [
         a: "Ouvre DevNet dans Chrome, puis menu ⋮ en haut à droite → « Installer l’application » (ou « Ajouter à l’écran d’accueil »). Une invite apparaît aussi dans l’app elle-même : appuie sur « Installer ». L’icône rejoint le tiroir d’applications et DevNet s’ouvre alors en plein écran, sans barre d’adresse.",
       },
       {
+        q: "Comment installer la version Android en APK ?",
+        a: "Télécharge le fichier sur https://devnet-brown.vercel.app/downloads/devnet.apk, puis ouvre-le. Android demande d’autoriser l’installation depuis ton navigateur ou ton gestionnaire de fichiers : accepte « Installer quand même » ou « Autoriser depuis cette source ». L’APK s’installe comme une application classique et affiche le même DevNet que le site. Pour recevoir les appels et messages en arrière-plan, autorise DevNet et Chrome à tourner en arrière-plan (désactive leur optimisation de batterie).",
+      },
+      {
         q: "Comment installer DevNet sur iPhone ou iPad ?",
         a: "Safari ne connaît pas de bouton « Installer » : ouvre DevNet dans Safari, appuie sur Partager (le carré avec une flèche), puis « Sur l’écran d’accueil » et « Ajouter ». L’application s’ouvre ensuite en plein écran. Depuis Chrome ou Firefox sur iOS, passe d’abord par Safari : seul lui installe une application web.",
       },

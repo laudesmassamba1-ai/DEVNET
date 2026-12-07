@@ -8,6 +8,7 @@ import { SectionIcon, type SectionIconName } from "./SectionIcon";
 import { Logo } from "./Logo";
 import { PendingStatus, usePendingVisible } from "./Pending";
 import { Sheet } from "./Sheet";
+import { haptic } from "@/lib/haptics";
 import { useStatus } from "./StatusBar";
 import { OPEN_POST_COMPOSER_EVENT } from "@/lib/ui-events";
 
@@ -175,7 +176,10 @@ export function BottomNav({ isAdmin }: { isAdmin: boolean }) {
       })}
       <button
         type="button"
-        onClick={openComposer}
+        onClick={() => {
+          haptic("medium");
+          openComposer();
+        }}
         aria-label="Créer une publication"
         aria-haspopup="dialog"
         className="mo-press mx-0 my-1 flex min-w-0 flex-col items-center

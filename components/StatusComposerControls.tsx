@@ -31,13 +31,12 @@ export function ToolItem({
       aria-pressed={active}
       aria-disabled={disabled || undefined}
       title={title}
-      className={`flex min-h-13 flex-1 flex-col items-center justify-center gap-1
-        rounded-(--radius-chip) px-1 text-12 font-semibold
-        transition-colors disabled:cursor-not-allowed disabled:opacity-35
-        ${active ? "text-signal" : "text-chalk-3 hover:text-chalk"}`}
+      className={`status-tool ${active ? "is-active" : ""}`}
     >
-      <Icon name={icon} size={18} />
-      <span className="max-w-full truncate">{label}</span>
+      <span className="status-tool__icon">
+        <Icon name={icon} size={18} />
+      </span>
+      <span className="status-tool__label">{label}</span>
     </button>
   );
 }
@@ -71,13 +70,10 @@ export function Setting({
       aria-pressed={active}
       aria-label={`${hint} — ${label}`}
       title={title}
-      className={`flex min-h-(--h-tap) flex-1 items-center justify-center gap-1.5
-        rounded-(--radius-chip) border px-2 text-12 font-semibold
-        transition-colors min-w-0 disabled:opacity-35
-        ${active ? "border-signal/60 bg-signal/10 text-chalk" : "border-line-3 bg-surface text-chalk-3 hover:border-line-2 hover:text-chalk"}`}
+      className={`status-setting min-w-0 flex-1 ${active ? "is-active" : ""}`}
     >
       <Icon name={icon} size={14} />
-      <span className="truncate capitalize">{label}</span>
+      <span className="status-setting__label truncate capitalize">{label}</span>
     </button>
   );
 }
@@ -101,12 +97,11 @@ export function Swatch({
       aria-pressed={selected}
       aria-label={`Couleur ${label}`}
       title={label}
-      className={`flex min-h-(--h-tap) min-w-(--h-tap) items-center justify-center rounded-[var(--radius-pill)]
-        ${selected ? "ring-2 ring-signal ring-offset-2 ring-offset-surface" : ""}`}
+      className={`status-swatch ${selected ? "is-active" : ""}`}
     >
       <span
         aria-hidden="true"
-        className="block h-6 w-6 rounded-[var(--radius-pill)] border border-line-3"
+        className="status-swatch__dot"
         style={{ background: `var(${cssVar})` }}
       />
     </button>

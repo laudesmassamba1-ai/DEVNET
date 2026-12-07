@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Icon, type IconName } from "@/components/Icon";
 import { Sheet } from "@/components/Sheet";
@@ -10,8 +10,10 @@ import { DaBrand } from "@/components/da/DaBrand";
 import { DaRail } from "@/components/da/DaRail";
 import { DaTabs } from "@/components/da/DaTabs";
 import { DaIcon } from "@/components/da/DaIcon";
+import { CommandPalette } from "@/components/da/CommandPalette";
 import { RAIL, destinationActive } from "@/lib/nav";
 import { useTheme } from "@/hooks/useTheme";
+import { haptic } from "@/lib/haptics";
 
 /**
  * Les écrans qui ne sont pas une intention du rail gardent un nom juste
@@ -99,7 +101,8 @@ export function DaShell({
   const moreActive = !mobileRail.some(
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
   );
-  const search = useRef<HTMLInputElement>(null);
+  /* La palette s'ouvre au clavier, partout où la coque est là. */
+  const [paletteOpen, setPaletteOpen] = useState(false);
   /* Le hamburger ne fait qu'une chose : ranger la colonne, pour rendre
      toute la largeur à la lecture. */
   const [sideOpen, setSideOpen] = useState(true);
@@ -205,7 +208,7 @@ export function DaShell({
     function onKey(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        search.current?.focus();
+        setPaletteOpen((open) => !open);
       }
     }
     window.addEventListener("keydown", onKey);
@@ -296,7 +299,6 @@ export function DaShell({
           <Icon name="search" size={13} strokeWidth={1.8} />
           <input
             id="da-topbar-search"
-            ref={search}
             name="q"
             type="search"
             placeholder="Rechercher…"
@@ -421,6 +423,7 @@ export function DaShell({
             href={item.href}
             aria-label={item.label}
             aria-current={active ? "page" : undefined}
+            onPointerDown={() => haptic("light")}
             className={`da-mobile__item ${active ? "da-mobile__item--on" : ""}`}
           >
             <DaIcon name={item.icon} size={18} />
@@ -430,7 +433,10 @@ export function DaShell({
         })}
         <button
           type="button"
-          onClick={compose}
+          onClick={() => {
+            haptic("medium");
+            compose();
+          }}
           aria-label="Publier"
           className="da-mobile__publish"
         >
@@ -444,6 +450,7 @@ export function DaShell({
             href={item.href}
             aria-label={item.label}
             aria-current={active ? "page" : undefined}
+            onPointerDown={() => haptic("light")}
             className={`da-mobile__item ${active ? "da-mobile__item--on" : ""}`}
           >
             <DaIcon name={item.icon} size={18} />
@@ -495,6 +502,7 @@ export function DaShell({
         </Sheet>
       )}
     </div>
+    <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </>
   );
 }

@@ -17,6 +17,10 @@ export type ExportScene = {
   background: number;
   filter: number;
   zoom: number;
+  rotation: number;
+  flipH: boolean;
+  flipV: boolean;
+  fit: "cover" | "contain";
   layers: Layer[];
 };
 
@@ -51,12 +55,30 @@ export async function renderStageBlob(scene: ExportScene): Promise<Blob | null> 
   const image = scene.imageUrl ? await loadImage(scene.imageUrl) : null;
   const [a, b] = BACKGROUND_VARS[scene.background] ?? BACKGROUND_VARS[0];
 
+  // Les stickers d'image sont décodés avant la peinture : `drawImage` est
+  // synchrone, et un sticker absent de la carte serait silencieusement
+  // perdu de l'export.
+  const stickerImages = new Map<string, HTMLImageElement>();
+  await Promise.all(
+    [...new Set(scene.layers.flatMap((layer) =>
+      layer.kind === "sticker" && layer.src ? [layer.src] : [],
+    ))].map(async (src) => {
+      const loaded = await loadImage(src);
+      if (loaded) stickerImages.set(src, loaded);
+    }),
+  );
+
   paintScene(context, {
     image,
     palette: [themeColor(a, "#000"), themeColor(b, "#000")],
     filterCss: FILTERS[scene.filter]?.css ?? "none",
     zoom: scene.zoom,
+    rotation: scene.rotation,
+    flipH: scene.flipH,
+    flipV: scene.flipV,
+    fit: scene.fit,
     layers: scene.layers,
+    stickerImages,
     colorOf: (index) => themeColor(INK_VARS[index] ?? INK_VARS[0], "#fff"),
     pillColor: themeColor("--color-void", "#000"),
   });

@@ -10,8 +10,10 @@
  */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
-import { GifPicker } from "@/components/GifPicker";
 import { Icon } from "@/components/Icon";
+import { StickerGifPicker } from "@/components/StickerGifPicker";
+import type { StickerRowView } from "@/lib/stickers";
+import { safeHttpUrl } from "@/lib/links";
 import { StatusComposerStage } from "@/components/StatusComposerStage";
 import { StatusComposerContext, StatusComposerFooter } from "@/components/StatusComposerTools";
 import { renderStageBlob } from "@/lib/status-export";
@@ -26,6 +28,7 @@ import {
   textOf,
 } from "@/lib/status-editor-model";
 import { useStatusComposer } from "@/lib/use-status-composer";
+import { useOverlayChrome } from "@/lib/use-overlay-chrome";
 import type { Gif } from "@/lib/gifs";
 import type { StoryAudience } from "@/lib/types";
 
@@ -71,17 +74,20 @@ function EditorShell({
   onUseGif,
   onLayersChange,
 }: ComposerProps) {
+  useOverlayChrome();
   const state = useStatusComposer({ sourceFile, initialMedia });
   const {
     snapshot, source, gif, error, setError, selectedId, setSelectedId, selected,
-    selectedText, editingId, setEditingId, drawing, setDrawing, stickersOpen,
-    setStickersOpen, penColor, setPenColor, penWidth, setPenWidth, audience,
-    setAudience, history, apply, pickGif, removeMedia, replaceSource, endGesture,
+    selectedText, editingId, setEditingId, drawing, setDrawing, penColor,
+    setPenColor, penWidth, setPenWidth, audience, setAudience, history, apply,
+    pickGif, removeMedia, replaceSource, endGesture, link, setLink,
   } = state;
-  const { layers, filter, background, zoom } = snapshot;
+  const { layers, filter, background, zoom, rotation, flipH, flipV, fit } = snapshot;
 
   const [busy, setBusy] = useState(false);
-  const [gifOpen, setGifOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
   const [stageWidth, setStageWidth] = useState(360);
   const mediaInput = useRef<HTMLInputElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -91,6 +97,7 @@ function EditorShell({
 
   const isVideo = source?.kind === "video";
   const isPhoto = source?.kind === "image";
+  const hasSticker = layers.some((layer) => layer.kind === "sticker");
   const canPublish = Boolean(gif || source || hasContent(layers));
   const mediaReason = isVideo
     ? "Une vidéo part sans retouche : pas de dessin, de sticker ni de filtre."
@@ -99,8 +106,17 @@ function EditorShell({
       : undefined;
 
   useEffect(() => {
-    onLayersChange?.(textOf(layers));
-  }, [layers, onLayersChange]);
+    // Le lien vit dans la légende : il survit à l'export de l'image, et
+    // le lecteur le rend en pastille cliquable. Le graver dans le canvas
+    // en ferait un texte mort.
+    // Une adresse tapée sans schéma (`devnet.africa`) est complétée ici :
+    // le lecteur reçoit toujours une URL cliquable, même si le champ n'a
+    // pas perdu le focus avant la publication.
+    const caption = [textOf(layers), safeHttpUrl(link) ?? link.trim()]
+      .filter(Boolean)
+      .join("\n");
+    onLayersChange?.(caption);
+  }, [layers, link, onLayersChange]);
 
   useEffect(() => {
     if (!editingId) return;
@@ -164,7 +180,6 @@ function EditorShell({
     // Un appui dans le vide désélectionne et referme les panneaux.
     setSelectedId(null);
     setEditingId(null);
-    setStickersOpen(false);
   }
 
   function onStagePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
@@ -234,6 +249,10 @@ function EditorShell({
         background,
         filter,
         zoom,
+        rotation,
+        flipH,
+        flipV,
+        fit,
         layers,
       });
       if (!blob) throw new Error("render");
@@ -242,40 +261,74 @@ function EditorShell({
     }, "La publication a échoué. Réessaie.");
   }
 
+  function addPickedSticker(sticker: StickerRowView) {
+    const image = sticker.kind === "texte"
+      ? null
+      : sticker.dataUrl
+        ? sticker.dataUrl
+        : sticker.builtin
+          ? `/stickers/${encodeURIComponent(sticker.builtin)}.svg`
+          : `/api/stickers/${encodeURIComponent(sticker.id)}/asset`;
+    state.addSticker({
+      glyph: image ? "" : sticker.glyph,
+      src: image ?? undefined,
+      name: sticker.name,
+    });
+  }
+
+  function rotatePhoto() {
+    apply((current) => ({ ...current, rotation: (current.rotation + 90) % 360 }));
+  }
+
+  function resetPhoto() {
+    apply((current) => ({
+      ...current,
+      rotation: 0,
+      flipH: false,
+      flipV: false,
+      fit: "contain",
+      zoom: 0,
+      filter: 0,
+    }));
+  }
+
   const backgroundCss = source || gif
     ? "var(--color-void)"
-    : `var(${BACKGROUND_VARS[background][0]})`;
+    : `linear-gradient(145deg, var(${BACKGROUND_VARS[background][0]}), var(${BACKGROUND_VARS[background][1]}))`;
 
   return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Éditeur de statut"
-      className="fixed inset-0 z-(--z-modal) flex flex-col bg-void text-chalk"
+      className="status-editor fixed inset-0 z-(--z-modal) flex flex-col"
       style={{ paddingTop: "var(--h-safe-top)", paddingBottom: "var(--h-safe-bottom)" }}
     >
-      <header className="relative flex shrink-0 items-center justify-between gap-2 border-b border-line-2 bg-surface/95 px-3 py-2.5">
-        <p className="pointer-events-none absolute left-1/2 hidden -translate-x-1/2 font-display text-sm font-semibold text-chalk sm:block">
-          Nouveau statut
-        </p>
+      <header className="status-bar">
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex min-h-(--h-tap) items-center gap-2 rounded-(--radius-chip) px-2 text-sm font-medium text-chalk-3 transition-colors hover:bg-surface-2 hover:text-chalk"
+          aria-label="Fermer l’éditeur"
+          className="status-bar__close"
         >
           <Icon name="close" size={18} />
-          Fermer
+          <span className="hidden sm:inline">Fermer</span>
         </button>
-        <div className="flex items-center gap-1">
+
+        <div className="status-bar__title">
+          <span>Nouveau statut</span>
+          <small>Visible 24 h · Audience au choix</small>
+        </div>
+
+        <div className="status-bar__history">
           <button
             type="button"
             aria-label="Annuler"
             title="Annuler"
             disabled={!canUndo(history)}
             onClick={state.undo}
-            className="inline-flex size-(--h-tap) items-center justify-center rounded-(--radius-chip) text-chalk-3 hover:text-chalk disabled:opacity-35"
           >
-            <Icon name="undo" size={18} />
+            <Icon name="undo" size={17} />
           </button>
           <button
             type="button"
@@ -283,46 +336,56 @@ function EditorShell({
             title="Rétablir"
             disabled={!canRedo(history)}
             onClick={state.redo}
-            className="inline-flex size-(--h-tap) items-center justify-center rounded-(--radius-chip) text-chalk-3 hover:text-chalk disabled:opacity-35"
           >
-            <Icon name="redo" size={18} />
+            <Icon name="redo" size={17} />
           </button>
         </div>
+
         <button
           type="button"
           onClick={publish}
           disabled={busy || !canPublish}
           title={canPublish ? undefined : "Ajoute un texte, une photo ou un GIF"}
-          className={`inline-flex min-h-(--h-tap) items-center justify-center rounded-(--radius-chip) px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed ${canPublish ? "bg-signal text-void" : "bg-surface-3 text-chalk-4"}`}
+          className={`status-bar__publish ${canPublish ? "is-ready" : ""}`}
         >
-          {busy ? "Envoi…" : "Publier"}
+          {busy ? <Icon name="refresh" size={16} /> : <Icon name="send" size={15} />}
+          <span>{busy ? "Envoi" : "Publier"}</span>
         </button>
       </header>
 
-      <div className="flex min-h-0 flex-1 items-center justify-center bg-page px-3 py-3">
-        <StatusComposerStage
-          stageRef={stageRef}
-          textRef={textRef}
-          layers={layers}
-          filter={filter}
-          zoom={zoom}
-          backgroundCss={backgroundCss}
-          imageUrl={isPhoto ? source.url : null}
-          videoUrl={isVideo ? source.url : null}
-          gifUrl={gif?.url ?? null}
-          gifAlt={gif?.alt ?? ""}
-          empty={!gif && !source && !hasContent(layers)}
-          stageWidth={stageWidth}
-          interactive
-          drawing={drawing}
-          selectedId={selectedId}
-          editingId={editingId}
-          onTextChange={state.typeText}
-          onTextDone={state.finishText}
-          onPointerDown={onStagePointerDown}
-          onPointerMove={onStagePointerMove}
-          onPointerUp={onStagePointerUp}
-        />
+      <div className="status-editor__body">
+        <div className="status-editor__left">
+      <div className="status-editor__main">
+        <div className="status-editor__stage-wrap">
+          <StatusComposerStage
+            stageRef={stageRef}
+            textRef={textRef}
+            layers={layers}
+            filter={filter}
+            zoom={zoom}
+            backgroundCss={backgroundCss}
+            imageUrl={isPhoto ? source.url : null}
+            videoUrl={isVideo ? source.url : null}
+            gifUrl={gif?.url ?? null}
+            gifAlt={gif?.alt ?? ""}
+            rotation={rotation}
+            flipH={flipH}
+            flipV={flipV}
+            fit={fit}
+            empty={!gif && !source && layers.length === 0}
+            stageWidth={stageWidth}
+            interactive
+            drawing={drawing}
+            selectedId={selectedId}
+            editingId={editingId}
+            onTextChange={state.typeText}
+            onTextDone={state.finishText}
+            onPointerDown={onStagePointerDown}
+            onPointerMove={onStagePointerMove}
+            onPointerUp={onStagePointerUp}
+            onEmptyText={state.addText}
+          />
+        </div>
       </div>
 
       {error ? (
@@ -340,11 +403,54 @@ function EditorShell({
         onPenWidth={setPenWidth}
         selectedText={selectedText}
         onPatchText={state.patchSelectedText}
+        selectedSticker={selected?.kind === "sticker" ? selected : null}
+        onStickerScale={(scale) => state.patchSelectedSticker({ scale })}
         hasSelection={Boolean(selected)}
         onRemoveSelected={state.removeSelected}
-        stickersOpen={stickersOpen}
-        onSticker={state.addSticker}
+        photoOpen={photoOpen}
+        hasPhoto={isPhoto}
+        rotation={rotation}
+        flipH={flipH}
+        flipV={flipV}
+        fit={fit}
+        zoom={zoom}
+        filter={filter}
+        onRotate={rotatePhoto}
+        onFlipH={() => apply((s) => ({ ...s, flipH: !s.flipH }))}
+        onFlipV={() => apply((s) => ({ ...s, flipV: !s.flipV }))}
+        onFit={() => apply((s) => ({ ...s, fit: s.fit === "cover" ? "contain" : "cover" }))}
+        onZoom={() => apply((s) => ({ ...s, zoom: (s.zoom + 1) % ZOOMS.length }))}
+        onFilter={() => apply((s) => ({ ...s, filter: (s.filter + 1) % FILTERS.length }))}
+        onResetPhoto={resetPhoto}
       />
+
+      {linkOpen ? (
+        <div className="status-linkbar">
+          <Icon name="link" size={15} className="shrink-0 text-chalk-3" />
+          <input
+            value={link}
+            onChange={(event) => setLink(event.target.value.slice(0, 2048))}
+            onBlur={() => {
+              const normalized = safeHttpUrl(link);
+              if (normalized) setLink(normalized);
+            }}
+            aria-label="Lien du statut"
+            placeholder="https://exemple.com"
+            inputMode="url"
+            autoComplete="url"
+            className="status-linkbar__input"
+          />
+          <button
+            type="button"
+            onClick={() => setLinkOpen(false)}
+            aria-label="Fermer le champ lien"
+            className="status-linkbar__close"
+          >
+            <Icon name="check" size={15} />
+          </button>
+        </div>
+      ) : null}
+        </div>
 
       <StatusComposerFooter
         audience={audience}
@@ -353,28 +459,33 @@ function EditorShell({
         isPhoto={isPhoto}
         hasGif={Boolean(gif)}
         hasSource={Boolean(source)}
-        filter={filter}
-        zoom={zoom}
+        hasSticker={hasSticker}
+        link={link}
+        linkOpen={linkOpen}
+        photoOpen={photoOpen}
         background={background}
         drawing={drawing}
-        stickersOpen={stickersOpen}
         onMedia={() => mediaInput.current?.click()}
-        onGif={() => setGifOpen(true)}
+        onStickers={() => setPickerOpen(true)}
         onRemoveMedia={removeMedia}
         onText={state.addText}
         onDraw={() => {
-          setStickersOpen(false);
           setSelectedId(null);
           setDrawing((on) => !on);
         }}
-        onSticker={() => {
-          setDrawing(false);
-          setStickersOpen((open) => !open);
+        onLink={() => {
+          setPhotoOpen(false);
+          setLinkOpen((open) => !open);
         }}
-        onBackground={() => apply((s) => ({ ...s, background: (s.background + 1) % BACKGROUND_VARS.length }))}
-        onFilter={() => apply((s) => ({ ...s, filter: (s.filter + 1) % FILTERS.length }))}
-        onZoom={() => apply((s) => ({ ...s, zoom: (s.zoom + 1) % ZOOMS.length }))}
+        onPhotoTools={() => {
+          setDrawing(false);
+          setLinkOpen(false);
+          setSelectedId(null);
+          setPhotoOpen((open) => !open);
+        }}
+        onBackground={(index) => apply((s) => ({ ...s, background: index }))}
       />
+      </div>
 
       <input
         ref={mediaInput}
@@ -389,16 +500,15 @@ function EditorShell({
           if (file) replaceSource(file);
         }}
       />
-      {gifOpen ? (
-        <GifPicker
-          open
-          onClose={() => setGifOpen(false)}
-          onPick={(picked) => {
-            pickGif(picked);
-            setGifOpen(false);
-          }}
-        />
-      ) : null}
+      <StickerGifPicker
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onGif={(picked) => {
+          pickGif(picked);
+          setPickerOpen(false);
+        }}
+        onSticker={addPickedSticker}
+      />
     </div>,
     document.body,
   );

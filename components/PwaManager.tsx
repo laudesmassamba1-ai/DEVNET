@@ -165,6 +165,7 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
   const [updateReady, setUpdateReady] = useState(false);
   const updateRequested = useRef(false);
   const installPrompt = useRef<BeforeInstallPromptEvent | null>(null);
+  const autoPushAt = useRef(0);
 
   const installed = standalone || appInstalled;
   const canInstall = Boolean(installEvent) && !installed;
@@ -245,16 +246,27 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
           });
         });
 
-        const onVisibility = () => {
+        /* Une application installée n'a pas de barre d'adresse : sans ce
+           contrôle, elle pouvait tourner des jours sur une version
+           ancienne. On interroge le service worker au retour au premier
+           plan, toutes les quinze minutes au plus — assez pour publier, et
+           assez rare pour ne rien coûter.
+           À l'inverse, une PWA *affichée* sur une page que le serveur vient
+           de rendre : la coupure se voit à l'instant. */
+        const checkForUpdate = () => {
           if (document.visibilityState !== "visible") return;
           const now = Date.now();
-          if (now - lastUpdateCheck < 60 * 60 * 1000) return;
+          if (now - lastUpdateCheck < 15 * 60 * 1000) return;
           lastUpdateCheck = now;
           void registration.update().catch(() => {});
         };
 
-        document.addEventListener("visibilitychange", onVisibility);
-        visibilityCleanup = () => document.removeEventListener("visibilitychange", onVisibility);
+        document.addEventListener("visibilitychange", checkForUpdate);
+        window.addEventListener("online", checkForUpdate);
+        visibilityCleanup = () => {
+          document.removeEventListener("visibilitychange", checkForUpdate);
+          window.removeEventListener("online", checkForUpdate);
+        };
       })
       .catch(() => {});
 
@@ -288,9 +300,13 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
       if (!alive) return;
       setPushState(state);
       // « off » signifie : le serveur a des clés VAPID, l'appareil peut
-      // s'abonner, mais la personne n'a pas encore dit oui. « unsupported »
-      // n'est pas une invitation : sans clé serveur, le bouton mentirait.
-      if (state === "off") {
+      // s'abonner, mais la personne n'a pas encore dit oui. Même quand
+      // l'abonnement serveur n'est pas configuré (« unsupported »), une
+      // permission encore vierge mérite d'être demandée : elle autorise
+      // déjà les alertes locales et évitera un refus plus tard. Le bouton
+      // ne ment pas pour autant — il demande la permission, pas un push
+      // que le serveur ne sait pas encore envoyer.
+      if (state === "off" || (state === "unsupported" && permission === "default")) {
         timer = window.setTimeout(() => setNotifyReady(true), PWA_NOTIFY_PROMPT_MS);
       }
     });
@@ -300,6 +316,35 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
       if (timer) window.clearTimeout(timer);
     };
   }, [mounted, online, notifyDismissed, pathname]);
+
+  /* La permission peut déjà être accordée sans qu'un abonnement serveur
+     existe : appareil installé avant l'activation des alertes, abonnement
+     perdu lors d'une mise à jour, ou compte différent sur le même appareil.
+     `subscribeToPush` réutilise l'abonnement du navigateur s'il existe et le
+     ré-enregistre côté serveur — ce que `currentPushState` ne fait pas. On
+     tente une fois par session, avec un délai de garde contre les boucles. */
+  useEffect(() => {
+    if (!mounted || !online) return;
+    if (PUBLIC_PAGES.has(pathname)) return;
+    if (notificationState() !== "granted") return;
+    if (autoPushAt.current === Number.MAX_SAFE_INTEGER) return;
+    if (Date.now() - autoPushAt.current < 5 * 60 * 1000) return;
+    autoPushAt.current = Date.now();
+
+    let alive = true;
+    void (async () => {
+      const next = await subscribeToPush();
+      if (!alive) return;
+      if (next === "on") {
+        setPushState("on");
+        autoPushAt.current = Number.MAX_SAFE_INTEGER;
+      }
+    })();
+
+    return () => {
+      alive = false;
+    };
+  }, [mounted, online, pathname]);
 
   const dismissInstall = useCallback(() => {
     setInstallDismissed(true);
@@ -399,7 +444,11 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
     !showInstall &&
     !notifyDismissed &&
     notifyReady &&
-    pushState === "off" &&
+    // Deux situations seulement : la permission est acquise mais l'appareil
+    // n'est pas abonné au push, ou le serveur n'a pas de clé et la personne
+    // n'a jamais été invitée. Aucun autre cas ne mérite une bannière.
+    (pushState === "off" ||
+      (pushState === "unsupported" && notificationState() === "default")) &&
     !PUBLIC_PAGES.has(pathname);
 
   return (
@@ -421,11 +470,13 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
           description="Une nouvelle version de DevNet attend d'être chargée."
           action={{ label: "Recharger", onClick: applyUpdate }}
           secondary={{ label: "Plus tard", onClick: () => setUpdateReady(false) }}
+          dismiss={{ label: "Plus tard", onClick: () => setUpdateReady(false) }}
         />
       )}
 
       {showNotify && (
         <PwaBanner
+          dismiss={{ label: "Plus tard", onClick: dismissNotify }}
           icon="notifications"
           title="Activer les notifications"
           description={
@@ -437,7 +488,13 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
             label: notifyBusy ? "Activation…" : "Activer",
             onClick: () => void enableNotifications(),
           }}
-          secondary={{ label: "Plus tard", onClick: dismissNotify }}
+          secondary={{
+            label: "Réglages",
+            onClick: () => {
+              dismissNotify();
+              window.location.assign("/settings#autorisations");
+            },
+          }}
         />
       )}
 
@@ -543,12 +600,14 @@ function PwaBanner({
   description,
   action,
   secondary,
+  dismiss,
 }: {
   icon: IconName;
   title: string;
   description: string;
   action?: { label: string; onClick: () => void };
   secondary?: { label: string; onClick: () => void };
+  dismiss?: { label: string; onClick: () => void };
 }) {
   return (
     <Motion
@@ -595,6 +654,17 @@ function PwaBanner({
             </div>
           )}
         </div>
+        {dismiss && (
+          <button
+            type="button"
+            onClick={dismiss.onClick}
+            aria-label={dismiss.label}
+            className="-mt-1 -mr-1 flex size-9 shrink-0 items-center justify-center
+              rounded-[var(--radius-pill)] text-chalk-3 hover:bg-surface hover:text-chalk"
+          >
+            <Icon name="close" size={14} strokeWidth={2.2} />
+          </button>
+        )}
       </div>
     </Motion>
   );

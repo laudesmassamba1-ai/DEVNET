@@ -185,14 +185,24 @@ export async function unsubscribeFromPush(): Promise<PushState> {
   }
 }
 
-/** L'appareil est-il déjà abonné, et le serveur peut-il pousser ? */
+/**
+ * L'appareil est-il déjà abonné, et le serveur peut-il pousser ?
+ *
+ * `ready` est une promesse qui peut ne jamais se résoudre — Safari en
+ * navigation privée, ou un service worker qui échoue à s'activer. Sans
+ * délai de garde, la bannière des réglages attendait indéfiniment.
+ */
 export async function currentPushState(): Promise<PushState> {
   if (!("serviceWorker" in navigator)) return "unsupported";
   const config = await pushConfig();
   if (!config.configured) return "unsupported";
   if (notificationState() === "denied") return "denied";
   try {
-    const registration = await navigator.serviceWorker.ready;
+    const registration = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
+    ]);
+    if (!registration) return "error";
     const subscription = await registration.pushManager.getSubscription();
     return subscription ? "on" : "off";
   } catch {
@@ -201,6 +211,15 @@ export async function currentPushState(): Promise<PushState> {
 }
 
 let audio: AudioContext | null = null;
+
+/**
+ * Le contexte débloqué au premier geste. La sonnerie d'appel le réutilise
+ * au lieu d'en créer un second : sur iOS, un contexte né loin d'un geste
+ * reste suspendu, et l'appel resterait muet alors que les messages sonnent.
+ */
+export function unlockedAudioContext(): AudioContext | null {
+  return audio;
+}
 
 /** Débloque l'audio au premier geste — iOS l'exige. */
 export function unlockAudio(): void {

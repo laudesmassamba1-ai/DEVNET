@@ -15,10 +15,12 @@ import { ReportButton } from "./ReportButton";
 import { OfflineVideoButton } from "./OfflineVideoButton";
 import { SectionIcon } from "./SectionIcon";
 import { usePrefersReducedMotion } from "./Motion";
+import { useOverlayChrome } from "@/lib/use-overlay-chrome";
 import { usingDemoData } from "@/lib/api/client";
 import { focusOnMount } from "@/lib/focus-on-mount";
 import { splitContent } from "@/lib/text";
 import { InlineExternalLink } from "@/components/InlineExternalLink";
+import { extractLinks, linkHost } from "@/lib/links";
 import type { StoryWithAuthor } from "@/lib/types";
 import { timeAgo } from "@/lib/utils";
 import { STORY_REPLY_MAX } from "@/modules/stories";
@@ -130,6 +132,12 @@ export function StoryViewer({
   const [replyOpen, setReplyOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  /** Le son d'une vidéo démarre coupé : la lecture est un geste, pas un bruit. */
+  const [muted, setMuted] = useState(true);
+  /** Menu du propriétaire (vues, sticker, suppression). */
+  const [menuOpen, setMenuOpen] = useState(false);
+  /** Le média affiché a fini de charger : on évite un cadre noir nu. */
+  const [mediaReady, setMediaReady] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   /** Suppression en cours — évite le double appui sur la corbeille. */
   const [deleting, setDeleting] = useState(false);
@@ -137,6 +145,9 @@ export function StoryViewer({
   // Stickers : choix, puis placement au toucher.
   const [trayOpen, setTrayOpen] = useState(false);
   const [placing, setPlacing] = useState<StickerCatalogEntry | null>(null);
+
+  // La barre système suit l'encre du lecteur, pas le papier de la page.
+  useOverlayChrome();
   /** Sticker sélectionné : c'est lui qui porte la croix de retrait. */
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -155,29 +166,31 @@ export function StoryViewer({
   } | null>(null);
 
   /**
-   * Préchargement de la story suivante.
+   * Préchargement de la série — pas seulement de la suivante.
    *
    * Sans lui, passer à la suite laissait un cadre noir le temps d'un
-   * aller-retour réseau — c'est le « ça met trop de temps à s'afficher »
-   * qu'on ressent sur un téléphone. L'image suivante est demandée pendant
-   * qu'on lit celle-ci ; le navigateur la sert depuis son cache ensuite.
+   * aller-retour réseau. Une seule image d'avance ne suffisait pas quand on
+   * avançait vite ou qu'on revenait en arrière : on garde trois images en
+   * avance, et le média déjà vu est servi par le cache privé de la route.
    */
   useEffect(() => {
-    const nextStory = stories[index + 1];
-    if (!nextStory) return;
-    // Le média en base a sa propre route ; une vidéo déposée sur le
-    // stockage objet ne se précharge pas comme une image.
-    const src = mediaById[nextStory.id]?.mime
-      ? nextStory.media_url && !mediaById[nextStory.id]
-        ? ""
-        : storyMediaUrl(nextStory.id)
-      : nextStory.media_url && !isVideoUrl(nextStory.media_url)
-        ? nextStory.media_url
-        : "";
-    if (!src) return;
-    const image = new Image();
-    image.decoding = "async";
-    image.src = src;
+    for (let offset = 1; offset <= 3; offset += 1) {
+      const upcoming = stories[index + offset];
+      if (!upcoming) break;
+      const info = mediaById[upcoming.id];
+      // Une vidéo ne se précharge pas comme une image : son élément
+      // `<video>` gère lui-même le tampon.
+      if (info?.mime.startsWith("video/")) continue;
+      const src = info
+        ? storyMediaUrl(upcoming.id)
+        : upcoming.media_url && !isVideoUrl(upcoming.media_url)
+          ? upcoming.media_url
+          : "";
+      if (!src) continue;
+      const image = new Image();
+      image.decoding = "async";
+      image.src = src;
+    }
   }, [index, mediaById, stories]);
 
   const reduced = usePrefersReducedMotion();
@@ -284,9 +297,11 @@ export function StoryViewer({
     setReplyOpen(false);
     setDraft("");
     setTrayOpen(false);
+    setMenuOpen(false);
     setPlacing(null);
     setViewersOpen(false);
     setMediaDuration(null);
+    setMediaReady(false);
   }, [index, stories.length, onClose, replyOpen]);
 
   const prev = useCallback(() => {
@@ -296,9 +311,11 @@ export function StoryViewer({
     setReplyOpen(false);
     setDraft("");
     setTrayOpen(false);
+    setMenuOpen(false);
     setPlacing(null);
     setViewersOpen(false);
     setMediaDuration(null);
+    setMediaReady(false);
   }, [replyOpen]);
 
   useEffect(() => {
@@ -313,7 +330,7 @@ export function StoryViewer({
   // La vidéo s'arrête avec la story : appui maintenu, réponse, liste des
   // vues, plateau de stickers ou onglet masqué. La barre de progression
   // seule ne suffit pas, le son continuerait.
-  const halted = paused || hidden || replyOpen || trayOpen || placing || viewersOpen;
+  const halted = paused || hidden || replyOpen || trayOpen || placing || viewersOpen || menuOpen;
   useEffect(() => {
     stageRef.current?.querySelectorAll("video").forEach((v) => {
       if (halted) v.pause();
@@ -327,16 +344,17 @@ export function StoryViewer({
   // Avance automatique : suspendue par la composition, le catalogue,
   // le placement, un appui, un onglet caché ou un mouvement réduit.
   useEffect(() => {
-    if (paused || hidden || replyOpen || trayOpen || placing || viewersOpen || !current) return;
+    if (paused || hidden || replyOpen || trayOpen || placing || viewersOpen || menuOpen || !current) return;
     if (reduced) return;
     const timer = setTimeout(next, storyDurationMs);
     return () => clearTimeout(timer);
-  }, [index, paused, hidden, replyOpen, trayOpen, placing, viewersOpen, next, current, storyDurationMs, reduced]);
+  }, [index, paused, hidden, replyOpen, trayOpen, placing, viewersOpen, menuOpen, next, current, storyDurationMs, reduced]);
 
   // Clavier : navigation, pause, fermeture. Le focus reste dans la surface.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        if (menuOpen) return setMenuOpen(false);
         if (trayOpen) return setTrayOpen(false);
         if (placing) return setPlacing(null);
         if (replyOpen) {
@@ -366,7 +384,7 @@ export function StoryViewer({
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = previous;
     };
-  }, [next, prev, onClose, replyOpen, trayOpen, placing]);
+  }, [next, prev, onClose, replyOpen, trayOpen, placing, menuOpen]);
 
   const like = useCallback(async () => {
     if (!current || isMine) return;
@@ -667,9 +685,23 @@ export function StoryViewer({
   if (typeof document === "undefined" || !monte) return null;
 
   const author = current.author;
+  const tint = storyTint(current.id);
   const currentPlaced = placed[current.id] ?? [];
   const currentLiked = liked.has(current.id);
   const count = likeCounts[current.id] ?? 0;
+  const isVideo = Boolean(mediaById[current.id]?.mime.startsWith("video/")) ||
+    Boolean(current.media_url && isVideoUrl(current.media_url));
+  const hasMedia = Boolean(mediaById[current.id] || current.media_url);
+  const ambientSrc = isVideo
+    ? null
+    : mediaById[current.id]
+      ? storyMediaUrl(current.id)
+      : current.media_url && !isVideoUrl(current.media_url)
+        ? current.media_url
+        : null;
+  // Un lien joint à un statut média ne peut pas être gravé dans l'image
+  // (un pixel ne se clique pas) : il est rendu en pastille sur la scène.
+  const mediaLink = hasMedia ? extractLinks(current.caption)[0] ?? null : null;
 
   return createPortal(
     <div
@@ -693,123 +725,215 @@ export function StoryViewer({
       onPointerUp={() => setPaused(false)}
       onPointerCancel={() => setPaused(false)}
     >
-      {/* Barres de progression : un segment par story de la série. */}
-      <div className="story-film absolute inset-x-0 top-0 z-10 flex gap-1 p-3">
-        {stories.map((story, i) => (
-          <span key={story.id} className="h-[3px] flex-1 overflow-hidden rounded-[var(--radius-pill)] bg-void/25">              <span
-              key={`${story.id}-${index}-${paused}-${hidden}-${replyOpen}-${trayOpen}-${placing}-${viewersOpen}-${storyDurationMs}`}
-              className={`block h-full origin-left rounded-[var(--radius-pill)] bg-signal will-change-transform ${
-                i < index ? "scale-x-100" : i === index ? "animate-[storyBar_linear_forwards]" : "scale-x-0"
-              }`}
-              style={
-                i === index
-                  ? {
-                      animationDuration: `${storyDurationMs}ms`,
-                      animationPlayState:
-                        paused || hidden || replyOpen || trayOpen || placing || viewersOpen ? "paused" : "running",
-                      animationName: reduced ? "none" : undefined,
-                      transform: reduced ? "scaleX(1)" : undefined,
-                      opacity: reduced ? 0.4 : undefined,
-                    }
-                  : undefined
-              }
-            />
-          </span>
-        ))}
+      {/* Le fond de salle : l'image de la story, floutée et assombrie.
+          C'est ce qui rattache le plein écran au contenu au lieu d'en
+          faire une boîte noire posée par-dessus le fil. */}
+      <div className="story-ambient" aria-hidden="true">
+        {ambientSrc && mediaReady ? (
+          // L'ambiance attend que l'image principale soit chargée : deux
+          // requêtes simultanées pour le même média doublaient l'attente.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={ambientSrc} alt="" />
+        ) : (
+          <span
+            className="story-ambient__tint"
+            style={{
+              background: `radial-gradient(70% 60% at 50% 30%, color-mix(in srgb, var(--story-bg-${tint}-a) 58%, transparent), transparent 70%), linear-gradient(160deg, var(--story-bg-${tint}-a), var(--story-bg-${tint}-b))`,
+            }}
+          />
+        )}
+        <span className="story-ambient__veil" />
       </div>
 
-      <header className="story-credit absolute inset-x-0 top-0 z-10 flex items-center gap-2.5 px-3 pt-4">
-        <Avatar
-          name={author?.prenom}
-          color={author?.avatar_color}
-          src={author?.avatar_url}
-          className="size-8.5 border border-line-2/70 text-13"
-        />
-        <div className="min-w-0 flex-1">
-          <div className="text-13 font-bold text-chalk">
-            {author?.prenom ?? "Quelqu'un"}
-            <span className="ml-1.5 font-mono text-12 font-normal text-chalk/60">
-              @{author?.pseudo ?? ""}
-            </span>
+      <div className="story-shell">
+        <div className="story-chrome">
+          <div className="story-film" aria-hidden="true">
+            {stories.map((story, i) => (
+              <span key={story.id} className="story-film__track">
+                <span
+                  key={`${story.id}-${index}-${paused}-${hidden}-${replyOpen}-${trayOpen}-${placing}-${viewersOpen}-${menuOpen}-${storyDurationMs}`}
+                  className={`story-film__fill ${
+                    i < index ? "is-complete" : i === index ? "is-current" : "is-waiting"
+                  }`}
+                  style={
+                    i === index
+                      ? {
+                          animationDuration: `${storyDurationMs}ms`,
+                          animationPlayState:
+                            paused || hidden || replyOpen || trayOpen || placing || viewersOpen || menuOpen
+                              ? "paused"
+                              : "running",
+                          animationName: reduced ? "none" : undefined,
+                          transform: reduced ? "scaleX(1)" : undefined,
+                          opacity: reduced ? 0.55 : undefined,
+                        }
+                      : undefined
+                  }
+                />
+              </span>
+            ))}
           </div>
-          <div className="text-12 text-chalk/60">{timeAgo(current.created_at)}</div>
+
+          <header className="story-head">
+            <button
+              ref={closeRef}
+              type="button"
+              onClick={onClose}
+              aria-label="Fermer la story"
+              className="story-glass story-head__back"
+            >
+              <SectionIcon name="close" size={18} strokeWidth={1.8} />
+            </button>
+
+            <Avatar
+              name={author?.prenom}
+              color={author?.avatar_color}
+              src={author?.avatar_url}
+              className="story-head__avatar"
+            />
+
+            <div className="story-head__id">
+              <p className="story-head__name">
+                {author?.prenom ?? "Quelqu'un"}
+                {author?.verified ? (
+                  <span title="Compte vérifié" className="story-head__badge">
+                    <SectionIcon name="verified" size={13} />
+                  </span>
+                ) : null}
+              </p>
+              <p className="story-head__meta">
+                <time dateTime={current.created_at}>{timeAgo(current.created_at)}</time>
+                {isMine ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="tnum">{viewCounts[current.id] ?? 0} vues</span>
+                  </>
+                ) : null}
+                {isMine && count > 0 ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="tnum">{count} j’aime</span>
+                  </>
+                ) : null}
+              </p>
+            </div>
+
+            <div className="story-head__acts">
+              {isVideo ? (
+                <button
+                  type="button"
+                  onClick={() => setMuted((value) => !value)}
+                  aria-label={muted ? "Activer le son" : "Couper le son"}
+                  aria-pressed={muted}
+                  className="story-glass"
+                >
+                  <SectionIcon name={muted ? "volume-off" : "volume"} size={17} />
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setMenuOpen((open) => !open)}
+                aria-label="Plus d’options"
+                aria-expanded={menuOpen}
+                className="story-glass"
+              >
+                <SectionIcon name="dots" size={18} />
+              </button>
+            </div>
+
+            {menuOpen ? (
+              <>
+                <button
+                  type="button"
+                  aria-label="Fermer le menu"
+                  onClick={() => setMenuOpen(false)}
+                  className="story-menu__scrim"
+                />
+                <div role="menu" aria-label="Options de la story" className="story-menu">
+                  {isMine ? (
+                    <>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          setViewers(null);
+                          setViewersFailed(false);
+                          setViewersOpen(true);
+                        }}
+                        className="story-menu__item"
+                      >
+                        <SectionIcon name="eye" size={16} />
+                        Voir les vues
+                        <span className="story-menu__count tnum">{viewCounts[current.id] ?? 0}</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          setTrayOpen(true);
+                        }}
+                        className="story-menu__item"
+                      >
+                        <SectionIcon name="sticker" size={16} />
+                        Poser un sticker
+                      </button>
+                    </>
+                  ) : (
+                    <ReportButton
+                      me={me}
+                      targetId={current.id}
+                      targetType="story"
+                      targetAuthorId={current.author_id}
+                      targetLabel="cette story"
+                      className="story-menu__item w-full"
+                    />
+                  )}
+                  {isMine && onDelete ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={deleting}
+                      onClick={async () => {
+                        if (deleting) return;
+                        setMenuOpen(false);
+                        setDeleting(true);
+                        await onDelete(current.id);
+                        setDeleting(false);
+                        setFeedback({ kind: "ok", text: "Story supprimée" });
+                      }}
+                      className="story-menu__item story-menu__item--danger"
+                    >
+                      <SectionIcon name="trash" size={16} />
+                      {deleting ? "Suppression…" : "Supprimer la story"}
+                    </button>
+                  ) : null}
+                </div>
+              </>
+            ) : null}
+          </header>
         </div>
 
-        {isMine && count > 0 && (
-          <span className="label-micro mr-1 flex items-center gap-1 text-chalk/70">
-            <SectionIcon name="heart" size={13} />
-            {count}
-          </span>
-        )}
-
-        {/* Insights : la porte des vues n'existe que chez l'auteur — la RLS
-            répondrait « personne » à tout le monde d'autre, mais un bouton
-            qui n'ouvre rien n'a pas à exister. */}
-        {isMine && (
-          <button
-            type="button"
-            onClick={() => {
-              setViewers(null);
-              setViewersFailed(false);
-              setViewersOpen(true);
-            }}
-            aria-label="Voir qui a regardé ce statut"
-            title="Qui a vu"
-            className="story-control mr-1 flex h-11 items-center gap-1.5 px-2.5
-              text-chalk/70 transition-colors hover:text-chalk"
-          >
-            <SectionIcon name="eye" size={14} />
-            <span className="label-micro tnum">{viewCounts[current.id] ?? 0}</span>
-          </button>
-        )}
-
-        {isMine && onDelete && (
-          <button
-            type="button"
-            disabled={deleting}
-            onClick={async () => {
-              if (deleting) return;
-              setDeleting(true);
-              // La liste est tenue par le parent : c'est lui qui sait
-              // quelle story reste à montrer après celle-ci.
-              await onDelete(current.id);
-              setDeleting(false);
-              setFeedback({ kind: "ok", text: "Story supprimée" });
-            }}
-            aria-label="Supprimer cette story"
-            title="Supprimer cette story"
-            className="story-control flex size-11 items-center justify-center
-              text-chalk/70 transition-colors hover:text-danger disabled:opacity-40"
-          >
-            <SectionIcon name="trash" size={15} />
-          </button>
-        )}
-
-        <button
-          ref={closeRef}
-          type="button"
-          onClick={onClose}
-          aria-label="Fermer"
-          className="story-control flex size-11 items-center justify-center
-            text-chalk hover:border-signal hover:text-signal"
-        >
-          <SectionIcon name="close" size={16} strokeWidth={1.9} />
-        </button>
-      </header>
-
-      <div className="relative flex min-h-0 flex-1 items-center justify-center">
-        <div className="h-full w-full max-w-[min(100%,540px)]">
+        <div className="story-canvas-wrap">
           <div
             ref={surfaceRef}
-            className="story-aperture relative h-full p-[1px]"
-            style={{ background: "var(--color-line-2)" }}
+            className="story-canvas"
             onDoubleClick={() => void like()}
             onPointerDown={(event) => {
               swipeRef.current = { x: event.clientX, y: event.clientY };
+              const target = event.target as HTMLElement;
+              if (!target.closest("button") && !replyOpen && !trayOpen && !placing) {
+                setPaused(true);
+              }
             }}
-            onPointerUp={endSwipe}
+            onPointerUp={(event) => {
+              setPaused(false);
+              endSwipe(event);
+            }}
             onPointerCancel={() => {
               swipeRef.current = null;
+              setPaused(false);
             }}
           >
             {placing ? (
@@ -835,17 +959,19 @@ export function StoryViewer({
                   playsInline
                   preload="auto"
                   autoPlay={!reduced}
-                  className="absolute inset-0 h-full w-full bg-void object-contain"
+                  muted={muted}
+                  className="story-media object-contain"
                   onPlay={(e) => {
                     if (halted) e.currentTarget.pause();
                   }}
+                  onLoadedData={() => setMediaReady(true)}
                   onLoadedMetadata={(e) => {
                     const d = e.currentTarget.duration;
                     if (Number.isFinite(d) && d > 0) setMediaDuration(d);
                   }}
                   onEnded={() => next()}
                 />
-                <div className="absolute top-2 right-2 z-20">
+                <div className="story-offline">
                   <OfflineVideoButton url={storyMediaUrl(current.id)} />
                 </div>
                 </>
@@ -856,7 +982,8 @@ export function StoryViewer({
                   alt=""
                   decoding="async"
                   fetchPriority="high"
-                  className="absolute inset-0 h-full w-full bg-void object-cover"
+                  className="story-media object-cover"
+                  onLoad={() => setMediaReady(true)}
                 />
               ) : current.media_url && isVideoUrl(current.media_url) ? (
                 /* Vidéo déposée sur le stockage objet : ses octets ne sont
@@ -868,17 +995,19 @@ export function StoryViewer({
                   playsInline
                   preload="auto"
                   autoPlay={!reduced}
-                  className="absolute inset-0 h-full w-full bg-void object-contain"
+                  muted={muted}
+                  className="story-media object-contain"
                   onPlay={(e) => {
                     if (halted) e.currentTarget.pause();
                   }}
+                  onLoadedData={() => setMediaReady(true)}
                   onLoadedMetadata={(e) => {
                     const d = e.currentTarget.duration;
                     if (Number.isFinite(d) && d > 0) setMediaDuration(d);
                   }}
                   onEnded={() => next()}
                 />
-                <div className="absolute top-2 right-2 z-20">
+                <div className="story-offline">
                   <OfflineVideoButton url={current.media_url} />
                 </div>
                 </>
@@ -889,7 +1018,8 @@ export function StoryViewer({
                   alt=""
                   decoding="async"
                   fetchPriority="high"
-                  className="absolute inset-0 h-full w-full bg-void object-cover"
+                  className="story-media object-cover"
+                  onLoad={() => setMediaReady(true)}
                 />
               ) : (
                 /* Un statut sans média est du texte, et rien d'autre :
@@ -898,16 +1028,13 @@ export function StoryViewer({
                    gravé dans l'export, et deux fois le même mot, c'est
                    une faute d'affichage, pas une légende. */
                 <div
-                  className="grid min-h-0 flex-1 place-items-center px-8 py-16"
+                  className={`story-text-scene story-text-scene--${tint}`}
                   style={{
-                    background: `var(--story-bg-${storyTint(current.id)}-a)`,
+                    background: `linear-gradient(145deg, var(--story-bg-${tint}-a), var(--story-bg-${tint}-b))`,
                   }}
                 >
-                  <p
-                    className="max-h-[70%] overflow-y-auto whitespace-pre-wrap text-center
-                      text-26 leading-[1.4] font-semibold text-chalk"
-                    style={{ textShadow: "var(--story-text-shadow)" }}
-                  >
+                  <span className="story-text-scene__veil" aria-hidden="true" />
+                  <p className="story-text-scene__body">
                     {/* Une adresse dans la légende reste cliquable. Le bloc
                         n'est pas une zone de tap : le clic ouvre le lien sans
                         faire avancer le statut. */}
@@ -1018,32 +1145,81 @@ export function StoryViewer({
               ))}
 
               {placing ? (
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 border-t border-signal/40 bg-void/60 px-3 py-2 text-center">
+                <div className="story-place-hint">
                   <span className="label-micro text-chalk">
                     Touche la story pour poser {placing.glyph} {placing.name}
                   </span>
                 </div>
               ) : null}
+
+              {mediaLink ? (
+                <a
+                  href={mediaLink}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow ugc"
+                  data-tap-zone=""
+                  title={mediaLink}
+                  className="story-link-chip"
+                >
+                  <SectionIcon name="link" size={13} strokeWidth={2} />
+                  <span className="truncate">{linkHost(mediaLink)}</span>
+                </a>
+              ) : null}
+
+              {hasMedia && !mediaReady ? (
+                <div className="story-loading" role="status" aria-label="Chargement du statut">
+                  <span className="story-loading__dot" />
+                  <span className="story-loading__dot" />
+                  <span className="story-loading__dot" />
+                </div>
+              ) : null}
             </div>
+
+            <button
+              type="button"
+              data-tap-zone=""
+              onClick={prev}
+              aria-label="Story précédente"
+              disabled={index === 0}
+              className="story-tap story-tap--prev"
+            />
+            <button
+              type="button"
+              data-tap-zone=""
+              onClick={next}
+              aria-label="Story suivante"
+              className="story-tap story-tap--next"
+            />
+
+            <button
+              type="button"
+              data-tap-zone=""
+              onClick={prev}
+              disabled={index === 0}
+              aria-label="Story précédente"
+              className="story-arrow story-arrow--prev"
+            >
+              <SectionIcon name="chevron-left" size={22} />
+            </button>
+            <button
+              type="button"
+              data-tap-zone=""
+              onClick={next}
+              aria-label="Story suivante"
+              className="story-arrow story-arrow--next"
+            >
+              <SectionIcon name="chevron-right" size={22} />
+            </button>
           </div>
         </div>
 
-        <button
-          type="button"
-          data-tap-zone=""
-          onClick={prev}
-          aria-label="Story précédente"
-          disabled={index === 0}
-          className="absolute inset-y-0 left-0 w-[18%] cursor-w-resize disabled:cursor-default"
-        />
-        <button
-          type="button"
-          data-tap-zone=""
-          onClick={next}
-          aria-label="Story suivante"
-          className="absolute inset-y-0 right-0 w-[18%] cursor-e-resize"
-        />
-      </div>
+        {paused && !menuOpen && !replyOpen && !viewersOpen ? (
+          <div className="story-pause" aria-hidden="true">
+            <SectionIcon name="pause" size={18} />
+            <span>Pause</span>
+          </div>
+        ) : null}
+
 
       <p aria-live="polite" aria-atomic="true" className="sr-only">
         {feedback?.text ?? ""}
@@ -1134,10 +1310,10 @@ export function StoryViewer({
         </div>
       ) : null}
 
-      <footer className="absolute inset-x-0 bottom-0 z-10 px-3 pb-4">
+      <footer className="story-dock">
         {replyOpen ? (
           <form
-            className="flex items-center gap-2"
+            className="story-composer story-composer--open"
             onSubmit={(event) => {
               event.preventDefault();
               void sendReply();
@@ -1152,17 +1328,16 @@ export function StoryViewer({
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               maxLength={STORY_REPLY_MAX}
-              placeholder="Répondre en privé…"
-              className="min-w-0 flex-1 rounded-(--radius-input) border border-line-2
-                bg-surface px-3 py-2 text-base text-chalk placeholder:text-chalk-4"
+              placeholder="Répondre à ce statut…"
+              className="story-composer__input"
             />
             <button
               type="submit"
               disabled={sending || draft.trim().length === 0}
-              className="flex h-11 items-center rounded-(--radius-input) bg-signal px-3
-                text-13 font-bold text-void disabled:opacity-50"
+              aria-label={sending ? "Envoi en cours" : "Envoyer la réponse"}
+              className="story-composer__send"
             >
-              {sending ? "Envoi…" : "Envoyer"}
+              <SectionIcon name={sending ? "refresh" : "send"} size={17} />
             </button>
             <button
               type="button"
@@ -1171,9 +1346,9 @@ export function StoryViewer({
                 setPaused(false);
               }}
               aria-label="Fermer la réponse"
-              className="story-control flex size-11 items-center justify-center text-chalk/70"
+              className="story-glass story-composer__close"
             >
-              <SectionIcon name="close" size={14} />
+              <SectionIcon name="close" size={16} />
             </button>
           </form>
         ) : trayOpen ? (
@@ -1227,94 +1402,97 @@ export function StoryViewer({
             )}
           </div>
         ) : (
-          <>
-            {/* Réactions rapides : un geste, pas un clavier. Elles
-                n'existent pas sur sa propre story — on ne s'écrit pas à
-                soi-même. */}
-            {!isMine && me ? (
-              <div className="mb-2 flex items-center justify-center gap-1">
-                {QUICK_REACTIONS.map((emoji) => (
-                  <button
-                    key={emoji}
-                    type="button"
-                    onClick={() => void react(emoji)}
-                    aria-label={`Réagir avec ${emoji}`}
-                    className="story-control flex size-11 items-center justify-center
-                      text-20 leading-none transition-transform active:scale-95"
-                  >
-                    {emoji}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-
-          <div className="flex items-center gap-2">
-            {/* Sur son propre statut, une barre de réponse et un cœur
-                désactivés ne sont pas des contrôles : ce sont des
-                reproches. On ne les affiche pas. */}
+          <div className="story-dock__inner">
             {!isMine && me ? (
               <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPaused(true);
-                    setReplyOpen(true);
-                  }}
-                  className="story-control flex h-11 flex-1 items-center gap-2 px-3
-                    text-13 text-chalk/70"
-                >
-                  <SectionIcon name="reply" size={15} />
-                  Répondre en privé…
-                </button>
+                {/* Réactions rapides : un geste, pas un clavier. */}
+                <div className="story-reactions" role="group" aria-label="Réactions rapides">
+                  {QUICK_REACTIONS.map((emoji) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => void react(emoji)}
+                      aria-label={`Réagir avec ${emoji}`}
+                      className="story-reaction"
+                    >
+                      <span aria-hidden="true">{emoji}</span>
+                    </button>
+                  ))}
+                </div>
 
-                <button
-                  type="button"
-                  onClick={() => void like()}
-                  aria-pressed={currentLiked}
-                  aria-label={currentLiked ? "Retirer le j’aime" : "Aimer cette story"}
-                  className={`story-control flex size-11 items-center justify-center
-                    transition-colors ${currentLiked ? "bg-signal text-void" : "text-chalk"}`}
-                >
-                  <SectionIcon
-                    name="heart"
-                    size={18}
-                    strokeWidth={currentLiked ? 2.4 : 1.7}
-                    style={currentLiked ? { fill: "currentColor" } : undefined}
-                  />
-                </button>
-
-                <ReportButton
-                  me={me}
-                  targetId={current.id}
-                  targetType="story"
-                  targetAuthorId={current.author_id}
-                  targetLabel="cette story"
-                  compact
-                  className="story-control flex size-11 items-center justify-center text-chalk/60"
-                />
+                <div className="story-composer-row">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPaused(true);
+                      setReplyOpen(true);
+                    }}
+                    className="story-composer story-composer--idle"
+                  >
+                    <span className="story-composer__emoji" aria-hidden="true">☺</span>
+                    <span className="story-composer__placeholder">Répondre à ce statut…</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void like()}
+                    aria-pressed={currentLiked}
+                    aria-label={currentLiked ? "Retirer le j’aime" : "Aimer cette story"}
+                    className={`story-heart ${currentLiked ? "is-liked" : ""}`}
+                  >
+                    <SectionIcon
+                      name="heart"
+                      size={19}
+                      strokeWidth={currentLiked ? 2.3 : 1.7}
+                      style={currentLiked ? { fill: "currentColor" } : undefined}
+                    />
+                  </button>
+                </div>
               </>
             ) : null}
 
-            {isMine && (
-              <button
-                type="button"
-                onClick={() => setTrayOpen(true)}
-                aria-label="Poser un sticker"
-                className="story-control flex size-11 items-center justify-center text-chalk"
-              >
-                <SectionIcon name="sticker" size={17} />
-              </button>
-            )}
-          </div>
-          </>
-        )}
+            {isMine ? (
+              <div className="story-owner">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setViewers(null);
+                    setViewersFailed(false);
+                    setViewersOpen(true);
+                  }}
+                  className="story-owner__pill"
+                >
+                  <SectionIcon name="eye" size={16} />
+                  <span className="tnum">{viewCounts[current.id] ?? 0}</span>
+                  <span>vues</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTrayOpen(true)}
+                  className="story-owner__pill"
+                >
+                  <SectionIcon name="sticker" size={16} />
+                  Sticker
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen(true)}
+                  aria-label="Plus d’options"
+                  className="story-owner__pill story-owner__pill--icon"
+                >
+                  <SectionIcon name="dots" size={18} />
+                </button>
+              </div>
+            ) : null}
 
-        {/* Raccourcis clavier : sur un téléphone, il n'y a pas de clavier
-            et la ligne ne fait que pousser le pouce hors de l'écran. */}
-        <p className="mt-2 hidden text-center label-micro text-chalk/35 sm:block">
-          ← → naviguer · Espace pause · glisser pour fermer · double-clic aimer
-        </p>
+            <p className="sr-only">
+              {isMine
+                ? "Ton statut est visible 24 heures."
+                : "Réponse privée. Glisse vers le bas pour fermer."}
+            </p>
+          </div>
+        )}
       </footer>
+      </div>
     </div>,
     document.body,
   );

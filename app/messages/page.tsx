@@ -65,6 +65,7 @@ import {
 import { fetchStickers, type StickerRowView } from "@/lib/stickers";
 import { convKey, filterConversations, filterMessagesByText, type Peer } from "@/lib/conversations";
 import { focusOnMount } from "@/lib/focus-on-mount";
+import { OPEN_NEW_MESSAGE_EVENT } from "@/lib/ui-events";
 import { cachedQuery, invalidateCache, peekCachedQuery } from "@/lib/queryCache";
 import {
   enqueueOfflineMessage,
@@ -180,6 +181,27 @@ export default function MessagesPage() {
   const visible = filterMessagesByText(messages, find);
   const [users, setUsers] = useState<UserLite[]>([]);
   const [friendRequests, setFriendRequests] = useState<IncomingFriendRequest[]>([]);
+
+  /* La palette de commandes peut demander « nouvelle conversation ».
+     Depuis un autre écran, le drapeau passe par l'adresse ; depuis
+     Messages, l'événement suffit. Dans les deux cas la feuille s'ouvre
+     une seule fois, puis l'adresse est nettoyée. */
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("new") === "1") {
+      setOpenNew(true);
+      params.delete("new");
+      const rest = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${rest ? `?${rest}` : ""}`,
+      );
+    }
+    const open = () => setOpenNew(true);
+    window.addEventListener(OPEN_NEW_MESSAGE_EVENT, open);
+    return () => window.removeEventListener(OPEN_NEW_MESSAGE_EVENT, open);
+  }, []);
 
   // Les demandes reçues se lisent au chargement : elles doivent être
   // visibles sans ouvrir le sélecteur, sinon personne ne les accepte.
@@ -1372,12 +1394,12 @@ export default function MessagesPage() {
                 </div>
                 <button
                   type="button"
-                  aria-label={favorites.has(active.conv.id) ? "Ne plus suivre cette conversation" : "Suivre cette conversation"}
-                  title={favorites.has(active.conv.id) ? "Ne plus suivre" : "Suivre la conversation"}
+                  aria-label={favorites.has(active.conv.id) ? "Retirer cette conversation des favoris" : "Ajouter cette conversation aux favoris"}
+                  title={favorites.has(active.conv.id) ? "Retirer des favoris" : "Ajouter aux favoris"}
                   aria-pressed={favorites.has(active.conv.id)}
                   onClick={() => toggleFavorite(active.conv.id)}
-                  className={`mo-press hidden size-9.5 shrink-0 items-center justify-center
-                    rounded-full border-0 transition-colors hover:bg-surface-2 sm:flex
+                  className={`mo-press flex size-9.5 shrink-0 items-center justify-center
+                    rounded-full border-0 transition-colors hover:bg-surface-2
                     ${favorites.has(active.conv.id) ? "text-signal" : "text-chalk-4 hover:text-chalk"}`}
                 >
                   <Icon name="star" size={16} fill={favorites.has(active.conv.id) ? "currentColor" : "none"} />
@@ -1409,9 +1431,9 @@ export default function MessagesPage() {
                 </Link>
                 <Link href={`/u/${encodeURIComponent(peer.pseudo)}`} aria-label="Voir le profil"
                   title="Voir le profil"
-                  className="thread-profile-link mo-press hidden size-9.5 shrink-0 items-center
+                  className="thread-profile-link mo-press flex size-9.5 shrink-0 items-center
                     justify-center rounded-full border-0 text-chalk-4 transition-colors
-                    hover:bg-surface-2 hover:text-chalk sm:flex">
+                    hover:bg-surface-2 hover:text-chalk">
                   <Icon name="info" size={15} />
                 </Link>
               </header>
@@ -1790,6 +1812,7 @@ export default function MessagesPage() {
                       <MessageAttachmentButtons
                         disabled={!active || sending || uploadingMedia}
                         onGif={(gif) => void send({ kind: "gif", gif })}
+                        onSticker={(sticker) => void send({ kind: "sticker", stickerId: sticker.id })}
                         onMedia={attachMedia}
                         onVoice={attachVoice}
                       />

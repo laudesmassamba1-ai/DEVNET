@@ -421,6 +421,24 @@ export default function ProfilePage() {
     }
   }
 
+  /* Le profil se complète comme un dossier : quatre preuves visibles,
+     un lien qui montre le travail. La carte ne s'affiche que tant qu'il
+     reste quelque chose à faire — une fois complet, le profil n'a plus
+     besoin d'un rappel permanent. */
+  const completionItems = [
+    { label: "Photo", done: Boolean(profile?.avatar_url) },
+    { label: "Bio", done: Boolean(profile?.bio?.trim()) },
+    { label: "Ville et pays", done: Boolean(profile?.ville?.trim() && profile?.pays?.trim()) },
+    { label: "Langages", done: (profile?.langages?.length ?? 0) > 0 },
+    {
+      label: "Lien professionnel",
+      done: (profile?.links?.length ?? 0) > 0 || Boolean(profileSummary.githubLogin),
+    },
+  ];
+  const completionDone = completionItems.filter((item) => item.done).length;
+  const completionPct = Math.round((completionDone / completionItems.length) * 100);
+  const completionMissing = completionItems.filter((item) => !item.done).map((item) => item.label);
+
   return (
     <AppShell
       title="Profil"
@@ -509,7 +527,52 @@ export default function ProfilePage() {
             </div>
             </div>
 
-            <div className="lg:pt-4">
+            <div className="lg:pt-4 lg:order-first">
+            {completionPct < 100 ? (
+              <div className="mb-4 rounded-(--radius-card) border border-line-2                 bg-surface-2/60 p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="label-micro text-chalk-4">Profil complété</div>
+                    <p className="mt-1 text-12 leading-relaxed text-chalk-2">
+                      {completionMissing.length === 1
+                        ? `Il reste : ${completionMissing[0]}.`
+                        : `Il reste : ${completionMissing.join(", ")}.`}
+                    </p>
+                  </div>
+                  <span className="tnum shrink-0 font-display text-20 font-bold leading-none text-signal">
+                    {completionPct}%
+                  </span>
+                </div>
+                <div
+                  className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-surface-3"
+                  role="progressbar"
+                  aria-label="Complétude du profil"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={completionPct}
+                >
+                  <span
+                    className="block h-full rounded-full bg-signal"
+                    style={{ width: `${completionPct}%` }}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  className="mt-2.5 inline-flex min-h-(--h-tap) items-center gap-1.5
+                    text-12 font-semibold text-signal hover:underline"
+                >
+                  Compléter mon profil
+                  <Icon name="chevron-right" size={12} />
+                </button>
+              </div>
+            ) : (
+              <div className="mb-4 flex items-center gap-2 rounded-(--radius-card)
+                border border-ok/30 bg-ok/10 px-3 py-2.5 text-12 font-semibold text-ok">
+                <Icon name="check" size={14} />
+                Profil complet
+              </div>
+            )}
             <div className="mb-4 flex gap-7 border-t border-line-3 pt-3.5">
               <div>
                 <div className="tnum font-display text-20 font-bold leading-none">

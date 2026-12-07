@@ -1,5 +1,5 @@
 export const ACTION =
-  "inline-flex min-h-(--h-tap) min-w-(--h-tap) items-center justify-center gap-1.5 " +
+  "feed-post__act inline-flex min-h-(--h-tap) min-w-(--h-tap) items-center justify-center gap-1.5 " +
   "rounded-(--radius-chip) border border-transparent px-1.5 text-13 font-medium " +
   "transition-[color,border-color,background-color,transform] duration-(--d-fast) " +
   "active:translate-y-px";

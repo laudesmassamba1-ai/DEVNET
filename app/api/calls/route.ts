@@ -1,9 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { currentUserId } from "@/lib/api/server";
 import { getPostgresPool } from "@/platform/infrastructure/postgres/pool";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { callsForUser, startCall } from "@/lib/calls/server";
 import { CALL_KINDS, CALL_SCOPES, type CallKind, type CallScope } from "@/lib/calls/types";
+import { dispatchCallPush } from "@/lib/push/notify-call";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -91,6 +92,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         { status: result.status, headers: NO_STORE },
       );
     }
+    // La réponse part d'abord : le lanceur doit entendre sa propre sonnerie
+    // sans attendre que seize téléphones aient reçu leur bannière.
+    after(() => dispatchCallPush(result.call));
     return NextResponse.json({ call: result.call }, { status: 201, headers: NO_STORE });
   } catch (error) {
     console.error(

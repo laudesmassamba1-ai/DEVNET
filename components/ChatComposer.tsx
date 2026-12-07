@@ -69,7 +69,10 @@ export function ChatComposer({
   const [draft, setDraft] = useState(value);
   const lastValue = useRef(value);
   const valueRef = useRef(value);
-  valueRef.current = value;
+
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
 
   // Le parent reste maître du texte (correction, changement de fil), mais
   // la frappe ne le traverse plus : le champ garde son brouillon et ne

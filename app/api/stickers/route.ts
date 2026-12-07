@@ -37,7 +37,15 @@ function errorResponse(error: unknown): NextResponse {
 export async function GET(): Promise<NextResponse> {
   try {
     const stickers = await getServerStickersRepository().list(await currentUserId());
-    return NextResponse.json({ stickers }, { headers: NO_STORE });
+    // Les illustrations de la maison n'ont pas de ligne en base : en
+    // démonstration, on les ajoute au catalogue pour qu'un message qui les
+    // référence retrouve son image (sinon la bulle serait vide).
+    const house = houseStickersEnabled() ? HOUSE_STICKERS : [];
+    const known = new Set(stickers.map((sticker) => sticker.id));
+    return NextResponse.json(
+      { stickers: [...house.filter((sticker) => !known.has(sticker.id)), ...stickers] },
+      { headers: NO_STORE },
+    );
   } catch (error) {
     // Démonstration forcée : pas de base, donc pas de catalogue. On sert
     // celui de la maison plutôt qu'une grille vide — sinon le sélecteur

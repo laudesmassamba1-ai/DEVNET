@@ -1,5 +1,6 @@
 import { Icon } from "@/components/Icon";
 import { usePwa } from "@/components/PwaManager";
+import { PermissionCenter } from "./PermissionCenter";
 
 export function PwaInstallSection() {
   const { installed, canInstall, isIos, updateReady, install, applyUpdate } = usePwa();
@@ -49,6 +50,22 @@ export function PwaInstallSection() {
           proposée automatiquement quand le navigateur le permet.
         </p>
       )}
+
+      {!isIos && (
+        <p className="mt-3 text-xs leading-relaxed text-chalk-3">
+          Version Android installable :{" "}
+          <a
+            href="/downloads/devnet.apk"
+            download="devnet.apk"
+            className="font-semibold text-signal underline underline-offset-2"
+          >
+            télécharger l&apos;APK
+          </a>
+          .
+        </p>
+      )}
+
+      <PermissionCenter />
 
       {updateReady && (
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line-2 pt-4">

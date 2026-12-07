@@ -2,11 +2,18 @@
  * Octets du média d'un statut.
  *
  * Même règle que la story : vivante pour tout le monde, ou visible par son
- * auteur. Le cache est **interdit** : `max-age=86400` laissait le navigateur
- * resservir un média après l'expiration de la story, donc après que le
- * serveur ait cessé de l'autoriser. Une réponse autorisée une fois ne doit
- * pas devenir une copie permanente.
+ * auteur.
+ *
+ * ## Cache court, pas cache interdit
+ *
+ * `no-store` obligeait chaque ouverture de story à retélécharger l'image :
+ * c'est la latence qu'on ressentait, et le même média était demandé deux
+ * fois (fond d'ambiance + image principale). Un cache **privé** de dix
+ * minutes suffit à rendre la deuxième lecture instantanée sans garder une
+ * copie après l'expiration : la story vit 24 h, la fenêtre est bornée, et
+ * l'ETag permet une revalidation gratuite (304) au-delà.
  */
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { StoriesRepositoryError } from "@/modules/stories";
 import { currentUserId } from "@/lib/api/server";
@@ -22,7 +29,7 @@ export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   const { id } = await context.params;
@@ -38,11 +45,20 @@ export async function GET(
     const mime = /^(image|video)\/[a-z0-9.+-]+$/i.test(media.mime)
       ? media.mime
       : "application/octet-stream";
+    // Le média d'une story ne change pas : son contenu identifie sa version.
+    const etag = `"${createHash("sha1").update(media.bytes).digest("hex")}"`;
+    const cacheHeaders = {
+      "Cache-Control": "private, max-age=600, stale-while-revalidate=300",
+      ETag: etag,
+    };
+    if (request.headers.get("if-none-match") === etag) {
+      return new Response(null, { status: 304, headers: cacheHeaders });
+    }
     return new Response(new Uint8Array(media.bytes), {
       headers: {
+        ...cacheHeaders,
         "Content-Type": mime,
         "Content-Length": String(media.bytes.length),
-        "Cache-Control": "private, no-store, max-age=0",
       },
     });
   } catch (error) {

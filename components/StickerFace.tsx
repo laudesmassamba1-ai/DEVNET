@@ -17,6 +17,7 @@ export function StickerFace({
   bg,
   assetId,
   builtin,
+  dataUrl,
   size,
   alt = "",
 }: {
@@ -27,6 +28,8 @@ export function StickerFace({
   assetId: string;
   /** Image embarquée (`public/stickers/<builtin>.svg`) — repli de démo. */
   builtin?: string;
+  /** Image locale d'un sticker créé en démonstration. */
+  dataUrl?: string;
   size: number;
   alt?: string;
 }) {
@@ -35,9 +38,11 @@ export function StickerFace({
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={
-          builtin
-            ? `/stickers/${encodeURIComponent(builtin)}.svg`
-            : `/api/stickers/${encodeURIComponent(assetId)}/asset`
+          dataUrl
+            ? dataUrl
+            : builtin
+              ? `/stickers/${encodeURIComponent(builtin)}.svg`
+              : `/api/stickers/${encodeURIComponent(assetId)}/asset`
         }
         alt={alt}
         width={size}

@@ -1203,6 +1203,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                   <MessageAttachmentButtons
                     disabled={!active || sending || uploadingMedia || Boolean(editingMessage)}
                     onGif={(gif) => void send({ kind: "gif", gif })}
+                    onSticker={(sticker) => void send({ kind: "sticker", stickerId: sticker.id })}
                     onMedia={attachMedia}
                     onVoice={attachVoice}
                   />

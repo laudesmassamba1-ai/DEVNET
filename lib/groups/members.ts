@@ -131,10 +131,17 @@ export async function removeMember(
 export async function deleteGroupMessage(
   messageId: string,
 ): Promise<{ error: string | null }> {
-  const { error } = await api
+  const { data, error } = await api
     .from("group_messages")
     .delete()
     .eq("id", messageId);
 
-  return { error: error?.message ?? null };
+  if (error) return { error: error.message };
+  // Le commentaire ci-dessus décrivait l'intention, pas le code : sans
+  // `return=representation`, une suppression refusée par la RLS
+  // ressemblait à un succès. Zéro ligne renvoyée est un refus.
+  if (Array.isArray(data) && data.length === 0) {
+    return { error: "Suppression impossible : ce message n'existe plus ou t'est refusé." };
+  }
+  return { error: null };
 }

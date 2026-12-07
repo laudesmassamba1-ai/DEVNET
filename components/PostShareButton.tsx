@@ -33,17 +33,12 @@ export function PostShareButton({
            Un fond propre n'en inversait que la moitié — le bouton restait
            gris sur du papier gris, le seul qui ne s'inversait pas. */
         onClick={() => setOpen(true)}
-        className="da-rempli inline-flex min-h-(--h-tap) items-center gap-1.5
-          rounded-(--radius-chip) px-3 text-chalk-3
-          active:translate-y-px"
+        title="Partager"
+        className="feed-post__act da-rempli inline-flex min-h-(--h-tap) items-center
+          justify-center gap-1.5 rounded-(--radius-chip) px-1.5
+          text-chalk-3 active:translate-y-px"
       >
-        <Icon name="share" size={18} strokeWidth={1.6} />
-        {/* Le mot accompagne l'icône comme sur les deux autres gestes :
-            une ligne d'actions dont un seul bouton n'a pas de libellé se
-            lit comme un bouton qui en manque. */}
-        <span aria-hidden="true" className="hidden text-12 sm:inline">
-          Partager
-        </span>
+        <Icon name="share" size={16} strokeWidth={1.6} />
       </button>
 
       <ShareSheet

@@ -27,7 +27,14 @@ export type PaintScene = {
   filterCss: string;
   /** Index dans `ZOOMS`, identique à celui de l'aperçu. */
   zoom: number;
+  /** Quarts de tour horaires, miroirs et choix de rognage. */
+  rotation?: number;
+  flipH?: boolean;
+  flipV?: boolean;
+  fit?: "cover" | "contain";
   layers: Layer[];
+  /** Images de stickers déjà décodées, indexées par `src`. */
+  stickerImages?: Map<string, HTMLImageElement>;
   /** Couleur résolue d'un index d'encre. */
   colorOf: (index: number) => string;
   /** Couleur de fond des pastilles, résolue. */
@@ -41,31 +48,49 @@ export function paintScene(context: CanvasRenderingContext2D, scene: PaintScene)
   paintBackground(context, scene);
   for (const layer of scene.layers) {
     if (layer.kind === "stroke") paintStroke(context, layer, scene);
-    else if (layer.kind === "sticker") paintSticker(context, layer);
+    else if (layer.kind === "sticker") paintSticker(context, layer, scene);
     else paintText(context, layer, scene);
   }
 }
 
 function paintBackground(context: CanvasRenderingContext2D, scene: PaintScene): void {
-  if (scene.image) {
-    const image = scene.image as HTMLImageElement;
-    const width = (image.naturalWidth || image.width) as number;
-    const height = (image.naturalHeight || image.height) as number;
-    const scale = Math.max(STAGE_W / width, STAGE_H / height) * (ZOOMS[scene.zoom] ?? 1);
-    const drawW = width * scale;
-    const drawH = height * scale;
-    // Le filtre est cuit dans les pixels : l'export ne dépend d'aucune
-    // propriété stockée hors du fichier.
-    context.filter = scene.filterCss;
-    context.drawImage(scene.image, (STAGE_W - drawW) / 2, (STAGE_H - drawH) / 2, drawW, drawH);
-    context.filter = "none";
-    return;
-  }
   const gradient = context.createLinearGradient(0, 0, STAGE_W, STAGE_H);
   gradient.addColorStop(0, scene.palette[0]);
   gradient.addColorStop(1, scene.palette[1]);
   context.fillStyle = gradient;
   context.fillRect(0, 0, STAGE_W, STAGE_H);
+
+  if (!scene.image) return;
+
+  const image = scene.image as HTMLImageElement;
+  const width = (image.naturalWidth || image.width) as number;
+  const height = (image.naturalHeight || image.height) as number;
+  if (width <= 0 || height <= 0) return;
+
+  // Une rotation d'un quart de tour échange les dimensions de la boîte à
+  // couvrir : une image 16:9 tournée doit couvrir une scène 9:16, donc on
+  // calcule l'échelle dans le repère **tourné**. C'est exactement ce que
+  // fait l'aperçu CSS, qui échange la largeur et la hauteur de la boîte.
+  const rotation = (((scene.rotation ?? 0) % 4) + 4) % 4;
+  const odd = rotation % 2 === 1;
+  const boxW = odd ? STAGE_H : STAGE_W;
+  const boxH = odd ? STAGE_W : STAGE_H;
+  const cover = Math.max(boxW / width, boxH / height);
+  const contain = Math.min(boxW / width, boxH / height);
+  const scale = (scene.fit === "contain" ? contain : cover) * (ZOOMS[scene.zoom] ?? 1);
+  const drawW = width * scale;
+  const drawH = height * scale;
+
+  context.save();
+  context.translate(STAGE_W / 2, STAGE_H / 2);
+  context.rotate((rotation * Math.PI) / 2);
+  context.scale(scene.flipH ? -1 : 1, scene.flipV ? -1 : 1);
+  // Le filtre est cuit dans les pixels : l'export ne dépend d'aucune
+  // propriété stockée hors du fichier.
+  context.filter = scene.filterCss;
+  context.drawImage(image, -drawW / 2, -drawH / 2, drawW, drawH);
+  context.filter = "none";
+  context.restore();
 }
 
 function paintStroke(
@@ -99,15 +124,30 @@ function paintStroke(
   context.restore();
 }
 
-function paintSticker(context: CanvasRenderingContext2D, layer: Extract<Layer, { kind: "sticker" }>): void {
-  const size = STICKER_SCALE * STAGE_W;
+function paintSticker(
+  context: CanvasRenderingContext2D,
+  layer: Extract<Layer, { kind: "sticker" }>,
+  scene: PaintScene,
+): void {
+  const size = STICKER_SCALE * STAGE_W * (layer.scale ?? 1);
+  const x = (layer.x / 100) * STAGE_W;
+  const y = (layer.y / 100) * STAGE_H;
+  const image = layer.src ? scene.stickerImages?.get(layer.src) : null;
+
   context.save();
-  context.font = `${Math.round(size)}px ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.shadowColor = "rgba(0,0,0,0.35)";
   context.shadowBlur = 12;
-  context.fillText(layer.glyph, (layer.x / 100) * STAGE_W, (layer.y / 100) * STAGE_H);
+
+  if (image) {
+    // Le sticker est un média : il est dessiné comme une image, pas comme
+    // un caractère. Un emoji ne se comporte ni comme l'un ni comme l'autre.
+    context.drawImage(image, x - size / 2, y - size / 2, size, size);
+  } else if (layer.glyph) {
+    context.font = `${Math.round(size)}px ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+    context.fillText(layer.glyph, x, y);
+  }
   context.restore();
 }
 

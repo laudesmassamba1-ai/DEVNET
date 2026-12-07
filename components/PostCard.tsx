@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "./Avatar";
 import { LinkPreviewCard } from "./LinkPreviewCard";
+import { MediaLightbox, type LightboxImage } from "./MediaLightbox";
+import { RemoteImage } from "./RemoteImage";
 import { natureDe } from "@/lib/ui/nature";
 import { CodeBlock } from "./CodeBlock";
 import { DiffBlock } from "./DiffBlock";
@@ -23,30 +25,12 @@ import { splitContent, splitSujet } from "@/lib/text";
 import { InlineExternalLink } from "@/components/InlineExternalLink";
 import type { PostWithAuthor } from "@/lib/types";
 
-/**
- * Les deux encre du signet.
- *
- * La classe de survol n'est **pas** écrite ici : l'aplat et l'encre du
- * survol sont décidés ensemble par `.da-rempli`, d'après `data-invert`.
- * Un bouton qui déclarerait sa couleur de survol à côté ferait deux
- * règles pour un seul geste — c'est là que les boutons devenaient
- * illisibles : l'une remplissait, l'autre ne recolorait pas.
- */
+/** Les deux encres du signet. `.da-rempli` décide ensemble l'aplat et
+ * l'encre du survol, d'après `data-invert` : aucune couleur locale ici. */
 const BOOKMARK = {
   on: "text-signal",
   off: "text-chalk-3",
 } as const;
-
-/**
- * Vidéo jointe à une publication.
- *
- * Deux détails font la différence entre « la vidéo ne se lance pas » et une
- * lecture immédiate : le fragment `#t=0.1` demande la première image au lieu
- * d'un rectangle noir tant qu'on n'a pas appuyé sur play (Safari n'affiche
- * rien sans lui), et un échec de décodage devient un message lisible — un
- * `.mov` en HEVC, courant sur iPhone, ne se lit ni dans Chrome ni dans
- * Firefox, et une zone noire ne dit pas pourquoi.
- */
 
 /**
  * Carte de post.
@@ -191,6 +175,7 @@ export function PostCard({
    * habituelle, et la barre ne garde que les gestes quotidiens.
    */
   const [menuOpen, setMenuOpen] = useState(false);
+  const [lightbox, setLightbox] = useState<LightboxImage | null>(null);
 
   /** Compositeur de citation propre à la carte : il existe sur tous les
    *  écrans qui rendent une carte, sans que chacun doive le câbler. */
@@ -475,15 +460,38 @@ export function PostCard({
             comme un GIF, jamais comme une image muette. */}
         {post.gif_url ? (
           <Motion role="scale">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={post.gif_url}
-              alt={post.gif_alt || "GIF joint à la publication"}
-              loading="lazy"
-              decoding="async"
-              className="mb-2.5 max-h-105 w-full rounded-(--radius-input)
-                border border-line-2 bg-surface-2 object-contain"
-            />
+            <button
+              type="button"
+              onClick={() =>
+                setLightbox({
+                  src: post.gif_url as string,
+                  alt: post.gif_alt || "GIF joint à la publication",
+                  caption: titre ?? undefined,
+                })
+              }
+              aria-label="Agrandir le GIF"
+              className="feed-post__media-open group relative mb-2.5 block w-full
+                cursor-zoom-in overflow-hidden rounded-(--radius-input)
+                border border-line-2 bg-surface-2"
+            >
+              <RemoteImage
+                src={post.gif_url}
+                alt={post.gif_alt || "GIF joint à la publication"}
+                loading="lazy"
+                decoding="async"
+                className="h-auto max-h-105 w-full object-contain"
+              />
+              <span
+                aria-hidden="true"
+                className="feed-post__media-zoom pointer-events-none absolute right-2.5 top-2.5
+                  inline-flex items-center gap-1.5 rounded-(--radius-chip) border border-line-3
+                  bg-void/80 px-2 py-1 text-11 font-medium text-chalk opacity-80
+                  transition-opacity group-hover:opacity-100"
+              >
+                <Icon name="search" size={12} />
+                Agrandir
+              </span>
+            </button>
           </Motion>
         ) : null}
 
@@ -497,15 +505,40 @@ export function PostCard({
             {post.media_type === "video" ? (
               <InlineVideo src={post.media_url} />
             ) : (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={post.media_url}
-                alt="Photo jointe à la publication"
-                loading="lazy"
-                decoding="async"
-                className="mb-2.5 max-h-105 w-full rounded-(--radius-input)
-                  border border-line-2 bg-surface-2 object-contain"
-              />
+              <button
+                type="button"
+                onClick={() =>
+                  setLightbox({
+                    src: post.media_url as string,
+                    alt: titre
+                      ? `Photo jointe — ${titre}`
+                      : "Photo jointe à la publication",
+                    caption: titre ?? undefined,
+                  })
+                }
+                aria-label="Agrandir la photo"
+                className="feed-post__media-open group relative mb-2.5 block w-full
+                  cursor-zoom-in overflow-hidden rounded-(--radius-input)
+                  border border-line-2 bg-surface-2"
+              >
+                <RemoteImage
+                  src={post.media_url}
+                  alt={titre ? `Photo jointe — ${titre}` : "Photo jointe à la publication"}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-auto max-h-105 w-full object-contain"
+                />
+                <span
+                  aria-hidden="true"
+                  className="feed-post__media-zoom pointer-events-none absolute right-2.5 top-2.5
+                    inline-flex items-center gap-1.5 rounded-(--radius-chip) border border-line-3
+                    bg-void/80 px-2 py-1 text-11 font-medium text-chalk opacity-80
+                    transition-opacity group-hover:opacity-100"
+                >
+                  <Icon name="search" size={12} />
+                  Agrandir
+                </span>
+              </button>
             )}
           </Motion>
         ) : null}
@@ -570,11 +603,14 @@ export function PostCard({
               /* L'encre et l'aplat du survol se décident ensemble, dans
                  `.da-rempli` : ce bouton ne déclare donc pas sa couleur de
                  survol, il déclare seulement ce qu'il est — neutre. */
-              className={`${ACTION} da-rempli text-chalk-3`}
+              className={`${ACTION} feed-post__act--reply da-rempli text-chalk-3`}
             >
               <Icon name="comment" size={15} strokeWidth={1.7} />
               <span aria-hidden="true" className="hidden text-12 sm:inline">
-                Commenter
+                Répondre
+              </span>
+              <span aria-hidden="true" className="tnum text-11 text-chalk-4">
+                {comments}
               </span>
             </button>
 
@@ -597,11 +633,8 @@ export function PostCard({
               className={`${ACTION} da-rempli ${reposted ? "text-signal" : "text-chalk-3"}`}
             >
               <Motion key={String(reposted)} role="pop" as="span" delay={0}>
-                <Icon name="repost" size={15} strokeWidth={1.7} />
+                <Icon name="repost" size={16} strokeWidth={1.7} />
               </Motion>
-              <span aria-hidden="true" className="hidden text-12 sm:inline">
-                {reposted ? "Republié" : "Republier"}
-              </span>
             </button>
           </div>
           <div className="ml-auto flex flex-wrap items-center">
@@ -619,7 +652,7 @@ export function PostCard({
                  porter : la teintée tant que le bouton est enclenché, celle
                  de la page sinon — c'est l'inversion, pas une couleur locale. */
               data-invert={bookmarked ? "mark" : "neutral"}
-              className={`${ACTION} da-rempli $BOOKMARK[bookmarked ? "on" : "off"]`}
+              className={`${ACTION} da-rempli ${BOOKMARK[bookmarked ? "on" : "off"]}`}
             >
               <Motion key={String(bookmarked)} role="pop" as="span" delay={0}>
                 <Icon
@@ -629,9 +662,6 @@ export function PostCard({
                   strokeWidth={1.7}
                 />
               </Motion>
-              <span aria-hidden="true" className="hidden text-12 sm:inline">
-                Enregistrer
-              </span>
             </button>
 
             <PostShareButton
@@ -761,6 +791,8 @@ export function PostCard({
           onClose={() => setQuoteOpen(false)}
           onQuoted={onQuoted}
         />
+
+        <MediaLightbox image={lightbox} onClose={() => setLightbox(null)} />
       </div>
     </article>
   );

@@ -5,7 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Icon, type IconName } from "./Icon";
 import { BottomNav } from "./BottomNav";
-import { FloatingDock } from "./FloatingDock";
 import { Loading } from "./Avatar";
 import { Logo } from "./Logo";
 import { Motion } from "./Motion";
@@ -56,11 +55,10 @@ function isTypingTarget(el: HTMLElement): boolean {
  * - En dessous de 880 px : la colonne unique. Onglet de titre en haut,
  *   contenu, onglets en bas, ligne d'état — la disposition qu'on
  *   attend d'un mobile.
- * - Au-dessus : **aucune colonne de navigation** — le dock flottant
- *   (`FloatingDock`) est centré en bas de l'écran, masqué par défaut,
- *   et n'apparaît que lorsqu'on l'appelle. Le contenu occupe 100 % de
- *   la largeur : c'est la disposition d'un éditeur de code, où chaque
- *   colonne permanente est une colonne perdue.
+ * - Au-dessus : **aucune colonne de navigation** — la barre haute porte
+ *   les quatre sections (Fil, Projets, Groupes, Messages), et le contenu
+ *   occupe 100 % de la largeur restante : c'est la disposition d'un
+ *   éditeur de code, où chaque colonne permanente est une colonne perdue.
  *
  * Le basculement passe par une requête média et non par un rendu
  * différent : le DOM doit rester unique, sinon on perd l'état, le focus et
@@ -249,9 +247,8 @@ export function AppShell({
 
   return (
     <StatusProvider>
-      {/* La navigation de bureau est un dock flottant centré en bas : aucune
-          colonne permanente — l'éditeur de code récupère 100 % de la largeur,
-          et le dock ne remonte que lorsqu'on l'appelle. */}
+      {/* La navigation de bureau vit dans la barre haute : aucune colonne
+          permanente — l'éditeur de code récupère 100 % de la largeur. */}
       <div className={desktop ? "min-h-[calc(100dvh-var(--h-banner,0px))]" : ""}>
         <div className="min-w-0 flex-1">
           <header
@@ -471,15 +468,6 @@ export function AppShell({
           </>
         )}
 
-        {/* Le dock de bureau : rendu une seule fois, hors du flux — fixé au
-            bas, centré, au-dessus de tout le contenu (z-50). Sur mobile et
-            petit écran, la barre d'onglets continue de porter la
-            navigation. Dans la DA, il se retire : la colonne de gauche
-            porte déjà les sections et la porte d'écriture, et le dock
-            repassait par-dessus le pied de cette colonne. */}
-        {desktop && !daFrame && (
-          <FloatingDock isAdmin={profile?.is_admin === true} />
-        )}
       </div>
     </StatusProvider>
   );

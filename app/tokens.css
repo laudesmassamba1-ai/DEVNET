@@ -42,6 +42,10 @@
 
 :root,
 [data-theme="dark"] {
+  /* L'encre des surfaces plein écran (lecteur de stories, éditeur de
+     statuts). Elle ne suit pas le thème : ces écrans sont toujours sombres,
+     et la barre système doit s'y fondre. */
+  --chrome-ink: #09090b;
   /* ── L'échelle de la charte, posée une seule fois ─────────────
      Le contrat de `app/tokens.css` : la matière commune vit dans le bloc
      sombre ; chaque bloc de thème ne redit que la lecture des rôles. La

@@ -43,6 +43,14 @@ export type PushPayload = {
   url?: string;
   /** Remplace une notification du même sujet au lieu de l'empiler. */
   tag?: string;
+  /**
+   * Ce que la bannière annonce. Un appel n'est pas un message : le service
+   * worker le garde à l'écran et lui donne un vibreur long, au lieu de le
+   * laisser s'effacer comme une alerte de lecture.
+   */
+  kind?: "message" | "activity" | "call";
+  /** Identifiant de l'appel, pour que « Refuser » agisse sans ouvrir l'app. */
+  callId?: string;
 };
 
 type SubscriptionRow = {
@@ -190,6 +198,8 @@ export async function sendPushToUsers(
     body: payload.body,
     url: payload.url ?? "/messages",
     tag: payload.tag,
+    kind: payload.kind ?? "message",
+    callId: payload.callId,
   });
 
   const expired: string[] = [];

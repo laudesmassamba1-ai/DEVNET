@@ -17,16 +17,11 @@ import { focusOnMount } from "@/lib/focus-on-mount";
  * « aucun résultat » (la recherche est simplement vide). Les confondre
  * ferait chercher un problème réseau là où il manque une variable
  * d'environnement.
+ *
+ * Le contenu est séparé de la feuille : le sélecteur unifié stickers /
+ * GIF l'affiche dans son propre onglet, sans empiler deux feuilles.
  */
-export function GifPicker({
-  open,
-  onClose,
-  onPick,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onPick: (gif: Gif) => void;
-}) {
+export function GifPickerContent({ onPick }: { onPick: (gif: Gif) => void }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Gif[]>([]);
   const [provider, setProvider] = useState<GifProvider>("tenor");
@@ -47,11 +42,9 @@ export function GifPicker({
       height: 0,
     });
     setDirectUrl("");
-    onClose();
   }
 
   useEffect(() => {
-    if (!open) return;
     const controller = new AbortController();
     // Anti-rebond : une requête par pause de frappe, pas par touche.
     const timer = setTimeout(() => {
@@ -74,10 +67,10 @@ export function GifPicker({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [open, query]);
+  }, [query]);
 
   return (
-    <Sheet open={open} onClose={onClose} title="Choisir un GIF" stacked>
+    <>
       <input
         value={query}
         onChange={(event) => setQuery(event.target.value)}
@@ -145,10 +138,7 @@ export function GifPicker({
               <li key={gif.id}>
                 <button
                   type="button"
-                  onClick={() => {
-                    onPick(gif);
-                    onClose();
-                  }}
+                  onClick={() => onPick(gif)}
                   aria-label={`Choisir le GIF : ${gif.alt}`}
                   className="block w-full overflow-hidden rounded-(--radius-input)
                     border border-line-2 bg-surface-2 transition-[border-color,transform]
@@ -198,6 +188,27 @@ export function GifPicker({
           </button>
         </div>
       </div>
+    </>
+  );
+}
+
+export function GifPicker({
+  open,
+  onClose,
+  onPick,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onPick: (gif: Gif) => void;
+}) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Choisir un GIF" stacked>
+      <GifPickerContent
+        onPick={(gif) => {
+          onPick(gif);
+          onClose();
+        }}
+      />
     </Sheet>
   );
 }

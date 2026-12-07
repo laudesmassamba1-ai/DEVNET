@@ -33,15 +33,17 @@ export const PAGE_SWIPE_PX = 70;
  * un noir plat et une boîte grise derrière les mots. Une teinte tirée de
  * l'identifiant donne un fond stable (le même à chaque ouverture) sans
  * ajouter une colonne en base.
+ *
+ * Les fonds colorés de l'éditeur sont admissibles : la scène texte pose
+ * un voile sombre et une texture par-dessus, ce qui garde le texte blanc
+ * lisible tout en donnant à chaque statut sa couleur. Les deux fonds
+ * monochromes restent réservés à l'éditeur, où l'auteur les choisit.
  */
 export function storyTint(id: string): number {
-  // Seuls les fonds sombres : le texte d'un statut est blanc, et un
-  // dégradé clair le rendait illisible — deux fois invisible, une fois
-  // sur le fond, une fois sur le mot.
-  const dark = [1, 3, 5, 7];
+  const tints = [2, 3, 4, 5, 6, 8];
   let hash = 0;
   for (let index = 0; index < id.length; index += 1) {
     hash = (hash * 31 + id.charCodeAt(index)) % 997;
   }
-  return dark[hash % dark.length];
+  return tints[hash % tints.length];
 }

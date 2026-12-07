@@ -40,16 +40,20 @@ export function PostOwnerTools({
       {/* Suppression.
           La confirmation ne vit pas dans une modale : une modale
           masquerait le fil pour demander de confirmer un effacement
-          dont on voit déjà l'objet. Le contexte est ce qui rend la
-          décision facile, et la barre est déjà là, sous la carte. */}
+          dont on voit déjà l'objet. Elle est **fixe**, au-dessus de la
+          barre de navigation : posée en fin de liste, elle tombait hors
+          écran dès que le fil dépassait une hauteur d'écran, et le clic
+          sur « Supprimer » semblait ne rien faire. */}
       {pendingDelete && (
         <div
           role="alertdialog"
           aria-label="Confirmer la suppression"
-          className="mx-(--gutter) mb-3 flex flex-wrap items-center gap-2 border
-            border-danger bg-surface px-3.5 py-3 text-13 text-chalk shadow-sh-1"
+          className="fixed inset-x-3 bottom-[calc(var(--h-bottomnav)+var(--space-md))]
+            z-(--z-toast) mx-auto flex w-auto max-w-[560px] flex-wrap items-center gap-2
+            border border-danger bg-surface px-3.5 py-3 text-13 text-chalk shadow-sh-2
+            sm:bottom-(--space-lg)"
         >
-          <Icon name="trash" size={14} className="text-danger" />
+          <Icon name="trash" size={14} className="shrink-0 text-danger" />
           <span className="mr-auto">
             Supprimer cette publication ? Ses commentaires et ses votes partent avec.
           </span>

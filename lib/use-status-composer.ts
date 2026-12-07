@@ -24,6 +24,7 @@ import {
   type History,
   type Layer,
   type Snapshot,
+  type StickerLayer,
   type TextLayer,
 } from "@/lib/status-editor-model";
 import type { Gif } from "@/lib/gifs";
@@ -51,6 +52,14 @@ export function useStatusComposer(options: {
   const [penColor, setPenColor] = useState<number>(PEN_COLORS[0]);
   const [penWidth, setPenWidth] = useState(1);
   const [audience, setAudience] = useState<StoryAudience>("public");
+  /**
+   * Lien cliquable du statut.
+   *
+   * Il vit dans la **légende**, pas dans un calque : un calque est gravé
+   * dans l'image exportée, donc un lien y serait visible mais mort. La
+   * légende, elle, est rendue par le lecteur sous forme de puce `<a>`.
+   */
+  const [link, setLink] = useState("");
   const [gif, setGif] = useState<Gif | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [source, setSource] = useState<Source | null>(() => {
@@ -96,8 +105,8 @@ export function useStatusComposer(options: {
     setStickersOpen(false);
   }
 
-  function addSticker(glyph: string) {
-    const { layers, id } = addStickerLayer(snapshot.layers, glyph);
+  function addSticker(sticker: { glyph?: string; src?: string; name?: string }) {
+    const { layers, id } = addStickerLayer(snapshot.layers, sticker);
     setLayers(layers);
     setSelectedId(id);
     setStickersOpen(false);
@@ -113,6 +122,11 @@ export function useStatusComposer(options: {
   function patchSelectedText(patch: Partial<TextLayer>) {
     if (!selectedText) return;
     setLayers(updateLayer(snapshot.layers, selectedText.id, patch));
+  }
+
+  function patchSelectedSticker(patch: Partial<StickerLayer>) {
+    if (selected?.kind !== "sticker") return;
+    setLayers(updateLayer(snapshot.layers, selected.id, patch));
   }
 
   /** Démarre un tracé : `apply` ne sert pas, le geste est clos au relâchement. */
@@ -199,7 +213,8 @@ export function useStatusComposer(options: {
     selectedId, setSelectedId, selected, selectedText, editingId, setEditingId,
     drawing, setDrawing, stickersOpen, setStickersOpen, penColor, setPenColor,
     penWidth, setPenWidth, audience, setAudience,
-    addText, addSticker, removeSelected, patchSelectedText,
+    link, setLink,
+    addText, addSticker, removeSelected, patchSelectedText, patchSelectedSticker,
     startStroke, extendStroke, dragTo, typeText, finishText, endGesture,
     replaceSource,
     undo: () => setHistory((h) => undo(h)),

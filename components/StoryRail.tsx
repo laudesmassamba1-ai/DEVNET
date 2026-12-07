@@ -133,7 +133,7 @@ export function StoryRail({
                     Lue deux fois, elle s'entendrait « K vous ». */}
                 <span
                   aria-hidden="true"
-                  className="flex size-full items-center justify-center rounded-[var(--radius-pill)] bg-page"
+                  className="flex size-full items-center justify-center overflow-hidden rounded-[var(--radius-pill)] bg-page"
                 >
                   <Avatar
                     name={mine?.author?.prenom ?? "moi"}

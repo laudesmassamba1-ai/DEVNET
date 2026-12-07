@@ -197,6 +197,12 @@ export class RestQueryBuilder<T = DynamicRow> implements PromiseLike<QueryResult
 
   delete(): this {
     this.method = "DELETE";
+    // Une suppression doit dire **ce qu'elle a supprimé**. Sans
+    // `return=representation`, PostgREST répond 204 même quand la RLS
+    // n'a touché aucune ligne : l'écran annonçait alors un succès sur
+    // un refus silencieux, et il fallait recharger pour découvrir que
+    // le message ou le post était toujours là.
+    this.returning = true;
     return this;
   }
 

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { GifPicker } from "./GifPicker";
 import { Icon } from "./Icon";
+import { StickerGifPicker } from "./StickerGifPicker";
 import { OfflineVideoButton } from "./OfflineVideoButton";
 import { StickerFace } from "./StickerFace";
 import { VoiceNoteButton } from "./VoiceNoteButton";
@@ -19,40 +19,42 @@ import type { RecordedNote } from "@/lib/voice/note";
  * pas un document. Le bouton a la même cible de 44 px que le reste du
  * composeur.
  *
- * Le sélecteur de stickers a été retiré : la rangée d'accessoires du
- * composeur n'en montre plus que l'essentiel. Les messages qui en
- * contiennent déjà restent lisibles (`MessageAttachmentView`) — on
- * retire la possibilité d'en envoyer, pas les conversations existantes.
+ * Un seul bouton ouvre les stickers **et** les GIF : ce sont deux
+ * matières du même geste, et deux boutons obligeaient à deviner lequel
+ * ouvre quoi. Les stickers sont réels — une image du catalogue, jamais
+ * un emoji déguisé.
  */
 export function MessageAttachmentButtons({
   disabled = false,
   onGif,
+  onSticker,
   onMedia,
   onVoice,
 }: {
   disabled?: boolean;
   onGif: (gif: Gif) => void;
+  onSticker?: (sticker: StickerRowView) => void;
   /** Le fichier est téléversé par l'appelant, qui connaît le destinataire. */
   onMedia?: (file: File) => void;
   /** Note vocale mesurée : l'appelant téléverse le fichier et garde la forme. */
   onVoice?: (note: RecordedNote) => void;
 }) {
-  const [gifOpen, setGifOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setGifOpen(true)}
+        onClick={() => setPickerOpen(true)}
         disabled={disabled}
-        aria-label="Envoyer un GIF"
+        aria-label="Envoyer un sticker ou un GIF"
         aria-haspopup="dialog"
-        title="Envoyer un GIF"
+        title="Stickers et GIFs"
         className="message-attach message-attach--gif mo-press flex size-(--h-input) shrink-0 items-center
           justify-center rounded-(--radius-pill) border border-line-3 bg-surface
           text-chalk-4 transition-colors hover:text-signal disabled:opacity-40"
       >
-        <Icon name="gif" size={18} strokeWidth={1.8} />
+        <Icon name="sticker" size={18} strokeWidth={1.8} />
       </button>
 
       {onMedia && (
@@ -82,7 +84,12 @@ export function MessageAttachmentButtons({
 
       {onVoice && <VoiceNoteButton disabled={disabled} onRecorded={onVoice} />}
 
-      <GifPicker open={gifOpen} onClose={() => setGifOpen(false)} onPick={onGif} />
+      <StickerGifPicker
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onGif={onGif}
+        onSticker={(sticker) => onSticker?.(sticker)}
+      />
     </>
   );
 }
@@ -158,6 +165,7 @@ export function MessageAttachmentView({
           bg={sticker.bg}
           assetId={sticker.id}
           builtin={sticker.builtin}
+          dataUrl={sticker.dataUrl}
           size={96}
           alt={`Sticker ${sticker.name}`}
         />

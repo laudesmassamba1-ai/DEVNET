@@ -117,10 +117,19 @@ export async function updatePost(
 /**
  * Supprime un post. La RLS (`posts_delete`) n'autorise que son auteur,
  * donc un échec ici signifie « pas le vôtre », pas « le réseau est tombé ».
+ *
+ * Postgres cache les lignes que la RLS refuse au lieu de lever une
+ * erreur : la requête peut donc réussir en supprimant zéro ligne. On
+ * demande la représentation et on traite ce cas comme un refus — sinon
+ * l'écran affiche « Post supprimé » sur une publication toujours en base.
  */
 export async function deletePost(postId: string): Promise<{ error: string | null }> {
-  const { error } = await api.from("posts").delete().eq("id", postId);
-  return { error: error?.message ?? null };
+  const { data, error } = await api.from("posts").delete().eq("id", postId);
+  if (error) return { error: error.message };
+  if (Array.isArray(data) && data.length === 0) {
+    return { error: "Suppression impossible : cette publication ne t'appartient pas ou n'existe plus." };
+  }
+  return { error: null };
 }
 
 /* ── Likes ───────────────────────────────────────────────────────── */
