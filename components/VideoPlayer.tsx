@@ -162,7 +162,13 @@ export function VideoPlayer({
   useEffect(() => {
     const onFsChange = () => setFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", onFsChange);
-    return () => document.removeEventListener("fullscreenchange", onFsChange);
+    /* Vieux WebKit : l'événement porte le même nom, préfixé. Sans lui,
+       le bouton croit toujours être en plein écran. */
+    document.addEventListener("webkitfullscreenchange", onFsChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFsChange);
+      document.removeEventListener("webkitfullscreenchange", onFsChange);
+    };
   }, []);
 
   // La mini-fenêtre suit son propre état : entrée, sortie, ou fermeture
@@ -310,12 +316,27 @@ export function VideoPlayer({
 
     /* Dans l'application de bureau, le plein écran est celui de la
        **fenêtre** : WebKitGTK refuse de mettre un élément de page plein
-       écran, et le bouton semblait ne rien faire. */
+       écran, et le bouton semblait ne rien faire. Si la commande échoue,
+       la chaîne retombe sur le plein écran d'élément puis sur celui de la
+       vidéo — jamais sur un clic sans effet. */
     if (isDesktop()) {
-      void setWindowFullscreen(!fullscreen).then((done) => {
-        if (done) setFullscreen((value) => !value);
-        else native();
-      });
+      void setWindowFullscreen(!fullscreen)
+        .then((done) => {
+          if (done) {
+            setFullscreen((value) => !value);
+          } else if (typeof shell.requestFullscreen === "function") {
+            void shell.requestFullscreen().catch(native);
+          } else {
+            native();
+          }
+        })
+        .catch(() => {
+          if (typeof shell.requestFullscreen === "function") {
+            void shell.requestFullscreen().catch(native);
+          } else {
+            native();
+          }
+        });
       return;
     }
 
