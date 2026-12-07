@@ -21,6 +21,12 @@
  * `notificationState()` dit la vérité à l'écran de réglages.
  */
 
+/* Le bureau (coquille Tauri) apporte ce que le navigateur ne donne pas :
+   notifications natives meme fenetre fermee, badge de la barre des
+   taches. Sur le web, `isDesktop()` est faux et ces deux fonctions
+   retombent sur les API du navigateur, sans branche morte a l'ecran. */
+import { isDesktop, notifyNative, setTaskbarBadge } from "@/lib/desktop";
+
 const BADGE_SUPPORTED = typeof navigator !== "undefined" && "setAppBadge" in navigator;
 
 type NavigatorWithBadge = Navigator & {
@@ -30,6 +36,10 @@ type NavigatorWithBadge = Navigator & {
 
 /** Met à jour le chiffre de l'icône. Zéro retire le badge. */
 export async function syncBadge(count: number): Promise<void> {
+  if (isDesktop()) {
+    await setTaskbarBadge(count);
+    return;
+  }
   if (!BADGE_SUPPORTED) return;
   const nav = navigator as NavigatorWithBadge;
   try {
@@ -42,11 +52,16 @@ export async function syncBadge(count: number): Promise<void> {
 
 /** Les notifications sont-elles demandables sur cet appareil ? */
 export function notificationsSupported(): boolean {
+  if (isDesktop()) return true;
   return typeof window !== "undefined" && "Notification" in window;
 }
 
 /** État courant, sans jamais demander la permission. */
 export function notificationState(): "unsupported" | "default" | "granted" | "denied" {
+  // La permission des notifications de bureau est celle du système : la
+  // coquille n'en demande jamais une autre, et son refus est un refus
+  // de la machine entière que le web ne saurait pas lire.
+  if (isDesktop()) return "granted";
   if (!notificationsSupported()) return "unsupported";
   return Notification.permission as "default" | "granted" | "denied";
 }
@@ -56,6 +71,7 @@ export function notificationState(): "unsupported" | "default" | "granted" | "de
  * une demande faite au chargement, et iOS ne pose même pas la question.
  */
 export async function requestNotifications(): Promise<NotificationPermission | "unsupported"> {
+  if (isDesktop()) return "granted";
   if (!notificationsSupported()) return "unsupported";
   try {
     return await Notification.requestPermission();
@@ -76,6 +92,13 @@ export async function showNotification(input: {
   url?: string;
 }): Promise<void> {
   if (notificationState() !== "granted") return;
+  // Sur le bureau, la bannière est celle du gestionnaire de notifications
+  // du système : elle survit à la fermeture de la fenêtre et ne dépend
+  // d'aucun service worker.
+  if (isDesktop()) {
+    await notifyNative(input.title, input.body);
+    return;
+  }
   const options: NotificationOptions & { renotify?: boolean } = {
     body: input.body,
     // Une notification de message remplace celle du même tag : dix
@@ -138,6 +161,9 @@ async function pushConfig(): Promise<{ configured: boolean; publicKey: string | 
 }
 
 export async function subscribeToPush(): Promise<PushState> {
+  // Le push web n'existe pas dans la coquille : les notifications du
+  // bureau passent par le système, pas par un abonnement au serveur.
+  if (isDesktop()) return "unsupported";
   if (!notificationsSupported() || !("serviceWorker" in navigator)) return "unsupported";
   if (notificationState() !== "granted") return "denied";
 
@@ -168,6 +194,7 @@ export async function subscribeToPush(): Promise<PushState> {
 }
 
 export async function unsubscribeFromPush(): Promise<PushState> {
+  if (isDesktop()) return "unsupported";
   if (!("serviceWorker" in navigator)) return "unsupported";
   try {
     const registration = await navigator.serviceWorker.ready;
@@ -193,6 +220,7 @@ export async function unsubscribeFromPush(): Promise<PushState> {
  * délai de garde, la bannière des réglages attendait indéfiniment.
  */
 export async function currentPushState(): Promise<PushState> {
+  if (isDesktop()) return "unsupported";
   if (!("serviceWorker" in navigator)) return "unsupported";
   const config = await pushConfig();
   if (!config.configured) return "unsupported";

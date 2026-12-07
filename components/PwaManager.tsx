@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -97,6 +97,11 @@ function getIos() {
   );
 }
 
+/** Android : même détection serveur, jamais de `navigator` au rendu. */
+export function isAndroidClient() {
+  return typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
+}
+
 function getServerIos() {
   return false;
 }
@@ -144,6 +149,7 @@ export function usePwa(): PwaContextValue {
 
 export function PwaManager({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const mounted = useSyncExternalStore(subscribeNoop, getMounted, getServerMounted);
   const standalone = useSyncExternalStore(
     subscribeStandalone,
@@ -294,26 +300,20 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
     const permission = notificationState();
     if (permission !== "default" && permission !== "granted") return;
 
+    /* La bannière ne dépend pas de l'état du push : une permission
+       encore vierge autorise déjà les alertes locales, et c'est elle
+       qu'on vient demander. Attendre une réponse serveur pouvait la
+       taire indéfiniment quand le service worker tardait. L'état du
+       push est donc lu en parallèle, seulement pour choisir le libellé. */
+    const timer = window.setTimeout(() => setNotifyReady(true), PWA_NOTIFY_PROMPT_MS);
     let alive = true;
-    let timer: number | undefined;
     void currentPushState().then((state) => {
-      if (!alive) return;
-      setPushState(state);
-      // « off » signifie : le serveur a des clés VAPID, l'appareil peut
-      // s'abonner, mais la personne n'a pas encore dit oui. Même quand
-      // l'abonnement serveur n'est pas configuré (« unsupported »), une
-      // permission encore vierge mérite d'être demandée : elle autorise
-      // déjà les alertes locales et évitera un refus plus tard. Le bouton
-      // ne ment pas pour autant — il demande la permission, pas un push
-      // que le serveur ne sait pas encore envoyer.
-      if (state === "off" || (state === "unsupported" && permission === "default")) {
-        timer = window.setTimeout(() => setNotifyReady(true), PWA_NOTIFY_PROMPT_MS);
-      }
+      if (alive) setPushState(state);
     });
 
     return () => {
       alive = false;
-      if (timer) window.clearTimeout(timer);
+      window.clearTimeout(timer);
     };
   }, [mounted, online, notifyDismissed, pathname]);
 
@@ -444,11 +444,11 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
     !showInstall &&
     !notifyDismissed &&
     notifyReady &&
-    // Deux situations seulement : la permission est acquise mais l'appareil
-    // n'est pas abonné au push, ou le serveur n'a pas de clé et la personne
-    // n'a jamais été invitée. Aucun autre cas ne mérite une bannière.
-    (pushState === "off" ||
-      (pushState === "unsupported" && notificationState() === "default")) &&
+    // Deux situations seulement : la personne n'a jamais été invitée, ou
+    // elle a accepté les alertes locales sans que l'appareil soit abonné
+    // au push. Un refus explicite ne se redemande pas.
+    (notificationState() === "default" ||
+      (notificationState() === "granted" && pushState === "off")) &&
     !PUBLIC_PAGES.has(pathname);
 
   return (
@@ -492,7 +492,7 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
             label: "Réglages",
             onClick: () => {
               dismissNotify();
-              window.location.assign("/settings#autorisations");
+              router.push("/settings#autorisations");
             },
           }}
         />

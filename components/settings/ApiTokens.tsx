@@ -185,7 +185,7 @@ export function ApiTokens() {
                   <span className="block text-xs font-semibold text-chalk">
                     {scope.label}
                   </span>
-                  <span className="mt-0.5 block text-11 text-chalk-3">
+                  <span className="mt-0.5 block text-12 text-chalk-3">
                     {disabled ? "Réservé aux administrateurs." : scope.description}
                   </span>
                 </span>

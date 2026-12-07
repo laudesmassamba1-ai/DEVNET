@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { highlight, normalizeLang, toLines } from "@/lib/highlight";
+import { CodeViewer } from "@/components/CodeViewer";
 import { Icon } from "@/components/Icon";
 import { Kbd } from "@/components/ui/Kbd";
 import { useToast } from "@/components/Toast";
@@ -67,6 +68,8 @@ export function CodeBlock({
 }) {
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  /* La vue complète : tout le code, défilable dans les deux sens. */
+  const [viewer, setViewer] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [more, setMore] = useState(false);
   const toast = useToast();
@@ -139,6 +142,21 @@ useEffect(() => () => controllerRef.current?.abort(), []);
   const lines = useMemo(() => toLines(highlight(code, key)), [code, key]);
   const isFolded = lines.length > COLLAPSE_AFTER && !expanded;
   const visibleLines = isFolded ? lines.slice(0, COLLAPSE_AFTER) : lines;
+  /** Le bloc du fil montre un extrait ; le clic ouvre le code entier. */
+  const truncated = isFolded || more;
+
+  const openViewer = useCallback(
+    (event: React.MouseEvent) => {
+      // Un clic dans le code ne doit pas remonter à la carte de
+      // publication, qui l'entendrait comme « ouvrir ce post ».
+      event.stopPropagation();
+      if (!truncated) return;
+      // Du texte sélectionné, c'est une prise, pas une demande d'écran.
+      if (window.getSelection?.()?.toString()) return;
+      setViewer(true);
+    },
+    [truncated],
+  );
 
   const copy = useCallback(() => {
     if (!navigator.clipboard?.writeText) {
@@ -162,6 +180,7 @@ useEffect(() => () => controllerRef.current?.abort(), []);
   const headText = dark ? "text-chalk/70" : "text-chalk-2";
 
   return (
+    <>
     <figure
       data-code-variant={variant}
       className="mb-1 overflow-hidden rounded-(--radius-card) border
@@ -180,6 +199,20 @@ useEffect(() => () => controllerRef.current?.abort(), []);
 
         <span className="ml-auto flex items-center gap-1">
           
+          {truncated && (
+            <button
+              type="button"
+              onClick={() => setViewer(true)}
+              aria-label="Voir tout le code"
+              title="Voir tout le code"
+              className="inline-flex min-h-(--h-tap) items-center gap-1 border-(--bw-thin)
+                border-transparent px-1.5 text-chalk-2 transition-colors
+                hover:border-line-3 hover:text-chalk"
+            >
+              <Icon name="expand" size={11} strokeWidth={2} />
+              <span className="label-micro text-12">Tout</span>
+            </button>
+          )}
           {lines.length > COLLAPSE_AFTER && (
             <button
               type="button"
@@ -256,8 +289,9 @@ useEffect(() => () => controllerRef.current?.abort(), []);
           reste exactement ce qu'il était — pleine largeur. */}
       <div className={canRun ? "da-codegrid" : undefined}>
       <div
-        className={(canRun ? "da-codegrid__code " : "") + "da-code-scroll overflow-auto" + (more ? " da-code-scroll--more" : "")}
+        className={(canRun ? "da-codegrid__code " : "") + "da-code-scroll overflow-auto" + (more ? " da-code-scroll--more" : "") + (truncated ? " cursor-zoom-in" : "")}
           ref={scrollRef}
+        onClick={openViewer}
         tabIndex={0}
         role="region"
         /* La zone défilante doit un nom UNIQUE : deux blocs `role="region"`
@@ -344,5 +378,15 @@ useEffect(() => () => controllerRef.current?.abort(), []);
       )}
       </div>
     </figure>
+
+    {/* Le code entier, hors du fil : deux défilements, rien de coupé. */}
+    <CodeViewer
+      open={viewer}
+      onClose={() => setViewer(false)}
+      code={code}
+      lang={lang}
+      filename={filename}
+    />
+    </>
   );
 }

@@ -33,6 +33,19 @@ export function PermissionCenter() {
     camera: "idle",
   });
   const [offlineReady, setOfflineReady] = useState<boolean | null>(null);
+  // Une permission peut être accordée hors de cette page (bannière, réglages
+  // du navigateur) : on relit l'état réel à chaque fois qu'on y revient.
+  const [probe, setProbe] = useState(0);
+
+  useEffect(() => {
+    const enter = () => setProbe((n) => n + 1);
+    window.addEventListener("focus", enter);
+    document.addEventListener("visibilitychange", enter);
+    return () => {
+      window.removeEventListener("focus", enter);
+      document.removeEventListener("visibilitychange", enter);
+    };
+  }, []);
 
   useEffect(() => {
     setPermission(notificationState());
@@ -44,7 +57,7 @@ export function PermissionCenter() {
         .then((keys) => setOfflineReady(keys.some((key) => key.startsWith("devnet"))))
         .catch(() => setOfflineReady(false));
     }
-  }, []);
+  }, [probe]);
 
   async function enableNotifications() {
     setBusy(true);
@@ -164,7 +177,7 @@ export function PermissionCenter() {
                 type="button"
                 onClick={() => void askMedia("micro")}
                 disabled={media.micro === "asking"}
-                className="rounded-[var(--radius-chip)] border border-line-3 px-2.5 py-2 text-11 font-semibold text-chalk-2 disabled:opacity-50"
+                className="rounded-[var(--radius-chip)] border border-line-3 px-3 py-2 text-12 font-semibold text-chalk-2 disabled:opacity-50"
               >
                 {media.micro === "ok" ? "Micro ✓" : media.micro === "error" ? "Micro refusé" : "Micro"}
               </button>
@@ -172,7 +185,7 @@ export function PermissionCenter() {
                 type="button"
                 onClick={() => void askMedia("camera")}
                 disabled={media.camera === "asking"}
-                className="rounded-[var(--radius-chip)] border border-line-3 px-2.5 py-2 text-11 font-semibold text-chalk-2 disabled:opacity-50"
+                className="rounded-[var(--radius-chip)] border border-line-3 px-3 py-2 text-12 font-semibold text-chalk-2 disabled:opacity-50"
               >
                 {media.camera === "ok" ? "Caméra ✓" : media.camera === "error" ? "Caméra refusée" : "Caméra"}
               </button>

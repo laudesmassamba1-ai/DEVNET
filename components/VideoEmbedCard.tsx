@@ -59,6 +59,8 @@ export function VideoEmbedCard({
           title={`Lire la vidéo — ${label}`}
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
+          // Anciens Safari : ils ignorent `allow` et ne lisent que ceci.
+          {...{ webkitallowfullscreen: "" }}
           className="aspect-video w-full"
         />
       </div>

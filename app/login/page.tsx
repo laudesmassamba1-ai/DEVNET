@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 
 import { GitHubMark, GoogleMark } from "@/components/BrandIcons";
 import { Icon } from "@/components/Icon";
@@ -10,6 +10,11 @@ import { Avatar, Spinner } from "@/components/Avatar";
 import { Motion, cascade } from "@/components/Motion";
 import { Logo } from "@/components/Logo";
 import { api } from "@/lib/api/client";
+import { isDesktop } from "@/lib/desktop";
+import {
+  startDesktopOAuth,
+  type DesktopOAuthProvider,
+} from "@/lib/desktop-oauth";
 import { authErrorMessage } from "@/lib/utils";
 import { useSession } from "@/hooks/useSession";
 import { useBackend } from "@/hooks/useBackend";
@@ -54,6 +59,9 @@ function LoginForm() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [demoPick, setDemoPick] = useState<User | null>(null);
+  /** Le fournisseur dont on attend le retour, dans la coquille de bureau. */
+  const [oauthPending, setOauthPending] = useState<DesktopOAuthProvider | null>(null);
+  const oauthAbort = useRef<AbortController | null>(null);
 
   const isDemo = backend.state === "offline";
   const oauthKind = searchParams.get("oauth");
@@ -75,6 +83,45 @@ function LoginForm() {
   useEffect(() => {
     if (!loading && session) router.replace(destination());
   }, [loading, session, router, destination]);
+
+  /**
+   * Connexion OAuth depuis l'application de bureau.
+   *
+   * La WebView ne peut pas héberger l'écran du fournisseur : on ouvre le
+   * navigateur du système, et on attend que la session revienne par le
+   * billet. Le cookie est posé par notre propre appel, donc il atterrit
+   * ici — c'est exactement ce qui manquait.
+   */
+  const signInWithProvider = useCallback(
+    async (provider: DesktopOAuthProvider) => {
+      setError("");
+      setOauthPending(provider);
+      const controller = new AbortController();
+      oauthAbort.current = controller;
+
+      const result = await startDesktopOAuth(
+        provider,
+        destination(),
+        controller.signal,
+      );
+      oauthAbort.current = null;
+      setOauthPending(null);
+
+      if (result.ok) {
+        window.location.assign(destination());
+        return;
+      }
+      if (result.reason === "cancelled") return;
+      setError(
+        result.reason === "unavailable"
+          ? "Connexion au fournisseur impossible. Vérifie ta connexion réseau."
+          : "La connexion n'a pas abouti. Réessaie dans un instant.",
+      );
+    },
+    [destination],
+  );
+
+  useEffect(() => () => oauthAbort.current?.abort(), []);
 
   const signIn = useCallback(
     async (emailToUse: string, password: string, pick?: User) => {
@@ -190,9 +237,19 @@ function LoginForm() {
                   <a
                     key={provider}
                     href={`/api/auth/oauth/${provider}/start?next=${encodeURIComponent(destination())}`}
-                    aria-disabled={busy}
+                    aria-disabled={busy || oauthPending !== null}
                     onClick={(event) => {
-                      if (busy) event.preventDefault();
+                      if (busy) {
+                        event.preventDefault();
+                        return;
+                      }
+                      // Sur le web, le lien part tout seul : le fournisseur
+                      // pose la session dans ce navigateur, et tout est dit.
+                      // Dans la coquille de bureau, il faut ouvrir dehors et
+                      // attendre le retour — c'est ce que fait ce gestionnaire.
+                      if (!isDesktop()) return;
+                      event.preventDefault();
+                      void signInWithProvider(provider);
                     }}
                     className="lift-press flex h-(--h-tap) items-center justify-center gap-2
                       rounded-(--radius-input) border border-line-3 bg-surface px-3
@@ -201,11 +258,33 @@ function LoginForm() {
                   >
                     {provider === "google" ? <GoogleMark /> : <GitHubMark />}
                     <span>
-                      Continuer avec {provider === "google" ? "Google" : "GitHub"}
+                      {oauthPending === provider
+                        ? "Dans le navigateur…"
+                        : `Continuer avec ${provider === "google" ? "Google" : "GitHub"}`}
                     </span>
                   </a>
                 ))}
               </div>
+
+              {/* Attente du retour du navigateur : sans ce mot, la page
+                  semblerait figée alors qu'elle attend une session. */}
+              {oauthPending && (
+                <div className="mt-3 flex items-center justify-between gap-3
+                  rounded-(--radius-input) border border-line-2 bg-sunken px-3 py-2">
+                  <span className="flex items-center gap-2 text-12 text-chalk-2">
+                    <Spinner className="size-3.5" />
+                    Termine la connexion dans ton navigateur.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => oauthAbort.current?.abort()}
+                    className="text-12 font-semibold text-chalk-3 transition-colors hover:text-signal"
+                  >
+                    Annuler
+                  </button>
+                </div>
+              )}
+
               <div className="mt-4 flex items-center gap-3">
                 <span className="h-px flex-1 bg-line-2" />
                 <span className="label-micro text-chalk-4">ou</span>

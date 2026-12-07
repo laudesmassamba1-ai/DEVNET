@@ -27,6 +27,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { isDesktop, setWindowFullscreen } from "@/lib/desktop";
 
 /** Vitesses proposées, dans l'ordre du bouton. */
 const RATES = [1, 1.25, 1.5, 2, 0.75] as const;
@@ -36,6 +37,14 @@ const DOUBLE_TAP_MS = 280;
 
 /** Les commandes se rangent d'elles-mêmes après ce silence. */
 const HIDE_MS = 2800;
+
+/** Au doigt, la barre reste plus longtemps : il faut la viser. */
+const HIDE_MS_TOUCH = 5200;
+
+/** Un doigt sur l'écran — pas de survol pour rappeler les commandes. */
+function coarsePointer(): boolean {
+  return typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches === true;
+}
 
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
@@ -76,6 +85,7 @@ export function VideoPlayer({
     mode: "" | "volume" | "lumière";
     startVolume: number;
     startBrightness: number;
+    controlsWereVisible: boolean;
   } | null>(null);
 
   const [playing, setPlaying] = useState(false);
@@ -97,7 +107,10 @@ export function VideoPlayer({
 
   const scheduleHide = useCallback(() => {
     if (hideTimer.current) clearTimeout(hideTimer.current);
-    hideTimer.current = setTimeout(() => setControls(false), HIDE_MS);
+    hideTimer.current = setTimeout(
+      () => setControls(false),
+      coarsePointer() ? HIDE_MS_TOUCH : HIDE_MS,
+    );
   }, []);
 
   const wake = useCallback(() => {
@@ -253,22 +266,66 @@ export function VideoPlayer({
     wake();
   }
 
+  /**
+   * Le plein écran, sur toutes les plateformes.
+   *
+   * Trois chemins, dans cet ordre, parce qu'aucun ne marche partout :
+   *
+   *  1. l'API standard, sur le **conteneur** — elle emporte nos contrôles,
+   *     la barre de progression et le son, ce que la vidéo seule ne donne
+   *     pas ;
+   *  2. le préfixe WebKit (`webkitRequestFullscreen`), encore seul connu
+   *     d'anciens Safari de bureau ;
+   *  3. le plein écran **natif de la vidéo**, sur iPhone : iOS ne met
+   *     jamais un `div` en plein écran, même depuis une PWA installée.
+   *
+   * Le bouton ne fait donc plus rien de silencieux : chaque branche aboutit
+   * à un écran plein, ou à rien du tout — jamais à un clic sans effet.
+   */
   function toggleFullscreen() {
-    const shell = shellRef.current;
+    const shell = shellRef.current as (HTMLDivElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    }) | null;
     if (!shell) return;
-    if (document.fullscreenElement) {
-      void document.exitFullscreen().catch(() => undefined);
+    wake();
+
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    const active = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+    if (active) {
+      if (typeof doc.exitFullscreen === "function") {
+        void doc.exitFullscreen().catch(() => undefined);
+      } else {
+        void doc.webkitExitFullscreen?.();
+      }
       return;
     }
-    // iOS ne connaît pas `requestFullscreen` sur les conteneurs : la vidéo
-    // sait quand même passer en plein écran natif.
-    const video = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
-    if (shell.requestFullscreen) {
-      void shell.requestFullscreen().catch(() => video?.webkitEnterFullscreen?.());
-    } else {
-      video?.webkitEnterFullscreen?.();
+
+    const video = videoRef.current as (HTMLVideoElement & {
+      webkitEnterFullscreen?: () => void;
+    }) | null;
+    const native = () => video?.webkitEnterFullscreen?.();
+
+    /* Dans l'application de bureau, le plein écran est celui de la
+       **fenêtre** : WebKitGTK refuse de mettre un élément de page plein
+       écran, et le bouton semblait ne rien faire. */
+    if (isDesktop()) {
+      void setWindowFullscreen(!fullscreen).then((done) => {
+        if (done) setFullscreen((value) => !value);
+        else native();
+      });
+      return;
     }
-    wake();
+
+    if (typeof shell.requestFullscreen === "function") {
+      void shell.requestFullscreen().catch(native);
+    } else if (typeof shell.webkitRequestFullscreen === "function") {
+      void Promise.resolve(shell.webkitRequestFullscreen()).catch(native);
+    } else {
+      native();
+    }
   }
 
   /** La vidéo se décroche de la page — ou y revient. */
@@ -348,6 +405,9 @@ export function VideoPlayer({
       mode: "",
       startVolume: volume,
       startBrightness: brightness,
+      // La barre était-elle là quand le doigt est descendu ? Un tap sur
+      // une barre rangée la rappelle ; il ne demande pas la lecture.
+      controlsWereVisible: controls,
     };
   }
 
@@ -393,6 +453,16 @@ export function VideoPlayer({
     if ((event.target as HTMLElement).closest("[data-vp-controls]")) return;
     const quick = Date.now() - g.t < 400;
     if (!quick) {
+      wake();
+      return;
+    }
+
+    /* Au doigt, la barre s'efface au bout de quelques secondes. Le tap
+       suivant la **rappelle**, et ne touche pas à la lecture : sans ça,
+       appuyer là où le bouton volume ou plein écran devrait être ne
+       faisait que lancer la vidéo — le bouton semblait mort, et l'on
+       croyait avoir cliqué à côté. */
+    if (!g.controlsWereVisible) {
       wake();
       return;
     }
@@ -530,6 +600,11 @@ export function VideoPlayer({
       {/* Les commandes : une barre, un temps, trois décisions. */}
       <div
         data-vp-controls
+        /* Un appui sur une commande s'arrête là : il ne doit pas
+           atteindre le lecteur, qui le prendrait pour un tap de
+           lecture. */
+        onPointerDown={(event) => event.stopPropagation()}
+        onPointerUp={(event) => event.stopPropagation()}
         className={`absolute inset-x-0 bottom-0 transition-opacity duration-(--d-fast) ${
           fullscreen ? "p-5 pb-7" : "p-2.5"
         } ${controls ? "opacity-100" : "pointer-events-none opacity-0"}`}

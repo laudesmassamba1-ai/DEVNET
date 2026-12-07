@@ -1,9 +1,11 @@
 import { Icon } from "@/components/Icon";
-import { usePwa } from "@/components/PwaManager";
+import { isAndroidClient, usePwa } from "@/components/PwaManager";
+import { isDesktop } from "@/lib/desktop";
 import { PermissionCenter } from "./PermissionCenter";
 
 export function PwaInstallSection() {
   const { installed, canInstall, isIos, updateReady, install, applyUpdate } = usePwa();
+  const desktop = isDesktop();
 
   return (
     <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
@@ -51,7 +53,7 @@ export function PwaInstallSection() {
         </p>
       )}
 
-      {!isIos && (
+      {!desktop && !isIos && (
         <p className="mt-3 text-xs leading-relaxed text-chalk-3">
           Version Android installable :{" "}
           <a
@@ -62,6 +64,22 @@ export function PwaInstallSection() {
             télécharger l&apos;APK
           </a>
           .
+        </p>
+      )}
+
+      {/* Le paquet Linux n'a de sens ni sur Android ni sur iPhone. */}
+      {!isIos && !isAndroidClient() && (
+        <p className="mt-2 text-xs leading-relaxed text-chalk-3">
+          Version bureau (Linux, .deb) :{" "}
+          <a
+            href="/downloads/devnet-linux.deb"
+            download="devnet-linux.deb"
+            className="font-semibold text-signal underline underline-offset-2"
+          >
+            télécharger le paquet
+          </a>{" "}
+          — elle charge le même site, avec les notifications et la zone de
+          notification natives.
         </p>
       )}
 

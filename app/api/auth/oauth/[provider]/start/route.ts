@@ -30,6 +30,9 @@ export async function GET(
   const url = new URL(request.url);
   const next = safeNextPath(url.searchParams.get("next"));
   const origin = publicOrigin(request);
+  // Déposé par l'application de bureau : le callback rangera la session
+  // derrière ce billet au lieu de la garder pour le navigateur seul.
+  const desktop = url.searchParams.get("ticket") ?? undefined;
   const config = serverOAuthClient.config(provider);
   const secret = serverOAuthClient.stateSecret();
 
@@ -40,7 +43,7 @@ export async function GET(
     return NextResponse.redirect(destination);
   }
 
-  const state = createOAuthState(provider, next);
+  const state = createOAuthState(provider, next, Date.now(), desktop);
   const sealed = sealOAuthState(secret, state);
 
   const response = NextResponse.redirect(

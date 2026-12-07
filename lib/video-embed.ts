@@ -115,7 +115,10 @@ export function parseVideoUrl(raw: string): VideoEmbed | null {
       kind: "plateforme",
       provider: "youtube",
       id: youtube,
-      embedUrl: `https://www.youtube-nocookie.com/embed/${youtube}?rel=0&modestbranding=1`,
+      // `playsinline` : sur un téléphone, la vidéo se lit **dans** la page.
+      // Sans elle, iOS l'arrache au document pour son lecteur natif, et le
+      // bouton plein écran de la carte n'a plus rien à agrandir.
+      embedUrl: `https://www.youtube-nocookie.com/embed/${youtube}?rel=0&modestbranding=1&playsinline=1`,
       thumbnail: `https://i.ytimg.com/vi/${youtube}/hqdefault.jpg`,
       watchUrl: url.href,
     };

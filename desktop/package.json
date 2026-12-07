@@ -1,0 +1,16 @@
+{
+  "name": "devnet-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "description": "DevNet pour Linux et Windows",
+  "scripts": {
+    "dev": "tauri dev",
+    "check": "cargo check --manifest-path src-tauri/Cargo.toml",
+    "build": "tauri build",
+    "build:windows": "tauri build --bundles msi,nsis",
+    "build:linux": "tauri build --bundles deb,appimage"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

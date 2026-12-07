@@ -1,0 +1,38 @@
+[package]
+name = "devnet-desktop"
+version = "1.0.0"
+description = "DevNet — le client de bureau"
+authors = ["DevNet"]
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "devnet_desktop_lib"
+# Ni staticlib ni cdylib : la coquille est une application de bureau, pas
+# une cible mobile. L'archive statique dupliquait 1,5 Go dans target/.
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# `tray-icon` n'est pas dans les fonctionnalités par défaut : sans lui,
+# `tauri::tray` n'existe pas et la coquille ne se compile pas.
+tauri = { version = "2", features = ["tray-icon", "devtools"] }
+tauri-plugin-notification = "2"
+tauri-plugin-shell = "2"
+tauri-plugin-single-instance = "2"
+url = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

@@ -1459,6 +1459,7 @@ export function StoryViewer({
                     setViewersFailed(false);
                     setViewersOpen(true);
                   }}
+                  aria-label="Voir qui a regardé ce statut"
                   className="story-owner__pill"
                 >
                   <SectionIcon name="eye" size={16} />

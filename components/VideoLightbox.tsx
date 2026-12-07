@@ -178,6 +178,8 @@ export function VideoLightboxHost() {
                 title={label}
                 allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                 allowFullScreen
+                // Anciens Safari : ils ignorent `allow` et ne lisent que ceci.
+                {...{ webkitallowfullscreen: "" }}
                 className="aspect-video w-full max-w-[1000px] rounded-(--radius-card)
                   border border-line-2 bg-void"
               />

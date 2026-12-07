@@ -58,7 +58,7 @@ profils et les posts partagés.
 
 | Route | Accès / rôle | État | Dette visible |
 |---|---|---|---|
-| `/feed` | Membre | Partielle | Fil + composeur (texte, code, langage, projet), brouillon local, densité, stories texte, réactions, repost, signet, partage, signalement, commentaires, GIF, photo/vidéo et atelier de calques. Pas de sondage, visibilité, publication programmée, avertissement de contenu, aperçu complet, ni sélecteur de mentions/hashtags. |
+| `/feed` | Membre | Partielle | Fil + composeur (texte, code, langage, projet), brouillon local, densité, stories (éditeur plein écran photo/vidéo, GIF, fonds, texte, dessin, stickers réels, filtres, rotation, miroirs, cadrage et zoom ; sélecteur unique stickers/GIF ; liens en pastille cliquable ; lecteur immersif avec cache média), réactions, repost, signet, partage, signalement, commentaires, GIF, sticker, photo/vidéo et atelier de calques. Pas de sondage, visibilité, publication programmée, avertissement de contenu, aperçu complet, ni sélecteur de mentions/hashtags. |
 | `/decouvrir` | Membre | Partielle | Quatre sections : posts de la semaine, preuves récentes, ateliers ouverts, cercles. Pas de personnes à suivre, défis, catégories, pages langage/ville. |
 | `/search` | Membre | Partielle | Trois onglets : personnes, posts, hashtags (`?q=`, `?tag=`). Pas de projets, groupes, code, filtres, historique ni recherches enregistrées. |
 | `/notifications` | Membre | Partielle | Six filtres (tout, défi, like, abonnement, mention, message), regroupement, tout lire, pagination curseur. Pas de types projet/modération/système, ni actions rapides, ni préférences. |
@@ -112,7 +112,7 @@ profils et les posts partagés.
 |---|---|---|
 | Coque / navigation | `AppShell`, `BottomNav`, `StatusBar`, `PublicFooter`, `AdminConsoleNav`, `NotificationBell`, `PresenceRail` | Solides ; navigation mobile livrée ; pas de palette de commandes. |
 | Identité / thème | `ThemeApplier`, `SplashScreen`, `LoadingLogo`, `AnimatedLogo`, `Logo`, `Motion` | Logos en couleurs directes (exception de marque). |
-| Social | `PostCard`, `PostOwnerTools`, `PostShareButton`, `CommentsPanel`, `ReactionPicker`, `StoryRail`, `FollowButton`, `ReportButton`, `VerifiedBadge`, `BadgeGallery` | Le cœur du produit ; `ReportButton` est complet, le blocage n'existe pas. |
+| Social | `PostCard`, `PostOwnerTools`, `PostShareButton`, `CommentsPanel`, `ReactionPicker`, `StoryRail`, `StatusComposer`, `StoryViewerLive`, `FollowButton`, `ReportButton`, `VerifiedBadge`, `BadgeGallery` | Le cœur du produit ; `ReportButton` est complet, le blocage n'existe pas. Le composeur et le lecteur de statuts sont désormais des surfaces plein écran dédiées. |
 | Atelier visuel | `StudioEditor`, `StudioInspector`, `StudioLayerView` | Calques texte/image/vidéo/forme/courbe/sticker, export PNG/JPEG, préchargement du média du composeur. Pas encore de suppression, réordonnancement ni modération des médias. |
 | Messagerie | `ChatComposer`, `DMContext`, `MessageExtras`, `TypingDots`, `StdinBubble`, `Receipt` | 1:1 avancé ; pas de pièces jointes. |
 | Projets / code | `ProjectCard`, `ProjectCodeView`, `ProjectSettingsPanel`, `ProjectWikiPanel`, `ProjectRatingPanel`, `PullRequestPanel`, `IssuePanel`, `ForkTreePanel`, `TaskBoard`, `ApplicationPanel`, `CodeEditor`, `MonacoCodeEditor`, `CodeBlock`, `RunOutput`, `ScorePanel`, `ScoreCurve`, `ScoreTrajectory`, `ProfileWorkPanel`, `ProofPanel`, `GithubPanel`, `TrendNote` | La zone la plus complète ; Monaco hors bundle initial. |

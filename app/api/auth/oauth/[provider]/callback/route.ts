@@ -8,6 +8,10 @@ import {
 import { setSessionCookie } from "@/modules/auth/http/session-cookie";
 import { getServerAuthService, serverOAuthClient } from "@/platform/auth-container";
 import { publicOrigin, readCookie } from "@/lib/github/oauth";
+import {
+  cancelHandoff,
+  depositSession,
+} from "@/modules/auth/infrastructure/postgres/handoff-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,6 +53,19 @@ export async function GET(
     : null;
 
   const fail = (kind: Failure, next = state?.next ?? "/feed") => {
+    // Le bureau attend un dépôt : on ferme le billet pour qu'il rende la
+    // main maintenant, et le navigateur dit pourquoi à l'écran.
+    if (state?.desktop) {
+      void cancelHandoff(state.desktop);
+      const wait = new URL("/desktop-auth", origin);
+      wait.searchParams.set("state", "failed");
+      wait.searchParams.set("reason", kind);
+      const response = NextResponse.redirect(wait);
+      response.headers.set("Cache-Control", "no-store");
+      clearState(response, secure);
+      return response;
+    }
+
     const destination = new URL("/login", origin);
     destination.searchParams.set("oauth", kind);
     destination.searchParams.set("next", next);
@@ -97,7 +114,27 @@ export async function GET(
     }
 
     await setSessionCookie(result.token, result.expiresAt);
-    const destination = new URL(state.next, origin);
+
+    // Bureau : la session part dans l'application, pas seulement dans ce
+    // navigateur. Le cookie posé ci-dessus reste pour la page web ; le
+    // billet, lui, ne sert qu'une fois et expire en dix minutes.
+    let destination = new URL(state.next, origin);
+    if (state.desktop) {
+      const deposited = await depositSession(
+        state.desktop,
+        result.token,
+        result.expiresAt,
+        secret,
+      ).catch(() => false);
+      if (deposited) {
+        destination = new URL("/desktop-auth", origin);
+        destination.searchParams.set("state", "ok");
+      } else {
+        destination = new URL("/desktop-auth", origin);
+        destination.searchParams.set("state", "expired");
+      }
+    }
+
     const response = NextResponse.redirect(destination);
     response.headers.set("Cache-Control", "no-store");
     clearState(response, secure);

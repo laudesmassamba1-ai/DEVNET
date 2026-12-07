@@ -7,6 +7,8 @@ import { CookieConsent } from "@/components/CookieConsent";
 import { EventPump } from "@/components/EventPump";
 import { EquerreSprite } from "@/components/icons/EquerreSprite";
 import { MaintenanceGate } from "@/components/MaintenanceGate";
+import { DesktopLinks } from "@/components/DesktopLinks";
+import { DesktopShortcuts } from "@/components/DesktopShortcuts";
 import { VideoLightboxHost } from "@/components/VideoLightbox";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { PwaManager } from "@/components/PwaManager";
@@ -232,6 +234,8 @@ export default function RootLayout({
                     texte, carte, commentaire, message — et jamais dans le
                     navigateur du système (le piège de la coquille bureau). */}
                 <VideoLightboxHost />
+                <DesktopLinks />
+                <DesktopShortcuts />
               </TourProvider>
             </PwaManager>
             </CallProvider>

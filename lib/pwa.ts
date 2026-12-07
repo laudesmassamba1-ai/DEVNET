@@ -102,4 +102,4 @@ export const PWA_INSTALL_PROMPT_MS = 6_000;
 /** L'invite de notifications suit le même rythme, sans harceler. */
 export const PWA_NOTIFY_DISMISSED_KEY = "devnet:pwa:notify-dismissed";
 export const PWA_NOTIFY_DISMISS_MS = 1000 * 60 * 60 * 24 * 30;
-export const PWA_NOTIFY_PROMPT_MS = 9_000;
+export const PWA_NOTIFY_PROMPT_MS = 5_000;
