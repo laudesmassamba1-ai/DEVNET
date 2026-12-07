@@ -8,26 +8,23 @@
  */
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import type { AutomationEvent } from "../schemas/events";
+import { callBackend, type AutomationEnv } from "../services/backend-client";
 
-type Env = {
-  AUTOMATION_DB: D1Database;
-  BACKEND: Fetcher;
-};
+type Env = AutomationEnv & { AUTOMATION_DB: D1Database };
 
 export class SocialNotificationsWorkflow extends WorkflowEntrypoint<Env, AutomationEvent> {
   async run(event: WorkflowEvent<AutomationEvent>, step: WorkflowStep) {
     const payload = event.payload;
 
     const dispatch = await step.do("distribution", async () => {
-      const response = await this.env.BACKEND.fetch(
-        new Request("https://backend/internal/automation/notifications/dispatch", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ eventId: payload.id, type: payload.type, data: payload.data }),
-        }),
+      const response = await callBackend(
+        this.env,
+        "POST",
+        "/api/internal/automation/notifications/dispatch",
+        { eventId: payload.id, type: payload.type, data: payload.data },
       );
       if (!response.ok) throw new Error(`backend ${response.status}`);
-      return (await response.json()) as Record<string, string | number | boolean | null>;
+      return response.body as Record<string, string | number | boolean | null>;
     });
 
     // Une notification désactivée par la personne est un succès, pas un échec.

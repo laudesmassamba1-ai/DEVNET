@@ -7,22 +7,18 @@
  * d'autre de fonctionner.
  */
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
+import { callBackend, type AutomationEnv } from "../services/backend-client";
 
-type Env = {
-  AUTOMATION_DB: D1Database;
-  BACKEND: Fetcher;
-};
+type Env = AutomationEnv & { AUTOMATION_DB: D1Database };
 
 export class DigestWorkflow extends WorkflowEntrypoint<Env, { period: "daily" | "weekly" }> {
   async run(event: WorkflowEvent<{ period: "daily" | "weekly" }>, step: WorkflowStep) {
     const period = event.payload.period === "weekly" ? "weekly" : "daily";
 
     const report = await step.do(`rapport ${period}`, async () => {
-      const response = await this.env.BACKEND.fetch(
-        new Request(`https://backend/internal/automation/digests/${period}`),
-      );
+      const response = await callBackend(this.env, "GET", `/api/internal/automation/digests/${period}`);
       if (!response.ok) throw new Error(`backend ${response.status}`);
-      return (await response.json()) as Record<string, string | number | boolean | null>;
+      return response.body as Record<string, string | number | boolean | null>;
     });
 
     await step.do("consignation", async () => ({

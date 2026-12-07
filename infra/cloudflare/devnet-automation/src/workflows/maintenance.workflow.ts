@@ -7,36 +7,40 @@
  * workflow ordonne et consigne.
  */
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
+import { callBackend, type AutomationEnv } from "../services/backend-client";
 
-type Env = {
-  AUTOMATION_DB: D1Database;
-  BACKEND: Fetcher;
-};
+type Env = AutomationEnv & { AUTOMATION_DB: D1Database };
 
 export class MaintenanceWorkflow extends WorkflowEntrypoint<Env, unknown> {
   async run(_event: WorkflowEvent<unknown>, step: WorkflowStep) {
     const expireStatuses = await step.do("statuts expirés", async () => {
-      const response = await this.env.BACKEND.fetch(
-        new Request("https://backend/internal/automation/maintenance/expire-statuses", { method: "POST" }),
+      const response = await callBackend(
+        this.env,
+        "POST",
+        "/api/internal/automation/maintenance/expire-statuses",
       );
       if (!response.ok) throw new Error(`backend ${response.status}`);
-      return (await response.json()) as Record<string, string | number | boolean | null>;
+      return response.body as Record<string, string | number | boolean | null>;
     });
 
     const closePolls = await step.do("sondages à échéance", async () => {
-      const response = await this.env.BACKEND.fetch(
-        new Request("https://backend/internal/automation/maintenance/close-polls", { method: "POST" }),
+      const response = await callBackend(
+        this.env,
+        "POST",
+        "/api/internal/automation/maintenance/close-polls",
       );
       if (!response.ok) throw new Error(`backend ${response.status}`);
-      return (await response.json()) as Record<string, string | number | boolean | null>;
+      return response.body as Record<string, string | number | boolean | null>;
     });
 
     const cleanupMedia = await step.do("médias orphelins", async () => {
-      const response = await this.env.BACKEND.fetch(
-        new Request("https://backend/internal/automation/maintenance/cleanup-media", { method: "POST" }),
+      const response = await callBackend(
+        this.env,
+        "POST",
+        "/api/internal/automation/maintenance/cleanup-media",
       );
       if (!response.ok) throw new Error(`backend ${response.status}`);
-      return (await response.json()) as Record<string, string | number | boolean | null>;
+      return response.body as Record<string, string | number | boolean | null>;
     });
 
     // Tâches bloquées : un événement « processing » depuis trop longtemps

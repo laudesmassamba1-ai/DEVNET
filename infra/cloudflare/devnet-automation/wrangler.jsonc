@@ -11,13 +11,19 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
 
-  // Trois déclencheurs — la mission en autorise cinq, on n'en prend pas plus :
-  // 1. toutes les 5 minutes : drainage de la boîte d'envoi et reprises ;
-  // 2. 03:15 UTC : maintenance, médias orphelins, digest quotidien (le
-  //    digest rejoint la maintenance pour rester à trois horloges) ;
-  // 3. lundi 08:00 UTC : rapport hebdomadaire.
+  // Variables non sensibles — les secrets passent par `wrangler secret put`.
+  "vars": {
+    "DEVNET_API_BASE_URL": "https://devnet-brown.vercel.app",
+    "AUTOMATION_ENVIRONMENT": "production",
+    "AUTOMATION_SCHEMA_VERSION": "1"
+  },
+
+  // Le compte gratuit est plafonné à 5 déclencheurs et `devnet-cron` en
+  // porte déjà trois. Tout tient donc dans UNE horloge : le drainage toutes
+  // les 5 minutes, et les tâches datées (03:15 UTC, lundi 08:00 UTC) sont
+  // détectées dans la minuterie. Une place reste libre pour l'avenir.
   "triggers": {
-    "crons": ["*/5 * * * *", "15 3 * * *", "0 8 * * 1"]
+    "crons": ["*/5 * * * *"]
   },
 
   "workflows": [
@@ -61,8 +67,8 @@
   "d1_databases": [
     {
       "binding": "AUTOMATION_DB",
-      "database_name": "devnet-automation",
-      "database_id": "RENV-APRES-CREATION",
+      "database_name": "automation-db",
+      "database_id": "1e4c43f9-9dbc-49d1-b956-3270d7316434",
       "migrations_dir": "migrations"
     }
   ],

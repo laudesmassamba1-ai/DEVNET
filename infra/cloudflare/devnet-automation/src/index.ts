@@ -19,9 +19,18 @@ import { routeEvent, type WorkflowDispatchers } from "./services/event-router";
 import { BackendClient } from "./services/backend-client";
 import { trackingStore } from "./monitoring/logger";
 
+// Les sept workflows vivent dans leurs fichiers (structure de la mission) et
+// sont ré-exportés ici : Workflows les instancie depuis l'entrée du Worker.
+export { ContentWorkflow } from "./workflows/content.workflow";
+export { SocialNotificationsWorkflow } from "./workflows/social-notifications.workflow";
+export { MessageNotificationsWorkflow } from "./workflows/message-notifications.workflow";
+export { ModerationWorkflow } from "./workflows/moderation.workflow";
+export { AccountLifecycleWorkflow } from "./workflows/account-lifecycle.workflow";
+export { MaintenanceWorkflow } from "./workflows/maintenance.workflow";
+export { DigestWorkflow } from "./workflows/digest.workflow";
+
 type Env = {
   AUTOMATION_DB: D1Database;
-  BACKEND: Fetcher;
   DEVNET_API_BASE_URL: string;
   DEVNET_EVENT_HMAC_SECRET: string;
   DEVNET_INTERNAL_API_TOKEN: string;
@@ -202,11 +211,16 @@ export default {
       internalToken: env.DEVNET_INTERNAL_API_TOKEN,
     });
 
-    const hour = new Date().getUTCHours();
-    const weekday = new Date().getUTCDay();
-    const minute = new Date().getUTCMinutes();
+    // Une seule horloge (plafond du compte : 5 déclencheurs dont 3 déjà pris
+    // par devnet-cron). Les tâches datées sont détectées dans la minuterie :
+    // le drainage de 5 minutes tombe aussi à 03:15, la garde par branche
+    // empêche tout doublon.
+    const now = new Date();
+    const hour = now.getUTCHours();
+    const minute = now.getUTCMinutes();
+    const weekday = now.getUTCDay();
 
-    // 03:15 UTC — maintenance + digest quotidien (un seul déclencheur pour
+    // 03:15 UTC — maintenance + digest quotidien (un seul passage pour
     // les deux, la mission l'y invite explicitement).
     if (hour === 3 && minute === 15) {
       await env.MAINTENANCE_WORKFLOW.create({ payload: {} });
@@ -223,7 +237,7 @@ export default {
     }
 
     // Toutes les 5 minutes — drainage de la boîte d'envoi.
-    const claimed = await backend.post("/internal/automation/outbox/claim", { limit: 25 });
+    const claimed = await backend.post("/api/internal/automation/outbox/claim", { limit: 25 });
     if (!claimed.ok) {
       await tracking.log("cron", `drainage impossible (${claimed.status})`);
       return;
@@ -236,7 +250,7 @@ export default {
       const event = parsed.event;
       try {
         const route = await routeEvent(event, workflowsOf(env));
-        await backend.post("/internal/automation/outbox/ack", { eventId: event.id });
+        await backend.post("/api/internal/automation/outbox/ack", { eventId: event.id });
         await tracking.received({
           id: event.id,
           type: event.type,
@@ -247,7 +261,7 @@ export default {
         await tracking.setStatus(event.id, "processing", undefined, route.workflowId ?? undefined);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        await backend.post("/internal/automation/outbox/fail", { eventId: event.id, error: message });
+        await backend.post("/api/internal/automation/outbox/fail", { eventId: event.id, error: message });
         await tracking.recordAttempt(event.id, "retry", message);
       }
     }

@@ -8,11 +8,9 @@
  */
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import type { AutomationEvent } from "../schemas/events";
+import { callBackend, type AutomationEnv } from "../services/backend-client";
 
-type Env = {
-  AUTOMATION_DB: D1Database;
-  BACKEND: Fetcher;
-};
+type Env = AutomationEnv & { AUTOMATION_DB: D1Database };
 
 export class AccountLifecycleWorkflow extends WorkflowEntrypoint<Env, AutomationEvent> {
   async run(event: WorkflowEvent<AutomationEvent>, step: WorkflowStep) {
@@ -32,13 +30,10 @@ export class AccountLifecycleWorkflow extends WorkflowEntrypoint<Env, Automation
     const steps = ["retrait des notifications", "anonymisation", "purge finale"];
     for (const label of steps) {
       await step.do(label, async () => {
-        const response = await this.env.BACKEND.fetch(
-          new Request("https://backend/internal/automation/accounts/deletion-step", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ userId: payload.actor, step: label }),
-          }),
-        );
+        const response = await callBackend(this.env, "POST", "/api/internal/automation/accounts/deletion-step", {
+          userId: payload.actor,
+          step: label,
+        });
         if (!response.ok) throw new Error(`backend ${response.status}`);
       });
     }

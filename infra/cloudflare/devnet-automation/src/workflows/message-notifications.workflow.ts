@@ -7,11 +7,9 @@
  */
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import type { AutomationEvent } from "../schemas/events";
+import { callBackend, type AutomationEnv } from "../services/backend-client";
 
-type Env = {
-  AUTOMATION_DB: D1Database;
-  BACKEND: Fetcher;
-};
+type Env = AutomationEnv & { AUTOMATION_DB: D1Database };
 
 const REMINDER_DELAY_SECONDS = 300;
 
@@ -25,28 +23,25 @@ export class MessageNotificationsWorkflow extends WorkflowEntrypoint<Env, Automa
     await step.sleep("délai de rappel", REMINDER_DELAY_SECONDS);
 
     const status = await step.do("état de lecture", async () => {
-      const response = await this.env.BACKEND.fetch(
-        new Request(`https://backend/internal/automation/messages/${encodeURIComponent(messageId)}/status`),
+      const response = await callBackend(
+        this.env,
+        "GET",
+        `/api/internal/automation/messages/${encodeURIComponent(messageId)}/status`,
       );
       if (!response.ok) throw new Error(`backend ${response.status}`);
-      return response.json() as Promise<{ read: boolean; recipientOnline: boolean }>;
+      return response.body as Record<string, string | number | boolean | null>;
     });
 
-    if (status.read || status.recipientOnline) {
+    if (status.read === true || status.recipientOnline === true) {
       return { outcome: "ignore", reason: "déjà lu ou présent" };
     }
 
     await step.do("rappel", async () => {
-      const response = await this.env.BACKEND.fetch(
-        new Request("https://backend/internal/automation/notifications/dispatch", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            eventId: payload.id,
-            type: "message.offline_notification_requested",
-            data: payload.data,
-          }),
-        }),
+      const response = await callBackend(
+        this.env,
+        "POST",
+        "/api/internal/automation/notifications/dispatch",
+        { eventId: payload.id, type: payload.type, data: payload.data },
       );
       if (!response.ok) throw new Error(`backend ${response.status}`);
     });

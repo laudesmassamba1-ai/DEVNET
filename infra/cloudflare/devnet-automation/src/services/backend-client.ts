@@ -16,6 +16,31 @@ export interface BackendClientOptions {
   maxAttempts?: number;
 }
 
+/**
+ * Ce dont le canal a besoin. Les secrets sont des secrets Worker : jamais
+ * dans le dépôt, toujours via `wrangler secret put`.
+ */
+export interface AutomationEnv {
+  DEVNET_API_BASE_URL: string;
+  DEVNET_EVENT_HMAC_SECRET: string;
+  DEVNET_INTERNAL_API_TOKEN: string;
+}
+
+/** Un appel signé, pratique pour les étapes de workflow. */
+export function callBackend(
+  env: AutomationEnv,
+  method: "GET" | "POST",
+  path: string,
+  payload?: unknown,
+): Promise<BackendResponse> {
+  const client = new BackendClient({
+    baseUrl: env.DEVNET_API_BASE_URL,
+    hmacSecret: env.DEVNET_EVENT_HMAC_SECRET,
+    internalToken: env.DEVNET_INTERNAL_API_TOKEN,
+  });
+  return client.request(method, path, payload);
+}
+
 export interface BackendResponse {
   status: number;
   ok: boolean;

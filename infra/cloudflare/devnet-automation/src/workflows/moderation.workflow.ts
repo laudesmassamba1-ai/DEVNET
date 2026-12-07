@@ -9,41 +9,34 @@
  */
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import type { AutomationEvent } from "../schemas/events";
+import { callBackend, type AutomationEnv } from "../services/backend-client";
 
-type Env = {
-  AUTOMATION_DB: D1Database;
-  BACKEND: Fetcher;
-};
+type Env = AutomationEnv & { AUTOMATION_DB: D1Database };
 
 export class ModerationWorkflow extends WorkflowEntrypoint<Env, AutomationEvent> {
   async run(event: WorkflowEvent<AutomationEvent>, step: WorkflowStep) {
     const payload = event.payload;
 
     const result = await step.do("traitement du signalement", async () => {
-      const response = await this.env.BACKEND.fetch(
-        new Request("https://backend/internal/automation/moderation/result", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ eventId: payload.id, type: payload.type, data: payload.data }),
-        }),
-      );
+      const response = await callBackend(this.env, "POST", "/api/internal/automation/moderation/result", {
+        eventId: payload.id,
+        type: payload.type,
+        data: payload.data,
+      });
       if (!response.ok) throw new Error(`backend ${response.status}`);
-      return response.json() as Promise<{ escalate: boolean; reason: string }>;
+      return response.body as Record<string, string | number | boolean | null>;
     });
 
-    if (result.escalate) {
+    if (result.escalate === true) {
       await step.do("escalade humaine", async () => {
-        const response = await this.env.BACKEND.fetch(
-          new Request("https://backend/internal/automation/reports/escalate", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ eventId: payload.id, reason: result.reason }),
-          }),
-        );
+        const response = await callBackend(this.env, "POST", "/api/internal/automation/reports/escalate", {
+          eventId: payload.id,
+          reason: String(result.reason ?? "signal"),
+        });
         if (!response.ok) throw new Error(`backend ${response.status}`);
       });
     }
 
-    return { outcome: "completed", escalate: result.escalate };
+    return { outcome: "completed", escalate: result.escalate === true };
   }
 }

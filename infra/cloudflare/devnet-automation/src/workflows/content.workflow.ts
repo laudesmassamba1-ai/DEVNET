@@ -8,11 +8,9 @@
  */
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import type { AutomationEvent } from "../schemas/events";
+import { callBackend, type AutomationEnv } from "../services/backend-client";
 
-type Env = {
-  AUTOMATION_DB: D1Database;
-  BACKEND: Fetcher;
-};
+type Env = AutomationEnv & { AUTOMATION_DB: D1Database };
 
 export class ContentWorkflow extends WorkflowEntrypoint<Env, AutomationEvent> {
   async run(event: WorkflowEvent<AutomationEvent>, step: WorkflowStep) {
@@ -21,12 +19,14 @@ export class ContentWorkflow extends WorkflowEntrypoint<Env, AutomationEvent> {
     // Étape bornée : l'état du contenu au moment du traitement. Une
     // publication supprimée entre-temps disparaît du traitement, sans erreur.
     const content = await step.do("lecture du contenu", async () => {
-      const response = await this.env.BACKEND.fetch(
-        new Request(`https://backend/internal/automation/content/${encodeURIComponent(payload.id)}`),
+      const response = await callBackend(
+        this.env,
+        "GET",
+        `/api/internal/automation/content/${encodeURIComponent(payload.id)}`,
       );
       if (response.status === 404) return null;
       if (!response.ok) throw new Error(`backend ${response.status}`);
-      return (await response.json()) as Record<string, string | number | boolean | null>;
+      return response.body as Record<string, string | number | boolean | null>;
     });
 
     if (!content) {
@@ -39,15 +39,12 @@ export class ContentWorkflow extends WorkflowEntrypoint<Env, AutomationEvent> {
 
     // Modération déterministe : signaux explicites, jamais d'IA.
     const verdict = await step.do("règles de modération", async () => {
-      const response = await this.env.BACKEND.fetch(
-        new Request("https://backend/internal/automation/moderation/result", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ eventId: payload.id, content }),
-        }),
-      );
+      const response = await callBackend(this.env, "POST", "/api/internal/automation/moderation/result", {
+        eventId: payload.id,
+        content,
+      });
       if (!response.ok) throw new Error(`backend ${response.status}`);
-      return (await response.json()) as Record<string, string | number | boolean | null>;
+      return response.body as Record<string, string | number | boolean | null>;
     });
 
     await step.do("consignation du verdict", async () => ({
