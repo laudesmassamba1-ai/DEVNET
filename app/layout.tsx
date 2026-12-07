@@ -7,6 +7,7 @@ import { CookieConsent } from "@/components/CookieConsent";
 import { EventPump } from "@/components/EventPump";
 import { EquerreSprite } from "@/components/icons/EquerreSprite";
 import { MaintenanceGate } from "@/components/MaintenanceGate";
+import { VideoLightboxHost } from "@/components/VideoLightbox";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { PwaManager } from "@/components/PwaManager";
 import { RouteWarmup } from "@/components/RouteWarmup";
@@ -203,20 +204,16 @@ export default function RootLayout({
           `data-reduce-motion` sur `<html>` dès l'HTML initial ; le reste de
           l'interface suit ensuite via les jetons CSS.
         */}
+        {/*
+          Deux `beforeInteractive` au maximum : au-delà, Next en emet un
+          troisieme hors du `<body>`, et le navigateur remonte le reste dans
+          `<head>`. L'ecouteur du curseur de focus n'a besoin d'aucune
+          donnee : il attend le premier chargement normal, a cote de React.
+        */}
         <Script id="devnet-motion" strategy="beforeInteractive">
           {`try{var m=localStorage.getItem(${JSON.stringify(REDUCED_MOTION_KEY)})==="true";document.documentElement.dataset.reduceMotion=m?"true":"false";if(!m){var l=localStorage.getItem(${JSON.stringify(MOTION_LEVEL_KEY)});document.documentElement.dataset.motionLevel=(l==="sobre"||l==="essentiel")?l:"standard";}}catch(e){}`}
         </Script>
-        {/*
-          `beforeinstallprompt` part **avant** l'hydratation : le navigateur
-          décide que l'application est installable en lisant le manifeste,
-          puis émet l'événement pendant le chargement de la page. Un écouteur
-          posé dans un `useEffect` arrive après, et l'événement est perdu —
-          l'invite d'installation ne s'affichait donc jamais. On le capture
-          ici, dès l'HTML initial, et on le signale à React.
-        */}
-        <Script id="devnet-install-prompt" strategy="beforeInteractive">
-          {`window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__devnetInstallPrompt=e;window.dispatchEvent(new Event("devnet:install-available"));});`}
-        </Script>
+
         <ToastProvider>
           <SessionProvider>
             <CallProvider>
@@ -231,6 +228,10 @@ export default function RootLayout({
                 <EventPump />
                 <TelemetryProvider />
                 <CookieConsent />
+                {/* Un lien vidéo se lit dans l'app, où qu'il apparaisse —
+                    texte, carte, commentaire, message — et jamais dans le
+                    navigateur du système (le piège de la coquille bureau). */}
+                <VideoLightboxHost />
               </TourProvider>
             </PwaManager>
             </CallProvider>

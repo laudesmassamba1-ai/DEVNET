@@ -434,6 +434,7 @@ export function VideoPlayer({
         href={src}
         target="_blank"
         rel="noreferrer"
+        data-open-external
         className="mb-3 flex min-h-(--h-tap) items-center justify-center rounded-(--radius-input)
           border border-line-2 bg-surface-2 px-4 text-center font-mono text-12 text-chalk-3"
       >
