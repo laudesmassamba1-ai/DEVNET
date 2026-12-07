@@ -16,3 +16,12 @@ backups
 *.dump
 *.sql.gz
 *.log
+
+# Coquilles natives et artefacts : inutiles au build web.
+# Le `/` de tête est essentiel : sans lui, `desktop` ignorait aussi
+# `app/api/auth/desktop/`, et la connexion depuis l'application
+# répondait 404 en production.
+/desktop
+/android-twa
+*.log
+/docs
