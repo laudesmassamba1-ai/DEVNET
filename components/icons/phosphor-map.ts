@@ -5,6 +5,8 @@ import {
   ArrowUp,
   ArrowUpRight,
   ArrowsClockwise,
+  ArrowsIn,
+  ArrowsOut,
   Bell,
   BookmarkSimple,
   CaretDown,
@@ -225,6 +227,11 @@ export const PHOSPHOR: Record<string, PhosphorGlyph> = {
   "volume-off": SpeakerX,
   wrench: Wrench,
   close: X,
+  /* Plein écran du lecteur vidéo : sortir et agrandir sont deux gestes
+     inverses, donc deux signes inverses — pas un seul qui mentirait dans
+     un sens. */
+  expand: ArrowsOut,
+  compress: ArrowsIn,
   /* L'éclair servait de puce « exécuter » et de badge « démo ». Debout sur
      sa pointe, il ne disait rien : lance-t-il un programme, ou signale-t-il
      une panne d'électricité ? Le triangle de lecture est le signe universel

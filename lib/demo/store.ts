@@ -404,6 +404,49 @@ function syncCounters(store: DemoStore): DemoStore {
 
 let cache: DemoStore | null = null;
 
+/*
+ * La persistance est **différée** : `localStorage` écrit sur le disque de
+ * façon synchrone, et `JSON.stringify` du store complet coûte des
+ * dizaines de millisecondes dès que les messages ou les stories portent
+ * des médias. À chaque like, chaque envoi, chaque frappe, ce coût se
+ * payait **sur le chemin du clic** — le geste répondait en secondes.
+ *
+ * La mémoire (`cache`) reste la source de vérité immédiate ; le disque
+ * n'est rattrapé qu'après une courte rafale d'écritures. Recharger la
+ * page avant la rafale perd au pire 400 ms d'activité — un compromis
+ * cent fois plus rentable qu'un clic qui rame.
+ */
+const PERSIST_DELAY_MS = 400;
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
+
+function schedulePersist(): void {
+  // Fermer l'onglet avant la rafale ne doit rien coûter : on vide le
+  // tampon à la sortie. Une seule installation, paresseuse.
+  if (typeof window !== "undefined" && !hideHooked) {
+    hideHooked = true;
+    window.addEventListener("pagehide", flushStore);
+    window.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") flushStore();
+    });
+  }
+  if (persistTimer !== null) return;
+  persistTimer = setTimeout(() => {
+    persistTimer = null;
+    persistNow();
+  }, PERSIST_DELAY_MS);
+}
+
+let hideHooked = false;
+
+function persistNow(): void {
+  if (typeof window === "undefined" || !cache) return;
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(cache));
+  } catch {
+    /* quota dépassé ou stockage bloqué : la démo reste utilisable en mémoire. */
+  }
+}
+
 export function isTable(name: string): name is keyof DemoStore {
   return (TABLES as string[]).includes(name);
 }
@@ -439,12 +482,19 @@ export function save(store: DemoStore = getStore()): void {
   // de la table de jonction, jamais une donnée que le client fournit.
   syncCounters(store);
   cache = store;
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(store));
-  } catch {
-    /* quota dépassé ou stockage bloqué : la démo reste utilisable en mémoire. */
+  schedulePersist();
+}
+
+/**
+ * Force l'écriture sur disque — pour les tests, et avant un rechargement
+ * volontaire. Le reste du code appelle `save` et laisse la rafale faire.
+ */
+export function flushStore(): void {
+  if (persistTimer !== null) {
+    clearTimeout(persistTimer);
+    persistTimer = null;
   }
+  persistNow();
 }
 
 /** Vide le store et repart du jeu de données d'origine. */
@@ -458,6 +508,7 @@ export function resetStore(): void {
   }
   cache = seed();
   syncCounters(cache);
+  persistNow();
 }
 
 /** Identifiant court, suffisant pour un store local. */

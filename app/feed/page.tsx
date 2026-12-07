@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
@@ -11,7 +12,13 @@ import { Avatar, EmptyState, Loading, PrimaryButton, Spinner } from "@/component
 import { BuildPipeline } from "@/components/BuildPipeline";
 import { CodeBlock } from "@/components/CodeBlock";
 import { CommentsPanel } from "@/components/CommentsPanel";
-import { GifPicker } from "@/components/GifPicker";
+/* Les trois ateliers lourds du composeur — GIF, montage photo/video,
+   statut — ne servent qu'au moment d'ouvrir leur panneau. Les charger
+   avec la page, c'était faire payer des centaines de kilo-octets de JS
+   avant même le premier clic : sur mobile, l'écran restait muet pendant
+   l'hydratation (les boutons ne répondaient pas). Chargés à la demande,
+   le fil devient interactif presque tout de suite. */
+const GifPicker = dynamic(() => import("@/components/GifPicker").then((m) => m.GifPicker));
 import { Icon, asIconName } from "@/components/Icon";
 import { Motion } from "@/components/Motion";
 import { LinkPreviewCard } from "@/components/LinkPreviewCard";
@@ -27,8 +34,12 @@ import { FEED_DENSITY_KEY, type FeedDensity } from "@/lib/ui-preferences";
 import { FeedRail } from "@/components/da/FeedRail";
 import { api, usingDemoData } from "@/lib/api/client";
 import { useSession } from "@/hooks/useSession";
-import { StatusComposer } from "@/components/StatusComposer";
-import { FeedImageEditor } from "@/components/FeedImageEditor";
+const StatusComposer = dynamic(() =>
+  import("@/components/StatusComposer").then((m) => m.StatusComposer),
+);
+const FeedImageEditor = dynamic(() =>
+  import("@/components/FeedImageEditor").then((m) => m.FeedImageEditor),
+);
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { postPoints } from "@/lib/gamification";
 import { uploadMedia } from "@/lib/media";
@@ -69,6 +80,7 @@ import { FeedRepositoryError, type FeedHydration } from "@/modules/feed";
 import { LANG_OPTIONS, readDraft, saveDraft } from "@/lib/feed-composer";
 import { mergePosts } from "@/lib/feed-posts";
 import { domainOf, fetchLinkPreview, firstUrl, normalizeUrl, type LinkPreview } from "@/lib/link-preview";
+import { parseVideoUrl } from "@/lib/video-embed";
 import { peekCachedQuery } from "@/lib/queryCache";
 
 function triToScope(tri: string | null): FeedScope {
@@ -86,6 +98,18 @@ function triToScope(tri: string | null): FeedScope {
 function linkOnlyPreview(url: string): LinkPreview {
   const site = domainOf(url);
   return { url, title: site, description: "", image: "", site };
+}
+
+/**
+ * Le casse-tête inverse : un lien **vidéo** dans le texte n'est pas un
+ * article dont on pourrait ignorer l'aperçu — c'est le contenu lui-même.
+ * Il est donc promu en carte de lien, et le fil le rend en vidéo jouable
+ * (composant `VideoEmbedCard`). La règle « un lien dans le texte reste un
+ * lien » vaut pour les articles ; une vidéo se regarde, elle ne se
+ * visite pas.
+ */
+function videoLinkPreview(url: string): LinkPreview {
+  return { url, title: domainOf(url), description: "", image: "", site: domainOf(url) };
 }
 
 /**
@@ -827,32 +851,29 @@ function FeedScreen() {
   }
 
   /**
-   * Le fil accepte des photos, pas des vidéos.
+   * Le fil accepte photos et vidéos.
    *
-   * Une vidéo dans un fil se lit mal : elle occupe la page, elle coûte cher
-   * en données mobiles, et la lecture démarre rarement. Les vidéos ont leur
-   * place dans les **statuts** (24 h, format court) et les **messages**
-   * (conversation privée), où le contexte justifie le poids. La règle est
-   * aussi dans la base (trigger `posts_reject_video`, migration 073) : un
-   * client qui contournerait cet écran serait refusé.
+   * La migration 106 a rouvert le fil à la vidéo (le trigger de la 073 la
+   * refusait). Une vidéo est d'abord **rendue lisible** (lib/video-compat) :
+   * un `.mov` HEVC d'iPhone se lit sur l'appareil qui l'a filmé et pas
+   * ailleurs. Elle part ensuite par morceaux vers le stockage objet — le
+   * même chemin que les statuts — donc sans traverser les fonctions.
    */
   async function attachMedia(file: File) {
-    if (file.type.startsWith("video/")) {
-      toast(
-        "Le fil accepte les photos. Pour publier une vidéo, utilise un statut ou un message.",
-        "err",
-      );
-      return;
-    }
     setMediaBusy(true);
     try {
-      const result = await uploadMedia(file);
+      let prepared = file;
+      if (file.type.startsWith("video/")) {
+        const { prepareVideoForUpload } = await import("@/lib/video-compat");
+        prepared = (await prepareVideoForUpload(file)).file;
+      }
+      const result = await uploadMedia(prepared);
       if (!result.ok) {
         toast(result.error, "err");
         return;
       }
-      if (result.media.kind !== "image") {
-        toast("Le fil accepte les photos, pas les vidéos.", "err");
+      if (result.media.kind !== "image" && result.media.kind !== "video") {
+        toast("Ce format n’est pas pris en charge.", "err");
         return;
       }
       setMedia({ url: result.media.url, kind: result.media.kind });
@@ -872,16 +893,22 @@ function FeedScreen() {
     if (!titleText && !body && !gif && !media && !link && !typedUrl) {
       return toast("Écris un titre, un texte, ou choisis un GIF, une photo ou un lien", "err");
     }
-    if (mediaBusy) return toast("Le média est encore en cours d'envoi", "err");
-    if (media?.kind === "video") return toast("Le fil accepte les photos, pas les vidéos.", "err");
+    if (mediaBusy) return toast("Le média est encore en cours d’envoi", "err");
 
     // Une adresse dans le texte reste un lien cliquable : elle ne déclenche
     // aucun aperçu. Le bloc de lien ne vient que du panneau « Aperçu d'un
     // lien », que l'utilisateur ouvre lui-même. Sans cette règle, chaque
     // lien collé se transformait en carte à l'insu de l'auteur.
+    //
+    // Seule exception, et elle est de contenu : un lien **vidéo** collé
+    // dans le texte devient la vidéo jouable dans le fil.
     setBusy(true);
 
-    const article = link ?? (typedUrl ? linkOnlyPreview(typedUrl) : null);
+    const textUrl = firstUrl(body) ?? firstUrl(`${titleText}`);
+    const typedVideo =
+      !link && !typedUrl && textUrl ? parseVideoUrl(textUrl) : null;
+    const article =
+      link ?? (typedUrl ? linkOnlyPreview(typedUrl) : typedVideo ? videoLinkPreview(textUrl!) : null);
 
     // On relit la ligne insérée : il faut son identifiant pour la
     // rattacher à un projet. Une publication sans projet reste possible —
@@ -1666,28 +1693,30 @@ function FeedScreen() {
         </div>
 
         {/* Une seule barre d'outils, des actions nommées et bornées :
-            photo, GIF, aperçu de lien, code. Pas de libellé en capitales
+            média, GIF, aperçu de lien, code. Pas de libellé en capitales
             espacées ni d'icône orpheline — chaque outil se voit et se lit. */}
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <label className={COMPOSER_TOOL} title="Ajouter une photo">
+          <label className={COMPOSER_TOOL} title="Ajouter une photo ou une vidéo">
             <input
               type="file"
-              accept="image/*"
+              accept="image/*,video/*"
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 // Reset : choisir deux fois le même fichier doit fonctionner.
                 event.target.value = "";
                 if (!file) return;
                 // Un GIF animé perdrait son animation en passant par le
-                // canevas : il part directement. Les photos, elles, passent
-                // par le cadrage et l'ambiance.
-                if (file.type === "image/gif") void attachMedia(file);
-                else setPendingImage(file);
+                // canevas : il part directement. Une vidéo aussi — elle a
+                // son propre montage. Les photos, elles, passent par le
+                // cadrage et l'ambiance.
+                if (file.type === "image/gif" || file.type.startsWith("video/")) {
+                  void attachMedia(file);
+                } else setPendingImage(file);
               }}
               className="sr-only"
             />
             <Icon name="image" size={14} strokeWidth={1.8} />
-            Photo
+            Média
           </label>
 
           <button

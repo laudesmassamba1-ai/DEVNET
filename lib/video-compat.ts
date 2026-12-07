@@ -73,28 +73,56 @@ function waitFor(
 }
 
 /**
- * Le fichier se décode-t-il vraiment ici ?
+ * Le fichier se décode-t-il vraiment ici, et dans quelles dimensions ?
  *
  * `canPlayType()` ne suffit pas : pour un `.mp4` HEVC, Chrome répond
  * « probably » sur le conteneur puis échoue sur le codec. On charge donc
- * réellement les métadonnées et on vérifie qu'une dimension existe.
+ * réellement les métadonnées — dimensions et durée, qui permettent
+ * d'estimer le débit et de décider si la vidéo mérite d'être allégée.
  */
-export async function isVideoDecodable(file: File): Promise<boolean> {
-  if (typeof document === "undefined") return true;
+export async function probeVideo(
+  file: File,
+): Promise<{ decodable: boolean; duration: number; width: number; height: number }> {
+  if (typeof document === "undefined") {
+    return { decodable: true, duration: 0, width: 0, height: 0 };
+  }
   const url = URL.createObjectURL(file);
   const video = videoElement();
   try {
     video.src = url;
     video.load();
     await waitFor(video, "loadedmetadata", 6_000);
-    return video.videoWidth > 0 && video.videoHeight > 0;
+    return {
+      decodable: video.videoWidth > 0 && video.videoHeight > 0,
+      duration: Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0,
+      width: video.videoWidth,
+      height: video.videoHeight,
+    };
   } catch {
-    return false;
+    return { decodable: false, duration: 0, width: 0, height: 0 };
   } finally {
     video.removeAttribute("src");
     video.load();
     URL.revokeObjectURL(url);
   }
+}
+
+/* Hauteur maximale du réencodage : 720p. Au-delà, le poids sert surtout
+ * le temps de mise en tampon — c'est l'ennemi de la lecture fluide. */
+const TRANSCODE_MAX_HEIGHT = 720;
+
+/**
+ * Débit vidéo cible pour une hauteur donnée.
+ *
+ * La table des lecteurs mobiles : 720p à 2 Mb/s se lit partout sans
+ * saccades, 480p à 900 kb/s tient les réseaux lents, et 3,5 Mb/s couvre
+ * un 1080p conservé. Un débit fixe sur-dimensionnait les petites vidéos
+ * et sous-dimensionnait les grandes — les deux faisaient saccader.
+ */
+function targetBitrate(height: number): number {
+  if (height <= 480) return 900_000;
+  if (height <= 720) return 2_000_000;
+  return 3_500_000;
 }
 
 function recorderMimeCandidates(): string[] {
@@ -128,7 +156,10 @@ function pickRecorderMime(): string | null {
  * l'audio. On rend une fonction de nettoyage pour ne pas laisser de piste
  * ou de contexte ouvert.
  */
-async function captureFromVideo(video: HTMLVideoElement): Promise<{
+async function captureFromVideo(
+  video: HTMLVideoElement,
+  maxHeight = Number.POSITIVE_INFINITY,
+): Promise<{
   stream: MediaStream;
   cleanup: () => void;
 }> {
@@ -139,7 +170,9 @@ async function captureFromVideo(video: HTMLVideoElement): Promise<{
   };
   const capture =
     media.captureStream ?? media.mozCaptureStream ?? media.webkitCaptureStream;
-  if (typeof capture === "function") {
+  // `captureStream` garde la résolution d'origine : au-delà de la cible,
+  // c'est le canevas qui redessine, pour réellement alléger la vidéo.
+  if (typeof capture === "function" && (video.videoHeight || 0) <= maxHeight) {
     try {
       const stream = capture.call(video);
       if (stream.getVideoTracks().length > 0) {
@@ -150,8 +183,9 @@ async function captureFromVideo(video: HTMLVideoElement): Promise<{
     }
   }
 
-  const width = Math.min(1280, video.videoWidth || 1280);
-  const height = Math.round((video.videoHeight / video.videoWidth) * width) || 720;
+  const scale = Math.min(1, maxHeight / (video.videoHeight || maxHeight));
+  const width = Math.max(2, Math.round((video.videoWidth || 1280) * scale));
+  const height = Math.max(2, Math.round((video.videoHeight || 720) * scale));
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -216,12 +250,16 @@ async function transcodeInBrowser(
       MAX_TRANSCODE_SECONDS,
     );
 
-    const { stream, cleanup } = await captureFromVideo(video);
+    const { stream, cleanup } = await captureFromVideo(video, TRANSCODE_MAX_HEIGHT);
     cleanupCapture = cleanup;
+
+    // Le débit suit la hauteur réellement capturée : un 4K ramené à 720p
+    // n'a pas besoin du débit d'origine.
+    const captureHeight = Math.min(video.videoHeight || 720, TRANSCODE_MAX_HEIGHT);
 
     const recorder = new MediaRecorder(stream, {
       mimeType: mime,
-      videoBitsPerSecond: 2_500_000,
+      videoBitsPerSecond: targetBitrate(captureHeight),
       audioBitsPerSecond: 128_000,
     });
     const chunks: BlobPart[] = [];
@@ -345,18 +383,27 @@ export async function prepareVideoForUpload(
     return { file, note: null, changed: false };
   }
 
-  const [decodable, nonUniversal] = await Promise.all([
-    isVideoDecodable(file),
+  const [probe, nonUniversal] = await Promise.all([
+    probeVideo(file),
     needsUniversalTranscode(file),
   ]);
-  // Deux raisons de convertir, et non une : le fichier ne se lit pas ici, ou
-  // il se lit ici mais pas ailleurs (HEVC lu par Safari, noir sur Chrome).
-  if (decodable && !nonUniversal) return { file, note: null, changed: false };
+  const decodable = probe.decodable;
+  // Trois raisons de convertir, et non deux : le fichier ne se lit pas ici ;
+  // il se lit ici mais pas ailleurs (HEVC lu par Safari, noir sur Chrome) ;
+  // ou il est si chargé pour sa définition que la lecture saccadera — la
+  // compression adaptative l'allège alors avant l'envoi. Une vidéo lourde
+  // est le premier motif de mise en tampon infinie sur mobile.
+  const estimatedBits = probe.duration > 0 ? (file.size * 8) / probe.duration : 0;
+  const tooHeavy =
+    decodable && !nonUniversal && estimatedBits > targetBitrate(probe.height) * 1.6;
+  if (decodable && !nonUniversal && !tooHeavy) return { file, note: null, changed: false };
 
   onProgress?.(
     0.02,
     decodable
-      ? "Vidéo lisible ici mais pas partout : conversion…"
+      ? tooHeavy
+        ? "Vidéo lourde pour sa définition : allègement…"
+        : "Vidéo lisible ici mais pas partout : conversion…"
       : "Vidéo non lisible sur cet appareil : préparation…",
   );
   const transcoded = await transcodeInBrowser(file, onProgress);
@@ -364,7 +411,10 @@ export async function prepareVideoForUpload(
     return {
       file,
       changed: false,
-      note: decodable
+      note: tooHeavy
+        ? "Cette vidéo est lourde pour sa définition, mais ce navigateur n'a pas pu "
+          + "l'alléger. Elle est envoyée telle quelle : la lecture pourrait saccader sur mobile."
+        : decodable
         ? "Cette vidéo se lit sur cet appareil mais pas partout (HEVC/AV1). "
           + "Ce navigateur ne sait pas la convertir : réexporte-la en MP4/H.264."
         : "Cette vidéo n'est pas lisible par tous les navigateurs et ce navigateur "
@@ -377,7 +427,9 @@ export async function prepareVideoForUpload(
     file: new File([transcoded.blob], name, { type: transcoded.mime }),
     changed: true,
     note:
-      "Vidéo convertie pour être lisible partout"
+      (tooHeavy
+        ? "Vidéo allégée pour une lecture fluide"
+        : "Vidéo convertie pour être lisible partout")
       + (transcoded.mime.includes("webm") ? " (WebM, lecture garantie sur Safari 17.4+)." : " (MP4/H.264)."),
   };
 }

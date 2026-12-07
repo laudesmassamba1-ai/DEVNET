@@ -34,6 +34,7 @@ export const ICON_NAMES = [
   "pin", "star", "verified", "globe", "lock", "flame", "trophy", "chart",
   "medal", "fork", "target", "info", "flag", "smile", "droplet", "align",
   "sun", "moon", "gif", "video", "video-off", "phone", "phone-off",
+  "expand", "compress",
   "mic", "mic-off", "screen", "pause", "volume", "volume-off",
   "studio", "execute", "sticker",
   "undo", "redo", "text", "pen", "crop", "filter",

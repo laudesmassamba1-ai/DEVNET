@@ -11,38 +11,14 @@ export const MENU_ROW =
   "flex min-h-(--h-tap) items-center gap-3 rounded-(--radius-input) " +
   "px-3 text-left text-15 text-chalk-2 hover:bg-surface-2";
 
-import { useState } from "react";
 import { OfflineVideoButton } from "../OfflineVideoButton";
+import { VideoPlayer } from "../VideoPlayer";
 
+/** Une vidéo jointe : notre lecteur, plus la garde hors ligne. */
 export function InlineVideo({ src }: { src: string }) {
-  const [failed, setFailed] = useState(false);
-
-  if (failed) {
-    return (
-      <a
-        href={src}
-        target="_blank"
-        rel="noreferrer"
-        className="mb-3 flex min-h-(--h-tap) items-center justify-center
-          rounded-(--radius-input) border border-line-2 bg-surface-2 px-4
-          text-center font-mono text-12 text-chalk-3"
-      >
-        Vidéo non lisible ici (format ou codec non pris en charge) — l’ouvrir
-      </a>
-    );
-  }
-
   return (
     <>
-      <video
-        src={`${src}#t=0.1`}
-        controls
-        playsInline
-        preload="metadata"
-        onError={() => setFailed(true)}
-        className="mb-3 max-h-105 w-full rounded-(--radius-input)
-          border border-line-2 bg-surface-2 object-contain"
-      />
+      <VideoPlayer src={src} label="Vidéo jointe à la publication" />
       <OfflineVideoButton url={src} className="mb-3" />
     </>
   );

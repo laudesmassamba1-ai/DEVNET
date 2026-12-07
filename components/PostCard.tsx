@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "./Avatar";
-import { LinkPreviewCard } from "./LinkPreviewCard";
+import { PostLinkBlock } from "./feed/PostLinkBlock";
 import { MediaLightbox, type LightboxImage } from "./MediaLightbox";
 import { RemoteImage } from "./RemoteImage";
 import { natureDe } from "@/lib/ui/nature";
@@ -441,16 +441,11 @@ export function PostCard({
             La carte est une **ancre sortante** : elle mène au site de
             l'article, pas à la publication. Le clic est déjà au-dessus
             du masque de la carte (globals.css), donc il ne vole pas le
-            geste « ouvrir la publication ». */}
-        {post.link_url ? (
-          <LinkPreviewCard
-            url={post.link_url}
-            title={post.link_title}
-            description={post.link_description}
-            image={post.link_image}
-            site={post.link_site}
-          />
-        ) : null}
+            geste « ouvrir la publication ».
+
+            Sauf si le lien est une **vidéo** : la vidéo est du contenu,
+            elle se lit dans le fil — c'est `PostLinkBlock` qui choisit. */}
+        <PostLinkBlock post={post} />
 
         {/* ── GIF : le média est du contenu, il vient après le texte. ──
             `loading="lazy"` évite de charger les GIF des posts qu'on n'a
