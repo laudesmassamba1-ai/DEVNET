@@ -1,0 +1,98 @@
+/**
+ * Appels Worker → backend DEVNET.
+ *
+ * Jamais de requête SQL directe sur la base de production : tout passe par
+ * les routes internes de l'application, signées HMAC et portées par un jeton
+ * distinct. Les réponses 429 et les indisponibilités se retentent en
+ * exponentiel borné ; une 4xx définitive ne se retente pas.
+ */
+import { sign, SIGNATURE_HEADER, TIMESTAMP_HEADER } from "../security/signature";
+
+export interface BackendClientOptions {
+  baseUrl: string;
+  hmacSecret: string;
+  internalToken: string;
+  fetchImpl?: typeof fetch;
+  maxAttempts?: number;
+}
+
+export interface BackendResponse {
+  status: number;
+  ok: boolean;
+  body: unknown;
+}
+
+export class BackendClient {
+  private readonly baseUrl: string;
+  private readonly hmacSecret: string;
+  private readonly internalToken: string;
+  private readonly fetchImpl: typeof fetch;
+  private readonly maxAttempts: number;
+
+  constructor(options: BackendClientOptions) {
+    this.baseUrl = options.baseUrl.replace(/\/$/, "");
+    this.hmacSecret = options.hmacSecret;
+    this.internalToken = options.internalToken;
+    this.fetchImpl = options.fetchImpl ?? fetch;
+    this.maxAttempts = options.maxAttempts ?? 4;
+  }
+
+  async request(
+    method: "GET" | "POST",
+    path: string,
+    payload?: unknown,
+  ): Promise<BackendResponse> {
+    const rawBody = payload === undefined ? "" : JSON.stringify(payload);
+    let lastError = "échec inconnu";
+
+    for (let attempt = 1; attempt <= this.maxAttempts; attempt += 1) {
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const signature = await sign(this.hmacSecret, timestamp, rawBody);
+
+      try {
+        const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+          method,
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${this.internalToken}`,
+            [TIMESTAMP_HEADER]: timestamp,
+            [SIGNATURE_HEADER]: signature,
+          },
+          body: method === "POST" && rawBody ? rawBody : undefined,
+        });
+
+        const text = await response.text();
+        let body: unknown = null;
+        if (text) {
+          try {
+            body = JSON.parse(text);
+          } catch {
+            body = text;
+          }
+        }
+
+        // 429 et 5xx se retentent ; le reste est définitif.
+        if (response.status !== 429 && response.status < 500) {
+          return { status: response.status, ok: response.ok, body };
+        }
+        lastError = `HTTP ${response.status}`;
+      } catch (error) {
+        lastError = error instanceof Error ? error.message : String(error);
+      }
+
+      // Exponentiel borné : 250 ms, 500 ms, 1 s, 2 s… jamais plus de 4 s.
+      const delay = Math.min(250 * 2 ** (attempt - 1), 4_000);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+
+    return { status: 0, ok: false, body: { error: lastError } };
+  }
+
+  get(path: string): Promise<BackendResponse> {
+    return this.request("GET", path);
+  }
+
+  post(path: string, payload: unknown): Promise<BackendResponse> {
+    return this.request("POST", path, payload);
+  }
+}

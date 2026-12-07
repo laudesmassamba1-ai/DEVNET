@@ -1,0 +1,71 @@
+// Worker d'automatisation DevNet — forfait gratuit, zéro dépense.
+//
+// Trois horloges, sept workflows, une base D1 purement technique. La base
+// métier reste Neon ; ce Worker n'y touche jamais en direct : il passe par
+// les routes internes de l'application, signées HMAC.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "devnet-automation",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-04",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+
+  // Trois déclencheurs — la mission en autorise cinq, on n'en prend pas plus :
+  // 1. toutes les 5 minutes : drainage de la boîte d'envoi et reprises ;
+  // 2. 03:15 UTC : maintenance, médias orphelins, digest quotidien (le
+  //    digest rejoint la maintenance pour rester à trois horloges) ;
+  // 3. lundi 08:00 UTC : rapport hebdomadaire.
+  "triggers": {
+    "crons": ["*/5 * * * *", "15 3 * * *", "0 8 * * 1"]
+  },
+
+  "workflows": [
+    {
+      "name": "content_lifecycle",
+      "binding": "CONTENT_WORKFLOW",
+      "class_name": "ContentWorkflow"
+    },
+    {
+      "name": "social_notifications",
+      "binding": "SOCIAL_WORKFLOW",
+      "class_name": "SocialNotificationsWorkflow"
+    },
+    {
+      "name": "message_notifications",
+      "binding": "MESSAGE_WORKFLOW",
+      "class_name": "MessageNotificationsWorkflow"
+    },
+    {
+      "name": "moderation",
+      "binding": "MODERATION_WORKFLOW",
+      "class_name": "ModerationWorkflow"
+    },
+    {
+      "name": "account_lifecycle",
+      "binding": "ACCOUNT_WORKFLOW",
+      "class_name": "AccountLifecycleWorkflow"
+    },
+    {
+      "name": "maintenance",
+      "binding": "MAINTENANCE_WORKFLOW",
+      "class_name": "MaintenanceWorkflow"
+    },
+    {
+      "name": "digest",
+      "binding": "DIGEST_WORKFLOW",
+      "class_name": "DigestWorkflow"
+    }
+  ],
+
+  "d1_databases": [
+    {
+      "binding": "AUTOMATION_DB",
+      "database_name": "devnet-automation",
+      "database_id": "RENV-APRES-CREATION",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  "observability": { "enabled": true }
+}
