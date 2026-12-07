@@ -1868,6 +1868,41 @@ body:has(.da-app) {
   display: none;
  }
 
+ /* ── La souris, elle, a besoin de voir la barre ──────────────────────
+  Un doigt glisse sans guide ; une molette ne fait que du vertical, et
+  tirer une barre reste le seul geste horizontal universel. Aux pointeurs
+  fins seulement : la barre revient, fine et discrète — le touch garde
+  l'écran net. */
+@media (pointer: fine) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--tx-3) 40%, transparent) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+    display: block;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--tx-3) 40%, transparent);
+    background-clip: content-box;
+    border: 3px solid transparent;
+    border-radius: 999px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+ /* Le bloc de code du fil se parcourt au lieu de se plier : une hauteur
+    bornée, donc une molette qui trouve quelque chose à faire. */
+.da-code-scroll:not([style*="max-height"]) {
+  max-height: min(460px, 62vh);
+}
+
   img, video, canvas {
     image-rendering: auto;
   }

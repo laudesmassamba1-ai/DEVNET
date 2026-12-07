@@ -67,7 +67,6 @@ export function CodeBlock({
   executable?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
-  const [expanded, setExpanded] = useState(false);
   /* La vue complète : tout le code, défilable dans les deux sens. */
   const [viewer, setViewer] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -140,10 +139,9 @@ useEffect(() => () => controllerRef.current?.abort(), []);
   // « text » à l'écran serait faux et ne renseigne personne.
   const languageLabel = (lang ?? "").trim() || key;
   const lines = useMemo(() => toLines(highlight(code, key)), [code, key]);
-  const isFolded = lines.length > COLLAPSE_AFTER && !expanded;
-  const visibleLines = isFolded ? lines.slice(0, COLLAPSE_AFTER) : lines;
-  /** Le bloc du fil montre un extrait ; le clic ouvre le code entier. */
-  const truncated = isFolded || more;
+  /* Le bloc se parcourt au lieu de se plier : la molette de la souris
+     doit trouver du code à défiler, pas un mur de trente lignes. */
+  const truncated = lines.length > COLLAPSE_AFTER || more;
 
   const openViewer = useCallback(
     (event: React.MouseEvent) => {
@@ -218,17 +216,6 @@ useEffect(() => () => controllerRef.current?.abort(), []);
               <span className="label-micro text-12">Tout</span>
             </button>
           )}
-          {lines.length > COLLAPSE_AFTER && (
-            <button
-              type="button"
-              onClick={() => setExpanded((value) => !value)}
-              aria-expanded={expanded}
-              className="inline-flex min-h-(--h-tap) items-center px-2
-                font-mono text-12 text-chalk-2 hover:text-chalk"
-            >
-              {expanded ? "Réduire" : `+${lines.length - COLLAPSE_AFTER} lignes`}
-            </button>
-          )}
           {copyable && (
             <button
               type="button"
@@ -297,6 +284,18 @@ useEffect(() => () => controllerRef.current?.abort(), []);
         className={(canRun ? "da-codegrid__code " : "") + "da-code-scroll overflow-auto" + (more ? " da-code-scroll--more" : "") + (truncated ? " cursor-zoom-in" : "")}
           ref={scrollRef}
         onClick={openViewer}
+        onWheel={(event) => {
+          /* Souris : sur un code plus large que la zone, la molette
+             verticale le parcourt à l'horizontale — sans quoi elle
+             faisait glisser la page et le code semblait mort. Dès qu'il
+             existe du défilement vertical, la molette lui revient. */
+          const el = event.currentTarget;
+          if (event.shiftKey || event.deltaX !== 0) return;
+          if (el.scrollHeight - el.clientHeight > 1) return;
+          if (el.scrollWidth - el.clientWidth <= 1) return;
+          el.scrollLeft += event.deltaY;
+          event.preventDefault();
+        }}
         tabIndex={0}
         role="region"
         /* La zone défilante doit un nom UNIQUE : deux blocs `role="region"`
@@ -325,7 +324,7 @@ useEffect(() => () => controllerRef.current?.abort(), []);
           style={{ color: "var(--color-code-plain)" }}
         >
           <code>
-            {visibleLines.map((tks, n) => (
+            {lines.map((tks, n) => (
               <span
                 key={n}
                 className="block"
