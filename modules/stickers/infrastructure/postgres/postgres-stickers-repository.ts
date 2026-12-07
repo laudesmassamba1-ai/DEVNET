@@ -44,6 +44,7 @@ interface StickerRow extends Record<string, unknown> {
   bg: string;
   byte_size: number | string | null;
   created_at: Date | string;
+  saved?: boolean;
 }
 
 function pgCode(error: unknown): string {
@@ -70,6 +71,7 @@ function toEntry(row: StickerRow, readerId: string | null): StickerEntry {
     fg: String(row.fg ?? ""),
     bg: String(row.bg ?? ""),
     mine: row.owner_id !== null && row.owner_id === readerId,
+    saved: row.saved === true,
     byteSize: Number(row.byte_size ?? 0),
     createdAt: iso(row.created_at),
   };
@@ -87,7 +89,7 @@ export class PostgresStickersRepository implements StickersRepository {
         "00000000-0000-0000-0000-000000000000",
         (query) =>
           query<StickerRow>(
-            `select ${LIST_COLUMNS} from public.stickers
+            `select ${LIST_COLUMNS}, false as saved from public.stickers
               where status = 'actif' and owner_id is null
               order by pack, name
               limit 200`,
@@ -97,10 +99,19 @@ export class PostgresStickersRepository implements StickersRepository {
     }
 
     try {
+      /* La jointure sur la collection apporte la colonne `saved`. Elle est
+         à gauche : un sticker que l'on ne garde pas doit rester dans la
+         liste, pas disparaître. */
       const rows = await this.dependencies.asUser(readerId, (query) =>
         query<StickerRow>(
-          `select ${LIST_COLUMNS} from public.stickers
-            order by (owner_id = $1) desc, created_at desc
+          `select s.id, s.pack, s.kind, s.glyph, s.name,
+             s.owner_id::text as owner_id, s.visibility, s.status, s.fg, s.bg,
+             coalesce(octet_length(s.bytes), 0) as byte_size, s.created_at,
+             (c.sticker_id is not null) as saved
+            from public.stickers s
+            left join public.sticker_collections c
+              on c.sticker_id = s.id and c.owner_id = $1
+            order by (s.owner_id = $1) desc, s.created_at desc
             limit 200`,
           [readerId],
         ),
@@ -199,6 +210,33 @@ export class PostgresStickersRepository implements StickersRepository {
       );
     } catch (error) {
       throw new StickersRepositoryError("retire-sticker", pgCode(error), undefined, {
+        cause: error,
+      });
+    }
+  }
+
+  async setSaved(readerId: string, stickerId: string, saved: boolean): Promise<void> {
+    try {
+      if (saved) {
+        await this.dependencies.asUser(readerId, (query) =>
+          query(
+            `insert into public.sticker_collections (owner_id, sticker_id)
+              values ($1, $2)
+              on conflict (owner_id, sticker_id) do nothing`,
+            [readerId, stickerId],
+          ),
+        );
+        return;
+      }
+      await this.dependencies.asUser(readerId, (query) =>
+        query(
+          `delete from public.sticker_collections
+            where owner_id = $1 and sticker_id = $2`,
+          [readerId, stickerId],
+        ),
+      );
+    } catch (error) {
+      throw new StickersRepositoryError("save-sticker", pgCode(error), undefined, {
         cause: error,
       });
     }

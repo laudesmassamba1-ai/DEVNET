@@ -30,6 +30,9 @@ function fakeContext() {
     shadowBlur: 0,
     save: record("save"),
     restore: record("restore"),
+    translate: record("translate"),
+    rotate: record("rotate"),
+    scale: record("scale"),
     drawImage: record("drawImage"),
     fillRect: record("fillRect"),
     fillText: record("fillText"),
@@ -86,9 +89,26 @@ test("avec photo : le filtre est posé puis remis à 'none' autour du dessin", (
   );
   const draw = context.calls.find((call) => call.name === "drawImage");
   assert.ok(draw, "drawImage appelé");
-  // Couverture : 540×960 → échelle 2, donc 1080×1920 exactement, centré.
-  assert.deepEqual(draw?.args.slice(1), [0, 0, 1080, 1920]);
+  // Couverture : 540×960 → échelle 2, donc 1080×1920, centré par translation.
+  assert.deepEqual(draw?.args.slice(1), [-540, -960, 1080, 1920]);
   assert.equal(context.filter, "none");
+});
+
+test("cadrage « entier » : la photo est contenue, pas rognée", () => {
+  const context = fakeContext();
+  const image = { naturalWidth: 1200, naturalHeight: 630 };
+  paintScene(
+    context as unknown as CanvasRenderingContext2D,
+    scene({ image: image as unknown as CanvasImageSource, fit: "contain" }),
+  );
+  const draw = context.calls.find((call) => call.name === "drawImage");
+  const [x, y, w, h] = draw?.args.slice(1) as number[];
+  assert.equal(w, 1080);
+  assert.equal(h, 567);
+  // Le dessin est centré par la translation de `paintBackground` : les
+  // coordonnées passées à drawImage sont relatives à ce centre.
+  assert.equal(x, -540);
+  assert.equal(y, -567 / 2);
 });
 
 test("un zoom agrandit la photo et la garde centrée", () => {
@@ -99,8 +119,8 @@ test("un zoom agrandit la photo et la garde centrée", () => {
   const [x, y, w, h] = draw?.args.slice(1) as number[];
   assert.equal(w, 1350);
   assert.equal(h, 2400);
-  assert.equal(x, (1080 - 1350) / 2);
-  assert.equal(y, (1920 - 2400) / 2);
+  assert.equal(x, -1350 / 2);
+  assert.equal(y, -2400 / 2);
 });
 
 test("un tracé d'un seul point devient une pastille pleine", () => {

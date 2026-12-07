@@ -19,6 +19,8 @@ export interface StickerEntry {
   bg: string;
   /** Vrai si le sticker appartient au lecteur. */
   mine: boolean;
+  /** Vrai si le lecteur garde ce sticker dans sa collection. */
+  saved: boolean;
   /** Taille re-encodée, en octets — 0 pour un sticker de texte. */
   byteSize: number;
   createdAt: string;
@@ -55,12 +57,26 @@ export interface StickersRepository {
   create(readerId: string, input: StickerInput): Promise<StickerEntry>;
   /** Retire un sticker : il reste en base, il n'est plus proposé. */
   retire(readerId: string, stickerId: string): Promise<void>;
+  /**
+   * Ajoute ou retire un sticker de la collection du lecteur.
+   *
+   * La collection ne se retire pas : « retiré » veut dire « plus
+   * proposé », « retiré de la collection » veut dire « je ne le garde
+   * plus ». Un sticker de la maison n'a pas de ligne à lui : il peut
+   * donc être gardé, jamais retiré.
+   */
+  setSaved(readerId: string, stickerId: string, saved: boolean): Promise<void>;
   fetchAsset(readerId: string | null, stickerId: string): Promise<StickerAsset | null>;
 }
 
 export class StickersRepositoryError extends Error {
   constructor(
-    readonly operation: "list-stickers" | "create-sticker" | "retire-sticker" | "read-asset",
+    readonly operation:
+      | "list-stickers"
+      | "create-sticker"
+      | "retire-sticker"
+      | "save-sticker"
+      | "read-asset",
     readonly code: string,
     message?: string,
     options?: ErrorOptions,

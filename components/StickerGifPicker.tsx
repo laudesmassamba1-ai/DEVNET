@@ -5,10 +5,8 @@ import { GifPickerContent } from "./GifPicker";
 import { Icon } from "./Icon";
 import { Sheet } from "./Sheet";
 import { StickerCreator } from "./StickerCreator";
-import { StickerFace } from "./StickerFace";
-import { usingDemoData } from "@/lib/api/client";
-import { HOUSE_STICKERS } from "@/lib/sticker-catalog";
-import { fetchStickers, type StickerRowView } from "@/lib/stickers";
+import { StickerGrid } from "./StickerGrid";
+import type { StickerRowView } from "@/lib/stickers";
 import type { Gif } from "@/lib/gifs";
 
 type Tab = "stickers" | "gifs";
@@ -20,6 +18,10 @@ type Tab = "stickers" | "gifs";
  * détourée dans une conversation ou un statut. Les séparer en deux
  * boutons obligeait à deviner lequel ouvre quoi ; ici la feuille s'ouvre
  * sur les stickers et un onglet bascule vers les GIF.
+ *
+ * Les stickers ont eux-mêmes deux origines — le catalogue et la
+ * collection — et un clic sur une vignette ouvre les deux gestes
+ * possibles : la poser, ou la garder.
  */
 export function StickerGifPicker({
   open,
@@ -33,33 +35,12 @@ export function StickerGifPicker({
   onSticker: (sticker: StickerRowView) => void;
 }) {
   const [tab, setTab] = useState<Tab>("stickers");
-  const [stickers, setStickers] = useState<StickerRowView[] | null>(null);
   const [creatorOpen, setCreatorOpen] = useState(false);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     if (!open) return;
-    let alive = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- ouverture : la grille repart en chargement
-    setStickers(null);
     setTab("stickers");
-    void fetchStickers().then((rows) => {
-      if (!alive) return;
-      // Un sticker est une image : les anciens stickers « texte » du
-      // catalogue ne sont que des emojis déguisés, on ne les propose pas.
-      // Les illustrations de la maison restent toujours disponibles.
-      const images = rows.filter((row) => row.status === "actif" && row.kind !== "texte");
-      const seen = new Set(images.map((row) => row.id));
-      // Les illustrations embarquées n'ont pas de ligne en base : on ne
-      // les propose qu'en démonstration, sinon un message les référencerait
-      // par un identifiant que la clé étrangère refuserait.
-      const house = usingDemoData()
-        ? HOUSE_STICKERS.filter((row) => !seen.has(row.id))
-        : [];
-      setStickers([...house, ...images]);
-    });
-    return () => {
-      alive = false;
-    };
   }, [open]);
 
   return (
@@ -91,56 +72,17 @@ export function StickerGifPicker({
         />
       ) : (
         <>
-          {stickers === null && (
-            <div className="grid grid-cols-4 gap-2" aria-hidden="true">
-              {Array.from({ length: 8 }).map((_, index) => (
-                <span key={index} className="block aspect-square mo-pulse rounded-(--radius-input) bg-surface-2" />
-              ))}
-            </div>
-          )}
-
-          {stickers !== null && stickers.length === 0 && (
-            <div className="rounded-(--radius-input) border border-line-2 bg-surface-2 px-3.5 py-3">
-              <p className="text-13 font-semibold text-chalk">Aucun sticker dans ton catalogue.</p>
-              <p className="mt-1 text-sm leading-relaxed text-chalk-2">
-                Crée ton premier sticker à partir d&apos;une image : un sticker est un média,
-                pas un emoji.
-              </p>
-            </div>
-          )}
-
-          {stickers !== null && stickers.length > 0 && (
-            <ul className="grid grid-cols-4 gap-2">
-              {stickers.map((sticker) => (
-                <li key={sticker.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSticker(sticker);
-                      onClose();
-                    }}
-                    aria-label={`Choisir le sticker ${sticker.name}`}
-                    className="flex aspect-square w-full items-center justify-center
-                      rounded-(--radius-input) border border-line-2 bg-surface-2
-                      transition-[border-color,transform] duration-(--d-fast)
-                      hover:border-signal active:translate-y-px"
-                  >
-                    <StickerFace
-                      kind={sticker.kind}
-                      glyph={sticker.glyph}
-                      fg={sticker.fg}
-                      bg={sticker.bg}
-                      assetId={sticker.id}
-                      builtin={sticker.builtin}
-                      dataUrl={sticker.dataUrl}
-                      size={52}
-                      alt={sticker.name}
-                    />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <StickerGrid
+            reloadKey={version}
+            /* Un sticker de texte est un emoji déguisé : dans un statut il
+               se confondrait avec le texte posé à côté. On n'en propose
+               que des images. */
+            kinds={["image", "animé"]}
+            onPick={(sticker) => {
+              onSticker(sticker);
+              onClose();
+            }}
+          />
 
           <button
             type="button"
@@ -159,9 +101,10 @@ export function StickerGifPicker({
         stacked
         open={creatorOpen}
         onClose={() => setCreatorOpen(false)}
-        onCreated={(sticker) => {
-          setStickers((previous) => [...(previous ?? []), sticker]);
+        onCreated={() => {
+          setCreatorOpen(false);
           setTab("stickers");
+          setVersion((value) => value + 1);
         }}
       />
     </Sheet>

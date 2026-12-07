@@ -8,6 +8,7 @@ import {
   INK_VARS,
   STAGE_H,
   STAGE_W,
+  type CropRect,
   type Layer,
 } from "@/lib/status-editor-model";
 import { paintScene } from "@/lib/status-render";
@@ -21,6 +22,8 @@ export type ExportScene = {
   flipH: boolean;
   flipV: boolean;
   fit: "cover" | "contain";
+  /** Part du média visible — la même que dans l'aperçu. */
+  crop?: CropRect;
   layers: Layer[];
 };
 
@@ -77,6 +80,7 @@ export async function renderStageBlob(scene: ExportScene): Promise<Blob | null> 
     flipH: scene.flipH,
     flipV: scene.flipV,
     fit: scene.fit,
+    crop: scene.crop,
     layers: scene.layers,
     stickerImages,
     colorOf: (index) => themeColor(INK_VARS[index] ?? INK_VARS[0], "#fff"),

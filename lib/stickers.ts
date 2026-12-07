@@ -18,6 +18,15 @@ import { usingDemoData } from "@/lib/api/client";
  */
 const DEMO_KEY = "devnet:stickers:demo:v1";
 
+/**
+ * Collection de démonstration.
+ *
+ * En démonstration il n'y a pas de base : la collection est donc une liste
+ * d'identifiants dans le navigateur. Elle suit la même règle que le
+ * serveur — un sticker de la maison y entre comme n'importe quel autre.
+ */
+const DEMO_COLLECTION_KEY = "devnet:stickers:collection:v1";
+
 function readDemoStickers(): StickerRowView[] {
   if (typeof localStorage === "undefined") return [];
   try {
@@ -33,6 +42,27 @@ function readDemoStickers(): StickerRowView[] {
 function writeDemoStickers(rows: StickerRowView[]): boolean {
   try {
     localStorage.setItem(DEMO_KEY, JSON.stringify(rows));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function readDemoCollection(): string[] {
+  if (typeof localStorage === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(DEMO_COLLECTION_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeDemoCollection(ids: string[]): boolean {
+  try {
+    localStorage.setItem(DEMO_COLLECTION_KEY, JSON.stringify(ids));
     return true;
   } catch {
     return false;
@@ -58,6 +88,8 @@ export interface StickerRowView {
   fg: string;
   bg: string;
   mine: boolean;
+  /** Vrai si le lecteur garde ce sticker dans sa collection. */
+  saved: boolean;
   byteSize: number;
   createdAt: string;
 }
@@ -92,10 +124,43 @@ export async function fetchStickers(): Promise<StickerRowView[]> {
     const server = data.stickers ?? [];
     if (!usingDemoData()) return server;
     const known = new Set(server.map((row) => row.id));
-    return [...readDemoStickers().filter((row) => !known.has(row.id)), ...server];
+    const kept = readDemoCollection();
+    return [...readDemoStickers().filter((row) => !known.has(row.id)), ...server].map((row) => ({
+      ...row,
+      saved: kept.includes(row.id),
+    }));
   } catch {
-    return usingDemoData() ? readDemoStickers() : [];
+    if (!usingDemoData()) return [];
+    const kept = readDemoCollection();
+    return readDemoStickers().map((row) => ({ ...row, saved: kept.includes(row.id) }));
   }
+}
+
+/**
+ * Ajoute ou retire un sticker de la collection du lecteur.
+ *
+ * Le serveur répond l'état retenu : l'écran affiche ce qui a réellement
+ * été fait, plutôt que ce qu'il optimistait avant la réponse.
+ */
+export async function saveSticker(
+  stickerId: string,
+  saved: boolean,
+): Promise<StickerResult<{ saved: boolean }>> {
+  if (usingDemoData()) {
+    const kept = new Set(readDemoCollection());
+    if (saved) kept.add(stickerId);
+    else kept.delete(stickerId);
+    if (!writeDemoCollection([...kept])) {
+      return { ok: false, error: "Stockage local plein. Retire un sticker de ta collection." };
+    }
+    return { ok: true, value: { saved } };
+  }
+  const result = await call<{ saved?: boolean }>({
+    action: saved ? "collection" : "hors-collection",
+    stickerId,
+  });
+  if (!result.ok) return result;
+  return { ok: true, value: { saved: result.value.saved ?? saved } };
 }
 
 export function createTextSticker(input: {
@@ -128,6 +193,7 @@ export async function createImageSticker(input: {
     fg: "",
     bg: "",
     mine: true,
+    saved: false,
     byteSize: Math.round(bounded.length * 0.75),
     createdAt: new Date().toISOString(),
     dataUrl: bounded,

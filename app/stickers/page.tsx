@@ -8,7 +8,12 @@ import { StickerCreator } from "@/components/StickerCreator";
 import { StickerFace } from "@/components/StickerFace";
 import { useSession } from "@/hooks/useSession";
 import { useToast } from "@/components/Toast";
-import { fetchStickers, retireSticker, type StickerRowView } from "@/lib/stickers";
+import {
+  fetchStickers,
+  retireSticker,
+  saveSticker,
+  type StickerRowView,
+} from "@/lib/stickers";
 
 /**
  * Studio de stickers.
@@ -59,11 +64,36 @@ export default function StickerStudioPage() {
     );
   }
 
+  /**
+   * Ajoute ou retire un sticker de la collection.
+   *
+   * Un sticker de la maison ne se retire pas — il n'appartient à
+   * personne — mais il se garde. C'est tout l'intérêt de la collection :
+   * elle accueille ce qu'on veut retrouver, d'où qu'il vienne.
+   */
+  async function toggleCollection(sticker: StickerRowView) {
+    const next = !sticker.saved;
+    const result = await saveSticker(sticker.id, next);
+    if (!result.ok) {
+      toast(result.error, "err");
+      return;
+    }
+    setRows((current) =>
+      current?.map((row) =>
+        row.id === sticker.id ? { ...row, saved: result.value.saved } : row,
+      ) ?? current,
+    );
+    toast(result.value.saved ? "Ajouté à ta collection" : "Retiré de ta collection");
+  }
+
   /* Un sticker de la maison n'appartient à personne : il peut être affiché,
      mais pas retiré. La liste est donc coupée en deux plutôt que de montrer
      « Retirer » sur des vignettes qui refuseront toujours l'action. */
   const mine = (rows ?? []).filter((row) => row.mine);
   const catalog = (rows ?? []).filter((row) => !row.mine);
+  /* La collection, elle, ne demande pas de propriété : on y garde ce qui
+     nous plaît, y compris un sticker de la maison. */
+  const kept = (rows ?? []).filter((row) => row.saved);
 
   return (
     <AppShell path="~/stickers">
@@ -163,14 +193,17 @@ export default function StickerStudioPage() {
                       : ""}
                   </p>
                   {sticker.status === "actif" ? (
-                    <button
-                      type="button"
-                      onClick={() => remove(sticker)}
-                      aria-label={`Retirer ${sticker.name}`}
-                      className="mt-1 flex min-h-11 items-center gap-1 text-xs text-chalk-3 hover:text-danger"
-                    >
-                      <SectionIcon name="trash" size={14} /> Retirer
-                    </button>
+                    <div className="mt-1 flex items-center justify-between gap-1">
+                      <button
+                        type="button"
+                        onClick={() => remove(sticker)}
+                        aria-label={`Retirer ${sticker.name}`}
+                        className="flex min-h-11 items-center gap-1 text-xs text-chalk-3 hover:text-danger"
+                      >
+                        <SectionIcon name="trash" size={14} /> Retirer
+                      </button>
+                      <CollectionButton sticker={sticker} onToggle={toggleCollection} />
+                    </div>
                   ) : null}
                 </li>
               ))}
@@ -178,6 +211,57 @@ export default function StickerStudioPage() {
           )}
         </section>
       </div>
+
+      {kept.length > 0 ? (
+        /* La collection est un second tiroir : on y garde ce qu'on veut
+           retrouver, sans le possessif. Le catalogue de la maison y entre
+           aussi — c'est même là qu'il est le plus utile. */
+        <section aria-labelledby="collection-title" className="mt-8">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 id="collection-title" className="label-micro text-chalk-3">
+              Ma collection
+            </h2>
+            <span className="label-micro text-chalk-3">
+              {kept.length} gardé{kept.length > 1 ? "s" : ""}
+            </span>
+          </div>
+          <p className="mb-2 text-xs text-chalk-3">
+            Retrouvables dans la messagerie et les statuts, d&apos;un onglet à
+            l&apos;autre.
+          </p>
+          <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+            {kept.map((sticker) => (
+              <li
+                key={sticker.id}
+                className="rounded-(--radius-card) border border-line-2 bg-surface p-2"
+              >
+                <div className="flex aspect-square items-center justify-center">
+                  <StickerFace
+                    kind={sticker.kind}
+                    glyph={sticker.glyph}
+                    fg={sticker.fg}
+                    bg={sticker.bg}
+                    assetId={sticker.id}
+                    builtin={sticker.builtin}
+                    dataUrl={sticker.dataUrl}
+                    size={48}
+                    alt={sticker.name}
+                  />
+                </div>
+                <p
+                  className="mt-1 truncate text-center text-12 text-chalk-3"
+                  title={sticker.name}
+                >
+                  {sticker.name}
+                </p>
+                <div className="mt-0.5 flex justify-center">
+                  <CollectionButton sticker={sticker} onToggle={toggleCollection} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {catalog.length > 0 ? (
         /* Le catalogue embarqué apparaissait dans « Ma bibliothèque » avec un
@@ -216,6 +300,9 @@ export default function StickerStudioPage() {
                 <p className="mt-1 truncate text-center text-12 text-chalk-3" title={sticker.name}>
                   {sticker.name}
                 </p>
+                <div className="mt-0.5 flex justify-center">
+                  <CollectionButton sticker={sticker} onToggle={toggleCollection} />
+                </div>
               </li>
             ))}
           </ul>
@@ -231,5 +318,46 @@ export default function StickerStudioPage() {
         }}
       />
     </AppShell>
+  );
+}
+
+/**
+ * Le bouton de collection.
+ *
+ * Il dit l'état par le fond et par le nom : une icône seule oblige à
+ * deviner si le sticker est gardé ou sur le point de l'être.
+ */
+function CollectionButton({
+  sticker,
+  onToggle,
+}: {
+  sticker: StickerRowView;
+  onToggle: (sticker: StickerRowView) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onToggle(sticker)}
+      aria-pressed={sticker.saved}
+      aria-label={
+        sticker.saved
+          ? `Retirer ${sticker.name} de ta collection`
+          : `Garder ${sticker.name} dans ta collection`
+      }
+      title={sticker.saved ? "Retirer de la collection" : "Garder dans la collection"}
+      className={`inline-flex min-h-9 min-w-9 items-center justify-center gap-1 rounded-(--radius-chip)
+        border px-2 text-12 font-semibold transition-colors ${
+          sticker.saved
+            ? "border-signal bg-signal/10 text-signal"
+            : "border-line-3 text-chalk-3 hover:border-signal hover:text-signal"
+        }`}
+    >
+      <SectionIcon
+        name="bookmark"
+        size={14}
+        fill={sticker.saved ? "currentColor" : "none"}
+      />
+      {sticker.saved ? "Gardé" : "Garder"}
+    </button>
   );
 }

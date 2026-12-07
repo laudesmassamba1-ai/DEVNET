@@ -246,6 +246,8 @@ export type FooterProps = {
   mediaReason?: string;
   isPhoto: boolean;
   hasGif: boolean;
+  /** Une vidéo est posée : elle ne se recadre pas, contrairement à une photo. */
+  hasVideo?: boolean;
   hasSource: boolean;
   hasSticker: boolean;
   link: string;
@@ -255,12 +257,16 @@ export type FooterProps = {
   photoOpen: boolean;
   onMedia: () => void;
   onStickers: () => void;
+  /** Ouvre directement la bibliothèque de GIF. */
+  onGif: () => void;
   onRemoveMedia: () => void;
   onText: () => void;
   onDraw: () => void;
   onLink: () => void;
   onBackground: (index: number) => void;
   onPhotoTools: () => void;
+  /** Ouvre le recadrage d'une photo ou le découpage d'une vidéo. */
+  onCrop: () => void;
 };
 
 /** Pied de page : audience, gestes d'ajout, puis les styles. */
@@ -313,11 +319,19 @@ export function StatusComposerFooter(props: FooterProps) {
           onClick={props.onDraw}
         />
         <ToolItem
+          label="GIF"
+          icon="gif"
+          active={props.hasGif}
+          disabled={props.hasSource}
+          title={props.hasSource ? "Un GIF ne se pose pas sur une vidéo" : "Choisir un GIF animé"}
+          onClick={props.onGif}
+        />
+        <ToolItem
           label="Stickers"
           icon="sticker"
-          active={props.hasGif || props.hasSticker}
+          active={props.hasSticker}
           disabled={layerDisabled}
-          title={layerTitle ?? "Stickers et GIFs"}
+          title={layerTitle ?? "Poser un sticker"}
           onClick={props.onStickers}
         />
         <ToolItem
@@ -332,8 +346,22 @@ export function StatusComposerFooter(props: FooterProps) {
           icon="crop"
           active={props.photoOpen}
           disabled={!props.isPhoto}
-          title={props.isPhoto ? "Rotation, miroir, cadrage, filtres" : "Ajoute une photo pour la retoucher"}
+          title={props.isPhoto ? "Rotation, miroir, filtres" : "Ajoute une photo pour la retoucher"}
           onClick={props.onPhotoTools}
+        />
+        <ToolItem
+          label={props.hasVideo ? "Montage" : "Cadrage"}
+          icon={props.hasVideo ? "video" : "crop"}
+          active={false}
+          disabled={!props.hasSource}
+          title={
+            props.hasVideo
+              ? "Découper le début, la fin, le son"
+              : props.isPhoto
+                ? "Choisir la partie visible de la photo"
+                : "Ajoute une photo ou une vidéo pour la cadrer"
+          }
+          onClick={props.onCrop}
         />
       </div>
 

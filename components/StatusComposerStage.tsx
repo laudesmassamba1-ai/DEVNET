@@ -18,8 +18,10 @@ import {
   ZOOMS,
   FILTERS,
   type Align,
+  type CropRect,
   type Layer,
 } from "@/lib/status-editor-model";
+import { FULL_CROP, placeMedia, rotatedSize } from "@/lib/status-crop";
 
 const ALIGN_CSS = ["left", "center", "right"] as const;
 
@@ -32,9 +34,20 @@ export type StageProps = {
   videoUrl: string | null;
   gifUrl: string | null;
   gifAlt: string;
+  /**
+   * Taille naturelle du média, en pixels.
+   *
+   * Elle est mesurée à part : sans elle, on ne peut pas poser la photo
+   * dans la scène. Le canvas d'export la connaît aussi, et les deux
+   * lisent la même formule de pose.
+   */
+  mediaSize: { width: number; height: number } | null;
+  /** Part du média visible. */
+  crop: CropRect;
   /** Aucun média, aucun calque : la scène affiche son mode d'emploi. */
   empty: boolean;
   stageWidth: number;
+  stageHeight: number;
   /** Les calques ne reçoivent les gestes qu'en mode déplacement. */
   interactive: boolean;
   selectedId: string | null;
@@ -57,11 +70,28 @@ export type StageProps = {
 export function StatusComposerStage(props: StageProps) {
   const {
     layers, filter, zoom, backgroundCss, imageUrl, videoUrl, gifUrl, gifAlt,
-    empty, stageWidth, interactive, selectedId, editingId, textRef, stageRef,
-    onTextChange, onTextDone, onPointerDown, onPointerMove, onPointerUp, drawing,
-    rotation, flipH, flipV, fit, onEmptyText,
+    mediaSize, crop, empty, stageWidth, stageHeight, interactive, selectedId,
+    editingId, textRef, stageRef, onTextChange, onTextDone, onPointerDown,
+    onPointerMove, onPointerUp, drawing, rotation, flipH, flipV, fit,
+    onEmptyText,
   } = props;
   const strokes = layers.filter((layer) => layer.kind === "stroke");
+
+  /* La pose du média est calculée dans le repère de la scène (1080 ×
+     1920), puis ramenée aux pixels de l'écran. La formule est celle du
+     canvas d'export : l'aperçu ne peut donc pas diverger du fichier
+     publié. */
+  const kx = stageWidth > 0 ? stageWidth / STAGE_W : 0;
+  const ky = stageHeight > 0 ? stageHeight / STAGE_H : 0;
+  const placement = mediaSize
+    ? placeMedia({
+        media: rotatedSize(mediaSize.width, mediaSize.height, rotation),
+        stage: { width: STAGE_W, height: STAGE_H },
+        crop: crop ?? FULL_CROP,
+        fit,
+        zoom: ZOOMS[zoom] ?? 1,
+      })
+    : null;
 
   return (
     <div
@@ -80,29 +110,59 @@ export function StatusComposerStage(props: StageProps) {
         /* eslint-disable-next-line @next/next/no-img-element */
         <img src={gifUrl} alt={gifAlt} draggable={false} className="absolute inset-0 h-full w-full object-contain" />
       ) : null}
-      {imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={imageUrl}
-          alt=""
-          draggable={false}
+      {imageUrl && placement && mediaSize ? (
+        <div
+          aria-hidden="true"
           className="absolute"
           style={{
-            // La boîte échange largeur et hauteur pour un quart de tour :
-            // c'est ce qui fait correspondre l'aperçu au canvas, qui
-            // couvre la scène dans le repère tourné.
-            width: rotation % 2 === 1 ? `${(STAGE_H / STAGE_W) * 100}%` : "100%",
-            height: rotation % 2 === 1 ? `${(STAGE_W / STAGE_H) * 100}%` : "100%",
-            left: "50%",
-            top: "50%",
-            objectFit: fit,
-            filter: FILTERS[filter].css,
-            transform: `translate(-50%, -50%) rotate(${rotation * 90}deg) scale(${ZOOMS[zoom]}) scaleX(${flipH ? -1 : 1}) scaleY(${flipV ? -1 : 1})`,
+            left: placement.left * kx,
+            top: placement.top * ky,
+            width: placement.width * kx,
+            height: placement.height * ky,
           }}
-        />
+        >
+          {/* Une image de fond plutôt qu'une <img> : c'est un aperçu
+              décoratif, déjà cadré et tourné. Le navigateur n'a pas à
+              annoncer une alternative qu'aucun lecteur d'écran n'attend. */}
+          <span
+            className="absolute left-1/2 top-1/2 block max-w-none"
+            style={{
+              width: mediaSize.width * placement.scale * kx,
+              height: mediaSize.height * placement.scale * ky,
+              backgroundImage: `url("${imageUrl.replace(/"/g, "%22")}")`,
+              backgroundSize: "100% 100%",
+              backgroundRepeat: "no-repeat",
+              filter: FILTERS[filter].css,
+              transform: `translate(-50%, -50%) rotate(${rotation}deg) scaleX(${flipH ? -1 : 1}) scaleY(${flipV ? -1 : 1})`,
+            }}
+          />
+        </div>
       ) : null}
-      {videoUrl ? (
-        <video src={videoUrl} className="absolute inset-0 h-full w-full object-cover" playsInline autoPlay loop muted />
+      {videoUrl && placement && mediaSize ? (
+        <div
+          aria-hidden="true"
+          className="absolute"
+          style={{
+            left: placement.left * kx,
+            top: placement.top * ky,
+            width: placement.width * kx,
+            height: placement.height * ky,
+          }}
+        >
+          <video
+            src={videoUrl}
+            className="absolute left-1/2 top-1/2 max-w-none"
+            style={{
+              width: mediaSize.width * placement.scale * kx,
+              height: mediaSize.height * placement.scale * ky,
+              transform: `translate(-50%, -50%) rotate(${rotation}deg) scaleX(${flipH ? -1 : 1}) scaleY(${flipV ? -1 : 1})`,
+            }}
+            playsInline
+            autoPlay
+            loop
+            muted
+          />
+        </div>
       ) : null}
 
       {empty ? (
@@ -161,7 +221,10 @@ export function StatusComposerStage(props: StageProps) {
         const active = interactive && layer.id === selectedId;
         const common = {
           "data-layer-id": layer.id,
-          className: `absolute -translate-x-1/2 -translate-y-1/2 ${interactive ? "cursor-move" : "pointer-events-none"} ${active ? "outline-2 outline-dashed outline-signal" : ""}`,
+          /* Le contour de sélection ne perce pas le texte : c'est un halo
+             discret autour du bloc, pas un cadre de sélection technique
+             posé par-dessus le statut. */
+          className: `status-layer absolute -translate-x-1/2 -translate-y-1/2 ${interactive ? "cursor-move" : "pointer-events-none"} ${active ? "status-layer--active" : ""}`,
           style: { left: `${layer.x}%`, top: `${layer.y}%` },
         } as const;
 

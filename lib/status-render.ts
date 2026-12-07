@@ -15,8 +15,10 @@ import {
   TEXT_SIZES,
   ZOOMS,
   wrapLines,
+  type CropRect,
   type Layer,
 } from "./status-editor-model";
+import { FULL_CROP, placeMedia, rotatedSize } from "./status-crop";
 
 export type PaintScene = {
   /** Photo décodée, ou `null` pour un fond uni. */
@@ -27,11 +29,13 @@ export type PaintScene = {
   filterCss: string;
   /** Index dans `ZOOMS`, identique à celui de l'aperçu. */
   zoom: number;
-  /** Quarts de tour horaires, miroirs et choix de rognage. */
+  /** Degrés — toujours un multiple de 90. */
   rotation?: number;
   flipH?: boolean;
   flipV?: boolean;
   fit?: "cover" | "contain";
+  /** Part du média visible, identique à celle de l'aperçu. */
+  crop?: CropRect;
   layers: Layer[];
   /** Images de stickers déjà décodées, indexées par `src`. */
   stickerImages?: Map<string, HTMLImageElement>;
@@ -67,27 +71,30 @@ function paintBackground(context: CanvasRenderingContext2D, scene: PaintScene): 
   const height = (image.naturalHeight || image.height) as number;
   if (width <= 0 || height <= 0) return;
 
-  // Une rotation d'un quart de tour échange les dimensions de la boîte à
-  // couvrir : une image 16:9 tournée doit couvrir une scène 9:16, donc on
-  // calcule l'échelle dans le repère **tourné**. C'est exactement ce que
-  // fait l'aperçu CSS, qui échange la largeur et la hauteur de la boîte.
-  const rotation = (((scene.rotation ?? 0) % 4) + 4) % 4;
-  const odd = rotation % 2 === 1;
-  const boxW = odd ? STAGE_H : STAGE_W;
-  const boxH = odd ? STAGE_W : STAGE_H;
-  const cover = Math.max(boxW / width, boxH / height);
-  const contain = Math.min(boxW / width, boxH / height);
-  const scale = (scene.fit === "contain" ? contain : cover) * (ZOOMS[scene.zoom] ?? 1);
-  const drawW = width * scale;
-  const drawH = height * scale;
+  /* La pose du média est calculée par `placeMedia`, la fonction que
+     l'aperçu appelle aussi : un quart de tour échange les dimensions de
+     la boîte, et c'est le seul endroit où cette règle est écrite. */
+  const rotation = ((scene.rotation ?? 0) % 360 + 360) % 360;
+  const placement = placeMedia({
+    media: rotatedSize(width, height, rotation),
+    stage: { width: STAGE_W, height: STAGE_H },
+    crop: scene.crop ?? FULL_CROP,
+    fit: scene.fit ?? "cover",
+    zoom: ZOOMS[scene.zoom] ?? 1,
+  });
 
   context.save();
-  context.translate(STAGE_W / 2, STAGE_H / 2);
-  context.rotate((rotation * Math.PI) / 2);
+  context.translate(
+    placement.left + placement.width / 2,
+    placement.top + placement.height / 2,
+  );
+  context.rotate((rotation * Math.PI) / 180);
   context.scale(scene.flipH ? -1 : 1, scene.flipV ? -1 : 1);
   // Le filtre est cuit dans les pixels : l'export ne dépend d'aucune
   // propriété stockée hors du fichier.
   context.filter = scene.filterCss;
+  const drawW = width * placement.scale;
+  const drawH = height * placement.scale;
   context.drawImage(image, -drawW / 2, -drawH / 2, drawW, drawH);
   context.filter = "none";
   context.restore();

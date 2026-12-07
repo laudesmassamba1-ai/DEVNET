@@ -39,7 +39,11 @@ export type StickerAction =
       visibility: "prive" | "public";
     }
   | { action: "image"; name: string; dataUrl: string; visibility: "prive" | "public" }
-  | { action: "retire"; stickerId: string };
+  | { action: "retire"; stickerId: string }
+  /** Ajoute le sticker à la collection du lecteur. */
+  | { action: "collection"; stickerId: string }
+  /** Retire le sticker de la collection du lecteur. */
+  | { action: "hors-collection"; stickerId: string };
 
 export type StickerActionRead = { ok: true; value: StickerAction } | { ok: false; error: string };
 
@@ -86,6 +90,17 @@ export function readStickerAction(raw: unknown): StickerActionRead {
     const stickerId = typeof raw.stickerId === "string" ? raw.stickerId.trim() : "";
     if (!STICKER_ID.test(stickerId)) return { ok: false, error: "sticker inconnu" };
     return { ok: true, value: { action: "retire", stickerId } };
+  }
+
+  /* La collection accepte les stickers de la maison : ils n'ont pas de
+     ligne dans `stickers`, et leur identifiant n'est pas un uuid. La
+     validation du sticker personnel reste donc séparée. */
+  if (raw.action === "collection" || raw.action === "hors-collection") {
+    const stickerId = typeof raw.stickerId === "string" ? raw.stickerId.trim() : "";
+    if (!stickerId || stickerId.length > 64) {
+      return { ok: false, error: "sticker inconnu" };
+    }
+    return { ok: true, value: { action: raw.action, stickerId } };
   }
 
   const stickerName = name(raw.name);

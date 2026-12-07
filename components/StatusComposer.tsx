@@ -11,15 +11,20 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/Icon";
+import { GifPicker } from "@/components/GifPicker";
+import { MediaCropper, type MediaEdit } from "@/components/MediaCropper";
 import { StickerGifPicker } from "@/components/StickerGifPicker";
 import type { StickerRowView } from "@/lib/stickers";
 import { safeHttpUrl } from "@/lib/links";
+import { readMediaSize } from "@/lib/media-size";
+import { renderEditedVideo } from "@/lib/video-edit";
 import { StatusComposerStage } from "@/components/StatusComposerStage";
 import { StatusComposerContext, StatusComposerFooter } from "@/components/StatusComposerTools";
 import { renderStageBlob } from "@/lib/status-export";
 import {
   BACKGROUND_VARS,
   FILTERS,
+  FULL_CROP,
   ZOOMS,
   canRedo,
   canUndo,
@@ -82,13 +87,35 @@ function EditorShell({
     setPenColor, penWidth, setPenWidth, audience, setAudience, history, apply,
     pickGif, removeMedia, replaceSource, endGesture, link, setLink,
   } = state;
-  const { layers, filter, background, zoom, rotation, flipH, flipV, fit } = snapshot;
+  const { layers, filter, background, zoom, rotation, flipH, flipV, fit, crop } = snapshot;
 
   const [busy, setBusy] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [gifPickerOpen, setGifPickerOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
+  const [cropperOpen, setCropperOpen] = useState(false);
   const [stageWidth, setStageWidth] = useState(360);
+  const [stageHeight, setStageHeight] = useState(640);
+  /**
+   * Taille naturelle du média.
+   *
+   * Sans elle, on ne peut pas poser la photo dans la scène : elle est
+   * lue dans le fichier, au moment où le média arrive.
+   */
+  const [mediaSize, setMediaSize] = useState<{ width: number; height: number } | null>(null);
+  /**
+   * Montage de la vidéo : début, fin et son.
+   *
+   * Ces réglages ne se voient pas dans la scène — ce sont des bornes sur
+   * le fichier — ils sont donc gardés à part du recadrage.
+   */
+  const [videoEdit, setVideoEdit] = useState<MediaEdit>({
+    crop: { ...FULL_CROP },
+    trimStart: 0,
+    trimEnd: 0,
+    muted: false,
+  });
   const mediaInput = useRef<HTMLInputElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -104,6 +131,26 @@ function EditorShell({
     : gif
       ? "Un GIF part animé, sans retouche."
       : undefined;
+
+  /* La taille du média est lue dès qu'il arrive : elle sert à poser la
+     photo dans la scène, et elle change avec chaque fichier.
+     Sans média, la scène retombe d'elle-même sur un mesure nulle — le
+     calcul se fait au rendu, pas dans l'effet : vider un état depuis un
+     effet redessine une seconde fois pour rien. */
+  const mediaFile = source?.file ?? null;
+  useEffect(() => {
+    let alive = true;
+    if (mediaFile) {
+      void readMediaSize(mediaFile).then((size) => {
+        if (alive) setMediaSize(size);
+      });
+    }
+    return () => {
+      alive = false;
+    };
+  }, [mediaFile]);
+
+  const measuredSize = mediaFile ? mediaSize : null;
 
   useEffect(() => {
     // Le lien vit dans la légende : il survit à l'export de l'image, et
@@ -124,12 +171,14 @@ function EditorShell({
     return () => cancelAnimationFrame(frame);
   }, [editingId]);
 
-  // La taille du texte suit la largeur réelle de la scène.
+  // La taille de la scène suit la largeur réelle de l'élément.
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
     const observer = new ResizeObserver(([entry]) => {
-      if (entry) setStageWidth(entry.contentRect.width);
+      if (!entry) return;
+      setStageWidth(entry.contentRect.width);
+      setStageHeight(entry.contentRect.height);
     });
     observer.observe(stage);
     return () => observer.disconnect();
@@ -237,10 +286,28 @@ function EditorShell({
     }
     if (!source && !hasContent(layers)) return setError("Ajoute un texte, une photo ou un GIF.");
     if (source?.kind === "video") {
-      // Une vidéo part intacte : la réencoder détruirait sa durée.
       return run(async () => {
         const file = source.file ?? (await fileFromUrl(source.url, "statut.mp4"));
-        await (onUseSource ?? onUse)(file, audience);
+        /* Une vidéo recadrée, raccourcie ou muette n'est plus le fichier
+           d'origine : elle est rendue, sinon le statut afficherait autre
+           chose que ce qui a été choisi. Si le navigateur ne sait pas
+           rendre, on publie le fichier tel quel plutôt que de bloquer. */
+        const rendered = await renderEditedVideo(
+          file,
+          {
+            crop,
+            trimStart: videoEdit.trimStart,
+            trimEnd: videoEdit.trimEnd,
+            muted: videoEdit.muted,
+            rotation,
+            flipH,
+            flipV,
+            fit,
+            zoom: ZOOMS[zoom] ?? 1,
+          },
+          (ratio, label) => setError(`${label}… ${Math.round(ratio * 100)} %`),
+        );
+        await (onUseSource ?? onUse)(rendered?.file ?? file, audience);
       }, "La publication de la vidéo a échoué. Réessaie.");
     }
     return run(async () => {
@@ -253,6 +320,7 @@ function EditorShell({
         flipH,
         flipV,
         fit,
+        crop,
         layers,
       });
       if (!blob) throw new Error("render");
@@ -289,7 +357,14 @@ function EditorShell({
       fit: "contain",
       zoom: 0,
       filter: 0,
+      crop: { ...FULL_CROP },
     }));
+  }
+
+  /** Le recadrage est un changement annulable, comme le reste de la scène. */
+  function applyEdit(edit: MediaEdit) {
+    apply((current) => ({ ...current, crop: edit.crop }));
+    setVideoEdit(edit);
   }
 
   const backgroundCss = source || gif
@@ -345,6 +420,10 @@ function EditorShell({
           type="button"
           onClick={publish}
           disabled={busy || !canPublish}
+          // Le libelle reste « Publier » pendant l'envoi : c'est un etat
+          // visuel, pas un autre bouton ; l'attente est dite par aria-busy.
+          aria-label="Publier"
+          aria-busy={busy || undefined}
           title={canPublish ? undefined : "Ajoute un texte, une photo ou un GIF"}
           className={`status-bar__publish ${canPublish ? "is-ready" : ""}`}
         >
@@ -368,12 +447,15 @@ function EditorShell({
             videoUrl={isVideo ? source.url : null}
             gifUrl={gif?.url ?? null}
             gifAlt={gif?.alt ?? ""}
+            mediaSize={measuredSize}
+            crop={crop}
             rotation={rotation}
             flipH={flipH}
             flipV={flipV}
             fit={fit}
             empty={!gif && !source && layers.length === 0}
             stageWidth={stageWidth}
+            stageHeight={stageHeight}
             interactive
             drawing={drawing}
             selectedId={selectedId}
@@ -467,6 +549,7 @@ function EditorShell({
         drawing={drawing}
         onMedia={() => mediaInput.current?.click()}
         onStickers={() => setPickerOpen(true)}
+        onGif={() => setGifPickerOpen(true)}
         onRemoveMedia={removeMedia}
         onText={state.addText}
         onDraw={() => {
@@ -484,8 +567,35 @@ function EditorShell({
           setPhotoOpen((open) => !open);
         }}
         onBackground={(index) => apply((s) => ({ ...s, background: index }))}
+        onCrop={() => {
+          setDrawing(false);
+          setLinkOpen(false);
+          setSelectedId(null);
+          setPhotoOpen(false);
+          setCropperOpen(true);
+        }}
+        hasVideo={isVideo}
       />
       </div>
+
+      {source?.file ? (
+        <MediaCropper
+          open={cropperOpen}
+          file={source.file}
+          kind={source.kind}
+          initial={{
+            crop,
+            trimStart: videoEdit.trimStart,
+            trimEnd: videoEdit.trimEnd,
+            muted: videoEdit.muted,
+          }}
+          onCancel={() => setCropperOpen(false)}
+          onConfirm={(edit) => {
+            applyEdit(edit);
+            setCropperOpen(false);
+          }}
+        />
+      ) : null}
 
       <input
         ref={mediaInput}
@@ -499,6 +609,11 @@ function EditorShell({
           event.target.value = "";
           if (file) replaceSource(file);
         }}
+      />
+      <GifPicker
+        open={gifPickerOpen}
+        onClose={() => setGifPickerOpen(false)}
+        onPick={pickGif}
       />
       <StickerGifPicker
         open={pickerOpen}

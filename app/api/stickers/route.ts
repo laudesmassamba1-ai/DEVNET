@@ -82,6 +82,18 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ ok: true }, { headers: NO_STORE });
     }
 
+    /* La collection n'appartient qu'à son lecteur : on l'ajoute ou on la
+       retire, et rien d'autre. Le serveur répond l'état pour que l'écran
+       n'ait pas à deviner ce qui a été fait. */
+    if (
+      action.value.action === "collection" ||
+      action.value.action === "hors-collection"
+    ) {
+      const saved = action.value.action === "collection";
+      await repository.setSaved(readerId, action.value.stickerId, saved);
+      return NextResponse.json({ ok: true, saved }, { headers: NO_STORE });
+    }
+
     if (action.value.action === "texte") {
       const { name, glyph, fg, bg, visibility } = action.value;
       const sticker = await repository.create(readerId, {

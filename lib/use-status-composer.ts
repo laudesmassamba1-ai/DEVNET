@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  FULL_CROP,
   PEN_COLORS,
   addStickerLayer,
   addStrokeLayer,
@@ -173,6 +174,9 @@ export function useStatusComposer(options: {
     setSource(next);
     setGif(null);
     setError(null);
+    // Un nouveau média a ses propres dimensions : le recadrage de
+    // l'ancien ne désigne plus rien. On le rend au média entier.
+    setHistory((h) => commit(h, { ...h.present, crop: { ...FULL_CROP } }));
     if (next.kind === "video") {
       setDrawing(false);
       setStickersOpen(false);

@@ -42,6 +42,22 @@ export const STICKER_GLYPHS = ["😂", "🔥", "❤️", "😍", "🎉", "👏",
  */
 export type ImageFit = "cover" | "contain";
 
+/**
+ * Part du média visible, en fraction de ses dimensions (0–1).
+ *
+ * Le recadrage vit **dans le média** : il décrit la portion de la photo
+ * ou de la vidéo qui est visible, pas un rectangle posé sur la scène.
+ */
+export type CropRect = {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
+
+/** Le média entier : aucun recadrage. */
+export const FULL_CROP: CropRect = { x: 0, y: 0, w: 1, h: 1 };
+
 /** Taille d'un sticker, fraction de la largeur de scène. */
 export const STICKER_SCALE = 0.16;
 
@@ -145,6 +161,8 @@ export type Snapshot = {
   flipH: boolean;
   flipV: boolean;
   fit: ImageFit;
+  /** Part du média visible. */
+  crop: CropRect;
 };
 
 export type History = {
@@ -183,6 +201,7 @@ export function emptySnapshot(): Snapshot {
     // Une photo s'ouvre **entière** : la rogner est un choix (Remplir),
     // pas la première chose qu'on lui fait subir.
     fit: "contain",
+    crop: { ...FULL_CROP },
   };
 }
 
