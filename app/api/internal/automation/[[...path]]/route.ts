@@ -109,7 +109,12 @@ async function handle(request: Request, segments: string[]): Promise<Response> {
     if (!body?.eventId) return json({ error: "eventId manquant" }, 400);
     return withPool(async (pool) => {
       const repository = new PostgresEventOutboxRepository(pool);
-      await repository.markDelivered(body.eventId as string, CONSUMER, new Date());
+      const now = new Date();
+      // La livraison et l'état de la boîte d'envoi sont deux lignes : sans
+      // `completeEvent`, l'événement resterait `processing` et serait repris
+      // toutes les 30 minutes alors qu'il a déjà été traité.
+      await repository.markDelivered(body.eventId as string, CONSUMER, now);
+      await repository.completeEvent(body.eventId as string, "dispatched", null, now);
       return json({ status: "acknowledged" });
     });
   }
@@ -125,12 +130,23 @@ async function handle(request: Request, segments: string[]): Promise<Response> {
     const delay = Math.min(BASE_DELAY_MS * 2 ** Math.max(attempts - 1, 0), MAX_DELAY_MS);
     return withPool(async (pool) => {
       const repository = new PostgresEventOutboxRepository(pool);
+      const now = new Date();
+      const availableAt = new Date(now.getTime() + delay);
+      const error = (body.error ?? "échec inconnu").slice(0, 500);
       await repository.recordFailure(body.eventId as string, CONSUMER, {
         attempts,
-        availableAt: new Date(Date.now() + delay),
-        error: (body.error ?? "échec inconnu").slice(0, 500),
+        availableAt,
+        error,
         dead,
       });
+      // Même raison que pour l'acquittement : la ligne d'outbox porte le
+      // verrou et la date de reprise. La laisser `processing` annulerait le
+      // retrait exponentiel et la lettre morte.
+      if (dead) {
+        await repository.completeEvent(body.eventId as string, "failed", error, now);
+      } else {
+        await repository.rescheduleEvent(body.eventId as string, availableAt, error, now);
+      }
       return json({ status: dead ? "dead_letter" : "retrying", availableInMs: delay });
     });
   }
