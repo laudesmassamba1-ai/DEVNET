@@ -62,7 +62,7 @@ export function StdinBubble({
     >
       <div className="pointer-events-auto relative w-full max-w-[360px]">
         <Motion
-          role="scale"
+          role="none"
           className="relative w-full rounded-(--radius-card) border-2
             border-signal bg-surface p-3.5 shadow-sh-2"
         >
@@ -76,7 +76,7 @@ export function StdinBubble({
 
           <div className="mb-2 flex items-center gap-2">
             <Icon name="keyboard" size={14} strokeWidth={2} className="shrink-0 text-signal" />
-            <p className="font-mono text-12 font-bold uppercase tracking-[0.12em] text-chalk">
+            <p className="font-mono text-12 font-bold text-chalk">
               Le programme attend une saisie
             </p>
             <span

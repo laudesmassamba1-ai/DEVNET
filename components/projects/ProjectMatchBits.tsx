@@ -60,7 +60,7 @@ export function CompatibilityBadge({
       <span className="tnum block font-display text-15 font-bold leading-none">
         {score} %
       </span>
-      <span className="mt-0.5 block font-mono text-12 uppercase tracking-[0.08em] text-chalk-4">
+      <span className="mt-0.5 block font-mono text-12 text-chalk-4">
         compatibilité
       </span>
     </span>

@@ -292,7 +292,7 @@ export default function PublicProfilePage({
   return (
     <AppShell publicView title={user ? `~/${user.pseudo}` : "profil"}>
       {/* ── En-tête : l'identité, puis les actions ── */}
-      <Motion role="slide" className="border-b-(--bw-heavy) border-line-2 px-(--gutter) py-6">
+      <Motion role="none" className="border-b-(--bw-heavy) border-line-2 px-(--gutter) py-6">
         <div className="flex flex-col sm:flex-row sm:items-start sm:gap-6 gap-4">
           <Avatar name={user?.prenom} color={user?.avatar_color} src={user?.avatar_url} size="lg" />
 
@@ -467,7 +467,7 @@ export default function PublicProfilePage({
                 <div className="tnum mt-1 text-15 font-bold text-chalk">
                   {projectScoreSummary.average}
                 </div>
-                <div className="mt-0.5 text-12 uppercase tracking-[0.08em] text-chalk-4">
+                <div className="mt-0.5 text-12 text-chalk-4">
                   {projectScoreSummary.count > 0
                     ? `sur ${projectScoreSummary.count} dépôt${projectScoreSummary.count > 1 ? "s" : ""}`
                     : "aucun dépôt"}
@@ -527,7 +527,7 @@ export default function PublicProfilePage({
                     )
                   }
                   className="mo-press inline-flex items-baseline gap-1.5 py-[2px]
-                    font-mono text-12 uppercase tracking-[0.12em] text-chalk-4
+                    font-mono text-12 text-chalk-4
                     transition-colors duration-(--d-fast) hover:text-signal"
                 >
                   <span className="tnum text-15 font-bold text-chalk">{count}</span>
@@ -564,7 +564,7 @@ export default function PublicProfilePage({
               aria-selected={tab === value}
               onClick={() => setTab(value)}
               className={`tab-underline shrink-0 whitespace-nowrap px-3.5 py-2 font-mono text-12
-                font-bold uppercase tracking-[0.12em] transition-colors
+                font-bold transition-colors
                 duration-(--d-fast)
                 ${tab === value
                   ? "text-signal"

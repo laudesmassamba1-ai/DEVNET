@@ -155,7 +155,7 @@ export function ProjectRatingPanel({
           disabled={forking || !me}
           className="mo-press ml-auto inline-flex items-center gap-1.5 rounded-(--radius-chip)
             border border-signal bg-signal/10 px-3 py-2 font-mono text-12 font-bold
-            uppercase tracking-[0.12em] text-signal transition-colors
+            text-signal transition-colors
             disabled:opacity-40"
           title={isOwner ? "Forker votre propre projet" : `Forker ${project.name} (branche ${branch})`}
         >

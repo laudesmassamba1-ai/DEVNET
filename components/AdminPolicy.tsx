@@ -337,7 +337,7 @@ export function AdminPolicy() {
             onClick={() => void publish()}
             disabled={!canPublish || busy}
             className="min-h-11 rounded-md border border-signal bg-signal/10 px-4
-              font-mono text-12 font-bold uppercase tracking-[0.12em] text-signal
+              font-mono text-12 font-bold text-signal
               disabled:cursor-not-allowed disabled:opacity-40"
           >
             {busy ? "Publication…" : "Publier cette version"}

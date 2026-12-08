@@ -132,7 +132,7 @@ export default function FollowersPage({
           className="mx-auto flex max-w-[1200px] items-center gap-3 px-5 py-4 text-chalk-3 hover:text-chalk"
         >
           <Icon name="arrow-left" size={16} />
-          <span className="font-mono text-12 font-bold uppercase tracking-[0.08em]">
+          <span className="font-mono text-12 font-bold">
             retour au profil
           </span>
         </Link>
@@ -145,7 +145,7 @@ export default function FollowersPage({
               key={k}
               href={`/u/${user?.pseudo ?? pseudo}/followers${k === "following" ? "?which=following" : ""}`}
               className={`tab-underline px-3.5 py-2 font-mono text-12
-                font-bold uppercase tracking-[0.12em] transition-colors
+                font-bold transition-colors
                 duration-(--d-fast)
                 ${kind === k ? "text-signal" : "text-chalk-4 hover:text-chalk-2"}`}
             >
@@ -169,7 +169,7 @@ export default function FollowersPage({
           <Link
             key={u.id}
             href={`/u/${u.pseudo}`}
-            className="mo-rise block"
+            className=" block"
             style={{ animationDelay: `${Math.min(i * 35, 280)}ms` }}
           >
             <Motion role="none" className="flex items-center gap-3.5 py-3 border-b border-line last:border-b-0">

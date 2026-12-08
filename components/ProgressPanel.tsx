@@ -32,7 +32,7 @@ export function ProgressPanel({
   if (loading || !stats) return <Loading label="Calcul de la progression" />;
 
   return (
-    <div className="mo-slide space-y-3">
+    <div className=" space-y-3">
       <LevelCard stats={stats} />
       <PerksCard stats={stats} />
       <StreakCard stats={stats} />
@@ -89,7 +89,7 @@ function LevelCard({ stats }: { stats: ProgressStats }) {
         </div>
         <div className="h-2.5 w-full border border-line-2/30 bg-void/10">
           <div
-            className="mo-grow h-full bg-level transition-[width] duration-500"
+            className=" h-full bg-level transition-[width] duration-500"
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -429,7 +429,7 @@ function PerksCard({ stats }: { stats: ProgressStats }) {
     <section className="relative overflow-hidden rounded-(--radius-card) border border-signal/30 bg-surface-2 p-4 shadow-sh-2">
       <div className="relative mb-2 flex items-center justify-between">
         <h3 className="label text-chalk">Privilèges débloqués</h3>
-        <span className="rounded-[var(--radius-pill)] border border-signal/40 px-2 py-0.5 text-12 font-semibold uppercase tracking-[0.12em] text-signal">
+        <span className="rounded-[var(--radius-pill)] border border-signal/40 px-2 py-0.5 text-12 font-semibold text-signal">
           palier {level}
         </span>
       </div>

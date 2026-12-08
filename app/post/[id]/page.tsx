@@ -196,7 +196,7 @@ export default function PostPage() {
                 className="inline-flex h-(--h-tap) items-center gap-2
                   rounded-(--radius-input) border border-line-2 px-4
                   font-mono text-12 font-bold tracking-[0.12em]
-                  text-chalk-3 uppercase transition-colors
+                  text-chalk-3 transition-colors
                   duration-(--d-fast) hover:border-signal hover:text-signal"
               >
                 Retour au fil
@@ -207,7 +207,7 @@ export default function PostPage() {
 
         {post && (
           <>
-            <Motion role="slide" delay={40}>
+            <Motion role="none" delay={40}>
               <PostCard
                 post={post}
                 meId={profile?.id ?? null}

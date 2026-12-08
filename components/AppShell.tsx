@@ -263,13 +263,13 @@ export function AppShell({
                 l'écran du contenu. Une ligne fine — la coque est déjà
                 là ; elle raconte juste « ça avance ». */}
             {/* Un `span` natif suffit ici : le `key={pathname}` rejoue
-                la classe `mo-grow` à chaque navigation. `Motion` n'est
+                la classe `` à chaque navigation. `Motion` n'est
                 intervenu que pour le retard, dont ce trait n'a pas
                 besoin. */}
             <span
               key={pathname}
               aria-hidden
-              className="mo-grow pointer-events-none absolute inset-x-0 bottom-0 h-0.5
+              className=" pointer-events-none absolute inset-x-0 bottom-0 h-0.5
                 origin-left bg-signal opacity-60"
             />
             {backFallback && (
@@ -344,7 +344,7 @@ export function AppShell({
                  qu'on rouvre. */}
               <Motion
                 key={title}
-                role="slide"
+                role="none"
                 as="h1"
                 className="flex min-w-0 items-center gap-2 self-center px-(--gutter)
                   text-chalk font-display text-15 font-semibold tracking-[-0.02em]"

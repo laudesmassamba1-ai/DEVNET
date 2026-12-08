@@ -210,7 +210,7 @@ export function FeedImageEditor({
         </div>
 
         <fieldset className="mt-4">
-          <legend className="font-mono text-12 uppercase tracking-wide text-chalk-4">
+          <legend className="font-mono text-12 text-chalk-4">
             Cadrage
           </legend>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -233,7 +233,7 @@ export function FeedImageEditor({
         </fieldset>
 
         <fieldset className="mt-4">
-          <legend className="font-mono text-12 uppercase tracking-wide text-chalk-4">
+          <legend className="font-mono text-12 text-chalk-4">
             Ambiance
           </legend>
           <div className="mt-2 flex flex-wrap gap-2">

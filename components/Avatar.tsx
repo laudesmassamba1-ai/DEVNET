@@ -190,7 +190,7 @@ export function EmptyState({
   surface?: string;
 }) {
   return (
-    <div className="mo-scale mx-3 my-4 rounded-(--radius-card) border border-line-2 bg-surface/50"
+    <div className=" mx-3 my-4 rounded-(--radius-card) border border-line-2 bg-surface/50"
       role="status">
       {surface && (
       <div className="flex items-center gap-2 border-b border-line-2 px-4 py-2">
@@ -219,7 +219,7 @@ export function EmptyState({
             lecteur d'écran annonçait « Réservé à l'administration » comme
             titre de section alors qu'il n'y a rien à survoler ensuite.
             Le style visuel reste identique : seule la sémantique change. */}
-        <p className="font-mono text-15 font-bold uppercase
+        <p className="font-mono text-15 font-bold
           tracking-[0.14em] text-chalk">
           {title}
         </p>
@@ -262,7 +262,7 @@ export function PrimaryButton({
       className="mo-press inline-flex h-(--h-tap) items-center justify-center gap-2
         rounded-(--radius-input) border border-line-3 bg-signal px-4
         text-sm font-bold text-void shadow-sh-1
-        hover:border-signal hover:shadow-sh-2"
+        hover:border-signal"
     >
       {icon && <Icon name={icon} size={14} strokeWidth={2.2} />}
       {children}

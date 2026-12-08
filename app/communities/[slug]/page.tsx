@@ -479,7 +479,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-17 font-extrabold text-chalk">{community.name}</h1>
                 <span className="rounded-(--radius-chip) border border-line-3 px-2 py-0.5
-                  text-12 font-bold uppercase tracking-[0.12em] text-chalk-3">
+                  text-12 font-bold text-chalk-3">
                   {VISIBILITY_LABEL[community.visibility]}
                 </span>
               </div>
@@ -522,7 +522,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
               écran à part — c'est ce qu'on lit avant de publier. */}
           {community.rules.trim() && (
             <div className="mt-4 rounded-(--radius-input) border border-line-2 bg-surface-2 px-3.5 py-3">
-              <p className="mb-1.5 text-12 font-bold uppercase tracking-[0.12em] text-chalk-3">
+              <p className="mb-1.5 text-12 font-bold text-chalk-3">
                 Règlement
               </p>
               <p className="whitespace-pre-line text-sm leading-relaxed text-chalk-2">
@@ -618,7 +618,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
           <div key={p.id} className="mb-4">
             <div className="mb-1.5 flex items-center justify-between gap-2">
               {p.is_pinned ? (
-                <span className="inline-flex items-center gap-1.5 font-mono text-11 font-bold uppercase tracking-wider text-signal">
+                <span className="inline-flex items-center gap-1.5 font-mono text-11 font-boldr text-signal">
                   <Icon name="pin" size={12} /> Épinglé par l&apos;équipe
                 </span>
               ) : <span />}
@@ -661,7 +661,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
                   disabled:cursor-not-allowed disabled:opacity-35
                   ${communityVotes[p.id]?.ownVote === -1 ? "border-danger bg-danger text-void" : "border-transparent text-chalk-3 hover:border-danger/50 hover:text-danger"}`}
               >↓</button>
-              <span className="ml-auto font-mono text-11 uppercase tracking-[0.12em] text-chalk-4">
+              <span className="ml-auto font-mono text-11 text-chalk-4">
                 score de la publication
               </span>
               {!profile && <span className="text-11 text-chalk-4">Connecte-toi pour voter</span>}

@@ -318,7 +318,7 @@ function System() {
               <div className="overflow-x-auto">
                 <table className="w-full min-w-2xl border-collapse text-left text-12">
                   <thead>
-                    <tr className="border-b border-line-2 font-mono text-11 uppercase tracking-wider text-chalk-4">
+                    <tr className="border-b border-line-2 font-mono text-11r text-chalk-4">
                       <th scope="col" className="py-2 pr-2 font-normal">compte</th>
                       <th scope="col" className="px-2 py-2 font-normal">ouverte</th>
                       <th scope="col" className="px-2 py-2 font-normal">expire</th>
@@ -463,7 +463,7 @@ function Audit() {
               <div className="max-h-96 overflow-y-auto">
                 <table className="w-full border-collapse text-left text-12">
                   <thead className="sticky top-0 bg-surface">
-                    <tr className="border-b border-line-2 font-mono text-11 uppercase tracking-wider text-chalk-4">
+                    <tr className="border-b border-line-2 font-mono text-11r text-chalk-4">
                       <th scope="col" className="py-2 pr-2 font-normal">quand</th>
                       <th scope="col" className="px-2 py-2 font-normal">acteur</th>
                       <th scope="col" className="px-2 py-2 font-normal">action</th>

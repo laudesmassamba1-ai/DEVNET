@@ -52,7 +52,7 @@ export function ThemePicker({
                 className={`lift-press h-full w-full min-w-0 overflow-hidden rounded-(--radius-card) border p-3 text-left transition-[border-color,transform] duration-(--d-fast) ${
                   selected
                     ? "border-signal bg-surface shadow-sh-3"
-                    : "border-line-3 bg-surface shadow-sh-1 hover:border-signal hover:shadow-sh-2"
+                    : "border-line-3 bg-surface shadow-sh-1 hover:border-signal"
                 }`}
               >
                 <span className="flex items-start justify-between gap-2">

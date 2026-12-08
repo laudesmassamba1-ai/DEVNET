@@ -18,7 +18,7 @@ import type { Challenge } from "@/lib/challenges";
  * reste accessible dans le centre de notifications, sans interrompre la
  * lecture.
  *
- * `mo-grow` anime la barre à l'entrée : c'est une jauge, et la classe
+ * `` anime la barre à l'entrée : c'est une jauge, et la classe
  * documentée dans `globals.css` dit « réservée aux jauges et aux traits
  * de progression ».
  */
@@ -67,7 +67,7 @@ export function ChallengePanel({ challenges }: { challenges: Challenge[] }) {
                       {c.label}
                     </span>
                     {c.difficulty > 1 && (
-                      <span className="font-mono text-12 uppercase tracking-wider text-signal/70">
+                      <span className="font-mono text-12r text-signal/70">
                         ×{c.difficulty}
                       </span>
                     )}
@@ -83,7 +83,7 @@ export function ChallengePanel({ challenges }: { challenges: Challenge[] }) {
               {!c.done && (
                 <div className="mt-2 h-1 overflow-hidden rounded-[var(--radius-pill)] bg-line">
                   <div
-                    className="mo-grow h-full bg-signal/70"
+                    className=" h-full bg-signal/70"
                     style={{ width: `${pct}%` }}
                   />
                 </div>

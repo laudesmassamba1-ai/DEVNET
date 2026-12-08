@@ -122,7 +122,7 @@ export function ConnectMascot({
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="font-display text-13 font-bold text-chalk">Nyota</span>
-          <span className="font-mono text-11 uppercase tracking-wider text-signal">
+          <span className="font-mono text-11r text-signal">
             guide
           </span>
         </div>

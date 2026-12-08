@@ -61,14 +61,24 @@ export type MotionRole =
   /** Aucune animation — utile sous `prefers-reduced-motion`. */
   | "none";
 
-/** Table des rôles → classes CSS. Volontairement déclarative. */
+/**
+ * Table des rôles → classes CSS. Volontairement déclarative.
+ *
+ * Les rôles d'entrée (fade, slide, rise, scale, soft, rotate) sont
+ * **délibérément vides** : les apparitions décoratives ont été retirées du
+ * produit — elles se répétaient d'une section à l'autre et finissaient par
+ * donner l'impression d'une page qui « joue » la mise en scène. La
+ * grammaire reste en place pour ne casser aucun appelant ; elle ne rend que
+ * du fonctionnel : réponse au geste (press, pop, lift), chargement (spin,
+ * pulse, scan), sortie (exit), états de surface (sheet, veil).
+ */
 const ROLE_CLASS: Record<MotionRole, string> = {
-  fade: "mo-fade",
-  slide: "mo-slide",
-  rise: "mo-rise",
-  scale: "mo-scale",
-  soft: "mo-soft",
-  rotate: "mo-rotate",
+  fade: "",
+  slide: "",
+  rise: "",
+  scale: "",
+  soft: "",
+  rotate: "",
   exit: "mo-exit",
   pop: "mo-pop",
   lift: "mo-lift",
@@ -148,7 +158,7 @@ export interface MotionProps {
  * Applique un mouvement d'entrée sur l'élément lui-même.
  *
  * ```tsx
- * <Motion role="rise" delay={80} as="span">…</Motion>
+ * <Motion role="none" delay={80} as="span">…</Motion>
  * ```
  *
  * Pour une cascade, on utilise `<Stagger>` : le même mouvement, retardé
@@ -176,7 +186,7 @@ export function Motion({
       // Une entrée n'est jamais imbriquée dans une autre : un élément
       // animé ne transporte pas d'opacité vers ses enfants. Voir le
       // commentaire de la classe CSS « une entrée par surface ».
-      className: `${role === "none" ? "mo-anchor" : ROLE_CLASS[role]} ${className}`
+      className: `${role === "none" ? "" : ROLE_CLASS[role]} ${className}`
         .trim() || undefined,
       style: { ...style, animationDelay: `${ms}ms` },
       // `attrs` est étalé **avant** le reste : un `id` ou un `title`
@@ -253,7 +263,7 @@ export function CountUp({
    ## Pourquoi ce composant ajoute un élément, alors que `Motion` n'en
    ajoute jamais
 
-   Une animation d'entrée (`mo-rise`) porte déjà un `transform`, et avec
+   Une animation d'entrée (``) porte déjà un `transform`, et avec
    `animation-fill-mode: both` elle **conserve** sa valeur finale une fois
    terminée. Une règle d'animation a priorité sur une transformation écrite
    en ligne : poser l'inclinaison sur le même élément que l'animation
@@ -548,7 +558,7 @@ export function useInView<T extends HTMLElement = HTMLDivElement>({
     ref,
     inView,
     /** Classes à poser : masqué avant l'entrée, ancrée après. */
-    className: inView ? "mo-anchor" : "mo-pre",
+    className: inView ? "" : "mo-pre",
     delay,
   };
 }

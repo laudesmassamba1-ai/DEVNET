@@ -24,7 +24,7 @@ import type { RunOutcome } from "@/lib/execution/runner";
  *
  * Une sortie qui se pose sans un mot se confond avec le vide : on vient de
  * demander quelque chose, on ne voit rien arriver, on doute. Le panneau se
- * pose (`mo-rise`), sa tranche gauche prend la couleur du verdict, un
+ * pose (``), sa tranche gauche prend la couleur du verdict, un
  * point pulse tant que le moteur travaille, et une ligne balaie la console
  * pendant l'exécution — `mo-scan`, la même grammaire que le reste du
  * dépôt. C'est du mouvement d'**état** : il dit « ça tourne » ou « c'est
@@ -71,7 +71,7 @@ export function RunOutput({ outcome }: { outcome: RunOutcome }) {
 
   return (
     <Motion
-      role="rise"
+      role="none"
       className={`relative mt-3 overflow-hidden rounded-(--radius-card) border
         border-l-[5px] border-line-3 ${tone.border} bg-(--color-code-bg) shadow-sh-1`}
     >
@@ -93,7 +93,7 @@ export function RunOutput({ outcome }: { outcome: RunOutcome }) {
           )}
 
           <span
-            className={`font-mono text-12 font-bold uppercase tracking-[0.12em] ${
+            className={`font-mono text-12 font-bold ${
               busy ? "text-chalk-3" : tone.text
             }`}
           >

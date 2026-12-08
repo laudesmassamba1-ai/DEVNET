@@ -126,7 +126,7 @@ export default function StickerStudioPage() {
             className="mo-press mt-4 inline-flex h-(--h-tap) items-center justify-center gap-2
               rounded-(--radius-input) border border-line-3 bg-signal px-4
               text-sm font-bold text-void shadow-sh-1
-              hover:border-signal hover:shadow-sh-2
+              hover:border-signal
               disabled:cursor-not-allowed disabled:opacity-50"
           >
             <SectionIcon name="plus" size={15} strokeWidth={2.2} />

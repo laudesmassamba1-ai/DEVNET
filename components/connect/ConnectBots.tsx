@@ -222,7 +222,7 @@ export function ConnectBots() {
           return (
           <Panel key={bot.id} title={bot.name} hint={bot.role}>
             <p className="text-12 leading-relaxed text-chalk-2">{bot.mandate}</p>
-            <p className="mt-2 flex items-center gap-1.5 font-mono text-11 uppercase tracking-wider text-chalk-4">
+            <p className="mt-2 flex items-center gap-1.5 font-mono text-11r text-chalk-4">
               <span
                 className={`size-1.5 rounded-full ${severity ? severity.dot : "bg-good"} mo-pulse`}
               />
@@ -269,15 +269,15 @@ export function ConnectBots() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline gap-2">
                       <p className="text-13 font-semibold text-chalk">{finding.title}</p>
-                      <span className="font-mono text-11 uppercase tracking-wider text-chalk-4">
+                      <span className="font-mono text-11r text-chalk-4">
                         {botName(payload.roster, finding.bot)} · {severity.label}
                       </span>
                       {Number(finding.evidence?.seen) > 1 ? (
-                        <span className="rounded border border-line-3 px-1.5 font-mono text-11 uppercase tracking-wider text-chalk-4">
+                        <span className="rounded border border-line-3 px-1.5 font-mono text-11r text-chalk-4">
                           revu {String(finding.evidence.seen)}×
                         </span>
                       ) : (
-                        <span className="rounded border border-signal/40 bg-signal/10 px-1.5 font-mono text-11 uppercase tracking-wider text-signal">
+                        <span className="rounded border border-signal/40 bg-signal/10 px-1.5 font-mono text-11r text-signal">
                           nouveau
                         </span>
                       )}
@@ -317,7 +317,7 @@ export function ConnectBots() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-12">
               <thead>
-                <tr className="border-b border-line font-mono text-11 uppercase tracking-wider text-chalk-4">
+                <tr className="border-b border-line font-mono text-11r text-chalk-4">
                   <th className="py-2 pr-3 font-normal">Début</th>
                   <th className="py-2 pr-3 font-normal">Déclencheur</th>
                   <th className="py-2 pr-3 font-normal">Verdict</th>

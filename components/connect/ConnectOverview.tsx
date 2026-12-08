@@ -260,7 +260,7 @@ export function ConnectOverview({ system }: { system: SystemPayload | null }) {
               {telemetry ? (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <h3 className="font-mono text-11 uppercase tracking-wider text-chalk-4">
+                    <h3 className="font-mono text-11r text-chalk-4">
                       Écrans
                     </h3>
                     <ul className="mt-2 space-y-2">
@@ -275,7 +275,7 @@ export function ConnectOverview({ system }: { system: SystemPayload | null }) {
                     </ul>
                   </div>
                   <div>
-                    <h3 className="font-mono text-11 uppercase tracking-wider text-chalk-4">
+                    <h3 className="font-mono text-11r text-chalk-4">
                       Gestes
                     </h3>
                     <ul className="mt-2 space-y-2">

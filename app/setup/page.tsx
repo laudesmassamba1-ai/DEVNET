@@ -68,7 +68,7 @@ export default function SetupPage() {
           offline ? "bg-danger text-void" : "bg-ok text-void"
         }`}
       >
-        <p className="mb-1 text-12 font-bold uppercase tracking-[0.12em] opacity-80">
+        <p className="mb-1 text-12 font-bold opacity-80">
           {backend.state === "checking" ? "Vérification en cours" : "Statut"}
         </p>
         <p className="font-display text-20 font-bold tracking-[-0.02em]">
@@ -119,7 +119,7 @@ export default function SetupPage() {
 
       <OfflineCachePanel />
 
-      <h2 className="mb-3 text-12 font-bold uppercase tracking-[0.12em] text-chalk">
+      <h2 className="mb-3 text-12 font-bold text-chalk">
         Reconnecter un backend
       </h2>
 

@@ -243,7 +243,7 @@ function SearchScreen() {
             requête. Le champ se vide d'un clic — un champ de recherche
             qu'on ne peut pas vider oblige à tout effacer à la main,
             lettre par lettre, entre deux essais. */}
-        <Motion role="rise" delay={0}>
+        <Motion role="none" delay={0}>
           <div className="relative mb-3">              <span
               aria-hidden="true"
               className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-signal"
@@ -286,7 +286,7 @@ function SearchScreen() {
 
         {/* Le hashtag consulté, quand on est arrivé par un lien. */}
         {tag && (
-          <Motion role="rise">
+          <Motion role="none">
             <p className="mb-3 flex items-center gap-2 font-mono text-12 text-chalk-3">
               <Icon name="hash" size={12} className="text-signal" />
               publications étiquetées
@@ -326,7 +326,7 @@ function SearchScreen() {
                 setTab(value);
               }}
               className={`-mb-0.5 flex min-h-(--h-tap) items-center gap-1.5 tab-underline px-3
-                font-mono text-12 font-bold uppercase tracking-[0.12em]
+                font-mono text-12 font-bold
                 transition-colors duration-(--d-fast)
                 ${tab === value
                   ? "text-signal"
@@ -371,7 +371,7 @@ function SearchScreen() {
         )}
 
         {tab === "people" && !peopleError && people.map((u, i) => (
-          <Motion key={u.id} role="rise" delay={Math.min(i * 40, 320)}>
+          <Motion key={u.id} role="none" delay={Math.min(i * 40, 320)}>
             <button
               type="button"
               onClick={() => router.push(`/u/${u.pseudo}`)}
@@ -460,7 +460,7 @@ function SearchScreen() {
 
             <div className="flex flex-wrap gap-2">
               {tags?.map((t, i) => (
-                <Motion key={t.tag} role="rise" delay={Math.min(i * 30, 300)}>
+                <Motion key={t.tag} role="none" delay={Math.min(i * 30, 300)}>
                   <button
                     type="button"
                     onClick={() => openTag(t.tag)}

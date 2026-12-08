@@ -121,7 +121,7 @@ export default function AdminPage() {
       <div className="mx-auto w-full max-w-[960px]">
         <AdminConsoleNav active="accounts" />
       <Motion
-        role="slide"
+        role="none"
         className="border-b-(--bw-heavy) border-line-2 px-(--gutter) py-4"
       >
         <div className="flex items-center gap-2">
@@ -161,7 +161,7 @@ export default function AdminPage() {
               aria-selected={tab === key}
               onClick={() => setTab(key)}
               className={`tab-underline shrink-0 whitespace-nowrap pb-1.5 font-mono text-12 font-bold
-                uppercase tracking-[0.12em] transition-colors
+                transition-colors
                 duration-(--d-fast) ${
                   tab === key ? "text-chalk" : "text-chalk-4 hover:text-chalk-2"
                 }`}
@@ -280,7 +280,7 @@ export default function AdminPage() {
                   disabled={busyId === r.id}
                   className="mo-press inline-flex min-h-(--h-tap) flex-1 items-center justify-center
                     gap-1.5 rounded-(--radius-chip) border border-ok bg-ok/10
-                    font-mono text-12 font-bold uppercase tracking-[0.12em]
+                    font-mono text-12 font-bold
                     text-ok disabled:opacity-40"
                 >
                   <Icon name="check" size={12} strokeWidth={2.4} />
@@ -293,7 +293,7 @@ export default function AdminPage() {
                   disabled={busyId === r.id}
                   className="mo-press inline-flex min-h-(--h-tap) flex-1 items-center justify-center
                     gap-1.5 rounded-(--radius-chip) border border-line-3
-                    font-mono text-12 font-bold uppercase tracking-[0.12em]
+                    font-mono text-12 font-bold
                     text-chalk-3 disabled:opacity-40"
                 >
                   <Icon name="close" size={12} strokeWidth={2.4} />
@@ -312,7 +312,7 @@ export default function AdminPage() {
                     disabled={busyId === r.id}
                     className="mo-press inline-flex min-h-(--h-tap) items-center justify-center
                       gap-1.5 rounded-(--radius-chip) border border-danger bg-danger/8
-                      font-mono text-12 font-bold uppercase tracking-[0.12em]
+                      font-mono text-12 font-bold
                       text-danger disabled:opacity-40"
                   >
                     <Icon name="lock" size={12} strokeWidth={2.4} />

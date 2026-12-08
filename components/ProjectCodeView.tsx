@@ -444,7 +444,7 @@ export function ProjectCodeView({
             fichier sans compter les lignes à la main. */}
         {current && (
           <Motion
-            role="scale"
+            role="none"
             key={current.path}
             className="flex min-h-0 flex-none flex-col"
           >
@@ -635,7 +635,7 @@ afficherait une promesse permanente pour une action momentanée. */}
             de se demander « ai-je oublié de valider ? » à chaque
             écran, et la réponse serait toujours non. */}
         {hasSomethingToCommit && (
-          <Motion role="rise">
+          <Motion role="none">
             <section className="mt-4 border border-signal/60 bg-surface p-3.5">
               <p className="label prompt-label mb-2 text-signal">
                 {pending.length} {pending.length === 1 ? "fichier modifié" : "fichiers modifiés"}

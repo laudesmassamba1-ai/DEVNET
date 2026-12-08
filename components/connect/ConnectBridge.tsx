@@ -180,7 +180,7 @@ export function ConnectBridge() {
               ["Serveur MCP", mcpUrl, "mcp"],
             ].map(([label, value, key]) => (
               <div key={key} className="rounded-(--radius-input) border border-line-2 bg-surface-2 p-3">
-                <p className="font-mono text-11 uppercase tracking-wider text-chalk-4">{label}</p>
+                <p className="font-mono text-11r text-chalk-4">{label}</p>
                 <p className="mt-1 break-all font-mono text-12 text-chalk-2">{value || "…"}</p>
                 <button
                   type="button"
@@ -205,7 +205,7 @@ export function ConnectBridge() {
           hint="Un jeton par usage : révoquer l'un ne coupe pas les autres."
         >
           <label className="block">
-            <span className="font-mono text-11 uppercase tracking-wider text-chalk-4">Nom</span>
+            <span className="font-mono text-11r text-chalk-4">Nom</span>
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
@@ -250,7 +250,7 @@ export function ConnectBridge() {
           </button>
           {created ? (
             <div className="mt-3 rounded-(--radius-input) border border-signal/50 bg-signal-soft p-3">
-              <p className="text-11 font-semibold uppercase tracking-wide text-signal">
+              <p className="text-11 font-semibold text-signal">
                 Copie ce secret maintenant
               </p>
               <div className="mt-2 flex flex-col gap-2 sm:flex-row">

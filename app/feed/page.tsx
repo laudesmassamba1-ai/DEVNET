@@ -867,23 +867,21 @@ function FeedScreen() {
   }
 
   /**
-   * Le fil accepte photos et vidéos.
+   * Le fil héberge des photos — pas des fichiers vidéo.
    *
-   * La migration 106 a rouvert le fil à la vidéo (le trigger de la 073 la
-   * refusait). Une vidéo est d'abord **rendue lisible** (lib/video-compat) :
-   * un `.mov` HEVC d'iPhone se lit sur l'appareil qui l'a filmé et pas
-   * ailleurs. Elle part ensuite par morceaux vers le stockage objet — le
-   * même chemin que les statuts — donc sans traverser les fonctions.
+   * Décision produit : une vidéo arrive par son lien (YouTube, TikTok,
+   * Vimeo…) et s'ouvre dans le lecteur interne (VideoLightbox). C'est le
+   * même résultat pour qui regarde, sans stocker ni transcoder de vidéo —
+   * un choix de coût et de simplicité assumé, pas une lacune.
    */
   async function attachMedia(file: File) {
+    if (file.type.startsWith("video/")) {
+      toast("Les vidéos se partagent par lien : collez l’adresse de la vidéo dans le texte du post.", "err");
+      return;
+    }
     setMediaBusy(true);
     try {
-      let prepared = file;
-      if (file.type.startsWith("video/")) {
-        const { prepareVideoForUpload } = await import("@/lib/video-compat");
-        prepared = (await prepareVideoForUpload(file)).file;
-      }
-      const result = await uploadMedia(prepared);
+      const result = await uploadMedia(file);
       if (!result.ok) {
         toast(result.error, "err");
         return;
@@ -1488,7 +1486,7 @@ function FeedScreen() {
             verticale du corps et un filet au-dessus. Et elle vouvoie — la
             charte ne tutoie personne. */}
         {posts !== null && hasSamples && (
-          <Motion role="slide" delay={420}>
+          <Motion role="none" delay={420}>
             <p className="da-notice">
               <span>
                 Publications d&apos;exemple, pour découvrir. Elles ne comptent
@@ -1542,7 +1540,7 @@ function FeedScreen() {
             depuis un profil — au lieu d'afficher un vide qui n'explique
             rien. */}
         {posts?.length === 0 && emptyScope && (
-          <Motion role="scale" delay={200}>
+          <Motion role="none" delay={200}>
             <EmptyState
               icon={<Icon name="follow" size={20} strokeWidth={1.5} />}
               title="Vous ne suivez personne"
@@ -1556,7 +1554,7 @@ function FeedScreen() {
         )}
 
         {posts?.length === 0 && !emptyScope && (
-          <Motion role="scale" delay={200}>
+          <Motion role="none" delay={200}>
             <EmptyState
               icon={<Icon name="terminal" size={20} strokeWidth={1.5} />}
               title="Le fil est vide"
@@ -1620,7 +1618,7 @@ function FeedScreen() {
             qu'un défilement infini : ici, le fil est un dossier qu'on
             parcourt, pas un mur qu'on défile. */}
         {posts && posts.length > 0 && hasMore && (
-          <Motion role="fade">
+          <Motion role="none">
             <div className="mt-6 flex justify-center">
               <button
                 type="button"
@@ -1735,19 +1733,20 @@ function FeedScreen() {
             média, GIF, aperçu de lien, code. Pas de libellé en capitales
             espacées ni d'icône orpheline — chaque outil se voit et se lit. */}
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <label className={COMPOSER_TOOL} title="Ajouter une photo ou une vidéo">
+          <label className={COMPOSER_TOOL} title="Ajouter une photo">
             <input
               type="file"
-              accept="image/*,video/*"
+              accept="image/*"
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 // Reset : choisir deux fois le même fichier doit fonctionner.
                 event.target.value = "";
                 if (!file) return;
                 // Un GIF animé perdrait son animation en passant par le
-                // canevas : il part directement. Une vidéo aussi — elle a
-                // son propre montage. Les photos, elles, passent par le
-                // cadrage et l'ambiance.
+                // canevas : il part directement. Une vidéo n'est pas
+                // hébergée ici — attachMedia renvoie vers le partage par
+                // lien. Les photos, elles, passent par le cadrage et
+                // l'ambiance.
                 if (file.type === "image/gif" || file.type.startsWith("video/")) {
                   void attachMedia(file);
                 } else setPendingImage(file);
@@ -1927,7 +1926,7 @@ function FeedScreen() {
         ) : null}
 
         {gif && (
-          <Motion role="scale" className="mb-3">
+          <Motion role="none" className="mb-3">
             <div className="relative overflow-hidden rounded-(--radius-input) border border-line-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -1954,7 +1953,7 @@ function FeedScreen() {
 
         {/* Bouton photo / vidéo */}
         {media && (
-          <Motion role="scale" className="mb-3">
+          <Motion role="none" className="mb-3">
             <div className="relative overflow-hidden rounded-(--radius-input) border border-line-2">
               {media.kind === "video" ? (
                 <video

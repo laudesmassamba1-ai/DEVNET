@@ -119,7 +119,7 @@ export function StoryRail({
             >
               <span
                 className={`relative flex size-13.5 items-center justify-center
-                  rounded-[var(--radius-pill)] p-[2px] transition-transform group-hover:-translate-y-0.5
+                  rounded-[var(--radius-pill)] p-[2px] transition-transform
                   ${mine ? "" : "border-2 border-line-3 bg-surface"}`}
               >
                 {mine && (
@@ -192,7 +192,7 @@ export function StoryRail({
                 type="button"
                 onClick={() => onOpen(g.authorId)}
                 aria-label={`${storyLabel}, ${unseen ? "statut non vu" : "statut déjà vu"}`}
-                className="mo-rise group flex w-14 shrink-0 flex-col items-center gap-1.5"
+                className=" group flex w-14 shrink-0 flex-col items-center gap-1.5"
                 style={{ animationDelay: `${cascade(i, 40, 400)}ms` }}
               >
                 {/* Deux états, deux matières : l'anneau de marque pour ce
@@ -203,7 +203,7 @@ export function StoryRail({
                   className={`relative flex size-12.5 items-center justify-center
                     rounded-[var(--radius-pill)] p-[2px] transition-transform
                     duration-(--d-fast) ease-(--ease-spring)
-                    group-hover:-translate-y-0.5 group-hover:scale-105 ${
+                    ${
                       unseen ? "" : "border-[1.5px] border-line-3"
                     }`}
                 >

@@ -80,7 +80,7 @@ export function ConnectApp() {
               <span className="block font-display text-base font-bold tracking-[-0.02em]">
                 DEVNET
               </span>
-              <span className="block font-mono text-12 uppercase tracking-widest text-signal">
+              <span className="block font-mono text-12st text-signal">
                 Connect
               </span>
             </span>
@@ -278,7 +278,7 @@ function AccessGate({ message }: { message: string }) {
             ["Trace", "journal chaîné, aucune action anonyme"],
           ].map(([label, value]) => (
             <div key={label}>
-              <dt className="font-mono text-11 uppercase tracking-wider text-chalk-4">
+              <dt className="font-mono text-11r text-chalk-4">
                 {label}
               </dt>
               <dd className="mt-1 text-12 leading-relaxed text-chalk-2">{value}</dd>

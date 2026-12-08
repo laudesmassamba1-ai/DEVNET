@@ -153,7 +153,7 @@ export default function GithubRepoPage() {
                 href="/github"
                 className="h-(--h-input) rounded-(--radius-chip) border
                   border-line-3 bg-surface px-4 font-mono text-12 font-bold
-                  tracking-[0.12em] text-chalk uppercase shadow-sh-1"
+                  tracking-[0.12em] text-chalk shadow-sh-1"
               >
                 Retour
               </Link>
@@ -175,7 +175,7 @@ export default function GithubRepoPage() {
           disabled={busy || !profile || !detail}
           className="h-(--h-input) rounded-(--radius-chip) border
             border-signal bg-signal px-3.5 font-mono text-12 font-bold
-            tracking-[0.12em] text-void uppercase shadow-sh-1 disabled:opacity-40"
+            tracking-[0.12em] text-void shadow-sh-1 disabled:opacity-40"
         >
           {busy ? "Import…" : "Importer"}
         </button>
@@ -203,7 +203,7 @@ export default function GithubRepoPage() {
               </p>
             )}
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2
-              font-mono text-12 tracking-[0.06em] text-chalk-4 uppercase">
+              font-mono text-12 tracking-[0.06em] text-chalk-4">
               {detail.language && (
                 <span className="flex items-center gap-1">
                   <Icon name="code" size={11} /> {detail.language}
@@ -272,7 +272,7 @@ export default function GithubRepoPage() {
               aria-selected={tab === value}
               onClick={() => setTab(value)}
               className={`-mb-px border-b-2 px-3 py-2 font-mono text-12 font-bold
-                tracking-[0.08em] uppercase transition-colors ${
+                transition-colors ${
                   tab === value
                     ? "border-signal text-signal"
                     : "border-transparent text-chalk-3 hover:text-chalk"
@@ -391,7 +391,7 @@ export default function GithubRepoPage() {
                       {c.message.split("\n")[0]}
                     </p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1
-                      font-mono text-12 tracking-[0.06em] text-chalk-4 uppercase">
+                      font-mono text-12 tracking-[0.06em] text-chalk-4">
                       <span className="text-signal-d">{c.sha.slice(0, 7)}</span>
                       {c.author_name && <span>{c.author_name}</span>}
                       {c.date && <span>{timeAgo(c.date)}</span>}
@@ -424,7 +424,7 @@ export default function GithubRepoPage() {
                       {b.name === ref && (
                         <span className="shrink-0 rounded-(--radius-chip) border
                           border-signal/40 px-1.5 py-0.5 font-mono text-12
-                          tracking-[0.08em] text-signal uppercase">
+                          text-signal">
                           affichée
                         </span>
                       )}

@@ -178,7 +178,7 @@ export function ContributionMap({
                       onFocus={() => setHover(cell)}
                       onBlur={() => setHover(null)}
                       className={`relative h-[11px] w-[11px] border transition-transform
-                        duration-(--d-fast) hover:z-10 hover:scale-110 hover:border-line-3
+                        duration-(--d-fast) hover:z-10 hover:border-line-3
                         ${LEVEL_CLASS[cell.level]}
                         ${cell.future ? "opacity-30" : ""}
                         ${isToday ? "ring-1 ring-signal-d/70" : ""}`}

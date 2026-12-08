@@ -354,7 +354,7 @@ export function CommandPalette({
               return (
                 <div key={group} role="presentation" className="mb-1 last:mb-0">
                   <div className="px-2.5 pb-1 pt-2.5 font-mono text-10 font-semibold
-                    uppercase tracking-[0.14em] text-chalk-4">
+                    text-chalk-4">
                     {group}
                   </div>
                   {rows.map((command) => {
@@ -395,7 +395,7 @@ export function CommandPalette({
           text-11 text-chalk-4">
           <span className="flex items-center gap-1.5"><Kbd>↑</Kbd><Kbd>↓</Kbd> choisir</span>
           <span className="flex items-center gap-1.5"><Kbd>↵</Kbd> ouvrir</span>
-          <span className="ml-auto hidden font-mono text-10 uppercase tracking-[0.12em] sm:inline">
+          <span className="ml-auto hidden font-mono text-10 sm:inline">
             DevNet
           </span>
         </div>

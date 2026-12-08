@@ -336,7 +336,7 @@ export function AdminData() {
                   <p className="font-display text-base font-semibold">
                     {DB_LABEL[target]}
                     {db.active && (
-                      <span className="ml-2 font-mono text-12 font-bold uppercase tracking-widest text-signal">
+                      <span className="ml-2 font-mono text-12 font-boldst text-signal">
                         active
                       </span>
                     )}
@@ -652,8 +652,8 @@ function DatabaseSwitchPanel({
             onClick={() => switchDatabase(target)}
             disabled={busy !== null}
             className="mo-press inline-flex min-h-11 items-center gap-1.5 rounded-md
-              border border-danger bg-danger/10 px-3 font-mono text-12 font-bold uppercase
-              tracking-widest text-danger disabled:opacity-40"
+              border border-danger bg-danger/10 px-3 font-mono text-12 font-bold
+              text-danger disabled:opacity-40"
           >
             <Icon name="check" size={12} strokeWidth={2.4} />
             confirmer
@@ -674,7 +674,7 @@ function DatabaseSwitchPanel({
           onClick={() => setPendingTarget(target)}
           disabled={busy !== null}
           className="mo-press mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-md
-            border border-line-3 px-3 font-mono text-12 font-bold uppercase tracking-widest
+            border border-line-3 px-3 font-mono text-12 font-boldst
             text-chalk-2 disabled:opacity-40"
         >
           <Icon name="server" size={12} strokeWidth={2.2} />

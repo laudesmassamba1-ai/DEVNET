@@ -602,8 +602,8 @@ fieldset { min-inline-size: 0; }
   flex: none;
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--tx-4);
 }
 .da-topbar__sp { flex: 1 1 auto; min-width: 12px; }
@@ -724,8 +724,8 @@ fieldset { min-inline-size: 0; }
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   transition: border-color var(--d-fast) var(--ease-continuous),
     color var(--d-fast) var(--ease-continuous);
 }
@@ -818,8 +818,8 @@ fieldset { min-inline-size: 0; }
   margin: 8px 8px 4px;
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--mu);
 }
 .da-dir__nav {
@@ -1207,8 +1207,8 @@ body:has(.da-app) {
   color: var(--mu);
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
 }
 .da-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .da-tag {
@@ -1289,7 +1289,7 @@ body:has(.da-app) {
      colonne de 64 px en monospace. */
   font-size: 12px;
   line-height: 1;
-  letter-spacing: 0.01em;
+  letter-spacing: normal;
 }
   .da-mobile__item--on {
     color: var(--or);
@@ -2531,7 +2531,6 @@ input[type="search"]::-webkit-search-decoration {
 :root[data-motion-level="essentiel"] .mo-breathe,
 :root[data-motion-level="essentiel"] .mode-live,
 :root[data-motion-level="essentiel"] .scanlines-live::after,
-:root[data-motion-level="essentiel"] .sonar-sweep,
 :root[data-motion-level="essentiel"] .al-boil,
 :root[data-motion-level="essentiel"] .al-blink {
   animation: none !important;
@@ -3169,7 +3168,7 @@ input[type="search"]::-webkit-search-decoration {
   color: var(--story-mute);
   font-family: var(--font-mono);
   font-size: 10.5px;
-  letter-spacing: 0.02em;
+  letter-spacing: normal;
 }
 .story-head__acts { display: flex; flex: none; align-items: center; gap: 5px; }
 
@@ -3335,8 +3334,8 @@ input[type="search"]::-webkit-search-decoration {
   color: color-mix(in srgb, #ffffff 34%, transparent);
   font-family: var(--font-mono);
   font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
 }
 .story-reactions { display: flex; align-items: center; justify-content: center; gap: 4px; padding-bottom: 2px; }
 .story-reaction {
@@ -3560,8 +3559,8 @@ input[type="search"]::-webkit-search-decoration {
   color: color-mix(in srgb, #ffffff 42%, transparent);
   font-family: var(--font-mono);
   font-size: 9px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
 }
 .status-bar__history { display: flex; align-items: center; gap: 1px; }
 .status-bar__history button {
@@ -3745,8 +3744,8 @@ input[type="search"]::-webkit-search-decoration {
   font-family: var(--font-mono);
   font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
 }
 .status-dock__heading-title {
   margin-top: 6px;
@@ -3776,8 +3775,8 @@ input[type="search"]::-webkit-search-decoration {
   color: color-mix(in srgb, #ffffff 40%, transparent);
   font-family: var(--font-mono);
   font-size: 9px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
 }
 .status-audience { display: flex; flex: 1; justify-content: flex-end; gap: 4px; }
 .status-audience__pill {
@@ -3843,7 +3842,7 @@ input[type="search"]::-webkit-search-decoration {
   font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 700;
-  letter-spacing: 0.01em;
+  letter-spacing: normal;
 }
 .status-tool:hover { color: #ffffff; }
 .status-tool:hover .status-tool__icon { background: color-mix(in srgb, #ffffff 13%, transparent); }
@@ -3899,8 +3898,8 @@ input[type="search"]::-webkit-search-decoration {
   color: color-mix(in srgb, #ffffff 40%, transparent);
   font-family: var(--font-mono);
   font-size: 9px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
 }
 .status-backgrounds__list {
   display: flex;
@@ -4702,8 +4701,8 @@ a,
   border-bottom: 2px solid var(--bl);
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--tx-4);
 }
 .da-blk__ttl span { white-space: nowrap; }
@@ -4736,7 +4735,7 @@ a,
   text-align: right;
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.12em;
+  letter-spacing: normal;
   color: var(--tx-4);
   font-variant-numeric: tabular-nums;
 }
@@ -4811,8 +4810,8 @@ a,
   margin-top: 3px;
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--tx-4);
 }
 
@@ -4935,7 +4934,7 @@ a,
   background: transparent;
   color: var(--w2);
   font-size: 12px;
-  letter-spacing: 0.01em;
+  letter-spacing: normal;
   transition: color var(--d-fast) var(--ease-continuous), background-color var(--d-fast) var(--ease-continuous), border-color var(--d-fast) var(--ease-continuous);
 }
 .da-key__ic {
@@ -5029,8 +5028,8 @@ a,
   margin: 8px 9px 2px;
   font-family: var(--font-mono);
   font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--w1);
 }
 .da-dock__cube {
@@ -5112,8 +5111,8 @@ a,
   margin: 16px 10px 5px;
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--tx-4);
 }
 .da-side2__text {
@@ -5252,8 +5251,8 @@ a,
   margin-bottom: 6px;
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--tx-4);
 }
 .da-out__prompt { color: var(--tx); }
@@ -5493,8 +5492,8 @@ a,
 .da-tabs__note {
   font-family: var(--font-mono);
   font-size: 9.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--tx-4);
 }
 
@@ -5549,8 +5548,8 @@ a,
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--tx-3);
 }
 .da-compose:hover .da-compose__go { color: var(--or); }
@@ -5725,8 +5724,8 @@ a,
 .feed-post__kind {
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   background: var(--bl);
   color: var(--ink);
   /* Le mot doit respirer dans son cartouche : 2 px de haut le collaient au
@@ -5921,15 +5920,15 @@ a,
   border-bottom: 1px solid var(--ln);
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--tx-4);
 }
 .feed-post figure > figcaption span {
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
 }
 /* Un bloc de code est un panneau sombre dans les deux thèmes : son
    en-tête garde l'encre claire des commentaires pour rester lisible. Seuls
@@ -5961,7 +5960,7 @@ a,
   border-top: 1px solid var(--ln);
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.06em;
+  letter-spacing: normal;
   color: var(--tx-4);
 }
 .da-notice__acte {
@@ -5972,8 +5971,8 @@ a,
   padding: 0;
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--tx-4);
   cursor: pointer;
   transition: color var(--d-fast) var(--ease-continuous);
@@ -6091,7 +6090,7 @@ a,
   color: var(--tx);
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.04em;
+  letter-spacing: normal;
 }
 .da-nat__n {
   /* Le nom prend toute la largeur de la bande : « Trouvaille » en
@@ -6102,7 +6101,7 @@ a,
   left: 0;
   right: 0;
   padding: 0 6px;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .da-nat__c {
   top: 0;
@@ -6557,7 +6556,7 @@ figure[data-code-variant] > figcaption {
     order: 1;
     margin: 0;
     font-size: 12px;
-    letter-spacing: 0.14em;
+    letter-spacing: normal;
   }
   .feed-post__vote {
     order: 2;
@@ -7831,8 +7830,8 @@ body {
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--color-chalk-4);
 }
 
@@ -8184,8 +8183,8 @@ body {
   font-family: var(--font-mono);
   font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--color-signal);
 }
 
@@ -8534,8 +8533,8 @@ body {
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--color-signal);
 }
 
@@ -8633,8 +8632,8 @@ body {
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--color-chalk-4);
 }
 
@@ -8652,8 +8651,8 @@ body {
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--color-chalk-4);
 }
 

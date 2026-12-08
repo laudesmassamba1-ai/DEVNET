@@ -162,7 +162,7 @@ export default function GithubPage() {
                     onClick={() => void load()}
                     className="h-(--h-input) rounded-(--radius-chip) border
                       border-line-3 bg-surface px-4 font-mono text-12 font-bold
-                      tracking-[0.12em] text-chalk uppercase shadow-sh-1"
+                      tracking-[0.12em] text-chalk shadow-sh-1"
                   >
                     Réessayer
                   </button>
@@ -190,7 +190,7 @@ export default function GithubPage() {
             </label>
 
             {reloading && (
-              <p className="mb-2 font-mono text-12 tracking-[0.08em] text-chalk-4 uppercase">
+              <p className="mb-2 font-mono text-12 text-chalk-4">
                 Actualisation…
               </p>
             )}
@@ -230,7 +230,7 @@ export default function GithubPage() {
                           </p>
                         )}
                         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1
-                          font-mono text-12 tracking-[0.06em] text-chalk-4 uppercase">
+                          font-mono text-12 tracking-[0.06em] text-chalk-4">
                           {r.language && <span>{r.language}</span>}
                           {r.pushed_at && <span>poussé {timeAgo(r.pushed_at)}</span>}
                         </div>
@@ -241,7 +241,7 @@ export default function GithubPage() {
                         disabled={busy !== null || !profile}
                         className="h-(--h-input) shrink-0 rounded-(--radius-chip)
                           border border-signal bg-signal px-3 font-mono text-12
-                          font-bold tracking-[0.12em] text-void uppercase shadow-sh-1
+                          font-bold tracking-[0.12em] text-void shadow-sh-1
                           disabled:opacity-40"
                       >
                         {busy === r.full_name ? "Import…" : "Importer"}

@@ -99,7 +99,7 @@ export function ReactionPicker({
 
       {open && (
         <Motion
-          role="scale"
+          role="none"
           delay={0}
           className="absolute bottom-full left-0 z-(--z-sheet) mb-2 grid grid-cols-3 gap-0.5
             rounded-(--radius-card) border border-edge overlay-panel
@@ -123,7 +123,7 @@ export function ReactionPicker({
                 className={`mo-press flex size-11 items-center justify-center
                   rounded-[var(--radius-pill)] text-20 leading-none
                   transition-[background-color,transform] duration-(--d-fast)
-                  hover:scale-115 hover:-translate-y-0.5
+                 
                   ${chosen
                     ? "bg-surface-2 ring-2 ring-signal/50"
                     : "hover:bg-surface-2"}`}

@@ -259,7 +259,7 @@ export default function ProjectsPage() {
       }
     >
       <div className="px-(--gutter) pt-3" data-tour="projects-list">
-        <Motion role="slide" delay={40}>
+        <Motion role="none" delay={40}>
           <p className="mb-4 text-13 leading-relaxed text-chalk-2">
             Chaque projet est un dépôt. Ceux qui recrutent affichent ta compatibilité.
           </p>
@@ -347,7 +347,7 @@ export default function ProjectsPage() {
             const spec = stageSpec(p.stage);
 
             return (
-              <Motion key={p.id} role="rise" delay={Math.min(i * 50, 300)}>
+              <Motion key={p.id} role="none" delay={Math.min(i * 50, 300)}>
                 <div
                   className="group flex h-full min-w-0 flex-col rounded-(--radius-card) border border-line-2 bg-surface
                     px-3.5 py-3 shadow-sh-1 transition-colors hover:border-signal"

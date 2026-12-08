@@ -49,7 +49,7 @@ const FEATURES = [
 
 export default function AboutPage() {
   return (
-    <main className="mo-rise min-h-dvh px-5">
+    <main className=" min-h-dvh px-5">
       <header className="mx-auto flex h-(--h-topbar) max-w-[900px] items-center border-b border-line-2 safe-top">
         <Link href="/" className="font-display text-lg font-bold text-chalk">
           DevNet<span className="text-signal">.</span>
@@ -61,7 +61,7 @@ export default function AboutPage() {
 
       <article className="mx-auto max-w-[760px] py-12 sm:py-16">
         <p className="label prompt-label text-signal">À propos</p>
-        <h1 className="mo-soft mt-3 font-display text-4xl font-bold tracking-tight text-chalk">
+        <h1 className=" mt-3 font-display text-4xl font-bold tracking-tight text-chalk">
           Les développeurs d’Afrique, réunis.
         </h1>
         <p className="mt-4 text-sm leading-relaxed text-chalk-2">

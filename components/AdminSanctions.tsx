@@ -142,7 +142,7 @@ export function AdminSanctions() {
                 role="tab"
                 aria-selected={tab === key}
                 onClick={() => setTab(key)}
-                className={`min-h-11 rounded-md border px-3 font-mono text-12 uppercase tracking-widest ${
+                className={`min-h-11 rounded-md border px-3 font-mono text-12 ${
                   tab === key
                     ? "border-signal bg-signal/10 text-signal"
                     : "border-line-3 text-chalk-3"

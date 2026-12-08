@@ -194,7 +194,7 @@ export function FollowButton({
         duration-(--d-fast) active:translate-y-px disabled:opacity-50
         ${following
           ? "border-line-3 bg-surface-2 text-chalk-2 hover:border-danger hover:text-danger"
-          : "border-signal bg-signal text-void shadow-(--shadow-action) hover:border-signal hover:shadow-(--shadow-lift-2)"}`}
+          : "border-signal bg-signal text-void shadow-(--shadow-action) hover:border-signal"}`}
     >
       <Icon name={following ? "check" : "follow"} size={14} strokeWidth={2} />
       {following ? "Suivi" : "Suivre"}

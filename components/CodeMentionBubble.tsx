@@ -255,7 +255,7 @@ export function CodeMentionBubble({
       aria-label={`Mentionner une personne sur ${path}, ligne ${line}`}
       aria-modal="false"
       data-mention-bubble=""
-      className={`mo-rise fixed z-(--z-sheet) flex max-h-[min(34rem,calc(100dvh-1.5rem))] w-[min(24rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-(--radius-card) border border-line-3 bg-surface shadow-sh-3 ${
+      className={` fixed z-(--z-sheet) flex max-h-[min(34rem,calc(100dvh-1.5rem))] w-[min(24rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-(--radius-card) border border-line-3 bg-surface shadow-sh-3 ${
         desktop ? "left-3 top-3" : "inset-x-3 bottom-3"
       }`}
       style={

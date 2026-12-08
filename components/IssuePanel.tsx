@@ -177,7 +177,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
           onClick={() => setComposing(true)}
           className="mo-press inline-flex h-11 shrink-0 items-center gap-1.5
             rounded-(--radius-chip) border border-signal px-2.5
-            font-mono text-12 font-bold uppercase tracking-[0.12em]
+            font-mono text-12 font-bold
             text-signal transition-[background-color,color]
             duration-(--d-fast) hover:bg-signal hover:text-void"
         >
@@ -211,7 +211,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
           const mine = issue.author_id === profile?.id;
 
           return (
-            <Motion key={issue.id} role="rise" delay={Math.min(index * 40, 320)} as="li">
+            <Motion key={issue.id} role="none" delay={Math.min(index * 40, 320)} as="li">
               <div
                 className={`border bg-surface transition-colors duration-(--d-fast)
                   ${expanded ? "border-signal" : "border-line-2 hover:border-line-3"}`}
@@ -318,7 +318,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
                         aria-label="Envoyer la réponse"
                         className="mo-press h-(--h-input) shrink-0 rounded-(--radius-input)
                           border border-line-3 px-3 font-mono text-12 font-bold
-                          uppercase tracking-[0.12em] text-chalk-3
+                          text-chalk-3
                           transition-[border-color,color] duration-(--d-fast)
                           hover:border-signal hover:text-signal disabled:opacity-40"
                       >
@@ -337,7 +337,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
                         disabled={busy}
                         className="mo-press inline-flex h-7.5 items-center gap-1.5
                           rounded-(--radius-chip) border border-line-3 px-2.5
-                          font-mono text-12 font-bold uppercase tracking-[0.12em]
+                          font-mono text-12 font-bold
                           text-chalk-3 transition-[border-color,color]
                           duration-(--d-fast) hover:border-signal hover:text-signal
                           disabled:opacity-40"
@@ -362,7 +362,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
                           disabled={busy}
                           className="mo-press inline-flex h-7.5 items-center gap-1.5
                             rounded-(--radius-chip) border border-line-3 px-2.5
-                            font-mono text-12 font-bold uppercase tracking-[0.12em]
+                            font-mono text-12 font-bold
                             text-chalk-4 transition-[border-color,color]
                             duration-(--d-fast) hover:border-danger hover:text-danger
                             disabled:opacity-40"

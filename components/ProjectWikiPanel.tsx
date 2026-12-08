@@ -223,7 +223,7 @@ export function ProjectWikiPanel({ projectId }: Props) {
           {pages.map((page, i) => {
             const active = page.id === openId;
             return (
-              <Motion key={page.id} role="rise" delay={Math.min(i * 35, 260)} as="li">
+              <Motion key={page.id} role="none" delay={Math.min(i * 35, 260)} as="li">
                 <button
                   type="button"
                   onClick={() => {
@@ -254,7 +254,7 @@ export function ProjectWikiPanel({ projectId }: Props) {
       {/* ── Document ── */}
       <div className="min-w-0">
         {open && editing ? (
-          <Motion role="scale" key={`edit-${open.id}`}>
+          <Motion role="none" key={`edit-${open.id}`}>
             <label className="mb-1 block font-mono text-12 text-chalk-3">titre</label>
             <input
               value={draftTitle}
@@ -306,7 +306,7 @@ export function ProjectWikiPanel({ projectId }: Props) {
             </div>
           </Motion>
         ) : open ? (
-          <Motion role="fade" key={open.id}>
+          <Motion role="none" key={open.id}>
             <div className="mb-3 flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="truncate font-display text-17 font-bold text-chalk">
@@ -344,7 +344,7 @@ export function ProjectWikiPanel({ projectId }: Props) {
             </div>
 
             {confirmDelete && (
-              <Motion role="rise" className="mb-3 flex flex-wrap items-center gap-2
+              <Motion role="none" className="mb-3 flex flex-wrap items-center gap-2
                 border border-danger/60 bg-danger/10 px-3 py-2">
                 <p className="flex-1 text-sm text-chalk-2">
                   Supprimer « {open.title} » ? C’est définitif.
@@ -412,7 +412,7 @@ function Document({ body }: { body: string }) {
                     ? "font-display text-20 font-bold tracking-[-0.01em] text-chalk"
                     : block.level === 2
                       ? "font-display text-17 font-bold text-chalk"
-                      : "font-mono text-15 font-bold tracking-[0.04em] text-chalk-2 uppercase"
+                      : "font-mono text-15 font-bold text-chalk-2"
                 }
               >
                 {block.text}

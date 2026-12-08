@@ -142,7 +142,7 @@ export default function Register() {
     <main className="relative flex min-h-dvh flex-col items-center overflow-hidden
       px-4 py-8 sm:px-6 sm:py-12">
       <div className="relative z-1 w-full max-w-[520px]">
-        <Motion role="fade" className="mb-6 flex items-center justify-center gap-3">
+        <Motion role="none" className="mb-6 flex items-center justify-center gap-3">
           <Logo size={46} className="shrink-0" />
           <div>
             <h1 className="font-display text-26 font-bold leading-none
@@ -175,7 +175,7 @@ export default function Register() {
         </div>
 
         {error && (
-          <Motion role="rise" className="mb-3.5">
+          <Motion role="none" className="mb-3.5">
             <div
               id="register-error"
               role="alert"
@@ -193,7 +193,7 @@ export default function Register() {
         {step === 1 && (
           <Motion
             key="etape-1"
-            role="slide"
+            role="none"
             delay={460}
             className="rounded-(--radius-card) border border-edge bg-surface
               p-5 sm:p-7"
@@ -205,14 +205,14 @@ export default function Register() {
             <div className="mb-4 grid grid-cols-2 gap-2.5">
               <div>
                 <label htmlFor="prenom" className="label mb-1.5 block text-chalk">Prénom</label>
-                <Motion role="rise" delay={640} as="div">
+                <Motion role="none" delay={640} as="div">
                   <input id="prenom" value={prenom} onChange={(e) => setPrenom(e.target.value)}
                     placeholder="Koffi" className={inputCls} />
                 </Motion>
               </div>
               <div>
                 <label htmlFor="pseudo" className="label mb-1.5 block text-chalk">Pseudo</label>
-                <Motion role="rise" delay={695} as="div">
+                <Motion role="none" delay={695} as="div">
                   <input id="pseudo" value={pseudo} onChange={(e) => setPseudo(e.target.value)}
                     placeholder="koffi_dev" className={inputCls} />
                 </Motion>
@@ -221,7 +221,7 @@ export default function Register() {
 
             <div className="mb-4">
               <label htmlFor="email" className="label mb-1.5 block text-chalk">Email</label>
-              <Motion role="rise" delay={750} as="div">
+              <Motion role="none" delay={750} as="div">
                 <input id="email" type="email" autoComplete="email" value={email}
                   onChange={(e) => setEmail(e.target.value)} placeholder="votre@email.com"
                   aria-invalid={error ? true : undefined}
@@ -233,7 +233,7 @@ export default function Register() {
             <div className="mb-5 grid grid-cols-2 gap-2.5">
               <div>
                 <label htmlFor="filiere" className="label mb-1.5 block text-chalk">Filière</label>
-                <Motion role="rise" delay={805} as="div">
+                <Motion role="none" delay={805} as="div">
                   <select id="filiere" value={filiere} onChange={(e) => setFiliere(e.target.value)}
                     className={`${inputCls} cursor-pointer`}>
                     <option value="">Choisir…</option>
@@ -243,7 +243,7 @@ export default function Register() {
               </div>
               <div>
                 <label htmlFor="niveau" className="label mb-1.5 block text-chalk">Niveau</label>
-                <Motion role="rise" delay={860} as="div">
+                <Motion role="none" delay={860} as="div">
                   <select id="niveau" value={niveau} onChange={(e) => setNiveau(e.target.value)}
                     className={`${inputCls} cursor-pointer`}>
                     <option value="">Choisir…</option>
@@ -253,7 +253,7 @@ export default function Register() {
               </div>
             </div>
 
-            <Motion role="rise" delay={915} as="div">
+            <Motion role="none" delay={915} as="div">
               <button type="button" onClick={next}
                 className="lift-press flex h-(--h-tap) w-full items-center justify-center
                   rounded-(--radius-input) border border-line-3 bg-signal
@@ -268,7 +268,7 @@ export default function Register() {
         {/* ── Étape 2 : le profil technique — la carte s'incline aussi :
             mêmes gestes qu'à la connexion, même surface unique. ── */}
         {step === 2 && (
-          <Motion key="etape-2" role="rise" delay={120} as="form"
+          <Motion key="etape-2" role="none" delay={120} as="form"
             onSubmit={goToTheme}
             className="rounded-(--radius-card) border border-edge glass-strong
               p-5 shadow-sh-3 sm:p-7"
@@ -283,7 +283,7 @@ export default function Register() {
               <span className="label mb-1 block text-chalk">Langages maîtrisés</span>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {LANGAGES.map((l, i) => (
-                  <Motion key={l} role="rise" delay={200 + i * 40} as="div">
+                  <Motion key={l} role="none" delay={200 + i * 40} as="div">
                     <button
                       type="button"
                       onClick={() => toggleLang(l)}
@@ -303,7 +303,7 @@ export default function Register() {
 
             <div className="mb-4">
               <label htmlFor="pw" className="label mb-1.5 block text-chalk">Mot de passe</label>
-              <Motion role="rise" delay={420} as="div">
+              <Motion role="none" delay={420} as="div">
                 <input id="pw" type="password" autoComplete="new-password" value={pw}
                   onChange={(e) => setPw(e.target.value)}
                   aria-invalid={error ? true : undefined}
@@ -328,7 +328,7 @@ export default function Register() {
 
             <div className="mb-5">
               <label htmlFor="pw2" className="label mb-1.5 block text-chalk">Confirmer le mot de passe</label>
-              <Motion role="rise" delay={475} as="div">
+              <Motion role="none" delay={475} as="div">
                 <input id="pw2" type="password" autoComplete="new-password" value={pw2}
                   onChange={(e) => setPw2(e.target.value)} placeholder="Répète ton mot de passe"
                   aria-invalid={error ? true : undefined}
@@ -355,7 +355,7 @@ export default function Register() {
             </label>
 
             <div className="flex gap-2.5">
-              <Motion role="rise" delay={530} as="div">
+              <Motion role="none" delay={530} as="div">
                 <button
                   type="button"
                   onClick={() => setStep(1)}
@@ -368,7 +368,7 @@ export default function Register() {
                 </button>
               </Motion>
 
-              <Motion role="rise" delay={585} as="div" className="flex-1">
+              <Motion role="none" delay={585} as="div" className="flex-1">
                 <button
                   type="submit"
                   disabled={!acceptedTerms}
@@ -389,7 +389,7 @@ export default function Register() {
             alors la vraie prévisualisation. Rien d'autre ne change : même
             fil, mêmes écrans, mêmes fonctions. ── */}
         {step === 3 && (
-          <Motion key="etape-3" role="rise" delay={120} as="form"
+          <Motion key="etape-3" role="none" delay={120} as="form"
             onSubmit={submit}
             className="rounded-(--radius-card) border border-edge glass-strong
               p-5 shadow-sh-3 sm:p-7"
@@ -407,7 +407,7 @@ export default function Register() {
             <ThemePicker value={theme} onChange={setTheme} />
 
             <div className="mt-5 flex gap-2.5">
-              <Motion role="rise" delay={180} as="div">
+              <Motion role="none" delay={180} as="div">
                 <button
                   type="button"
                   onClick={() => setStep(2)}
@@ -420,7 +420,7 @@ export default function Register() {
                 </button>
               </Motion>
 
-              <Motion role="rise" delay={235} as="div" className="flex-1">
+              <Motion role="none" delay={235} as="div" className="flex-1">
                 <button
                   type="submit"
                   disabled={busy}
@@ -435,7 +435,7 @@ export default function Register() {
           </Motion>
         )}
 
-        <Motion role="fade" delay={760}>
+        <Motion role="none" delay={760}>
           <p className="mt-5 text-center text-sm text-chalk-3">
             Déjà inscrit ?{" "}
             <Link href="/login" className="font-bold text-signal underline-sweep">

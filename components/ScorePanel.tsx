@@ -132,7 +132,7 @@ export function ScorePanel({
   }
 
   return (
-    <div className="mo-slide space-y-3">
+    <div className=" space-y-3">
       <ScoreHeader repo={repo} />
       <ScoreHistoryCard projectId={projectId} branch={branch} />
       <DimensionsCard repo={repo} />
@@ -411,7 +411,7 @@ function CoverageWarning({ coverage }: { coverage: HistoryCoverage }) {
       <Icon name="info" size={12} strokeWidth={1.8} className="mt-0.5 shrink-0 text-warn" />
 
       <div className="min-w-0 space-y-1">
-        <p className="font-mono text-12 font-bold uppercase tracking-[0.08em] text-warn">
+        <p className="font-mono text-12 font-bold text-warn">
           la courbe ne trace pas tout
         </p>
 

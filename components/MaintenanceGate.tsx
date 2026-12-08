@@ -63,7 +63,7 @@ export function MaintenanceGate({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-(--gutter) text-center">
-      <p className="font-mono text-12 tracking-widest text-chalk-4 uppercase">
+      <p className="font-mono text-12 text-chalk-4">
         Maintenance
       </p>
       <h1 className="max-w-prose font-display text-display-l font-semibold tracking-tight">

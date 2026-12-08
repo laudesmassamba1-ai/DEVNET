@@ -700,7 +700,7 @@ export default function ProfilePage() {
                 )}
                 {posts?.map((p) => (
                   <article key={p.id}
-                    className="mo-rise mb-3 rounded-(--radius-card) border
+                    className=" mb-3 rounded-(--radius-card) border
                       border-l-[6px] border-line-3 border-l-line-3 bg-surface px-4 py-4 shadow-sh-1">
                     {/* Le texte est rendu tel quel : React l'échappe, et
                         `esc()` ici pouvait couper une entité en deux au
@@ -733,7 +733,7 @@ export default function ProfilePage() {
             )}
 
             {tab === "progress" && (
-              <div className="mo-slide space-y-3 py-4">
+              <div className=" space-y-3 py-4">
                 {profileId && <WeeklyGoalCard profileId={profileId} />}
                 <ChallengePanel challenges={challenges} />
                 <ProgressPanel
@@ -753,7 +753,7 @@ export default function ProfilePage() {
             )}
 
             {tab === "infos" && (
-              <div className="mo-slide space-y-2 py-4">
+              <div className=" space-y-2 py-4">
                 <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
                   <div className="label-micro mb-1.5 text-chalk-3">
                     Email
@@ -839,7 +839,7 @@ export default function ProfilePage() {
             )}
 
             {tab === "settings" && (
-              <div className="mo-slide space-y-3 py-4">
+              <div className=" space-y-3 py-4">
                 <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
                   <div className="mb-1 text-13 font-bold">Compte</div>
                   <div className="mb-4 text-sm text-chalk-3">{profile.email}</div>
@@ -1098,7 +1098,7 @@ function EditForm({
   const label = "label mb-1.5 block text-chalk";
 
   return (
-    <div className="mo-slide px-4 py-4">
+    <div className=" px-4 py-4">
       <h2 className="mb-4 font-display text-20 font-bold">Modifier le profil</h2>
 
       {/* Aperçu vivant : le même composant que partout ailleurs — la

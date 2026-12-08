@@ -45,7 +45,7 @@ export function BuildPipeline() {
         {STEPS.map((step, i) => (
           <Motion
             key={step.cmd}
-            role="slide"
+            role="none"
             delay={cascade(i, 200, 600)}
             className="flex items-baseline gap-2"
           >
@@ -57,7 +57,7 @@ export function BuildPipeline() {
                 on voit la commande s'exécuter, puis réussir. */}
             <Motion
               as="span"
-              role="fade"
+              role="none"
               delay={cascade(i, 200, 600) + 220}
               className="ml-auto flex items-center gap-1.5 text-chalk-4"
             >

@@ -359,7 +359,7 @@ export default function SettingsPage() {
 
   if (loading) {
     return (
-      <main className="mo-rise flex min-h-dvh items-center justify-center px-5">
+      <main className=" flex min-h-dvh items-center justify-center px-5">
         {/* Le logo en boucle porte la scène : aucun « Chargement… »
             sous l'œil, l'information reste au lecteur d'écran. */}
         <Loading label="Chargement des réglages" />
@@ -371,7 +371,7 @@ export default function SettingsPage() {
 
   return (
     <AppShell title="Paramètres" path="~/settings">
-      <div className="mo-rise mx-auto w-full max-w-[760px] px-5 py-8 sm:py-10">
+      <div className=" mx-auto w-full max-w-[760px] px-5 py-8 sm:py-10">
         <p className="label prompt-label text-signal">Compte</p>
         <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-chalk sm:text-4xl">
           Paramètres

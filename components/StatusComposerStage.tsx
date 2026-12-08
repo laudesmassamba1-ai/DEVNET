@@ -334,7 +334,7 @@ export function StatusComposerStage(props: StageProps) {
                 {layer.text}
               </span>
             ) : (
-              <span className="rounded-chip bg-void/70 px-3 py-1 font-mono text-xs uppercase tracking-wide text-chalk">
+              <span className="rounded-chip bg-void/70 px-3 py-1 font-mono text-xs text-chalk">
                 Texte vide
               </span>
             )}

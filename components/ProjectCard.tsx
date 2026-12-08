@@ -39,7 +39,7 @@ export function ProjectCard({
   score?: number | null;
 }) {
   return (
-    <Motion role="rise" delay={Math.min(index * 55, 320)} as="article">
+    <Motion role="none" delay={Math.min(index * 55, 320)} as="article">
       {/* La carte s'incline vers le pointeur : elle prend une épaisseur
           qu'on sent au mouvement, sans dégradé ni verre dépoli — la DA
           refuse les deux. L'inclinaison est sur un élément à part car

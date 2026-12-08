@@ -611,7 +611,7 @@ function PwaBanner({
 }) {
   return (
     <Motion
-      role="rise"
+      role="none"
       as="section"
       attrs={{ role: "status", "aria-live": "polite" }}
       className="pwa-toast pointer-events-none fixed inset-x-3 mx-auto max-w-md

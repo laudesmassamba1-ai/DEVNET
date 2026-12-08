@@ -130,8 +130,8 @@ export function ConnectionsSection({ me }: { me: string }) {
                     disabled={busyId === conn.id}
                     onClick={() => void doTouch(conn.id)}
                     className="h-(--h-action) rounded-(--radius-chip) border
-                      border-line-3 px-3 font-mono text-sm font-bold tracking-[0.08em]
-                      text-chalk uppercase transition-colors hover:border-signal hover:text-signal
+                      border-line-3 px-3 font-mono text-sm font-bold
+                      text-chalk transition-colors hover:border-signal hover:text-signal
                       disabled:opacity-40"
                   >
                     Marquer utilisée
@@ -144,8 +144,8 @@ export function ConnectionsSection({ me }: { me: string }) {
                       await load();
                       toast(`${p.label} déconnecté`);
                     }}
-                    className="font-mono text-sm font-bold tracking-[0.08em]
-                      text-chalk-3 uppercase transition-colors hover:text-danger"
+                    className="font-mono text-sm font-bold
+                      text-chalk-3 transition-colors hover:text-danger"
                   >
                     Déconnecter
                   </button>
@@ -187,7 +187,7 @@ export function ConnectionsSection({ me }: { me: string }) {
                       disabled={busyId === p.id || !canConnect}
                       className="h-(--h-input) shrink-0 rounded-(--radius-chip) border
                         border-signal bg-signal px-4 font-mono text-sm font-bold
-                        tracking-[0.12em] text-void uppercase shadow-sh-1 disabled:opacity-40"
+                        tracking-[0.12em] text-void shadow-sh-1 disabled:opacity-40"
                     >
                       Connecter
                     </button>

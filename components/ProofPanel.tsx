@@ -83,7 +83,7 @@ export function ProofPanel({
   }
 
   return (
-    <div className="mo-slide space-y-3">
+    <div className=" space-y-3">
       {/* ── Le total ── */}
       <section className="relative overflow-hidden rounded-(--radius-card)
         border border-signal/35 bg-surface-2 p-4">

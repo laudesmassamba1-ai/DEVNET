@@ -185,7 +185,7 @@ export function TaskBoard({
         return (
           <Motion
             key={col.id}
-            role="rise"
+            role="none"
             as="section"
             className={`flex min-h-55 flex-col rounded-(--radius-card)
               border depth-card transition-colors duration-(--d-fast)

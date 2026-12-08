@@ -119,7 +119,7 @@ export default function ModerationPage() {
   return (
     <AppShell title="Modération" path="~/moderation">
       <Motion
-        role="slide"
+        role="none"
         className="border-b-(--bw-heavy) border-line-2 px-(--gutter) py-4"
       >
         <h2 className="font-display text-20 font-bold tracking-[-0.02em] text-chalk">
@@ -147,7 +147,7 @@ export default function ModerationPage() {
               aria-selected={status === value}
               onClick={() => setStatus(value)}
               className={`tab-underline px-3.5 py-2 font-mono text-12 font-bold
-                uppercase tracking-[0.12em] transition-colors duration-(--d-fast)
+                transition-colors duration-(--d-fast)
                 ${status === value ? "text-signal" : "text-chalk-4 hover:text-chalk-2"}`}
             >
               {label}

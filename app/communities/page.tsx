@@ -233,7 +233,7 @@ export default function CommunitiesPage() {
 
 function SectionLabel({ children, top }: { children: React.ReactNode; top?: boolean }) {
   return (
-    <div className={`mb-2.5 flex items-center gap-2.5 text-12 font-bold uppercase tracking-[0.12em]
+    <div className={`mb-2.5 flex items-center gap-2.5 text-12 font-bold
       ${top ? "pt-4" : "pt-2"}`}>
       {children}
       <span className="h-0.5 flex-1 bg-surface/85" />
@@ -262,7 +262,7 @@ function CommunityRow({ c, joined, onJoin }: {
         <div className="flex items-center gap-2">
           <span className="line-clamp-2 break-words font-bold sm:line-clamp-1">{c.name}</span>
           <span className="shrink-0 rounded-(--radius-chip) border border-line-3 px-1.5 py-0.5
-            text-12 font-bold uppercase tracking-[0.12em] text-chalk-3">
+            text-12 font-bold text-chalk-3">
             {VISIBILITY_LABEL[c.visibility]}
           </span>
         </div>

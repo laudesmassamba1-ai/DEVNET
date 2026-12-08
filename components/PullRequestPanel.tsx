@@ -376,7 +376,7 @@ export function PullRequestPanel({
           const fusionnable = verdict?.fusionnable === true;
 
           return (
-            <Motion key={pull.id} role="rise" delay={Math.min(index * 40, 320)} as="li">
+            <Motion key={pull.id} role="none" delay={Math.min(index * 40, 320)} as="li">
               <div
                 className={`border bg-surface transition-colors duration-(--d-fast)
                   ${deploye ? "border-signal" : "border-line-2 hover:border-line-3"}`}

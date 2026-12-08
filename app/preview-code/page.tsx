@@ -50,7 +50,7 @@ const RUST = `fn main() {
 
 export default function PreviewCode() {
   return (
-    <main className="mo-rise mx-auto max-w-[520px] px-(--gutter) py-6">
+    <main className=" mx-auto max-w-[520px] px-(--gutter) py-6">
       <h1 className="label-micro mb-1 text-chalk-3">DevNet · banc d&apos;essai</h1>
       <h2 className="font-display mb-5 text-(--text-display-l) font-bold
         tracking-[-0.03em]">

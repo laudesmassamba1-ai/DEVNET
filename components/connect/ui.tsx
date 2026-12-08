@@ -18,7 +18,7 @@ export function SectionHeader({
   return (
     <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line-2 pb-5">
       <div className="min-w-0">
-        <p className="font-mono text-12 uppercase tracking-wider text-signal">
+        <p className="font-mono text-12r text-signal">
           {eyebrow}
         </p>
         <h1 className="mt-1 font-display text-2xl font-bold tracking-[-0.03em] text-chalk sm:text-3xl">
@@ -78,7 +78,7 @@ export function Kpi({
           : "text-chalk";
   return (
     <div className="rounded-(--radius-input) border border-line-2 bg-surface-2 p-3">
-      <p className="font-mono text-11 uppercase tracking-wider text-chalk-4">{label}</p>
+      <p className="font-mono text-11r text-chalk-4">{label}</p>
       <p className={`mt-1 font-display text-2xl font-bold tnum ${color}`}>{value}</p>
       {hint ? <p className="mt-0.5 text-12 text-chalk-4">{hint}</p> : null}
     </div>

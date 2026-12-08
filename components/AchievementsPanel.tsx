@@ -100,7 +100,7 @@ export function AchievementsPanel({ counters }: { counters: AchievementCounters 
                 <li
                   key={tier}
                   className={`rounded-(--radius-chip) border px-1.5 py-0.5 font-mono
-                    text-12 uppercase tracking-[0.08em]
+                    text-12
                     ${reached
                       ? "border-signal/60 bg-signal/12 text-signal"
                       : "border-line-2 text-chalk-4"}`}
@@ -173,7 +173,7 @@ function AchievementRow({
         />
         <span className={`text-sm font-bold ${tone}`}>{a.label}</span>
         {a.tier && (
-          <span className="font-mono text-12 uppercase tracking-wider text-signal/70">
+          <span className="font-mono text-12r text-signal/70">
             {a.tier}
           </span>
         )}
@@ -183,7 +183,7 @@ function AchievementRow({
       </div>
       {pct < 100 && (
         <div className="mt-1.5 h-1 overflow-hidden rounded-[var(--radius-pill)] bg-line">
-          <div className="mo-grow h-full bg-signal/60" style={{ width: `${pct}%` }} />
+          <div className=" h-full bg-signal/60" style={{ width: `${pct}%` }} />
         </div>
       )}
     </button>

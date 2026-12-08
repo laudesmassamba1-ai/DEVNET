@@ -190,7 +190,7 @@ export function AdminRadar() {
               onClick={() => void run()}
               disabled={running}
               className="min-h-11 rounded-md border border-signal
-                bg-signal/10 px-3 font-mono text-12 font-bold uppercase tracking-wider
+                bg-signal/10 px-3 font-mono text-12 font-bold
                 text-signal disabled:opacity-50"
             >
               {running ? "Sentinelles…" : "Lancer les sentinelles"}
@@ -262,7 +262,7 @@ export function AdminRadar() {
                       <p className="font-display text-base font-semibold">
                         {target === "primary" ? "Primaire" : "Secours"}
                         {db?.active && (
-                          <span className="ml-2 font-mono text-12 font-bold uppercase tracking-widest text-signal">
+                          <span className="ml-2 font-mono text-12 font-bold text-signal">
                             active
                           </span>
                         )}
@@ -322,7 +322,7 @@ export function AdminRadar() {
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="font-display text-base font-semibold">{finding.title}</span>
                     <span
-                      className={`border-l-2 pl-2 font-mono text-12 font-semibold uppercase tracking-wider ${TONE[finding.severity]}`}
+                      className={`border-l-2 pl-2 font-mono text-12 font-semibold ${TONE[finding.severity]}`}
                     >
                       {finding.severity === "critical"
                         ? "critique"
@@ -356,7 +356,7 @@ export function AdminRadar() {
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="font-mono text-12 text-chalk-2">{alert.kind}</span>
                     <span
-                      className={`border-l-2 pl-2 font-mono text-12 font-semibold uppercase tracking-wider ${TONE[alert.severity]}`}
+                      className={`border-l-2 pl-2 font-mono text-12 font-semibold ${TONE[alert.severity]}`}
                     >
                       {alert.severity}
                     </span>

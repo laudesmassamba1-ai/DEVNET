@@ -223,7 +223,7 @@ export function AdminSecurity() {
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <span className="font-mono text-12 text-chalk-2">{alert.kind}</span>
                       <span
-                        className={`border-l-2 pl-2 font-mono text-12 font-semibold uppercase tracking-wider ${TONE[alert.severity]}`}
+                        className={`border-l-2 pl-2 font-mono text-12 font-semibold ${TONE[alert.severity]}`}
                       >
                         {alert.severity}
                       </span>
@@ -267,7 +267,7 @@ export function AdminSecurity() {
                     disabled={busyId === session.id || !session.active}
                     onClick={() => void revoke(session)}
                     className="min-h-11 rounded-md border border-line-3
-                      px-3 font-mono text-12 font-bold uppercase tracking-widest
+                      px-3 font-mono text-12 font-bold
                       text-chalk-3 hover:border-danger hover:text-danger disabled:opacity-30"
                   >
                     {busyId === session.id ? "…" : "révoquer"}
@@ -330,7 +330,7 @@ export function AdminSecurity() {
               {data.alerts.map((alert) => (
                 <li key={alert.id} className="flex flex-wrap items-baseline gap-2 py-2.5">
                   <span
-                    className={`border-l-2 pl-2 font-mono text-12 font-semibold uppercase ${
+                    className={`border-l-2 pl-2 font-mono text-12 font-semibold ${
                       alert.severity === "critical"
                         ? "border-danger text-danger"
                         : alert.severity === "warning"

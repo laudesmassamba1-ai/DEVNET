@@ -155,7 +155,7 @@ export function ApiTokens() {
       </div>
 
       <fieldset className="mt-4">
-        <legend className="font-mono text-xs uppercase tracking-wide text-chalk-4">
+        <legend className="font-mono text-xs text-chalk-4">
           Portées
         </legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -218,7 +218,7 @@ export function ApiTokens() {
 
       {created ? (
         <div className="mt-4 rounded-(--radius-input) border border-signal/50 bg-signal-soft p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-signal">
+          <p className="text-xs font-semibold text-signal">
             Copie ce secret maintenant
           </p>
           <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -244,7 +244,7 @@ export function ApiTokens() {
       {error ? <p role="alert" className="mt-3 text-sm text-danger">{error}</p> : null}
 
       <div className="mt-5">
-        <h3 className="font-mono text-xs uppercase tracking-wide text-chalk-4">
+        <h3 className="font-mono text-xs text-chalk-4">
           Jetons actifs
         </h3>
         {tokens === null ? (

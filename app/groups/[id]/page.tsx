@@ -1137,7 +1137,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                           type="button"
                           onClick={() => setPendingDelete(null)}
                           className="rounded-(--radius-chip) border border-line-3 px-2 py-1
-                            font-mono text-12 font-bold uppercase tracking-[0.12em]
+                            font-mono text-12 font-bold
                             text-chalk-3 transition-colors hover:text-chalk"
                         >
                           annuler
@@ -1146,7 +1146,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                           type="button"
                           onClick={() => void removeMessage(m.id)}
                           className="rounded-(--radius-chip) border border-danger bg-danger px-2 py-1
-                            font-mono text-12 font-bold uppercase tracking-[0.12em] text-void
+                            font-mono text-12 font-bold text-void
                             transition-transform active:translate-y-px"
                         >
                           supprimer
@@ -1317,8 +1317,8 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                   </div>
 
                   <span
-                    className={`shrink-0 font-mono text-12 font-bold uppercase
-                      tracking-[0.12em] ${
+                    className={`shrink-0 font-mono text-12 font-bold
+                      ${
                         m.role === "owner"
                           ? "text-warn"
                           : staff
@@ -1342,7 +1342,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                         )
                       }
                       className="mo-press shrink-0 rounded-(--radius-chip) border border-line-3
-                        px-2 py-1 font-mono text-12 font-bold uppercase tracking-[0.12em]
+                        px-2 py-1 font-mono text-12 font-bold
                         text-chalk-2 transition-colors hover:border-signal hover:text-signal
                         disabled:opacity-40"
                     >

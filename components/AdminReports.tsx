@@ -163,8 +163,8 @@ export function AdminReports() {
             role="tab"
             aria-selected={filter === value}
             onClick={() => setFilter(value)}
-            className={`tab-underline px-3.5 py-2 font-mono text-12 font-bold uppercase
-              tracking-[0.12em] transition-colors ${
+            className={`tab-underline px-3.5 py-2 font-mono text-12 font-bold
+              transition-colors ${
                 filter === value ? "text-signal" : "text-chalk-4 hover:text-chalk-2"
               }`}
           >
@@ -265,7 +265,7 @@ export function AdminReports() {
                         onClick={() => void removeContent(row)}
                         className="mo-press inline-flex min-h-(--h-tap) flex-1 items-center justify-center
                           gap-1.5 rounded-(--radius-chip) border border-danger
-                          font-mono text-12 font-bold uppercase tracking-widest text-danger
+                          font-mono text-12 font-bold text-danger
                           disabled:opacity-40"
                       >
                         <Icon name="trash" size={12} strokeWidth={2.4} />

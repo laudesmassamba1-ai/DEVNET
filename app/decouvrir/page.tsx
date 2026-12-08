@@ -45,7 +45,7 @@ export default function DiscoverPage() {
       }
     >
       <div className="px-(--gutter) pb-10 pt-3">
-        <Motion role="soft">
+        <Motion role="none">
           <Hero data={data} />
         </Motion>
 
@@ -56,26 +56,26 @@ export default function DiscoverPage() {
         ) : (
           <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_286px]">
             <div className="min-w-0 space-y-8">
-              <Motion role="rise" delay={40}>
-                <Section index="01" title="Le courant" note="Ce qui monte cette semaine">
+              <Motion role="none" delay={40}>
+                <Section title="Le courant" note="Ce qui monte cette semaine">
                   <Rising rows={data.rising} />
                 </Section>
               </Motion>
 
-              <Motion role="rise" delay={80}>
-                <Section index="02" title="Preuves récentes" note="Du code qui a tourné">
+              <Motion role="none" delay={80}>
+                <Section title="Preuves récentes" note="Du code qui a tourné">
                   <Proofs proofs={data.proofs} />
                 </Section>
               </Motion>
 
-              <Motion role="rise" delay={120}>
-                <Section index="03" title="Ateliers ouverts" note="On y cherche des mains">
+              <Motion role="none" delay={120}>
+                <Section title="Ateliers ouverts" note="On y cherche des mains">
                   <Ateliers ateliers={data.ateliers} />
                 </Section>
               </Motion>
 
-              <Motion role="rise" delay={160}>
-                <Section index="04" title="Cercles" note="Des salles où entrer">
+              <Motion role="none" delay={160}>
+                <Section title="Cercles" note="Des salles où entrer">
                   <Cercles cercles={data.cercles} joined={data.joined} />
                 </Section>
               </Motion>
@@ -106,11 +106,6 @@ function Hero({ data }: { data: Discover | null }) {
 
   return (
     <section className="relative overflow-hidden rounded-(--radius-card) border border-line-2 bg-surface p-6 depth-panel sm:p-8">
-      <div className="pointer-events-none absolute -right-10 -top-10 hidden opacity-90 sm:block">
-        <Sonar signals={data?.signalsWeek ?? 0} />
-      </div>
-
-      <p className="label-micro text-chalk-4">Le Vivier · captation continue</p>
       <h1 className="mt-3 max-w-[20ch] font-display text-[clamp(1.75rem,4.2vw,2.7rem)] font-bold leading-[1.03] tracking-[-0.035em] text-chalk">
         Ce qui monte <span className="text-signal">se prouve</span>.
       </h1>
@@ -151,47 +146,11 @@ function Hero({ data }: { data: Discover | null }) {
   );
 }
 
-function Sonar({ signals }: { signals: number }) {
-  return (
-    <div aria-hidden className="relative size-52.5">
-      <div className="absolute inset-0 rounded-full border border-line-2/80" />
-      <div className="absolute inset-[15%] rounded-full border border-dashed border-line-2/70" />
-      <div className="absolute inset-[32%] rounded-full border border-line-3/50" />
-      <div className="absolute inset-0 overflow-hidden rounded-full">
-        {/* La classe dédiée permet au niveau « essentiel » de couper le
-            balayage d'ambiance sans couper les spinners de chargement. */}
-        <div
-          className="sonar-sweep mo-spin size-full rounded-full"
-          style={{
-            background:
-              "conic-gradient(from 0deg, transparent 0deg, color-mix(in srgb, var(--color-moss) 34%, transparent) 38deg, transparent 64deg)",
-          }}
-        />
-      </div>
-      {/* Le point central bat trois fois à chaque nouvelle valeur : le
-          sonar « capte », puis se tait. Une boucle infinie serait une
-          alarme permanente pour une information stable. */}
-      <span
-        key={signals}
-        className="mode-live absolute left-1/2 top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-signal"
-      />
-      <span className="absolute left-[24%] top-[62%] size-1 rounded-full bg-signal/70" />
-      <span className="absolute left-[68%] top-[30%] size-1 rounded-full bg-signal/50" />
-      <span className="absolute left-[72%] top-[70%] size-1 rounded-full bg-signal/40" />
-      <span className="label-micro absolute inset-x-0 bottom-[6%] text-center text-chalk-4">
-        {signals} échos
-      </span>
-    </div>
-  );
-}
-
 function Section({
-  index,
   title,
   note,
   children,
 }: {
-  index: string;
   title: string;
   note: string;
   children: React.ReactNode;
@@ -199,7 +158,6 @@ function Section({
   return (
     <section>
       <header className="mb-3 flex items-baseline gap-3 border-b border-line-2 pb-2">
-        <span className="label-micro text-signal">{index}</span>
         <h2 className="font-display text-15 font-bold tracking-[-0.01em] text-chalk">
           {title}
         </h2>

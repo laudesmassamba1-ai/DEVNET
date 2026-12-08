@@ -279,7 +279,7 @@ export function ConnectAccounts() {
             <div className="mt-3 overflow-x-auto">
               <table className="w-full min-w-3xl border-collapse text-left text-13">
                 <thead>
-                  <tr className="border-b border-line-2 font-mono text-11 uppercase tracking-wider text-chalk-4">
+                  <tr className="border-b border-line-2 font-mono text-11r text-chalk-4">
                     <th scope="col" className="py-2 pr-3 font-normal">compte</th>
                     <th scope="col" className="px-3 py-2 font-normal">type</th>
                     <th scope="col" className="px-3 py-2 font-normal">rôle</th>

@@ -103,7 +103,7 @@ export function ApplicationPanel({ projectId, meId, canDecide }: Props) {
     }
 
     return (
-      <Motion role="rise">
+      <Motion role="none">
         <div className="rounded-(--radius-card) border border-line-2 bg-surface px-4 py-3.5 shadow-sh-1">
           <div className="flex items-center gap-2">
             <span className={`rounded-(--radius-chip) border px-2 py-0.5 font-mono text-12 ${STATUS[mine.status].className}`}>
@@ -138,7 +138,7 @@ export function ApplicationPanel({ projectId, meId, canDecide }: Props) {
 
         <div className="grid gap-2">
           {pending.map((a, i) => (
-            <Motion key={a.id} role="rise" delay={Math.min(i * 40, 240)}>
+            <Motion key={a.id} role="none" delay={Math.min(i * 40, 240)}>
               <div className="rounded-(--radius-card) border border-line-2 bg-surface px-3.5 py-3 shadow-sh-1">
                 <div className="flex items-start gap-3">
                   <Avatar name={a.prenom || a.pseudo} color={a.avatar_color} />

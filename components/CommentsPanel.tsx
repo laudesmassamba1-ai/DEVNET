@@ -552,7 +552,7 @@ export function CommentsPanel({
           overflow-hidden rounded-panel border border-line-2 bg-surface shadow-sh-2 xl:flex"
       >
         <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
-          <h2 className="font-mono text-12 font-bold uppercase tracking-[0.12em] text-chalk-3">
+          <h2 className="font-mono text-12 font-bold text-chalk-3">
             Commentaires
           </h2>
           <button

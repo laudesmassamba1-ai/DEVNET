@@ -974,7 +974,7 @@ async function showDiff(sha: string) {
                 doivent rester visibles quelle que soit la partie de
                 l'écran qu'on regarde. */}
             {view !== "code" && project && profileId !== null && (
-              <Motion role="slide" delay={40}>
+              <Motion role="none" delay={40}>
                 <div className="mb-3">
                   <ProjectRatingPanel
                     project={project}
@@ -990,12 +990,12 @@ async function showDiff(sha: string) {
                 parent au-dessus des enfants, sans récursion — la racine
                 de tout l'arbre est portée par la ligne d'origine. */}
             {view !== "code" && project && (
-              <Motion role="slide" delay={60} className="mb-3">
+              <Motion role="none" delay={60} className="mb-3">
                 <ForkTreePanel projectId={project.id} />
               </Motion>
             )}
 
-            <Motion role="slide" delay={0}>
+            <Motion role="none" delay={0}>
               <header className={`border-b border-line-2 ${view === "code" ? "mb-2 pb-2" : "mb-3 pb-3"}`}>
                 <div className="flex items-start gap-3">
                   {view !== "code" ? (
@@ -1142,7 +1142,7 @@ async function showDiff(sha: string) {
                   aria-selected={view === value}
                   onClick={() => setView(value)}
                   className={`-mb-0.5 flex min-h-(--h-tap) shrink-0 items-center tab-underline px-3 py-2 font-mono text-12
-                    font-bold tracking-[0.12em] uppercase transition-colors
+                    font-bold tracking-[0.12em] transition-colors
                     duration-(--d-fast)
                     ${view === value ? "text-signal" : "text-chalk-4 hover:text-chalk-2"}`}
                 >

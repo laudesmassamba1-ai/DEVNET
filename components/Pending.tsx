@@ -55,7 +55,7 @@ export function PendingStatus({ className = "" }: { className?: string }) {
   if (!visible) return null;
 
   return (
-    <span className={`mo-fade inline-flex shrink-0 items-center ${className}`.trim()}>
+    <span className={` inline-flex shrink-0 items-center ${className}`.trim()}>
       <LoadingLogo size="sm" ariaLabel="Requête en cours" />
     </span>
   );

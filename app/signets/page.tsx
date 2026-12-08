@@ -118,7 +118,7 @@ export default function BookmarksPage() {
       }
     >
       <div className="px-(--gutter) pt-3" data-tour="signets-list">
-        <Motion role="slide" delay={0}>
+        <Motion role="none" delay={0}>
           <header className="mb-3 border-b-(--bw-heavy) border-line-2 pb-4">
             <h1 className="font-display text-20 font-bold tracking-[-0.02em]">
               Signets
@@ -141,7 +141,7 @@ export default function BookmarksPage() {
         )}
 
         {!loadError && rows !== null && rows.length === 0 && (
-          <Motion role="scale" delay={120}>
+          <Motion role="none" delay={120}>
             <EmptyState
               icon={<Icon name="bookmark" size={20} strokeWidth={1.5} />}
               title="Aucun signet"

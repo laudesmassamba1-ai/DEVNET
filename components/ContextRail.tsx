@@ -145,7 +145,7 @@ export function RailAction({
   href?: string;
   tone?: "neutral" | "danger";
 }) {
-  const cls = `mo-press flex min-h-(--h-tap) w-full items-center gap-2 rounded-(--radius-chip) border px-2.5 text-left font-mono text-12 font-bold uppercase tracking-[0.12em] transition-colors duration-(--d-fast)
+  const cls = `mo-press flex min-h-(--h-tap) w-full items-center gap-2 rounded-(--radius-chip) border px-2.5 text-left font-mono text-12 font-bold transition-colors duration-(--d-fast)
     ${tone === "danger"
       ? "border-line-3 text-chalk-3 hover:border-danger hover:text-danger"
       : "border-line-3 text-chalk-3 hover:border-signal hover:text-signal"}`;

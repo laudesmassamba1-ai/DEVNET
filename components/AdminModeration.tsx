@@ -210,7 +210,7 @@ export function AdminModeration() {
                       {flag.target_type} · {flag.source}
                     </span>
                     <span
-                      className={`border-l-2 pl-2 font-mono text-12 font-semibold uppercase tracking-wider ${TONE[flag.severity]}`}
+                      className={`border-l-2 pl-2 font-mono text-12 font-semibold ${TONE[flag.severity]}`}
                     >
                       {flag.severity}
                     </span>

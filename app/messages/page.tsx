@@ -1471,7 +1471,7 @@ export default function MessagesPage() {
                   filtre d'affichage, rien de plus — on lit ce qu'on
                   cherche sans quitter le fil. */}
               {findOpen && (
-                <div className="wa-findbar mo-fade flex shrink-0 items-center gap-2 px-4 py-2">
+                <div className="wa-findbar  flex shrink-0 items-center gap-2 px-4 py-2">
                   <Icon name="search" size={14} className="shrink-0 text-chalk-4" />
                   <input
                     ref={focusOnMount}
@@ -1608,7 +1608,7 @@ export default function MessagesPage() {
                             type="button"
                             onClick={() => void copyCode(m.text)}
                             className="mb-1 flex items-center gap-1 font-mono text-12 font-bold
-                              uppercase tracking-[0.12em] text-chalk-4 transition-colors
+                              text-chalk-4 transition-colors
                               hover:text-signal"
                           >
                             <Icon name="copy" size={11} />
@@ -1716,7 +1716,7 @@ export default function MessagesPage() {
                             type="button"
                             onClick={() => setPendingDelete(null)}
                             className="rounded-(--radius-chip) border border-line-3 px-2 py-1
-                              font-mono text-12 font-bold uppercase tracking-[0.12em]
+                              font-mono text-12 font-bold
                               text-chalk-3 transition-colors hover:text-chalk"
                           >
                             annuler
@@ -1725,7 +1725,7 @@ export default function MessagesPage() {
                             type="button"
                             onClick={() => void removeMessage(m.id)}
                             className="mo-press rounded-(--radius-chip) border border-danger bg-danger
-                              px-2 py-1 font-mono text-12 font-bold uppercase tracking-[0.12em]
+                              px-2 py-1 font-mono text-12 font-bold
                               text-void"
                           >
                             supprimer
@@ -2068,7 +2068,7 @@ export default function MessagesPage() {
                   key={conv.id}
                   type="button"
                   onClick={() => void openConversation(peer)}
-                  className={`wa-conv wa-conv--row mo-rise ${unread > 0 ? "is-unread" : ""} ${favorite ? "is-favorite" : ""} ${selected ? "is-active" : ""}`}
+                  className={`wa-conv wa-conv--row  ${unread > 0 ? "is-unread" : ""} ${favorite ? "is-favorite" : ""} ${selected ? "is-active" : ""}`}
                   style={{ animationDelay: `${cascade(i)}ms` }}
                 >
                   <Avatar
@@ -2111,7 +2111,7 @@ export default function MessagesPage() {
       <Sheet open={openNew} onClose={() => setOpenNew(false)} title="Nouvelle conversation">
         {friendRequests.length > 0 && (
           <section className="mb-4 rounded-(--radius-card) border border-line-2 bg-surface-2 p-2.5">
-            <p className="mb-2 font-mono text-12 font-bold uppercase tracking-[0.12em] text-chalk-3">
+            <p className="mb-2 font-mono text-12 font-bold text-chalk-3">
               Demandes d&apos;ami
             </p>
             {friendRequests.map((request) => (
@@ -2164,7 +2164,7 @@ export default function MessagesPage() {
           <button key={u.id} type="button" onClick={() => openWith(u)}
             className="depth-card mb-1.5 flex w-full items-center gap-3 rounded-(--radius-card) border
               border-line-2/60 glass-flat p-2.5 text-left transition-[transform,box-shadow]
-              hover:-translate-x-[2px] hover:-translate-y-[2px] hover:bg-surface-2 hover:shadow-sh-2">
+              hover:bg-surface-2">
             <Avatar name={u.prenom} color={u.avatar_color} src={u.avatar_url} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">

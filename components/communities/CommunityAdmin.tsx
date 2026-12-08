@@ -49,7 +49,7 @@ export function MemberRow({ m, staff, meId, onChangeRole, onRemove }: {
           <option value="owner">créateur</option>
         </select>
       ) : (
-        <span className={`shrink-0 font-mono text-12 font-bold uppercase tracking-[0.12em]
+        <span className={`shrink-0 font-mono text-12 font-bold
           ${m.role === "owner" ? "text-warn" : isCommunityStaff(m.role) ? "text-signal" : "text-chalk-4"}`}>
           {ROLE_LABEL[m.role]}
         </span>
@@ -182,7 +182,7 @@ export function SettingsSheet({ community, open, onClose, onSaved, onDeleted }: 
       </button>
 
       <div className="rounded-(--radius-input) border border-danger/40 p-3.5">
-        <p className="text-12 font-bold uppercase tracking-[0.12em] text-danger">Zone sensible</p>
+        <p className="text-12 font-bold text-danger">Zone sensible</p>
         <p className="mt-1 text-12 text-chalk-3">
           Supprimer la communauté ferme le fil. Les publications survivent,
           détachées de tout rayon.

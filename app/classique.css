@@ -138,8 +138,8 @@
   font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 600;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--tx-4);
 }
 [data-theme="classique"] .da-tabs__item:hover { color: var(--tx); }
@@ -230,7 +230,7 @@
 }
 [data-theme="classique"] .feed-post__when {
   font-size: 10.5px;
-  letter-spacing: 0.1em;
+  letter-spacing: normal;
 }
 [data-theme="classique"] .feed-post__sujet {
   font-size: 20px;
@@ -265,7 +265,7 @@
   border-bottom: 1px solid var(--ln);
   color: var(--mu);
   font-size: 11px;
-  letter-spacing: 0.14em;
+  letter-spacing: normal;
 }
 [data-theme="classique"] .da-blk__ttl strong,
 [data-theme="classique"] .da-blk__ttl b { color: var(--or); }
@@ -316,7 +316,7 @@
   color: var(--mu);
   font-family: var(--font-mono);
   font-size: 10.5px;
-  letter-spacing: 0.02em;
+  letter-spacing: normal;
 }
 [data-theme="classique"] .da-mobile__item--on {
   background: transparent;
@@ -386,8 +386,8 @@
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--mu);
 }
 
@@ -411,7 +411,7 @@
   background: transparent;
   color: var(--or);
   font-size: 9.5px;
-  letter-spacing: 0.16em;
+  letter-spacing: normal;
   margin-right: -0.16em;
 }
 
@@ -472,8 +472,8 @@
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 /* ── Le vote ─────────────────────────────────────────────────────────

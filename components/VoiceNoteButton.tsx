@@ -468,7 +468,7 @@ export function VoiceNoteButton({
           <div
             ref={panelRef}
             tabIndex={-1}
-            className="voice-sheet mo-rise w-full max-w-md rounded-(--radius-card) border border-line-2 bg-surface p-4 shadow-sh-2"
+            className="voice-sheet  w-full max-w-md rounded-(--radius-card) border border-line-2 bg-surface p-4 shadow-sh-2"
           >
             <div className="flex items-start justify-between gap-3">
               <div>

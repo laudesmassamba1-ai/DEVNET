@@ -331,7 +331,7 @@ export function ProjectSettingsPanel({ project, me, canAdmin, onChanged, onDelet
           </label>
 
           {seeking && (
-            <div className="mo-slide mt-4">
+            <div className=" mt-4">
               <label className={labelCls}>Langages recherchés</label>
               <div className="mb-4 flex flex-wrap gap-2">
                 {LANGAGES.map((l) => (
@@ -383,7 +383,7 @@ export function ProjectSettingsPanel({ project, me, canAdmin, onChanged, onDelet
           disabled={saving || !canAdmin}
           className="mo-press inline-flex h-(--h-tap) items-center justify-center gap-2
             rounded-(--radius-input) border border-line-3 bg-signal px-4 text-sm
-            font-bold text-void shadow-sh-1 hover:shadow-sh-2 disabled:opacity-40"
+            font-bold text-void shadow-sh-1 disabled:opacity-40"
         >
           <Icon name="check" size={14} strokeWidth={2.2} />
           {saving ? "Enregistrement…" : "Enregistrer les réglages"}
@@ -464,7 +464,7 @@ export function ProjectSettingsPanel({ project, me, canAdmin, onChanged, onDelet
                       onClick={() => void removeMember(m)}
                       disabled={busy === m.user_id}
                       className="mo-press rounded-(--radius-chip) border border-line-3 px-2.5 py-1
-                        font-mono text-12 font-bold uppercase tracking-[0.12em]
+                        font-mono text-12 font-bold
                         text-chalk-3 transition-colors hover:text-danger disabled:opacity-40"
                     >
                       quitter

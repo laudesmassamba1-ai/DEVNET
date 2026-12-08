@@ -218,7 +218,7 @@ export function AdminAccounts({ selfId }: { selfId: string }) {
                 onClick={() => setPassword(generatePassword())}
                 className="mo-press inline-flex h-(--h-input) shrink-0 items-center
                   gap-1.5 rounded-(--radius-input) border border-line-3 px-3
-                  font-mono text-12 font-bold uppercase tracking-[0.12em]
+                  font-mono text-12 font-bold
                   text-chalk-3 hover:text-chalk"
               >
                 <Icon name="refresh" size={12} />
@@ -277,7 +277,7 @@ export function AdminAccounts({ selfId }: { selfId: string }) {
             className="mo-press inline-flex min-h-(--h-tap) items-center gap-1.5
               rounded-(--radius-chip) border border-signal bg-signal/10 px-3.5
               font-mono text-12
-              font-bold uppercase tracking-[0.12em] text-signal disabled:opacity-40"
+              font-bold text-signal disabled:opacity-40"
           >
             <Icon name="plus" size={12} strokeWidth={2.4} />
             {creating ? "création…" : "créer le compte"}
@@ -329,7 +329,7 @@ export function AdminAccounts({ selfId }: { selfId: string }) {
               onClick={() => setSearch("")}
               className="mo-press inline-flex h-(--h-input) items-center gap-1.5
                 rounded-(--radius-input) border border-line-3 px-3 font-mono
-                text-12 font-bold uppercase tracking-[0.12em] text-chalk-3"
+                text-12 font-bold text-chalk-3"
             >
               <Icon name="close" size={12} />
               effacer

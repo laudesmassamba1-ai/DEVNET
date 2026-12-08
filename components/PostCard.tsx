@@ -314,7 +314,7 @@ function PostCardInner({
             nom, et la maquette ne le porte pas. Le menu des gestes rares
             n'y est pas non plus : il descend en fin de carte, avec les
             autres gestes. */}
-        <Motion role="rise" className="feed-post__l1">
+        <Motion role="none" className="feed-post__l1">
           {/* Le visage de l'auteur dans la carte : l'ancienne interface le
               posait là, et il ne sert qu'au thème classique — il reste dans
               le document pour la charte, simplement hors de la vue
@@ -350,7 +350,7 @@ function PostCardInner({
             même contrat que le message de commit. Elle mène à 146, le
             corps la suit à 178. */}
         {titre ? (
-          <Motion as="h2" role="rise" className="feed-post__sujet">
+          <Motion as="h2" role="none" className="feed-post__sujet">
             {titre}
           </Motion>
         ) : null}
@@ -371,7 +371,7 @@ function PostCardInner({
             `@koffi` pour le citer, et un texte qui cite sans lien oblige
             à recopier le pseudo. */}
         <Motion
-          role="slide"
+          role="none"
           className="feed-post__corps mb-3 break-words whitespace-pre-wrap"
         >
           {splitContent(corps).map((segment, i) =>
@@ -458,7 +458,7 @@ function PostCardInner({
             du fournisseur : un GIF sans description reste annoncé
             comme un GIF, jamais comme une image muette. */}
         {post.gif_url ? (
-          <Motion role="scale">
+          <Motion role="none">
             <button
               type="button"
               onClick={() =>
@@ -500,7 +500,7 @@ function PostCardInner({
             `preload="metadata"` ne télécharge que l'en-tête tant qu'on
             n'a pas cliqué. */}
         {post.media_url ? (
-          <Motion role="scale">
+          <Motion role="none">
             {post.media_type === "video" ? (
               <InlineVideo src={post.media_url} />
             ) : (
@@ -544,7 +544,7 @@ function PostCardInner({
 
         {/* ── Code : s'insère après le texte, à sa place dans la lecture. ── */}
         {post.has_code && (
-          <Motion role="scale">
+          <Motion role="none">
             <CodeBlock code={post.code} lang={post.lang} variant="paper" lineNumbers />
           </Motion>
         )}
@@ -554,7 +554,7 @@ function PostCardInner({
  La sortie console, elle, ne s'affiche plus dans une publication :
  le code se lit, il ne se rejoue pas dans le fil. */}
  {post.diff && (
-          <Motion role="fade">
+          <Motion role="none">
             <DiffBlock patch={post.diff} />
           </Motion>
         )}
@@ -565,7 +565,7 @@ function PostCardInner({
             quelque chose d'intéressant » et « voici le code ». Sans ce
             lien, le lien post↔projet n'existerait que dans la base. */}
         {project && (
-          <Motion role="fade">
+          <Motion role="none">
             <button
               type="button"
               onClick={() => onOpenProject?.(project.id)}
@@ -591,7 +591,7 @@ function PostCardInner({
 
         {/* ── Actions ── */}
         <Motion
-          role="slide"
+          role="none"
           className="feed-post__acts justify-between"
         >
           <div className="flex items-center">

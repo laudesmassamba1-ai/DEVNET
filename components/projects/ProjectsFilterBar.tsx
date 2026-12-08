@@ -36,7 +36,7 @@ export function ProjectsFilterBar({
     "font-mono text-12 text-chalk-2 shadow-sh-1 focus:border-signal";
 
   return (
-    <Motion role="slide" delay={80}>
+    <Motion role="none" delay={80}>
       {/* À 390 px, ces trois `<select>` se repliaient sur trois lignes et
           consommaient tout l'écran avant le premier résultat : on scrollait
           pour trouver la liste qu'on était venu chercher. La rangée devient
@@ -44,7 +44,7 @@ export function ProjectsFilterBar({
           l'écrasement, et le défilement latéral est le geste naturel d'un
           rail de filtres. */}
       <div className="mb-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-        <span className="col-span-2 inline-flex items-center gap-1.5 font-mono text-12 uppercase tracking-[0.12em] text-chalk-4 sm:col-span-1">
+        <span className="col-span-2 inline-flex items-center gap-1.5 font-mono text-12 text-chalk-4 sm:col-span-1">
           <Icon name="search" size={12} />
           filtrer
         </span>

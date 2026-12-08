@@ -235,7 +235,7 @@ export default function GroupsPage() {
         {mine.length > 0 && (
           <>
             <div className="mb-2.5 flex items-center gap-2.5 pt-2 text-12 font-bold
-              uppercase tracking-[0.12em]">
+             ">
               Mes groupes
               <span className="h-0.5 flex-1 bg-surface/85" />
             </div>
@@ -248,7 +248,7 @@ export default function GroupsPage() {
         {others.length > 0 && (
           <>
             <div className="mb-2.5 flex items-center gap-2.5 pt-4 text-12 font-bold
-              uppercase tracking-[0.12em]">
+             ">
               Découvrir
               <span className="h-0.5 flex-1 bg-surface/85" />
             </div>
@@ -303,7 +303,7 @@ export default function GroupsPage() {
                   border-(--bw-thin) text-signal-d transition-[transform,border-color]
                   ${emoji === name
                     ? "border-line-3 bg-surface"
-                    : "border-line-2 bg-surface-2 hover:border-line-3 hover:-translate-y-0.5"}`}
+                    : "border-line-2 bg-surface-2 hover:border-line-3"}`}
               >
                 <Icon name={name} size={18} strokeWidth={1.7} />
               </button>
@@ -355,7 +355,7 @@ function GroupRow({ g, joined, onJoin }: {
         {g.description ? (
           <div className="mt-0.5 line-clamp-2 text-12 text-chalk-3 sm:line-clamp-1">{g.description}</div>
         ) : null}
-        <div className="mt-0.5 font-mono text-12 uppercase tracking-[0.08em] text-chalk-4">
+        <div className="mt-0.5 font-mono text-12 text-chalk-4">
           {count} membre{count > 1 ? "s" : ""}
           {g.category ? ` · ${g.category}` : ""}
         </div>

@@ -204,7 +204,7 @@ function LoginForm() {
     <main className="relative isolate flex min-h-dvh flex-col items-center justify-center
       overflow-hidden px-5 py-10">
       <div className="relative z-1 w-full max-w-[440px]">
-        <Motion role="fade" className="mb-6 flex items-center justify-center gap-3">
+        <Motion role="none" className="mb-6 flex items-center justify-center gap-3">
           <Logo size={48} className="shrink-0" />
           <div>
             <h1 className="font-display text-26 font-bold leading-none
@@ -218,7 +218,7 @@ function LoginForm() {
         </Motion>
 
         <Motion
-          role="rise"
+          role="none"
           delay={80}
           className="rounded-(--radius-card) border border-edge bg-surface
             p-6 sm:p-8"
@@ -231,7 +231,7 @@ function LoginForm() {
           </p>
 
           {!isDemo && (
-            <Motion role="rise" className="mb-5">
+            <Motion role="none" className="mb-5">
               <div className="grid gap-2 sm:grid-cols-2">
                 {(["google", "github"] as const).map((provider) => (
                   <a
@@ -297,7 +297,7 @@ function LoginForm() {
               revenir au choix par défaut. Ce n'est pas un écran à part :
               c'est le même formulaire, avec un choix explicité. */}
           {isDemo && demoPick && (
-            <Motion role="rise" className="mb-4">
+            <Motion role="none" className="mb-4">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <Avatar name={demoPick.prenom} color={demoPick.avatar_color} size="md" />
@@ -327,7 +327,7 @@ function LoginForm() {
               voit, parce que dans une démo le choix du compte est le
               premier geste productif. */}
           {isDemo && !demoPick && (
-            <Motion role="rise" className="mb-4">
+            <Motion role="none" className="mb-4">
               <p className="mb-2 label-micro text-chalk-4">Comptes disponibles</p>
               <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2">
                 {DEMO_USERS.filter((u) => !u.is_admin).slice(0, 6).map((u, i) => (
@@ -339,7 +339,7 @@ function LoginForm() {
                        un demi-cran de retard, la lecture suit le rang.
                        Plafonnée à 400 ms — au-delà, la page serait déjà
                        comprise et le mouvement ne dirait plus rien. */
-                    className="mo-rise group flex items-start gap-2.5 rounded-(--radius-card) border
+                    className=" group flex items-start gap-2.5 rounded-(--radius-card) border
                       border-line-2 bg-surface/60 p-2 text-left transition-colors
                       hover:border-signal hover:bg-surface"
                     style={{ animationDelay: `${cascade(i, 40, 400)}ms` }}
@@ -353,7 +353,7 @@ function LoginForm() {
                         {u.followers > 0 ? `${u.followers} abonnés` : "aucun abonné"}
                       </p>
                       {u.verified && (
-                        <span className="mt-0.5 flex min-w-0 items-center gap-1 label-micro text-12 uppercase text-signal">
+                        <span className="mt-0.5 flex min-w-0 items-center gap-1 label-micro text-12 text-signal">
                           <Icon name="verified" size={9} />
                           vérifié
                         </span>
@@ -377,7 +377,7 @@ function LoginForm() {
                         key={u.id}
                         type="button"
                         onClick={() => chooseDemo(u)}
-                        className="mo-rise group flex items-start gap-2.5 rounded-(--radius-card) border
+                        className=" group flex items-start gap-2.5 rounded-(--radius-card) border
                           border-line-2 bg-surface/60 p-2 text-left transition-colors
                           hover:border-signal hover:bg-surface"
                         style={{ animationDelay: `${cascade(i + 6, 40, 400)}ms` }}
@@ -388,7 +388,7 @@ function LoginForm() {
                             @{u.pseudo}
                           </p>
                           <p className="truncate label-micro text-chalk-4">{u.ville}</p>
-                          <span className="mt-0.5 flex min-w-0 items-center gap-1 label-micro text-12 uppercase text-info">
+                          <span className="mt-0.5 flex min-w-0 items-center gap-1 label-micro text-12 text-info">
                             <Icon name="lock" size={9} />
                             administration
                           </span>
@@ -409,7 +409,7 @@ function LoginForm() {
               application vide. Le formulaire reste là pour qui préfère
               changer de compte et voir un autre profil. */}
           {isDemo && (
-            <Motion role="rise" className="mb-4">
+            <Motion role="none" className="mb-4">
               <button
                 type="button"
                 onClick={enterDemo}
@@ -432,7 +432,7 @@ function LoginForm() {
           )}
 
           {message && (
-            <Motion role="rise" className="mb-3.5">
+            <Motion role="none" className="mb-3.5">
               <div
                 id="login-error"
                 role="alert"
@@ -449,7 +449,7 @@ function LoginForm() {
             <label htmlFor="email" className="prompt-label mb-1.5 block text-chalk-2">
               adresse email
             </label>
-            <Motion role="rise" delay={780} as="div">
+            <Motion role="none" delay={780} as="div">
               <input
                 id="email"
                 type="email"
@@ -473,7 +473,7 @@ function LoginForm() {
               mot de passe
             </label>
             <div className="relative">
-              <Motion role="rise" delay={840} as="div">
+              <Motion role="none" delay={840} as="div">
                 <input
                   id="pw"
                   type={showPw ? "text" : "password"}
@@ -507,7 +507,7 @@ function LoginForm() {
             </div>
           </div>
 
-          <Motion role="rise" delay={880} as="div" className="mb-4 flex justify-end">
+          <Motion role="none" delay={880} as="div" className="mb-4 flex justify-end">
             <Link
               href="/mot-de-passe-oublie"
               className="text-12 font-bold text-chalk-4 hover:text-chalk"
@@ -516,7 +516,7 @@ function LoginForm() {
             </Link>
           </Motion>
 
-          <Motion role="rise" delay={900} as="div">
+          <Motion role="none" delay={900} as="div">
             <button
               type="submit"
               disabled={busy}
@@ -533,7 +533,7 @@ function LoginForm() {
           </form>
         </Motion>
 
-        <Motion role="fade" delay={1000}>
+        <Motion role="none" delay={1000}>
           <p className="mt-5 text-center text-sm text-chalk-3">
             Pas encore de compte ?{" "}
             <Link href="/register" className="font-bold text-signal underline-sweep">

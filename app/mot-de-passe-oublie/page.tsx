@@ -44,7 +44,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main className="mo-rise relative flex min-h-dvh flex-col items-center justify-start overflow-hidden px-6 pt-14 pb-10">
+    <main className=" relative flex min-h-dvh flex-col items-center justify-start overflow-hidden px-6 pt-14 pb-10">
       <div className="relative z-1 w-full max-w-[400px]">
         <div className="mb-5 text-center">
           <Logo size={54} className="mx-auto rounded-(--radius-card) border border-line-3" />
