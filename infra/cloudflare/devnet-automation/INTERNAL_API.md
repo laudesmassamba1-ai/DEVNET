@@ -18,8 +18,8 @@ constant. Une requête sans les deux est refusée avec 401.
 | Méthode | Chemin | Corps / réponse |
 | --- | --- | --- |
 | POST | `/outbox/claim` | `{ limit?: 1..100 }` → `{ events: OutboxEvent[] }` ; réserve les événements dus, y compris les traitements périmés (`FOR UPDATE SKIP LOCKED`) |
-| POST | `/outbox/ack` | `{ eventId }` → accusé de livraison |
-| POST | `/outbox/fail` | `{ eventId, error, attempts }` → reprise exponentielle (1 min → 1 h) ou lettre morte à 8 tentatives |
+| POST | `/outbox/ack` | `{ eventId }` → livraison `delivered` **et** événement `dispatched` ; un rejeu ne le reprend plus |
+| POST | `/outbox/fail` | `{ eventId, error, attempts }` → reprogramme l'événement (1 min → 1 h) ou le clôt en lettre morte à 8 tentatives |
 
 ## Contenu et modération
 
