@@ -346,10 +346,31 @@ async function handle(request: Request, segments: string[]): Promise<Response> {
     return withPool(async (pool) => {
       const source = await eventData(pool, eventId);
       const actorId = str(data.actorId) || str(source.actor);
+      const postId = str(data.postId) || str(source.postId);
+      const commentId = str(data.commentId) || str(source.commentId);
+      const conversationId = str(data.conversationId) || str(source.conversationId);
 
-      // Le destinataire vient de l'événement. Le déclencheur a déjà écrit la
-      // notification ; on ne la recrée pas, on la retrouve par sa forme.
-      const recipientId = str(data.recipientId);
+      // Le destinataire vient de l'événement quand il y figure. Un
+      // commentaire ne le porte pas : le déclencheur a déjà écrit la
+      // notification, on lit donc son destinataire — jamais l'auteur du
+      // commentaire lui-même. Repli : l'auteur de la publication.
+      let recipientId = str(data.recipientId);
+      if (!UUID.test(recipientId) && type === "comment.created" && UUID.test(commentId)) {
+        const notification = await pool.query<{ recipient_id: string }>(
+          `select recipient_id::text as recipient_id from public.notifications
+            where comment_id = $1 and kind = 'comment'
+            order by created_at desc limit 1`,
+          [commentId],
+        );
+        recipientId = notification.rows[0]?.recipient_id ?? "";
+      }
+      if (!UUID.test(recipientId) && type === "comment.created" && UUID.test(postId)) {
+        const post = await pool.query<{ author_id: string }>(
+          "select author_id::text as author_id from public.posts where id = $1",
+          [postId],
+        );
+        recipientId = post.rows[0]?.author_id ?? "";
+      }
       if (!UUID.test(recipientId) || recipientId === actorId) {
         return json({ status: "ignored", reason: "destinataire invalide" });
       }
@@ -366,10 +387,6 @@ async function handle(request: Request, segments: string[]): Promise<Response> {
                 : type === "message.offline_notification_requested"
                   ? "message"
                   : null;
-
-      const postId = str(data.postId) || str(source.postId);
-      const commentId = str(data.commentId) || str(source.commentId);
-      const conversationId = str(data.conversationId) || str(source.conversationId);
 
       let notificationId = "";
       if (kind && UUID.test(actorId)) {
