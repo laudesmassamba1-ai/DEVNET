@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ContributionMap } from "./ContributionMap";
+import { HeatmapInstrument } from "./da/HeatmapInstrument";
 import { Icon, asIconName } from "./Icon";
 import { Avatar, Loading } from "./Avatar";
 import { LEVELS, type ProgressStats } from "@/lib/gamification";
@@ -38,7 +38,7 @@ export function ProgressPanel({
       <PerksCard stats={stats} />
       <StreakCard stats={stats} />
       <Levers />
-      <ContributionMap activeDays={stats.activeDays} />
+      <HeatmapInstrument activeDays={stats.activeDays} />
       <BadgeCard stats={stats} />
       <LeaderboardCard rows={leaderboard} />
       <JournalCard stats={stats} />
