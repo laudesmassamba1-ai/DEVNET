@@ -5,6 +5,7 @@ import { ContributionMap } from "./ContributionMap";
 import { Icon, asIconName } from "./Icon";
 import { Avatar, Loading } from "./Avatar";
 import { LEVELS, type ProgressStats } from "@/lib/gamification";
+import { REFUSED } from "@/lib/gamification-nudges";
 import type { LeaderEntry } from "@/lib/progress";
 import { perksForXp } from "@/lib/perks";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
@@ -36,11 +37,71 @@ export function ProgressPanel({
       <LevelCard stats={stats} />
       <PerksCard stats={stats} />
       <StreakCard stats={stats} />
+      <Levers />
       <ContributionMap activeDays={stats.activeDays} />
       <BadgeCard stats={stats} />
       <LeaderboardCard rows={leaderboard} />
       <JournalCard stats={stats} />
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Les leviers — et ce qu'on refuse de tirer                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Ce qu'une app de progression peut dire, et ce qu'elle ne dira pas.
+ *
+ * La série et les défis sont déjà à l'écran ; cette carte n'en rajoute pas,
+ * elle **répond à la question qui vient juste après** : « pourquoi ça
+ * m'incite comme ça ? ». Le registre est public (`REFUSED`), il évolue avec
+ * le code, et il donne le droit de nous prendre en défaut.
+ *
+ * Un produit qui cache ses propres règles attend qu'on ne les lise pas.
+ */
+function Levers() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <section className="rounded-(--radius-card) border border-line-3 bg-surface p-4 depth-card">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 text-left"
+      >
+        <span className="flex items-center gap-2">
+          <Icon name="eye" size={14} strokeWidth={1.8} className="text-chalk-3" />
+          <span className="text-13 font-bold text-chalk">
+            Comment ça t&apos;incite — et ce que ça refuse
+          </span>
+        </span>
+        <Icon
+          name="chevron-down"
+          size={14}
+          strokeWidth={1.8}
+          className={`shrink-0 text-chalk-3 transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      <p className="mt-2 text-12 leading-[1.55] text-chalk-2">
+        Les compteurs ci-dessus sont calculés à partir de ce que tu publies
+        réellement — aucun score stocké, aucune progression inventée. L&apos;échéance
+        d&apos;une série est calculée, pas choisie pour faire peur.
+      </p>
+
+      {open && (
+        <ul className="mt-3 space-y-2 border-t border-line-2 pt-3">
+          {Object.entries(REFUSED).map(([key, why]) => (
+            <li key={key} className="text-12 leading-[1.5] text-chalk-2">
+              <span className="font-mono text-12r text-chalk-4">refusé · </span>
+              <span className="text-chalk-3">{why.split(".")[0]}.</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

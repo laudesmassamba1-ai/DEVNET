@@ -169,10 +169,16 @@ export interface Streak {
   freezes: number;
   /** Gels déjà consommés pour sauter un jour manqué. */
   freezesUsed: number;
+  /**
+   * Le jour est manqué, mais le gel qui le couvre expire **aujourd'hui**
+   * (voir `streakGrace`). C'est la seule fenêtre où agir sauve la série.
+   */
+  inGrace: boolean;
 }
 
 const EMPTY_STREAK: Streak = {
   current: 0, best: 0, activeToday: false, atRisk: false, freezes: 0, freezesUsed: 0,
+  inGrace: false,
 };
 
 /**
@@ -218,7 +224,9 @@ export function computeStreak(days: string[], today: string = todayKey()): Strea
   const anchor = activeToday ? today : set.has(shiftDay(today, -1)) ? shiftDay(today, -1) : null;
 
   if (!anchor) {
-    return { current: 0, best, activeToday, atRisk: false, freezes, freezesUsed: 0 };
+    return {
+      current: 0, best, activeToday, atRisk: false, freezes, freezesUsed: 0, inGrace: false,
+    };
   }
 
   // On rembobine depuis l'ancre en consommant les gels au fil de l'eau.
@@ -247,7 +255,57 @@ export function computeStreak(days: string[], today: string = todayKey()): Strea
     atRisk: !activeToday,
     freezes,
     freezesUsed: consumed,
+    inGrace: !activeToday && consumed < freezes,
   };
+}
+
+/**
+ * La fin de la série, s'il est encore temps d'agir.
+ *
+ * Renvoie l'instant où la série meurt, ou `null` s'il n'y a rien à sauver :
+ * pas de série, ou déjà validée aujourd'hui.
+ *
+ * La règle est celle du calcul, pas une invention : un jour manqué est
+ * couvert par un gel tant qu'il en reste un. Donc la série survit jusqu'à la
+ * **fin du jour qui suit** la dernière activité. Après le coucher, la marche
+ * est haute : il faut une action pour aujourd'hui *et* le gel tombe demain.
+ *
+ * Pourquoi cette fonction existe : une série ne se joue pas à minuit, elle
+ * se joue **le lendemain soir**. Afficher « 12 h restantes » sans dire dans
+ * quel délai — et sans que ce délai soit vrai — transforme un compteur
+ * juste en pression inventée. Ici le compte à rebours est dérivé du même
+ * calcul que la série : il ne peut pas mentir plus longtemps qu'elle.
+ */
+export function streakGrace(
+  streak: Streak,
+  now: Date = new Date(),
+): { deadline: Date; remainingMs: number; urgent: boolean } | null {
+  if (streak.current === 0 || streak.activeToday) return null;
+
+  const deadline = new Date(now);
+  deadline.setHours(0, 0, 0, 0);
+
+  if (streak.inGrace) {
+    // Le gel absorbe le jour manqué : la série tient jusqu'à la fin de
+    // celui-ci.
+    const anchor = setDay(deadline, dayKey(now));
+    anchor.setDate(anchor.getDate() + 1);
+    return { deadline: anchor, remainingMs: anchor.getTime() - now.getTime(), urgent: false };
+  }
+
+  // Dernier jour d'activité : la série tient jusqu'au lendemain soir.
+  const last = setDay(deadline, shiftDay(dayKey(now), -1));
+  last.setDate(last.getDate() + 2);
+  return { deadline: last, remainingMs: last.getTime() - now.getTime(), urgent: true };
+}
+
+/** Minuit local d'une clé de jour. */
+function setDay(base: Date, day: string): Date {
+  const [y, m, d] = day.split("-").map(Number);
+  const out = new Date(base);
+  out.setFullYear(y, m - 1, d);
+  out.setHours(0, 0, 0, 0);
+  return out;
 }
 
 /* ------------------------------------------------------------------ */

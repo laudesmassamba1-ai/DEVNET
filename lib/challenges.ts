@@ -38,6 +38,31 @@ export type ChallengeKind =
   | "rating"        // noter le projet de quelqu'un
   | "snippet";      // publier un extrait de code réutilisable
 
+/**
+ * La fin de la journée de défi, telle qu'elle est vraiment.
+ *
+ * Les défis tirent leur graine de la date : ils changent à **minuit local**.
+ * Toute urgence affichée doit tomber sur cette heure-là, et pas sur une
+ * approximation — un « plus que 2 h » qui survit à minuit n'est plus une
+ * information, c'est un décor.
+ */
+export function challengeDeadline(now: Date = new Date()): { deadline: Date; remainingMs: number } {
+  const deadline = new Date(now);
+  deadline.setHours(24, 0, 0, 0);
+  return { deadline, remainingMs: deadline.getTime() - now.getTime() };
+}
+
+/**
+ * Ce qu'il reste à gagner aujourd'hui — et ce qui sera perdu demain.
+ *
+ * Sert à dire la vérité d'un tirage éphémère : le défi ne se reporte pas.
+ * On ne l'invente pas, on l'additionne : c'est le total des XP des défis
+ * non terminés.
+ */
+export function challengeUngained(challenges: Challenge[]): number {
+  return challenges.filter((c) => !c.done).reduce((sum, c) => sum + Math.round(c.xp * c.difficulty), 0);
+}
+
 export interface Challenge {
   id: string;
   kind: ChallengeKind;
