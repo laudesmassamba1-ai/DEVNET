@@ -422,14 +422,7 @@ export function Sidebar({
                       : "text-chalk-3 hover:bg-surface-2/60 hover:text-chalk"}`}
                 >
                   {active && (
-                    <span
-                      className="absolute inset-y-0 left-0 w-[3px] origin-top border-signal"
-                      style={{
-                        background: "var(--gradient-amber-fire)",
-                        boxShadow: "var(--shadow-sh-1)",
-                        animation: "enterRise var(--d-base) var(--ease-spring) both",
-                      }}
-                    />
+                    <span className="mo-tab-mark absolute inset-y-0 left-0 w-[3px] origin-top border-signal da-mark-fill" />
                   )}
                   <Icon name={l.icon} size={16} strokeWidth={active ? 2 : 1.6} />
                   {l.label}
@@ -458,14 +451,7 @@ export function Sidebar({
                       : "text-chalk-3 hover:bg-surface-2/60 hover:text-chalk"}`}
                 >
                   {active && (
-                    <span
-                      className="absolute inset-y-0 left-0 w-[3px] origin-top border-signal"
-                      style={{
-                        background: "var(--gradient-amber-fire)",
-                        boxShadow: "var(--shadow-sh-1)",
-                        animation: "enterRise var(--d-base) var(--ease-spring) both",
-                      }}
-                    />
+                    <span className="mo-tab-mark absolute inset-y-0 left-0 w-[3px] origin-top border-signal da-mark-fill" />
                   )}
                   <Icon name={l.icon} size={16} strokeWidth={active ? 2 : 1.6} />
                   {l.label}

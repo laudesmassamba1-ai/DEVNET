@@ -33,6 +33,15 @@ const eslintConfig = defineConfig([
     // Le code envoyé au navigateur est lu comme texte, jamais transpilé :
     // il est en ES5 volontairement (voir `lib/a11y/collect-in-page.js`).
     "lib/a11y/collect-in-page.js",
+    // Captures de maquettes (110 Mo, non suivies par git) : ce sont des pages
+    // d'écran figées — HTML/CSS/JS vendus tels quels, y compris des bundles
+    // d'extensions de navigateur. Rien à lintifier, et leurs 55 « erreurs »
+    // masquaient celles du code livré.
+    "docs/design/maquettes/**",
+    // Sondes jetables `scripts/tmp-*.cjs` : ce sont des scripts Playwright en
+    // CommonJS, dont le `require()` est la seule forme possible. Le lint les
+    // signalait pour deux erreurs qui ne disent rien du produit.
+    "scripts/tmp-*.cjs",
   ]),
   {
     // Les adaptateurs du magasin de démonstration portent la même
@@ -56,6 +65,13 @@ const eslintConfig = defineConfig([
       // une pile de faux positifs ne casse plus `npm run lint`.
       "react-hooks/set-state-in-effect": "warn",
     },
+    // Cette règle vient du plugin `react-hooks`, que la config partagée de Next
+    // n'enregistre que pour `**/*.{js,jsx,mjs,ts,tsx,mts,cts}`. Un seul fichier
+    // `.cjs` dans le dépôt (les sondes `scripts/tmp-*.cjs`) sortait de ce
+    // périmètre et faisait échouer la config ENTIÈRE : `npm run lint` affichait
+    // « could not find plugin react-hooks » et ne mesurait plus rien, pour tout
+    // le monde. La règle ne s'applique donc qu'aux fichiers où le plugin existe.
+    files: ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
   },
 ]);
 

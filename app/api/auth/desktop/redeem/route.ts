@@ -1,11 +1,7 @@
 import { NextResponse } from "next/server";
 
-import {
-  handoffAwaits,
-  redeemSession,
-} from "@/modules/auth/infrastructure/postgres/handoff-store";
 import { setSessionCookie } from "@/modules/auth/http/session-cookie";
-import { serverOAuthClient } from "@/platform/auth-container";
+import { serverHandoff, serverOAuthClient } from "@/platform/auth-container";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,14 +36,14 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ status: "lost" }, { status: 503, headers: noStore });
   }
 
-  const granted = await redeemSession(id, verifier, secret).catch(() => null);
+  const granted = await serverHandoff.redeem(id, verifier, secret).catch(() => null);
   if (granted) {
     await setSessionCookie(granted.token, granted.expiresAt);
     return NextResponse.json({ status: "granted" }, { headers: noStore });
   }
 
   // Le retrait a échoué : soit le dossier est en cours, soit il est mort.
-  const waiting = await handoffAwaits(id, verifier);
+  const waiting = await serverHandoff.awaits(id, verifier);
   return NextResponse.json(
     { status: waiting ? "pending" : "lost" },
     { headers: noStore },

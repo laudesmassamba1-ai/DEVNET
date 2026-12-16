@@ -2241,21 +2241,18 @@ input[type="search"]::-webkit-search-decoration {
    milieu de l'écran. `backwards` n'applique l'état de départ que pendant
    le retard, puis rend la main : après l'animation, il n'y a plus de
    `transform`, donc plus de piège. Même raison que `mo-sheet`. */
-@utility mo-fade   { animation: enterFade  var(--d-enter) var(--ease-entrance) backwards; }
-@utility mo-slide  { animation: enterSlide var(--d-enter) var(--ease-entrance) backwards; }
-@utility mo-rise   { animation: enterRise  var(--d-enter) var(--ease-spring)   backwards; }
-@utility mo-scale  { animation: enterScale var(--d-enter) var(--ease-spring)   backwards; }
-@utility mo-rotate { animation: rotateIn   var(--d-enter) var(--ease-spring)   backwards; }
-@utility mo-grow   { animation: growX      var(--d-enter) var(--ease-entrance) backwards; }
-/* ── Une entrée par surface ────────────────────────────────────────
-   Une animation d'opacité n'est pas une propriété locale : le parent
-   multiplie la sienne avec celle de chacun de ses enfants. Trois
-   entrées imbriquées — la carte, sa ligne de tête, ses actions —
-   donnaient 0,58 × 0,58 × 0,38 ≈ 0,13 : la publication était un
-   fantôme pendant la première seconde et demie. Le premier élément
-   animé sous une surface en cours d'entrée s'ancre donc : il arrive
-   avec elle, sans rejouer le fondu. */
-@utility mo-anchor { animation: none; }
+
+/* Le repère de l'onglet actif dans la barre du bas se dresse.
+   Il était écrit en style en ligne dans `BottomNav.tsx`, avec un
+   `both` : après l'animation le `transform` restait posé, ce qui fait
+   de tout ancêtre un bloc conteneur pour ses descendants `fixed` (même
+   piège que ci-dessus). Une classe nommée garde la durée et la courbe
+   dans les jetons, et `prefers-reduced-motion` peut l'atteindre. */
+@utility mo-tab-mark { animation: enterRise var(--d-base) var(--ease-spring) backwards; }
+@utility da-mark-fill {
+  background: var(--gradient-amber-fire);
+  box-shadow: var(--shadow-sh-1);
+}
 
 /* ── Un rang qui déborde le dit ────────────────────────────────────
    Les onglets et les filtres défilent horizontalement plutôt que de se
@@ -2287,9 +2284,6 @@ input[type="search"]::-webkit-search-decoration {
   }
 }
 
-/* Le fondu-matière : la surface émerge du flou au lieu de glisser. Pour
-   les plans rapprochés, pas les listes. */
-@utility mo-soft   { animation: enterSoft  var(--d-enter) var(--ease-entrance) backwards; }
 
 /* Bulles : l'origine du mouvement est le côté de l'auteur. */
 @utility mo-msg-in     { animation: msgInRight var(--d-enter) var(--ease-spring) backwards; }
@@ -6634,7 +6628,10 @@ figure[data-code-variant] > figcaption {
      des surfaces de lecture : ils restent dans la mesure de la carte,
      avec leur cadre et leurs angles. Les inclure ici les faisait sortir
      de la colonne et couper leur dernière colonne au bord de l'écran. */
-  .feed-post__txt > :is(.mo-scale, .mo-fade):has(img, video) {
+  /* Les classes `mo-scale` / `mo-fade` citées ici ont été retirées avec le
+     reste de la grammaire morte : la règle vise désormais tout média
+     présent dans le texte d'une publication. */
+  .feed-post__txt > :has(img, video) {
     margin-left: calc(var(--mob-gutter) * -1);
     margin-right: calc(var(--mob-gutter) * -1);
   }

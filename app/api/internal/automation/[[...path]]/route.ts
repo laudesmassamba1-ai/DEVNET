@@ -9,9 +9,15 @@
  * du point d'intégration : une absence se documente, elle ne se simule pas.
  */
 import { NextResponse } from "next/server";
-import type { Pool } from "pg";
-import { PostgresEventOutboxRepository } from "@/modules/events/infrastructure/postgres/postgres-event-outbox-repository";
-import { getPostgresPool, isDatabaseUnavailable } from "@/platform/infrastructure/postgres/pool";
+import {
+  getPostgresPool,
+  isDatabaseUnavailable,
+} from "@/platform/infrastructure/postgres/pool";
+import { getEventOutboxRepository } from "@/platform/server-container";
+
+/** Le pool tel que la plateforme le rend — la route ne nomme jamais `pg`. */
+type Pool = ReturnType<typeof getPostgresPool>;
+
 import { verifyInternalRequest } from "@/lib/automation/guard";
 import { openCase, type CasePriority } from "@/lib/trust-safety/cases";
 import { purgeExpiredStories } from "@/lib/media-purge";
@@ -96,7 +102,7 @@ async function handle(request: Request, segments: string[]): Promise<Response> {
     const body = (await request.json().catch(() => ({}))) as { limit?: number };
     const limit = Math.min(Math.max(body.limit ?? 25, 1), 100);
     return withPool(async (pool) => {
-      const repository = new PostgresEventOutboxRepository(pool);
+      const repository = getEventOutboxRepository();
       const now = new Date();
       const staleBefore = new Date(now.getTime() - 30 * 60_000);
       const events = await repository.claimDue(limit, now, staleBefore);
@@ -108,7 +114,7 @@ async function handle(request: Request, segments: string[]): Promise<Response> {
     const body = (await request.json().catch(() => null)) as { eventId?: string } | null;
     if (!body?.eventId) return json({ error: "eventId manquant" }, 400);
     return withPool(async (pool) => {
-      const repository = new PostgresEventOutboxRepository(pool);
+      const repository = getEventOutboxRepository();
       const now = new Date();
       // La livraison et l'état de la boîte d'envoi sont deux lignes : sans
       // `completeEvent`, l'événement resterait `processing` et serait repris
@@ -129,7 +135,7 @@ async function handle(request: Request, segments: string[]): Promise<Response> {
     // Retraits exponentiels bornés : 1 min, 2 min, 4 min… jamais plus d'une heure.
     const delay = Math.min(BASE_DELAY_MS * 2 ** Math.max(attempts - 1, 0), MAX_DELAY_MS);
     return withPool(async (pool) => {
-      const repository = new PostgresEventOutboxRepository(pool);
+      const repository = getEventOutboxRepository();
       const now = new Date();
       const availableAt = new Date(now.getTime() + delay);
       const error = (body.error ?? "échec inconnu").slice(0, 500);
@@ -529,7 +535,7 @@ async function handle(request: Request, segments: string[]): Promise<Response> {
       const read =
         members.rows.length > 0 &&
         members.rows.every(
-          (row) => row.last_read_at !== null && new Date(row.last_read_at).getTime() >= created,
+          (row: { last_read_at: string | null }) => row.last_read_at !== null && new Date(row.last_read_at).getTime() >= created,
         );
 
       // Aucune présence de chat n'est exposée par le cœur : on renvoie

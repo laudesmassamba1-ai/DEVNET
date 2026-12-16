@@ -6,6 +6,14 @@ import {
   readOAuthConfig,
   readOAuthStateSecret,
 } from "@/modules/auth/infrastructure/oauth/oauth-client";
+import {
+  cancelHandoff,
+  depositSession,
+  handoffAwaits,
+  openHandoff,
+  pruneHandoffs,
+  redeemSession,
+} from "@/modules/auth/infrastructure/postgres/handoff-store";
 import type { AuthRepository } from "@/modules/auth/ports/auth-repository";
 import { getPostgresPool } from "./infrastructure/postgres/pool";
 
@@ -39,3 +47,23 @@ export function getAuthDatabase() {
     values?: unknown[],
   ): Promise<T[]> => (await getPostgresPool().query(sql, values)).rows as T[];
 }
+
+/**
+ * Les billets de dépôt de session, composés ici comme le reste.
+ *
+ * L'adaptateur reçoit sa requête au lieu de la chercher : c'est ce conteneur
+ * qui sait quel pool sert l'authentification, et une route n'a besoin que du
+ * contrat. Sans ce point d'entrée, trois routes importaient l'adaptateur
+ * Postgres directement — la frontière d'architecture tombait, et l'adaptateur
+ * ne se testait qu'avec une base montée.
+ */
+export const serverHandoff = {
+  open: () => openHandoff(getAuthDatabase()),
+  deposit: (id: string, token: string, expiresAt: Date, secret: string) =>
+    depositSession(getAuthDatabase(), id, token, expiresAt, secret),
+  redeem: (id: string, verifier: string, secret: string) =>
+    redeemSession(getAuthDatabase(), id, verifier, secret),
+  awaits: (id: string, verifier: string) => handoffAwaits(getAuthDatabase(), id, verifier),
+  cancel: (id: string) => cancelHandoff(getAuthDatabase(), id),
+  prune: () => pruneHandoffs(getAuthDatabase()),
+};

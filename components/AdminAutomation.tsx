@@ -146,7 +146,7 @@ export function AdminAutomation() {
   return (
     <section className="mx-auto w-full max-w-5xl px-(--gutter) py-8">
       <p className="mb-6 text-13 text-chalk-3">
-        Worker Cloudflare, workflows et boîte d'envoi — données réelles, sans démonstration.
+        Worker Cloudflare, workflows et boîte d&apos;envoi — données réelles, sans démonstration.
       </p>
 
       {loading ? (

@@ -137,3 +137,16 @@ export function getEventDispatcher(): EventDispatcher | null {
   });
   return dispatcher;
 }
+
+/**
+ * La boîte d'envoi des événements, pour l'automatisation interne.
+ *
+ * La route `/api/internal/automation` montait elle-même son dépôt à partir
+ * d'un pool Postgres — trois fois — et importait `pg` pour typer ce pool. La
+ * frontière « pg confiné à l'infrastructure » tombait, et la route ne se
+ * testait qu'avec une base. Ce conteneur-ci est le seul à composer un
+ * adaptateur concret côté serveur ; la route reçoit le dépôt.
+ */
+export function getEventOutboxRepository(): PostgresEventOutboxRepository {
+  return new PostgresEventOutboxRepository(getPostgresPool());
+}

@@ -43,16 +43,9 @@ mérité).
 
 | Utilitaire | But | Notes |
 |---|---|---|
-| `mo-slide` | orientation | Entrée standard d'une ligne. |
-| `mo-rise` | orientation | Carte ou panneau. |
-| `mo-scale` | orientation | Surface. |
-| `mo-fade` | orientation | Texte secondaire. |
-| `mo-soft` | hiérarchie | Surface unique, coût de filtre payé une fois. |
-| `mo-rotate` | plaisir | Marque. |
 | `mo-exit` | feedback | Sortie. |
 | `mo-launch` | feedback | Départ de la flèche d'envoi : elle quitte le bouton par le haut et s'efface. Une seule fois, au clic qui envoie. |
 | `mo-pop` | feedback | Valeur qui change. |
-| `mo-grow` | feedback | Progression (barre, anneau). |
 | `mo-press` | feedback | Cible tactile : compression de 1 px. |
 | `mo-lift` | feedback | Survol d'une surface actionnable. |
 | `mo-burst` | plaisir | Média qui se pose (sticker, GIF). |
@@ -67,7 +60,7 @@ mérité).
 | `mo-shimmer` | feedback | Chargement (squelette) : un reflet balaie le bloc de gauche à droite — la direction dit *où regarder*, la pulsation seule ne dit rien. Indicateur de chargement uniquement. |
 | `mo-scan` | feedback | Chargement (balayage). |
 | `mo-pre` | — | Neutralise l'animation avant hydratation. |
-| `mo-anchor` | — | Annule explicitement l'animation héritée : un élément posé dans le flux (ancre, filet) ne participe pas au mouvement de son parent. |
+| `mo-tab-mark` | orientation | Repère de l'onglet actif dans la barre du bas : il se dresse une fois, puis reste. |
 
 ## Règles tenues par `verify:ui`
 

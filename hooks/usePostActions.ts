@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "@/components/Toast";
 import { deletePost, updatePost } from "@/lib/social";
 import type { PostWithAuthor } from "@/lib/types";
@@ -46,7 +46,12 @@ export function usePostActions(options?: {
      l'écran appelant, qui les recrée parfois à chaque rendu — et une
      identité qui bouge emporterait toutes les cartes avec elle. */
   const optionsRef = useRef(options);
-  optionsRef.current = options;
+  useEffect(() => {
+    // Miroir lu par les rappels, écrit après le rendu : toucher une ref
+    // pendant le rendu sort du modèle de React (`react-hooks/refs`), et la
+    // valeur est de toute façon celle de ce rendu, que l'effet recopie.
+    optionsRef.current = options;
+  }, [options]);
   const meId = options?.meId ?? null;
 
   /** Ouvre la modification, amorcée avec le texte existant. */

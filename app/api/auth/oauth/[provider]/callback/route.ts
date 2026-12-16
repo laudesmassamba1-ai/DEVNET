@@ -6,12 +6,8 @@ import {
   oauthRedirectUri,
 } from "@/modules/auth";
 import { setSessionCookie } from "@/modules/auth/http/session-cookie";
-import { getServerAuthService, serverOAuthClient } from "@/platform/auth-container";
+import { getServerAuthService, serverHandoff, serverOAuthClient } from "@/platform/auth-container";
 import { publicOrigin, readCookie } from "@/lib/github/oauth";
-import {
-  cancelHandoff,
-  depositSession,
-} from "@/modules/auth/infrastructure/postgres/handoff-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,7 +52,7 @@ export async function GET(
     // Le bureau attend un dépôt : on ferme le billet pour qu'il rende la
     // main maintenant, et le navigateur dit pourquoi à l'écran.
     if (state?.desktop) {
-      void cancelHandoff(state.desktop);
+      void serverHandoff.cancel(state.desktop);
       const wait = new URL("/desktop-auth", origin);
       wait.searchParams.set("state", "failed");
       wait.searchParams.set("reason", kind);
@@ -120,7 +116,7 @@ export async function GET(
     // billet, lui, ne sert qu'une fois et expire en dix minutes.
     let destination = new URL(state.next, origin);
     if (state.desktop) {
-      const deposited = await depositSession(
+      const deposited = await serverHandoff.deposit(
         state.desktop,
         result.token,
         result.expiresAt,

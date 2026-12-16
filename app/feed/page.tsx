@@ -257,15 +257,21 @@ function FeedScreen() {
      par des refs (toujours à jour), les écritures par les `setState`
      fonctionnels — et une carte ne re-rend que quand **elle** change. */
   const profileRef = useRef(profile);
-  profileRef.current = profile;
   const likedIdsRef = useRef(likedIds);
-  likedIdsRef.current = likedIds;
   const reactionsRef = useRef(reactions);
-  reactionsRef.current = reactions;
   const repostedIdsRef = useRef(repostedIds);
-  repostedIdsRef.current = repostedIds;
   const bookmarkedIdsRef = useRef(bookmarkedIds);
-  bookmarkedIdsRef.current = bookmarkedIds;
+  useEffect(() => {
+    /* Les miroirs sont recopiés après le rendu, jamais pendant : une ref
+       écrite dans le corps du composant sort du modèle de React
+       (`react-hooks/refs`). Les gestionnaires, eux, ne les lisent que dans
+       un rappel — donc toujours la valeur du dernier rendu posé. */
+    profileRef.current = profile;
+    likedIdsRef.current = likedIds;
+    reactionsRef.current = reactions;
+    repostedIdsRef.current = repostedIds;
+    bookmarkedIdsRef.current = bookmarkedIds;
+  }, [profile, likedIds, reactions, repostedIds, bookmarkedIds]);
   /**
    * Les commentaires ne s'ancrent à droite que si la place existe vraiment.
    *

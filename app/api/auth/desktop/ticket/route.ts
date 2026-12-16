@@ -2,11 +2,7 @@ import { NextResponse } from "next/server";
 
 import { publicOrigin } from "@/lib/github/oauth";
 import { isOAuthProvider, safeNextPath } from "@/modules/auth";
-import {
-  openHandoff,
-  pruneHandoffs,
-} from "@/modules/auth/infrastructure/postgres/handoff-store";
-import { serverOAuthClient } from "@/platform/auth-container";
+import { serverHandoff, serverOAuthClient } from "@/platform/auth-container";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,8 +41,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  await pruneHandoffs();
-  const ticket = await openHandoff();
+  await serverHandoff.prune();
+  const ticket = await serverHandoff.open();
 
   const start = new URL(`/api/auth/oauth/${provider}/start`, publicOrigin(request));
   start.searchParams.set("next", safeNextPath(typeof body.next === "string" ? body.next : null));
