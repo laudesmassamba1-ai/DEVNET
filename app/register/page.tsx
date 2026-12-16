@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Logo } from "@/components/Logo";
+import { AuthMasthead } from "@/components/AuthMasthead";
 import { CookieSettingsButton } from "@/components/CookieConsent";
 import { Icon } from "@/components/Icon";
 import { Spinner } from "@/components/Avatar";
@@ -139,22 +139,17 @@ export default function Register() {
     "focus-visible:ring-2 focus-visible:ring-signal/70 focus-visible:ring-offset-2 focus-visible:ring-offset-page";
 
   return (
-    <main className="relative flex min-h-dvh flex-col items-center overflow-hidden
-      px-4 py-8 sm:px-6 sm:py-12">
-      <div className="relative z-1 w-full max-w-[520px]">
-        <Motion role="none" className="mb-6 flex items-center justify-center gap-3">
-          <Logo size={46} className="shrink-0" />
-          <div>
-            <h1 className="font-display text-26 font-bold leading-none
-              tracking-[-0.05em] text-chalk">
-              DevNet<span className="text-signal">.</span>
-            </h1>
-            <p className="mt-1.5 text-13 text-chalk-3">
-              Trois étapes pour créer ton compte DevNet.
-            </p>
-          </div>
-        </Motion>
-
+    <AuthMasthead
+      title={["Rejoins DevNet.", "Trois étapes, et tu écris."]}
+      lede="Un compte, une filière, et le fil s'ouvre à toi."
+      aside={
+        <p>
+          Déjà un compte ? <Link href="/login">Se connecter</Link>
+        </p>
+      }
+      legalExtra={<CookieSettingsButton />}
+    >
+      <div>
         <div className="mb-5 flex items-center justify-between text-12 text-chalk-3">
           <span>Création du compte</span>
           <span className="font-mono tabular-nums">Étape {step} sur 3</span>
@@ -435,26 +430,7 @@ export default function Register() {
           </Motion>
         )}
 
-        <Motion role="none" delay={760}>
-          <p className="mt-5 text-center text-sm text-chalk-3">
-            Déjà inscrit ?{" "}
-            <Link href="/login" className="font-bold text-signal underline-sweep">
-              Se connecter
-            </Link>
-          </p>
-          <p className="mt-3 text-center text-12 text-chalk-4">
-            <Link href="/a-propos" className="hover:text-chalk-2">À propos</Link>
-            {" · "}
-            <Link href="/aide" className="hover:text-chalk-2">Aide</Link>
-            {" · "}
-            <Link href="/confidentialite" className="hover:text-chalk-2">Confidentialité</Link>
-            {" · "}
-            <Link href="/cgu" className="hover:text-chalk-2">CGU</Link>
-            {" · "}
-            <CookieSettingsButton />
-          </p>
-        </Motion>
-    </div>
-    </main>
+      </div>
+    </AuthMasthead>
   );
 }

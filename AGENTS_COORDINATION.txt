@@ -716,3 +716,32 @@ avant de conclure à une régression de typage.
 Hors périmètre, non touché : `/search`, `/projects` (onglet « Découvrir »
 interne) et `/communities` gardent leurs propres libellés « Découvrir », qui
 sont des sections de page et non cette route.
+
+──────────────────────────────────────────────────────────────────────────
+ [16/12] lead — ANNONCE : refonte visuelle des écrans d'accès (login +
+                inscription), à la manière de PROOFSTACK-refonte.
+                Périmètre : components/AuthMasthead.tsx (nouveau),
+                app/login/page.tsx, app/register/page.tsx, et UNE insertion
+                au point d'ancrage `/* ── refonte : … ── */` dans
+                app/globals.css — append en fin de fichier, aucune ligne
+                existante déplacée ni supprimée. La section « Dock
+                flottant » n'est pas touchée (vérifié après coup par diff).
+
+ [16/12] lead — TERMINÉ (refonte des écrans d'accès). Livré :
+                components/AuthMasthead.tsx (nouveau), app/login/page.tsx,
+                app/register/page.tsx, et un append en fin de globals.css
+                (`.refonte-auth*`, ajout seul : 0 ligne supprimée, vérifié
+                par `git diff --numstat`). La section « Dock flottant » et
+                les keyframes fd-* sont intactes.
+                Pages : titre en deux temps (encre + gris), filet d'encre
+                avant le formulaire, pied légal déplacé dans le masthead.
+                Le bouton « Personnaliser » des cookies est conservé
+                (prop `legalExtra`) au lieu de disparaître avec l'ancien pied.
+                Piège évité : le papier/l'encre étaient épinglés sur `--v0`/
+                `--v1` (échelle brute, non thémée) → page illisible en thème
+                classique, qu'a11y-themes a attrapé. Ils passent par `--bg`/
+                `--tx`. Leçon : un écran n'est pas lisible parce qu'il l'est
+                dans un seul thème.
+                Portes : tsc 0, eslint 0 sur les fichiers touchés, verify:ui
+                tenu (valeurs arbitraires 435 → 430), build exit 0,
+                a11y + a11y-themes 12/12, layout + motion 10/10.

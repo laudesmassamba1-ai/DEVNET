@@ -8,6 +8,7 @@ import { GitHubMark, GoogleMark } from "@/components/BrandIcons";
 import { Icon } from "@/components/Icon";
 import { Avatar, Spinner } from "@/components/Avatar";
 import { Motion, cascade } from "@/components/Motion";
+import { AuthMasthead } from "@/components/AuthMasthead";
 import { Logo } from "@/components/Logo";
 import { api } from "@/lib/api/client";
 import { isDesktop } from "@/lib/desktop";
@@ -201,35 +202,19 @@ function LoginForm() {
   }
 
   return (
-    <main className="relative isolate flex min-h-dvh flex-col items-center justify-center
-      overflow-hidden px-5 py-10">
-      <div className="relative z-1 w-full max-w-[440px]">
-        <Motion role="none" className="mb-6 flex items-center justify-center gap-3">
-          <Logo size={48} className="shrink-0" />
-          <div>
-            <h1 className="font-display text-26 font-bold leading-none
-              tracking-[-0.05em] text-chalk">
-              DevNet<span className="text-signal">.</span>
-            </h1>
-            <p className="mt-1.5 text-13 text-chalk-3">
-              Fil, projets et échanges de développeurs.
-            </p>
-          </div>
-        </Motion>
-
-        <Motion
-          role="none"
-          delay={80}
-          className="rounded-(--radius-card) border border-edge bg-surface
-            p-6 sm:p-8"
-        >
-          <h2 className="font-display text-26 font-bold tracking-[-0.035em] text-chalk">
-            {isDemo ? "Démonstration" : "Connexion"}
-          </h2>
-          <p className="mt-1 mb-5 text-13 text-chalk-3">
-            Accède à ton fil, tes projets et tes messages.
+    <AuthMasthead
+      title={isDemo ? ["Démonstration.", "Le fil, sans compte."] : ["Connecte-toi.", "Le fil t'attend."]}
+      lede="Fil, projets et échanges de développeurs."
+      aside={
+        isDemo ? null : (
+          <p>
+            Pas encore de compte ?{" "}
+            <Link href="/register">Créer un compte</Link>
           </p>
-
+        )
+      }
+    >
+      <div>
           {!isDemo && (
             <Motion role="none" className="mb-5">
               <div className="grid gap-2 sm:grid-cols-2">
@@ -531,26 +516,7 @@ function LoginForm() {
             </button>
           </Motion>
           </form>
-        </Motion>
-
-        <Motion role="none" delay={1000}>
-          <p className="mt-5 text-center text-sm text-chalk-3">
-            Pas encore de compte ?{" "}
-            <Link href="/register" className="font-bold text-signal underline-sweep">
-              Créer un compte
-            </Link>
-          </p>
-          <p className="mt-3 text-center text-12 text-chalk-4">
-            <Link href="/a-propos" className="hover:text-chalk-2">À propos</Link>
-            {" · "}
-            <Link href="/aide" className="hover:text-chalk-2">Aide</Link>
-            {" · "}
-            <Link href="/confidentialite" className="hover:text-chalk-2">Confidentialité</Link>
-            {" · "}
-            <Link href="/cgu" className="hover:text-chalk-2">CGU</Link>
-          </p>
-        </Motion>
-    </div>
-    </main>
+      </div>
+    </AuthMasthead>
   );
 }

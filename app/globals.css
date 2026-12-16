@@ -8997,3 +8997,173 @@ body {
 .code-viewer__pane .code-line-no {
   width: 1.6em;
 }
+
+/* ── refonte : la feuille d'accès ──────────────────────────────────────
+   Les écrans d'accès reprennent de PROOFSTACK-refonte ce qu'elle a de
+   transférable : la page *est* une feuille de papier, l'encre se pose à
+   même, et un titre de très grande taille dit où l'on est avant la
+   première étiquette de formulaire.
+
+   Ce qui ne transfère pas, et reste ici : le papier `#EFEAE0` et le rouge
+   uniques (aucun fond noir, aucun tiers d'écran ton sur ton), les pastilles
+   du formulaire (la charte arrondit les contrôles, pas les bandeaux), et
+   aucun mouvement — ce sont des écrans à traverse unique. */
+/* Le papier et l'encre ne sont jamais nommés en dur : ils viennent du thème
+   (`--bg`, `--tx`). Les épingler sur l'échelle brute `--v0`/`--v1` marchait
+   en clair et livrait une page illisible en thème classique — sombre — où le
+   papier est le noir et l'encre le blanc. Mesurer sur un seul thème ne
+   suffit pas à dire qu'un écran est lisible. */
+.refonte-auth {
+  --refonte-ink: var(--tx);
+  --refonte-paper: var(--bg);
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: 100dvh;
+  background: var(--refonte-paper);
+  color: var(--tx);
+}
+
+@media (min-width: 900px) {
+  .refonte-auth { grid-template-columns: 1fr 1fr; }
+}
+
+/* La marge de la feuille : 64 px au bureau, la gouttière au téléphone.
+   Plaque d'encre en bas, comme le pied de la maquette de référence. */
+.refonte-auth__col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  padding: 40px 22px 56px;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .refonte-auth__col { padding: 56px clamp(32px, 5vw, 72px); }
+}
+
+/* Le masthead : la marque, puis la ligne de crête. */
+.refonte-auth__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 40px;
+}
+
+.refonte-auth__wordmark {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: var(--tx);
+}
+
+.refonte-auth__wordmark > span { color: var(--signal); }
+
+.refonte-auth__lede {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--mu);
+}
+
+/* Le titre : deux lignes, la seconde en gris d'encre. C'est la hiérarchie
+   de la refonte — le sujet se lit d'un coup, sans décoration. */
+.refonte-auth__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.1rem, 4.7vw, 3.1rem);
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  color: var(--tx);
+}
+
+.refonte-auth__title > span {
+  display: block;
+  color: var(--mu);
+}
+
+/* Le formulaire : l'encre se pose à même, la carte disparaît. On garde un
+   filet d'encre entre la crête et les champs — une feuille reste lisible
+   sans cadre, à condition que la ligne dise où elle commence. */
+.refonte-auth__form {
+  margin-top: 32px;
+  padding-top: 28px;
+  border-top: 1px solid var(--ln);
+}
+
+.refonte-auth__foot {
+  margin-top: 26px;
+  font-size: 13px;
+  color: var(--mu);
+}
+
+.refonte-auth__foot a,
+.refonte-auth__links a {
+  color: var(--tx);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.refonte-auth__links {
+  margin-top: 38px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 12px;
+  color: var(--tx-4);
+}
+
+/* Le plein : la moitié de la feuille tient l'accroche. Une seule encre,
+   deux règles de 6 px et beaucoup de papier — rien à teinter. */
+/* Le plein : la moitié de la feuille tient la marque. Rien à teinter — deux
+   règles et un disque sur le papier.
+
+   Le dessin descend avec la page au lieu de se centrer dans la colonne :
+   centré, il se retrouverait à mi-hauteur d'un formulaire de 2000 px, sans
+   plus aucun rapport avec la feuille qu'on est en train de remplir. */
+.refonte-auth__plate {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 26vh;
+  /* L'inclinaison se déclare une fois, ici, et s'applique au dessin entier :
+     portée par le SVG, elle aurait été la géométrie propre de la moitié de
+     l'écran. */
+  transform: skewY(-1.7deg);
+}
+
+/* Le SVG prend la largeur, jamais les deux dimensions : une image forcée de
+   remplir les deux n'a que deux issues, se couper ou s'étirer — et un disque
+   étiré n'est plus un disque. Sa hauteur suit ses proportions. */
+.refonte-auth__plate svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Sous 900 px, la feuille est la colonne : une illustration au-dessus du
+   formulaire repousserait les champs hors de l'écran. */
+@media (max-width: 899px) {
+  .refonte-auth__plate { display: none; }
+}
+
+.refonte-auth__trace {
+  stroke: var(--ln);
+  stroke-width: 1.5;
+}
+
+.refonte-auth__dot {
+  fill: var(--or);
+}
+
+.refonte-auth__dot-ink {
+  fill: var(--tx);
+}
+
+.refonte-auth__trace-faint {
+  stroke: var(--tx-4);
+  stroke-width: 1.2;
+}
