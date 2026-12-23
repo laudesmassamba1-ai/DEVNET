@@ -18,28 +18,39 @@ import { ShareSheet } from "./ShareSheet";
 export function PostShareButton({
   title,
   url,
+  flamme = false,
 }: {
   title: string;
   url: string;
+  /** Dans la coque flamme, le bouton prend la grammaire `.fx-act` de la maquette. */
+  flamme?: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
   return (
     <>
-      <button type="button"
-        aria-label={title ? `Partager — ${title}` : "Partager cette publication"}
-        /* Le partage suit la même grammaire que les autres gestes de la
-           ligne : `.da-rempli` décide de l'aplat et de l'encre ensemble.
-           Un fond propre n'en inversait que la moitié — le bouton restait
-           gris sur du papier gris, le seul qui ne s'inversait pas. */
-        onClick={() => setOpen(true)}
-        title="Partager"
-        className="feed-post__act da-rempli inline-flex min-h-(--h-tap) items-center
-          justify-center gap-1.5 rounded-(--radius-chip) px-1.5
-          text-chalk-3 active:translate-y-px"
-      >
-        <Icon name="share" size={16} strokeWidth={1.6} />
-      </button>
+      {flamme ? (
+        /* Dans la coque flamme : la grammaire `.fx-act` de la maquette, pas
+           les classes du thème classique. */
+        <button type="button" className="fx-act" onClick={() => setOpen(true)} title="Partager" aria-label={title ? `Partager — ${title}` : "Partager cette publication"}>
+          <Icon name="share" size={16} strokeWidth={1.6} />
+        </button>
+      ) : (
+        <button type="button"
+          aria-label={title ? `Partager — ${title}` : "Partager cette publication"}
+          /* Le partage suit la même grammaire que les autres gestes de la
+             ligne : `.da-rempli` décide de l'aplat et de l'encre ensemble.
+             Un fond propre n'en inversait que la moitié — le bouton restait
+             gris sur du papier gris, le seul qui ne s'inversait pas. */
+          onClick={() => setOpen(true)}
+          title="Partager"
+          className="feed-post__act da-rempli inline-flex min-h-(--h-tap) items-center
+            justify-center gap-1.5 rounded-(--radius-chip) px-1.5
+            text-chalk-3 active:translate-y-px"
+        >
+          <Icon name="share" size={16} strokeWidth={1.6} />
+        </button>
+      )}
 
       <ShareSheet
         open={open}

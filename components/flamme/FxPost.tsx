@@ -158,6 +158,7 @@ export function FxPostActs({
             <FxIcon name="bookmark" size={19} />
           </button>
           <PostShareButton
+            flamme
             title={post.text || post.link_title || "Publication DevNet"}
             url={`${origin}/post/${post.id}`}
           />
