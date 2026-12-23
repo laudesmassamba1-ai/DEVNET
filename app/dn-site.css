@@ -247,19 +247,9 @@
 .dn .dn-stk-grid > li > button:hover { background: var(--raised); }
 .dn .dn-stk-grid > li > button:active { transform: scale(.92); }
 
-/* Pas de mode sombre : la maquette validée n'a qu'un visage, le clair.
-   Le jeton `devnet:mode` peut rester dans le stockage d'un ancien visiteur,
-   mais il ne change plus rien ici. */
-:root[data-mode="sombre"] .dn {
-  --canvas:#F6F5F3;--card:#FFFFFF;--raised:#EFEDE9;--sunk:#E8E5E0;--line:#E4E0DA;--line2:#CFC9C0;
-  --tx:#141210;--tx2:#4A4642;--tx3:#6A655F;
-  --p:#FF7A45;--onp:#241007;--ptx:#C2410C;--psoft:rgba(255,122,69,.14);
-  --c:#D61F4B;--ctx:#C81D46;--csoft:rgba(214,31,75,.09);
-  --a:#E09B00;--atx:#8F5600;--asoft:rgba(255,197,61,.2);
-  --g:#12A15A;--gtx:#0B7A43;--gsoft:rgba(18,161,90,.11);
-  --me:#FFE1D3;--metx:#1A0B05;--them:#FFFFFF;--glass:rgba(246,245,243,.84);
-  --code:#F6F9F8;--kw:#BE123C;--str:#A16207;--fn:#0369A1;--num:#C2410C;--com:#7A8B88;--ctxt:#17211F;
-}
+/* Le mode sombre a été réveillé (chantier 2) : `data-mode="sombre"` sur
+   <html> active les jetons sombres de `dn.css` ; l'ancienne neutralisation
+   qui repeignait le clair par-dessus a été retirée. */
 
 /* Libellés de la barre basse : la maquette les pose à 11,5 px ; le contrat
    d'expérience exige 12 px minimum partout. 12 px tient dans les 54 px

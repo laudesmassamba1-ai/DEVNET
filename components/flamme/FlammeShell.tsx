@@ -2,11 +2,25 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Avatar } from "@/components/Avatar";
 import { FxIcon, type FxIconName } from "@/components/flamme/FxIcon";
 import { haptic } from "@/lib/haptics";
 import type { User } from "@/lib/types";
+
+/** Le mode sombre vit dans `devnet:mode` ; le script d'avant peinture du
+ *  layout le repose sur <html> avant la première peinture. */
+export const MODE_KEY = "devnet:mode";
+export const MODE_EVENT = "devnet:mode";
+
+function subscribeMode(onChange: () => void): () => void {
+  window.addEventListener(MODE_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(MODE_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
 
 /**
  * La coque du thème « flamme » : le balisage de la maquette validée
@@ -105,7 +119,26 @@ export function FlammeShell({
 }) {
   void tabsSlot;
   const pathname = usePathname();
-  // Pas de mode sombre : la maquette validée n'a qu'un visage, le clair.
+  /* Mode sombre (chantier 2) : la maquette vit dans les deux visages —
+     `data-mode="sombre"` sur <html> bascule tous les jetons flamme. Le
+     choix vit dans `localStorage` (`devnet:mode`) ; le script d'avant
+     peinture du layout le repose avant la première peinture, donc aucun
+     clignotement. */
+  const dark = useSyncExternalStore(
+    subscribeMode,
+    () => document.documentElement.dataset.mode === "sombre",
+    () => false,
+  );
+  const setDarkMode = (on: boolean) => {
+    if (on) document.documentElement.dataset.mode = "sombre";
+    else delete document.documentElement.dataset.mode;
+    try {
+      localStorage.setItem(MODE_KEY, on ? "sombre" : "clair");
+    } catch {
+      /* stockage indisponible : le choix tient pour la session. */
+    }
+    window.dispatchEvent(new Event(MODE_EVENT));
+  };
   const counts = { message: unread.message, notification: unread.total };
   const home = pathname === "/feed";
   /* Les deux écrans qui portent leur propre colonne (liste + volet) comme
@@ -158,6 +191,15 @@ export function FlammeShell({
                   <b>{profile.prenom || profile.pseudo}</b>
                   <div className="meta">@{profile.pseudo}</div>
                 </div>
+                <button
+                  type="button"
+                  className="ib dn-theme-toggle"
+                  aria-label={dark ? "Revenir au thème clair" : "Passer au thème sombre"}
+                  aria-pressed={dark}
+                  onClick={() => setDarkMode(!dark)}
+                >
+                  <FxIcon name={dark ? "sun" : "moon"} size={20} />
+                </button>
                 <Link href="/settings" className="ib" aria-label="Réglages">
                   <FxIcon name="settings" size={20} />
                 </Link>
