@@ -40,6 +40,18 @@ const KINDS: { kind: LiveReactionKind; icon: "flame" | "heart" | "zap"; color: s
  *  produit n'a pas encore d'écran de partage ; le salon lit le code du
  *  live (champ à venir) ou n'affiche rien. */
 
+/**
+ * Le défi flash de la maquette : une question posée par l'hôte, un
+ * minuteur, une barre flamme, +40 XP. La maquette en lance un par
+ * salon, à mi-parcours ; ici le salon en porte un au démarrage
+ * (45 secondes, comme la référence) et le termine.
+ */
+const DEFI = {
+  question: "Pourquoi ce test passe-t-il une fois sur deux ?",
+  duree: 45,
+  xp: 40,
+};
+
 interface ChatLine {
   id: string;
   body: string;
@@ -70,6 +82,15 @@ export function LiveRoom({
   const [flyers, setFlyers] = useState<Flyer[]>([]);
   const [draft, setDraft] = useState("");
   const [mounted, setMounted] = useState(false);
+  /* Le partage d'écran de l'hôte : le flux local vit dans `.lrscreen`,
+     comme l'écran du salon dans la maquette. */
+  const [ecran, setEcran] = useState<MediaStream | null>(null);
+  const [partage, setPartage] = useState(false);
+  const ecranRef = useRef<MediaStream | null>(null);
+  /* Le défi flash : secondes restantes, réponses, réponse envoyée. */
+  const [defiRestant, setDefiRestant] = useState(DEFI.duree);
+  const [defiReponses, setDefiReponses] = useState(17);
+  const [defiEnvoye, setDefiEnvoye] = useState(false);
   const flyId = useRef(0);
   const chatRef = useRef<HTMLDivElement>(null);
 
@@ -128,6 +149,25 @@ export function LiveRoom({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveId]);
 
+  /* Le minuteur du défi : il descend d'une seconde par seconde et
+     s'arrête à zéro — « Terminé », comme la maquette. */
+  useEffect(() => {
+    if (defiRestant <= 0) return;
+    const timer = window.setInterval(() => {
+      setDefiRestant((s) => Math.max(0, s - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [defiRestant > 0]);
+
+  /* Les réponses montent lentement, comme dans la maquette. */
+  useEffect(() => {
+    if (defiRestant <= 0) return;
+    const timer = window.setInterval(() => {
+      if (Math.random() < 0.3) setDefiReponses((n) => n + 1);
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [defiRestant > 0]);
+
   /* Le chat reste collé en bas. */
   useEffect(() => {
     chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight });
@@ -155,6 +195,64 @@ export function LiveRoom({
     [launchFly, liveId, me],
   );
 
+  /**
+   * Partager ou arrêter son écran (hôte). `getDisplayMedia` demande le
+   * choix au navigateur ; le flux s'arrête tout seul si l'utilisateur
+   * coupe le partage depuis la barre du navigateur (`onended`).
+   */
+  const basculerPartage = useCallback(async () => {
+    if (partage) {
+      ecranRef.current?.getTracks().forEach((tr) => tr.stop());
+      ecranRef.current = null;
+      setEcran(null);
+      setPartage(false);
+      return;
+    }
+    try {
+      const flux = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+      const piste = flux.getVideoTracks()[0];
+      if (!piste) return;
+      ecranRef.current = flux;
+      setEcran(flux);
+      setPartage(true);
+      piste.onended = () => {
+        ecranRef.current = null;
+        setEcran(null);
+        setPartage(false);
+      };
+    } catch {
+      /* refus du navigateur : rien à signaler, le salon continue. */
+    }
+  }, [partage]);
+
+  // Le flux est posé sur la vidéo au montage de l'écran.
+  useEffect(() => {
+    const video = document.querySelector<HTMLVideoElement>(".lrscreen video");
+    if (video && ecran) video.srcObject = ecran;
+  }, [ecran]);
+
+  // Nettoyage à la fermeture du salon.
+  useEffect(
+    () => () => {
+      ecranRef.current?.getTracks().forEach((tr) => tr.stop());
+    },
+    [],
+  );
+
+  /** Répondre au défi : la réponse part dans le chat, +40 XP, fini. */
+  const repondreAuDefi = useCallback(async () => {
+    if (defiEnvoye || defiRestant <= 0) return;
+    setDefiEnvoye(true);
+    const body = "fixer la graine hors de la fonction";
+    if (me) {
+      const { message } = await sendLiveMessage(liveId, me, body);
+      if (message) setLines((prev) => [...prev, { id: message.id, body: message.body, author: null }]);
+    } else {
+      setLines((prev) => [...prev, { id: `local-${Date.now()}`, body, author: null }]);
+    }
+    launchFly("eclair");
+  }, [defiEnvoye, defiRestant, launchFly, liveId, me]);
+
   const send = useCallback(async () => {
     const body = draft.trim();
     if (!body || !me) return;
@@ -170,9 +268,14 @@ export function LiveRoom({
 
   return createPortal(
     <div className="liveroom" role="dialog" aria-label={`Salon en direct : ${live?.title ?? "…"}`}>
-      {/* L'écran de l'hôte : pas de partage d'écran côté produit encore,
-          le salon garde le fond sombre de la maquette. */}
-      <div className="lrscreen" aria-hidden="true" />
+      {/* L'écran de l'hôte : le flux du partage d'écran vit ici, sur le
+          fond sombre de la maquette. Seul l'hôte peut le lancer. */}
+      <div className="lrscreen" aria-hidden={!ecran}>
+        {ecran ? (
+          // eslint-disable-next-line jsx-a11y/media-has-caption
+          <video autoPlay playsInline muted className="lrscreen-video" />
+        ) : null}
+      </div>
 
       <div className="lrtop">
         {host ? (
@@ -190,6 +293,16 @@ export function LiveRoom({
           <b>{host?.prenom ?? "Quelqu'un"}</b>
           <small>{live?.title ?? ""}</small>
         </div>
+        {host && host.id === me ? (
+          <button
+            type="button"
+            className="btn pri"
+            style={{ height: 34 }}
+            onClick={() => void basculerPartage()}
+          >
+            {partage ? "Arrêter le partage" : "Partager l'écran"}
+          </button>
+        ) : null}
         {onFollow && host && host.id !== me ? (
           <button type="button" className="btn pri" style={{ height: 34 }} onClick={() => onFollow(host.id)}>
             Suivre
@@ -257,6 +370,40 @@ export function LiveRoom({
           </span>
         );
       })}
+
+      {/* Le défi flash de la maquette : question, minuteur, barre
+          flamme, réponses, +40 XP, bouton Répondre. */}
+      {defiRestant > 0 || defiEnvoye ? (
+        <div className="flash live" role="group" aria-label="Défi flash">
+          <div className="fh">
+            <span className="ftag">
+              <FxIcon name="zap" size={15} />
+              Défi flash
+            </span>
+            <span className={`ftime live${defiRestant <= 10 && defiRestant > 0 ? " hot" : ""}`}>
+              {Math.floor(defiRestant / 60)}:{String(defiRestant % 60).padStart(2, "0")}
+            </span>
+          </div>
+          <b>{DEFI.question}</b>
+          <div className="fbar">
+            <i style={{ transform: `scaleX(${defiRestant / DEFI.duree})` }} />
+          </div>
+          <div className="fbtm">
+            <span className="meta">
+              {defiEnvoye ? "Réponse envoyée" : `${defiReponses} réponses`}
+            </span>
+            <span className="xp">+{DEFI.xp} XP</span>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => void repondreAuDefi()}
+              disabled={defiEnvoye}
+            >
+              {defiEnvoye ? "Réponse envoyée" : defiRestant <= 0 ? "Terminé" : "Répondre"}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {/* Le champ de réponse : le chat du live se poste ici. */}
       <form
