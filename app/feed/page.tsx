@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
@@ -728,6 +728,31 @@ function FeedScreen() {
     setStories(s);
     setLives(l);
   }, []);
+
+  /* Les strates epinglees du fil (carte de niveau, barre des sections,
+     * barre d'ecriture) s'empilent sous l'en-tete de coque. Leurs
+     * decalages dependent du contenu (la carte de niveau change de
+     * hauteur avec la progression) : on les mesure au lieu de les
+     * deviner, et on les pose en variables que le CSS lit. */
+  useLayoutEffect(() => {
+    if (!flamme) return;
+    const root = document.querySelector<HTMLElement>(".dn");
+    const carte = document.querySelector<HTMLElement>(".dn .fl-prog");
+    const tabs = document.querySelector<HTMLElement>(".dn .da-tabs");
+    if (!root || !carte || !tabs) return;
+    const mesurer = () => {
+      const hautHdr = 56;
+      const hCarte = carte.getBoundingClientRect().height;
+      const hTabs = tabs.getBoundingClientRect().height;
+      root.style.setProperty("--dn-pin-tabs", `${hautHdr + hCarte}px`);
+      root.style.setProperty("--dn-pin-compose", `${hautHdr + hCarte + hTabs}px`);
+    };
+    mesurer();
+    const ro = new ResizeObserver(mesurer);
+    ro.observe(carte);
+    ro.observe(tabs);
+    return () => ro.disconnect();
+  }, [flamme, progress]);
 
   useEffect(() => {
     let alive = true;
@@ -1560,7 +1585,52 @@ function FeedScreen() {
           <FeedHero />
         )}
 
-        {/* Flamme : les stories d'abord, puis la progression — l'ordre du
+
+       {/* Le niveau 2 est l'en-tête de la liste, pas une seconde barre de
+           navigation : il se pose sous la tête, sur la mesure. Les deux
+           thèmes portent les mêmes sections — Mixte, Populaire, Suivis,
+           Récents — pour que le fil se lise et se partage pareil. */}
+        {/* La carte de niveau avec les flammes, epinglee en tete du fil
+            (demande du 23/12) : elle precede la barre des sections et la
+            barre d'ecriture, qui restent visibles au defilement. */}
+<FeedProgress profile={profile} progress={progress} challenges={challenges} />
+<LevelCelebration xp={progress?.stats.xp} />
+
+       <DaTabs node={destinationActive(pathname)} />
+
+        {/* L'action d'écriture est une ligne, pas un bouton flottant : on
+            voit à quoi on écrit, et le geste reste à la même place sur
+            téléphone comme sur bureau. L'ancienne interface n'avait pas
+            cette ligne : la plume de l'en-tête suffisait. */}
+        {!classique && <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Écrire une publication"
+          className="da-compose"
+        >
+          <span className="da-compose__avatar" aria-hidden="true">
+            <Avatar
+              handle={profile?.pseudo}
+              name={profile?.prenom}
+              src={profile?.avatar_url}
+              color={profile?.avatar_color}
+              className="size-full border-0"
+            />
+          </span>
+          <span className="da-compose__hint">
+            {flamme ? `Quoi de neuf${profile?.prenom ? `, ${profile.prenom}` : ""} ?` : "Publier une publication…"}
+          </span>
+          {flamme ? (
+            <span className="fx-btn fx-btn--pri fx-compose__go" aria-hidden="true">Publier</span>
+          ) : (
+            <span className="da-compose__go" aria-hidden="true">
+              <Icon name="edit" size={14} strokeWidth={1.8} />
+              <span>Écrire</span>
+            </span>
+          )}
+        </button>}
+
+                {/* Flamme : les stories d'abord, puis la progression — l'ordre du
             prototype. Le rail plus bas ne s'affiche alors pas une
             seconde fois. */}
         {flamme && (
@@ -1611,48 +1681,8 @@ function FeedScreen() {
                 ))}
               </div>
             ) : null}
-            <FeedProgress profile={profile} progress={progress} challenges={challenges} />
-            <LevelCelebration xp={progress?.stats.xp} />
           </>
         )}
-
-       {/* Le niveau 2 est l'en-tête de la liste, pas une seconde barre de
-           navigation : il se pose sous la tête, sur la mesure. Les deux
-           thèmes portent les mêmes sections — Mixte, Populaire, Suivis,
-           Récents — pour que le fil se lise et se partage pareil. */}
-       <DaTabs node={destinationActive(pathname)} />
-
-        {/* L'action d'écriture est une ligne, pas un bouton flottant : on
-            voit à quoi on écrit, et le geste reste à la même place sur
-            téléphone comme sur bureau. L'ancienne interface n'avait pas
-            cette ligne : la plume de l'en-tête suffisait. */}
-        {!classique && <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Écrire une publication"
-          className="da-compose"
-        >
-          <span className="da-compose__avatar" aria-hidden="true">
-            <Avatar
-              handle={profile?.pseudo}
-              name={profile?.prenom}
-              src={profile?.avatar_url}
-              color={profile?.avatar_color}
-              className="size-full border-0"
-            />
-          </span>
-          <span className="da-compose__hint">
-            {flamme ? `Quoi de neuf${profile?.prenom ? `, ${profile.prenom}` : ""} ?` : "Publier une publication…"}
-          </span>
-          {flamme ? (
-            <span className="fx-btn fx-btn--pri fx-compose__go" aria-hidden="true">Publier</span>
-          ) : (
-            <span className="da-compose__go" aria-hidden="true">
-              <Icon name="edit" size={14} strokeWidth={1.8} />
-              <span>Écrire</span>
-            </span>
-          )}
-        </button>}
 
         {/* Le rail des statuts est la seule rangée de personnes du fil :
             les cercles ouvrent la série de chacun, et le cercle personnel
@@ -1822,6 +1852,7 @@ function FeedScreen() {
             </div>
           </Motion>
         )}
+
 
       <PostOwnerTools actions={postActions} />
         </div>

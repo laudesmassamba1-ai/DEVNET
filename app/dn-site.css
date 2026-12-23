@@ -831,3 +831,42 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
   object-fit: contain;
   background: #08080A;
 }
+
+/* ── Le haut du fil epingle (demande du 23/12) ──────────────────────
+   La carte de niveau (FeedProgress), la barre des sections (Pour toi…)
+   et la barre « Quoi de neuf ? » restent visibles en tete pendant le
+   defilement, comme epinglees sous l'en-tete translucide de la coque
+   (56 px de haut). Les stories et les lives vivent, eux, juste sous la
+   barre d'ecriture : ils defilent avec le fil. */
+/* Les strates s'empilent sous l'en-tete de coque (56 px). Les décalages
+   viennent de variables posées par le feed (`--dn-pin-tabs`,
+   `--dn-pin-compose`) : mesurer une carte vivante au doxit, c'est la
+   facon de la casser au premier changement de contenu. */
+.dn .da-tabs {
+  position: sticky;
+  top: var(--dn-pin-tabs, 56px);
+  z-index: 4;
+  background: var(--canvas);
+  padding-top: 6px;
+}
+.dn .da-compose {
+  position: sticky;
+  top: var(--dn-pin-compose, 106px);
+  z-index: 4;
+  margin-top: 0;
+  box-shadow: 0 6px 14px rgb(20 18 16 / 0.06);
+}
+/* En mode sombre, l'ombre portee serait une tache : le filet suffit. */
+:root[data-mode="sombre"] .dn .da-compose { box-shadow: none; }
+
+/* La carte de niveau (fl-prog) rejoint l'en-tete epingle : elle passe
+   au-dessus de la barre des sections, qui passe au-dessus de la barre
+   d'ecriture. Chaque strate garde son fond, donc aucune ne transparaît
+   a travers l'autre. */
+.dn .fl-prog {
+  position: sticky;
+  top: 56px;
+  z-index: 6;
+}
+/* L'en-tete de la coque (hdr) passe au-dessus de tout. */
+.dn .hdr { z-index: 8; }
