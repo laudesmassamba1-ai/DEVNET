@@ -347,3 +347,23 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
 /* Les rangées d'onglets qui défilent (notifications, explorer) ne
    doivent jamais masquer la barre basse : marge basse reservee. */
 .dn .tags { padding-bottom: 24px; }
+
+/* Refonte calquee sur la maquette, passe 1 : le rail stories porte le
+   flamme anime de la maquette. La regle de dn.css (.ring:not(.seen)...)
+   posait un fond conique plein qui masquait l'avatar ; dans la maquette
+   le flamme est un anneau. On le garde en anneau, anime. */
+.dn .dn-stories .ring:not(.seen):not(.me):not(.lv) {
+  background: none;
+  box-shadow: none;
+  border: 2.5px solid transparent;
+  background-image: linear-gradient(var(--card), var(--card)), var(--flame);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+}
+.dn .dn-stories .ring:not(.seen):not(.me):not(.lv) > * { border-radius: 50%; }
+
+/* Le flamme anime de la maquette tourne sur --ang (propriété enregistrée). 
+   cette registration, le navigateur ne connait pas la variable et
+   l'anneau reste fige. dn.css la declare deja pour .dn ; on la re-declare
+   au cas ou la couche serait perdue. */
+@property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
