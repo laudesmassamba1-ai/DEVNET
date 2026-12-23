@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+
+<html lang="fr"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>DevNet — Accueil</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-dim": "#dbdad8",
+            "outline-variant": "#dfc0b5",
+            "surface-container-high": "#e9e8e6",
+            "surface-container-highest": "#e3e2e0",
+            "on-error-container": "#93000a",
+            "on-background": "#1a1c1b",
+            "on-secondary": "#ffffff",
+            "surface-container-low": "#f4f3f1",
+            "on-secondary-container": "#745e53",
+            "secondary": "#6f5a4f",
+            "on-tertiary-fixed-variant": "#004f56",
+            "on-primary-container": "#672000",
+            "tertiary-container": "#00b2c2",
+            "inverse-surface": "#2f3130",
+            "surface-variant": "#e3e2e0",
+            "inverse-on-surface": "#f1f1ef",
+            "surface-container": "#efeeec",
+            "on-primary-fixed": "#380d00",
+            "on-tertiary": "#ffffff",
+            "outline": "#8b7168",
+            "surface-bright": "#faf9f7",
+            "on-tertiary-fixed": "#001f23",
+            "primary-container": "#ff7a45",
+            "background": "#faf9f7",
+            "primary-fixed-dim": "#ffb59a",
+            "inverse-primary": "#ffb59a",
+            "on-surface-variant": "#58423a",
+            "secondary-container": "#f7dacc",
+            "tertiary-fixed-dim": "#4fd8e9",
+            "surface": "#faf9f7",
+            "secondary-fixed-dim": "#ddc1b3",
+            "tertiary": "#006972",
+            "error-container": "#ffdad6",
+            "error": "#ba1a1a",
+            "primary": "#a73a05",
+            "primary-fixed": "#ffdbcf",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed-variant": "#564238",
+            "surface-tint": "#a73a05",
+            "on-primary-fixed-variant": "#802900",
+            "on-surface": "#1a1c1b",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-fixed": "#8ff1ff",
+            "on-secondary-fixed": "#271810",
+            "on-error": "#ffffff",
+            "on-tertiary-container": "#003f45",
+            "secondary-fixed": "#fadccf"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "space-xl": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.25rem"
+          },
+          "fontFamily": {
+            "body-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "title-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "title-lg": ["17px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-lg": ["14px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "title-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #F6F5F3;
+      color: #1a1c1b;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-display {
+      font-family: 'Bricolage Grotesque', sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes flame-spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .story-ring-unseen {
+      position: relative;
+      padding: 2.5px;
+      border-radius: 9999px;
+      background: conic-gradient(from 0deg, #FF7A45, #FF3D7F, #FFC53D, #FF7A45);
+    }
+    .story-ring-unseen::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: conic-gradient(from 0deg, #FF7A45, #FF3D7F, #FFC53D, #FF7A45);
+      animation: flame-spin 4s linear infinite;
+      z-index: 0;
+    }
+    .story-ring-unseen > div {
+      position: relative;
+      z-index: 1;
+    }
+    .story-ring-seen {
+      padding: 2.5px;
+      border-radius: 9999px;
+      border: 1.5px solid #CFC9C0;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen pb-28">
+<div class="max-w-md mx-auto min-h-screen flex flex-col">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 bg-surface/95 backdrop-blur-none flex justify-between items-center w-full px-4 py-3">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-[11px] bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[22px]" data-icon="terminal">terminal</span>
+</div>
+<h1 class="font-display font-extrabold text-[26px] leading-[32px] tracking-tight text-on-surface">Accueil</h1>
+</div>
+<div class="flex items-center gap-3">
+<button aria-label="Notifications" class="relative w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[24px]" data-icon="notifications">notifications</span>
+<span class="absolute top-2 right-2.5 w-2.5 h-2.5 rounded-full bg-[#D61F4B] ring-2 ring-surface"></span>
+</button>
+<a class="w-9 h-9 rounded-full overflow-hidden border border-outline-variant shrink-0 active:scale-95 transition-all duration-150" href="#profil">
+<img class="w-full h-full object-cover" data-alt="Portrait editorial d'un développeur logiciel souriant dans un studio lumineux aux tons chauds papier #F6F5F3, éclairage naturel doux, style minimaliste et chaleureux avec une touche d'orange corail #FF7A45 en arrière-plan." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCILixR0A8dNiuP-DYUXiMkM8PtuCnFQ577bZr8mIXHwvPR1qGER7XIz6ggo2qNOLRe7Mi-PN1Zd_lAqu96JyoHAkwX8gxLHTwC_NDRw9U4stHfgUNcpTqGAk-ArgI_b0HHJypGD0vNrv3zHoX1GIF8-xHSeG7A-uf-o_Q2Kw_Md4xSwKQUTQZ7kXCRs81jtPrsuBjeYS8AGCaTG4r5z25p2H6HNioB1K5nOqCRHVzPyIchN-48pgub4JZ2s79WrQ"/>
+</a>
+</div>
+</header>
+<!-- Stories Rail -->
+<section aria-label="Stories des développeurs" class="px-4 pt-1 pb-4">
+<div class="flex items-center gap-4 overflow-x-auto no-scrollbar py-1">
+<!-- Story 1: Aminata (Unseen) -->
+<button class="flex flex-col items-center gap-1.5 shrink-0 group active:scale-95 transition-all duration-150" type="button">
+<div class="story-ring-unseen">
+<div class="w-16 h-16 rounded-full bg-surface-container-lowest p-[2px]">
+<img class="w-full h-full rounded-full object-cover" data-alt="Portrait lumineux d'une ingénieure logiciel nommée Aminata, regard confiant, fond studio papier chaud #F6F5F3 avec lumière douce naturelle, esthétique éditoriale minimaliste et chaleureuse." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCsv-tiPWtOJF5uzFn2YDCV0V-tyFcgtJAOQipZ54ZTLLvwtFHrGKKgom-iiNLi5eax913DfcJE55Gvk2AHOvva9_NOe3305YZrbGoA83pN8VRMT4Om7pxPp7jSuo9jNKz67bzBlxo3pcFD4eVVyTCRsQheOoz6OtMsdsI8fgr5MEJHYZRrcjddLyCNrwwUdi7dtxFbCG0WyiyH-IzOWW5uv9qoUr4GP_f8y2i9de8mVQCvc97EuWQmWB_kGdAYgw"/>
+</div>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Aminata</span>
+</button>
+<!-- Story 2: Lucas (Unseen) -->
+<button class="flex flex-col items-center gap-1.5 shrink-0 group active:scale-95 transition-all duration-150" type="button">
+<div class="story-ring-unseen">
+<div class="w-16 h-16 rounded-full bg-surface-container-lowest p-[2px]">
+<img class="w-full h-full rounded-full object-cover" data-alt="Portrait éditorial d'un développeur nommé Lucas portant des lunettes fines, éclairage doux sur fond neutre chaud #F6F5F3, style minimaliste et moderne." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCRImpNeEPTckxF8yv7tYo90gtoNvOQyi_n8_X5iWHWxtnWwkB2BW2HYVWpqfPW6bw3uJa_N5utLzHizAnWfgMG72kP288UqdWDoV19doaXLXjjYcLZMCNgGKf4Ez_IFMOs7NyHY4GQbL1quvxPHB4Dn1JXyHgqxx3og4Lzm5GIAsXmi8RJnnzxEvrZLKMcetovrhHW1dC4Dt-8qcAs2Ch4Hulw68dzPg5_zKGXqfuzbAmsB3II4R1OxrVARDL1uQ"/>
+</div>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Lucas</span>
+</button>
+<!-- Story 3: Youssef (Unseen) -->
+<button class="flex flex-col items-center gap-1.5 shrink-0 group active:scale-95 transition-all duration-150" type="button">
+<div class="story-ring-unseen">
+<div class="w-16 h-16 rounded-full bg-surface-container-lowest p-[2px]">
+<img class="w-full h-full rounded-full object-cover" data-alt="Portrait d'un architecte cloud nommé Youssef dans un bureau épuré, lumière du jour douce, palette chaude papier #F6F5F3 et accents subtils, rendu photographique net." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDfbwgYjffYG05dZhielut1JQ30H8ESsxwCpVmkBer5RKpJ9uu7f-hBUrPv2N1_HZDrAY-wsDSQFQPP_pmpeRTpe2KAIvlQP2U2rKNzpWLbjVOqjSFh7zPcooCJ_tjw6VWeBX9w6xBaZacDggX_N5RU1r1o5Vt-yeKiquVyAC0GMK9nuNCos38jpyvENGrZtS6HpZ0jVu8T6zZXBhNathzWkHGyI1l-Tk42b6NKs40-eY0HPR5s-UHmjJpAURkSVQ"/>
+</div>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Youssef</span>
+</button>
+<!-- Story 4: Chloé (Seen) -->
+<button class="flex flex-col items-center gap-1.5 shrink-0 group active:scale-95 transition-all duration-150" type="button">
+<div class="story-ring-seen">
+<div class="w-16 h-16 rounded-full bg-surface-container-lowest p-[2px]">
+<img class="w-full h-full rounded-full object-cover opacity-90" data-alt="Portrait d'une développeuse front-end nommée Chloé souriante, lumière naturelle douce, arrière-plan minimaliste ton papier chaud #F6F5F3, esthétique soignée et sereine." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAcxsb0wqfURXslkTAU72OjmJEkN4mBuJMshYBjfWFDhD_mH-WmLgqjhX43jvmxR7gwrcS6R-NGt2IwTxXimpQDmncBHgEzt8Nm5N0SzqOa32Ohp3s2qper1h3KE6aBMUJyO4b_oQ5qn7pLVvwojhK47KLnVVrAuAi0IVsQ3fuhf4H9ZD6csVdPdfYlKBnup0yvHbxxKF0kgsYNH4tHn_5yLo68xNKakBPw2UXBI9SQ6RrKB-ImSmFWgW6sOrSYCQ"/>
+</div>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant">Chloé</span>
+</button>
+<!-- Story 5: Tariq (Seen) -->
+<button class="flex flex-col items-center gap-1.5 shrink-0 group active:scale-95 transition-all duration-150" type="button">
+<div class="story-ring-seen">
+<div class="w-16 h-16 rounded-full bg-surface-container-lowest p-[2px]">
+<img class="w-full h-full rounded-full object-cover opacity-90" data-alt="Portrait sobre d'un ingénieur systèmes nommé Tariq, éclairage studio doux, fond chaud #F6F5F3, esthétique éditoriale minimaliste pour réseau social technique." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDfkzJBTtO-aaggBm8di678WBQ49fdUu58NYMC6cEA4yo6Pw_S9XH71djCL1ksAyekTJkD2pl1L_k6xdStx_45NLA5wR-zFAxWjWXUuFUjkxnM3LuYoNdyMqQ92BU5cZgU0Tt4UNoIwmEGrRnoa_cRhbLekmMCtywMJnpI5g3vwtua8b7Yxm7EfH8MPCFuzBfhdGljTaEeBiuZ82A9nrq-u94_0VxbSxO8yX14yqV2O5ZmYydOiOlV-_qFEo2Pfjg"/>
+</div>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant">Tariq</span>
+</button>
+</div>
+</section>
+<!-- Main Feed -->
+<main class="px-4 flex flex-col gap-4">
+<!-- Post Card 1: Koffi -->
+<article class="bg-surface-container-lowest rounded-[22px] border border-[#E4E0DA] p-5 flex flex-col gap-3.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary font-title-md text-title-md shrink-0">
+              K
+            </div>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface leading-tight">Koffi</span>
+<span class="font-body-sm text-body-sm text-[#6A655F]">@koffi · 3 oct</span>
+</div>
+</div>
+<button aria-label="Options de la publication" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="more_horiz">more_horiz</span>
+</button>
+</div>
+<p class="font-body-md text-body-md text-on-surface leading-[23px]">
+          Après 4 heures à traquer une fuite mémoire en production sur notre worker Node.js, le coupable était un simple écouteur d'événements <code class="px-1.5 py-0.5 rounded bg-surface-container text-primary font-label-md text-[13px]">resize</code> jamais détaché lors du démontage du composant. Toujours profiler les snapshots heap avant de blâmer le garbage collector.
+        </p>
+<div class="flex flex-wrap gap-2">
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-[#EFEDE9] text-[#C2410C] font-label-md text-label-md">
+            #debogage
+          </span>
+</div>
+<!-- Semantic Action Bar (Each button strictly single flat color) -->
+<div class="pt-1 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<!-- Vote: Orange #FF7A45 -->
+<button class="flex items-center gap-1.5 text-[#FF7A45] hover:opacity-80 active:scale-95 transition-all duration-150" onclick="toggleVote(this)" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="arrow_upward">arrow_upward</span>
+<span class="font-label-lg text-label-lg" data-count="42">42</span>
+</button>
+<!-- Comments: Crimson #D61F4B -->
+<button class="flex items-center gap-1.5 text-[#D61F4B] hover:opacity-80 active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="chat_bubble">chat_bubble</span>
+<span class="font-label-lg text-label-lg">14</span>
+</button>
+<!-- Repost: Green #12A15A -->
+<button class="flex items-center gap-1.5 text-[#12A15A] hover:opacity-80 active:scale-95 transition-all duration-150" onclick="toggleRepost(this)" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="repeat">repeat</span>
+<span class="font-label-lg text-label-lg" data-count="8">8</span>
+</button>
+</div>
+<!-- Bookmark: Amber #E09B00 -->
+<button aria-label="Enregistrer" class="flex items-center justify-center text-[#E09B00] hover:opacity-80 active:scale-95 transition-all duration-150" onclick="toggleBookmark(this)" type="button">
+<span class="material-symbols-outlined text-[21px]" data-icon="bookmark">bookmark</span>
+</button>
+</div>
+</article>
+<!-- Post Card 2: Claire -->
+<article class="bg-surface-container-lowest rounded-[22px] border border-[#E4E0DA] p-5 flex flex-col gap-3.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<img class="w-10 h-10 rounded-full object-cover border border-outline-variant shrink-0" data-alt="Portrait d'une architecte logicielle nommée Claire, regard attentif, lumière naturelle douce sur fond neutre chaud #F6F5F3, esthétique éditoriale minimaliste." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA9IBUQCScCCOzBOIKMPzrSH4bLGWvvqqz3oHGvUH7yCzyTxZMcxAvs8bAGBWh2aiXkla2OZik0ut0xJWIpLFPPbH1tsr0xHUOMLJbER7MSnyHOD5Ln9e8CgO-ZtzLrAhX_AKhvqIfU19VvU8X1V_DGirHZudc4B2QKC8J1dEjzx71eUum4Pn93KOyNND4_Np6xNwPX3tfD2wIjl8D_taoBKKriX4kqx_J-TQN1wEszAwOF-9p4if5BE0sdrJ_Qzw"/>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface leading-tight">Claire</span>
+<span class="font-body-sm text-body-sm text-[#6A655F]">@claire_arch · 3 oct</span>
+</div>
+</div>
+<button aria-label="Options de la publication" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="more_horiz">more_horiz</span>
+</button>
+</div>
+<p class="font-body-md text-body-md text-on-surface leading-[23px]">
+          Retour d'expérience sur notre migration vers une architecture modulaire en Rust : diviser le monolithe en crates métier bien isolés a réduit nos temps de compilation CI de 42 % dès la première semaine.
+        </p>
+<div class="flex flex-wrap gap-2">
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-[#EFEDE9] text-[#C2410C] font-label-md text-label-md">
+            #architecture
+          </span>
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-[#EFEDE9] text-[#C2410C] font-label-md text-label-md">
+            #rust
+          </span>
+</div>
+<div class="pt-1 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<button class="flex items-center gap-1.5 text-[#FF7A45] hover:opacity-80 active:scale-95 transition-all duration-150" onclick="toggleVote(this)" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="arrow_upward">arrow_upward</span>
+<span class="font-label-lg text-label-lg" data-count="89">89</span>
+</button>
+<button class="flex items-center gap-1.5 text-[#D61F4B] hover:opacity-80 active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="chat_bubble">chat_bubble</span>
+<span class="font-label-lg text-label-lg">23</span>
+</button>
+<button class="flex items-center gap-1.5 text-[#12A15A] hover:opacity-80 active:scale-95 transition-all duration-150" onclick="toggleRepost(this)" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="repeat">repeat</span>
+<span class="font-label-lg text-label-lg" data-count="19">19</span>
+</button>
+</div>
+<button aria-label="Enregistrer" class="flex items-center justify-center text-[#E09B00] hover:opacity-80 active:scale-95 transition-all duration-150" onclick="toggleBookmark(this)" type="button">
+<span class="material-symbols-outlined text-[21px]" data-icon="bookmark">bookmark</span>
+</button>
+</div>
+</article>
+</main>
+</div>
+<!-- BottomNavBar (Floating Pill, 66px height, 26px radius) -->
+<nav aria-label="Navigation principale" class="fixed bottom-0 left-0 right-0 z-50 max-w-md mx-auto">
+<div class="mx-4 mb-4 h-[66px] rounded-[26px] bg-surface-container-lowest flex justify-around items-center px-3 py-2 shadow-sm">
+<!-- Accueil (Active) -->
+<a class="flex flex-col items-center justify-center gap-0.5 active:scale-98 transition-all duration-150" href="#accueil">
+<div class="bg-[#FFE1D3] text-[#FF7A45] rounded-full px-4 py-1 flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]" data-icon="home" data-weight="fill" style="font-variation-settings: 'FILL' 1;">home</span>
+</div>
+<span class="font-label-md text-[12px] leading-[14px] text-[#FF7A45] font-semibold">Accueil</span>
+</a>
+<!-- Explorer (Inactive) -->
+<a class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:text-on-surface active:scale-98 transition-all duration-150 px-3 py-1" href="#explorer">
+<span class="material-symbols-outlined text-[22px]" data-icon="explore">explore</span>
+<span class="font-label-md text-[12px] leading-[14px]">Explorer</span>
+</a>
+<!-- Salons (Inactive) -->
+<a class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:text-on-surface active:scale-98 transition-all duration-150 px-3 py-1" href="#salons">
+<span class="material-symbols-outlined text-[22px]" data-icon="forum">forum</span>
+<span class="font-label-md text-[12px] leading-[14px]">Salons</span>
+</a>
+<!-- Messages (Inactive) -->
+<a class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:text-on-surface active:scale-98 transition-all duration-150 px-3 py-1" href="#messages">
+<span class="material-symbols-outlined text-[22px]" data-icon="chat_bubble">chat_bubble</span>
+<span class="font-label-md text-[12px] leading-[14px]">Messages</span>
+</a>
+</div>
+</nav>
+<script>
+    function toggleVote(btn) {
+      const countEl = btn.querySelector('[data-count]');
+      const base = parseInt(countEl.getAttribute('data-count'), 10);
+      const isVoted = btn.dataset.voted === 'true';
+      btn.dataset.voted = isVoted ? 'false' : 'true';
+      countEl.textContent = isVoted ? base : base + 1;
+    }
+
+    function toggleRepost(btn) {
+      const countEl = btn.querySelector('[data-count]');
+      const base = parseInt(countEl.getAttribute('data-count'), 10);
+      const isReposted = btn.dataset.reposted === 'true';
+      btn.dataset.reposted = isReposted ? 'false' : 'true';
+      countEl.textContent = isReposted ? base : base + 1;
+    }
+
+    function toggleBookmark(btn) {
+      const icon = btn.querySelector('.material-symbols-outlined');
+      const isSaved = btn.dataset.saved === 'true';
+      btn.dataset.saved = isSaved ? 'false' : 'true';
+      icon.style.fontVariationSettings = isSaved ? "'FILL' 0" : "'FILL' 1";
+    }
+  </script>
+</body></html>

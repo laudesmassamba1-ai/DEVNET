@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+
+<html lang="fr"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>DevNet — Accueil</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed-variant": "#802900",
+            "error": "#ba1a1a",
+            "on-tertiary-fixed": "#001f23",
+            "surface-bright": "#faf9f7",
+            "primary-fixed-dim": "#ffb59a",
+            "background": "#faf9f7",
+            "tertiary": "#006972",
+            "inverse-surface": "#2f3130",
+            "on-primary": "#ffffff",
+            "secondary": "#6f5a4f",
+            "primary-fixed": "#ffdbcf",
+            "primary-container": "#ff7a45",
+            "on-secondary-container": "#745e53",
+            "outline": "#8b7168",
+            "error-container": "#ffdad6",
+            "tertiary-fixed": "#8ff1ff",
+            "on-tertiary-fixed-variant": "#004f56",
+            "surface-container-low": "#f4f3f1",
+            "on-tertiary": "#ffffff",
+            "surface-container": "#efeeec",
+            "surface-container-highest": "#e3e2e0",
+            "primary": "#a73a05",
+            "on-secondary": "#ffffff",
+            "tertiary-container": "#00b2c2",
+            "inverse-primary": "#ffb59a",
+            "on-surface-variant": "#58423a",
+            "tertiary-fixed-dim": "#4fd8e9",
+            "surface-container-lowest": "#ffffff",
+            "on-surface": "#1a1c1b",
+            "surface-container-high": "#e9e8e6",
+            "surface": "#faf9f7",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#380d00",
+            "on-tertiary-container": "#003f45",
+            "on-secondary-fixed": "#271810",
+            "secondary-fixed": "#fadccf",
+            "surface-tint": "#a73a05",
+            "surface-dim": "#dbdad8",
+            "outline-variant": "#dfc0b5",
+            "secondary-fixed-dim": "#ddc1b3",
+            "on-error-container": "#93000a",
+            "inverse-on-surface": "#f1f1ef",
+            "surface-variant": "#e3e2e0",
+            "on-background": "#1a1c1b",
+            "on-primary-container": "#672000",
+            "secondary-container": "#f7dacc",
+            "on-secondary-fixed-variant": "#564238"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "1rem",
+            "space-md": "1rem",
+            "space-xl": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.25rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Plus Jakarta Sans"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "title-md": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "title-lg": ["17px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "title-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface font-body-md antialiased min-h-screen pb-28">
+<div class="max-w-md mx-auto min-h-screen relative">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 bg-surface dark:bg-inverse-surface flex justify-between items-center w-full px-4 py-3">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[20px]">terminal</span>
+</div>
+<h1 class="text-headline-md font-headline-md font-extrabold text-on-surface dark:text-inverse-on-surface tracking-tight">Accueil</h1>
+</div>
+<div class="flex items-center gap-3">
+<button aria-label="Notifications" class="relative w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container transition-all duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-error"></span>
+</button>
+<img class="w-9 h-9 rounded-full object-cover border border-outline-variant" data-alt="Portrait éditorial chaleureux d'une développeuse française souriante dans un studio lumineux, lumière naturelle douce, arrière-plan papier chaud beige clair, style minimaliste et moderne." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAQZ1hUKXH2ukZbJ0z4QWy6bo3oBy_kQNIG_-DsH-It7hSNKk-fZiQozuYw8HCbNBQTJVHP2xgfVW_axDlPQ4oOsmEsZG5RNPOkPpF_dn-MrqTYcJphWzAbH1SL902CGGuDGWYrhWJ-rZBHYx9n6Y3ytFHLH4IcK9aVzgxTfY0QaDSuofB4Zl6wNkT_QbeTlYAAjoaQDA-Lionc8Xp_gN7uVmklq0tgoouJqIkHVOUnOadJHM5NDsafABi-GIgWWA"/>
+</div>
+</header>
+<!-- Stories Rail -->
+<section aria-label="Histoires des développeurs" class="px-4 pt-2 pb-4">
+<div class="flex items-start gap-4 overflow-x-auto no-scrollbar">
+<button class="flex flex-col items-center gap-1.5 shrink-0 group" type="button">
+<div class="w-16 h-16 rounded-full p-[2.5px] bg-gradient-to-tr from-primary-container via-error to-primary-fixed-dim">
+<div class="w-full h-full rounded-full p-[2px] bg-surface">
+<img class="w-full h-full rounded-full object-cover" data-alt="Portrait naturel d'Aminata, ingénieure logiciel, éclairage doux de matinée, arrière-plan neutre chaud beige, esthétique éditoriale épurée et chaleureuse." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCYkhzi9WTV5dWa7FpE8gT8ZOlXknvAeMSNwE614yiFTfNFYjMXAYOjXSHi10FRdtLYbaaZ84T5BlVIlniLA22XIGxmlPnPmv188Im48TbTZkRi7f8ye922IoJqJm216Mtg7YFHyPzIKoKpZAy71yyNIEt_lcGge6Sqv0AVi65qeKfpno88VqN8Jy2WBnFs3JflYsbVOUMvucktHVD-anXU8A3CXuIjzF3Z0nS3ffqbKtOv4jtjRxhOZoOP2-_XSg"/>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface">Aminata</span>
+</button>
+<button class="flex flex-col items-center gap-1.5 shrink-0 group" type="button">
+<div class="w-16 h-16 rounded-full p-[2.5px] bg-gradient-to-tr from-primary-container via-error to-primary-fixed-dim">
+<div class="w-full h-full rounded-full p-[2px] bg-surface">
+<img class="w-full h-full rounded-full object-cover" data-alt="Portrait de Lucas, architecte cloud, portant des lunettes fines, lumière naturelle douce, fond papier chaud minimaliste, ambiance calme et professionnelle." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCbJGzhLe7Dp2zVjg14efplO6wTrRFvWx74JwlZt_2EKVz14QnShMvnsls9Nbzudz0ffs0FYL3PzCkUUrguoMjLCcOKKFtnYtZtfh6ksDxabirZ4yuf_20U3Qcxcii7yYzbklxvuUrFT_L49SIgJTkVKJpUpE3HwQVxJfxni9L2pm2ycFwmT5WMQ8d1wzE-7AxB8GxlFyge_F27cjh91Smdc9HwuRieu-KhAttY4K9n-teq82ntpY3pKFfAJiNILw"/>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface">Lucas</span>
+</button>
+<button class="flex flex-col items-center gap-1.5 shrink-0 group" type="button">
+<div class="w-16 h-16 rounded-full p-[2.5px] bg-gradient-to-tr from-primary-container via-error to-primary-fixed-dim">
+<div class="w-full h-full rounded-full p-[2px] bg-surface">
+<img class="w-full h-full rounded-full object-cover" data-alt="Portrait de Youssef, développeur backend Rust, expression concentrée et bienveillante, lumière douce, arrière-plan beige chaud épuré." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDN6EfrITrIwaRdPMkRo0hMGf6q8e7L5ICfL-7BgC68dthuejzZN9XBZ4mHzf1lywImYH4UXgPFYfZ_P8z1DxOfWoYYqSesPrFMjYnSnrdSd2Bycp7QpbW04pGkYwjUkh_e8ieyAGCSL75KaAKdgymVTKuhh7H3AqNg1ct2zJS7zKcSuoacS5vvPvTg1kG5RKhX4_yys_BWAdozFLIXlFiCosks4GQGcjHmliKWTUByE9UE3kOppbQ-J-7qKflf4g"/>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface">Youssef</span>
+</button>
+<button class="flex flex-col items-center gap-1.5 shrink-0 group" type="button">
+<div class="w-16 h-16 rounded-full p-[2.5px] bg-surface-container-highest">
+<div class="w-full h-full rounded-full p-[2px] bg-surface">
+<img class="w-full h-full rounded-full object-cover" data-alt="Portrait de Chloé, design engineer, lumière naturelle douce, tons neutres papier chaud, esthétique éditoriale minimaliste et mature." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBWh0_2I962oz-F18hRmT9ssBl8ROEwDITSqLUL-FyPYtcDxd17Va1uPzsK5g81MJrtF0frSAyNPTC2ZMpKpIiBGcG0lKFI43M09_FPo8tWP_t5wEak_jcL-8NOu8GlDtarOcUJLRT9sw_ibvbJBtDlCfVsLaTkXIu1-eiLP6jCb0tAiG9YUUdjyFtmD14rWVTiN6vri6KsRXaOVO1NV-cFJbYzfcQN7Hm9v_dldm71O4W2JMTu9MHfbKpa5H98LA"/>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Chloé</span>
+</button>
+<button class="flex flex-col items-center gap-1.5 shrink-0 group" type="button">
+<div class="w-16 h-16 rounded-full p-[2.5px] bg-surface-container-highest">
+<div class="w-full h-full rounded-full p-[2px] bg-surface">
+<img class="w-full h-full rounded-full object-cover" data-alt="Portrait de Tariq, ingénieur systèmes distribués, lumière naturelle douce, fond beige papier chaud, style éditorial sobre et humain." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDGzih6sn8pA2oLuWmxDxS61MMkulhbP0xYtEelB4MRow5YRV3zTJt84Lwi0ubIBm_v6Fp_PQ0Lt-5hvTHRKzlZowO6v5ZdCpYp2ak2WioqCYUDuDiKdMGE5Q1rTh2UFHACN1aRpjfKJJyIBM9xe1z_cOdNL0IJQrLy9XlzVyMJxyC2F8O1w_4BAOALTZGlOBb0ub_AzGFpXM_jEW3UNXfvvgfPywWFazuqd6bwJQDmS5FklOSZOBrn6n3NxBc59w"/>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Tariq</span>
+</button>
+</div>
+</section>
+<!-- Main Feed -->
+<main class="px-4 space-y-4">
+<!-- Featured Post Card -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-[22px] p-5">
+<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<img class="w-10 h-10 rounded-full object-cover border border-outline-variant" data-alt="Portrait de Koffi, développeur senior, sourire discret, lumière douce de bureau, arrière-plan papier chaud beige clair, style éditorial." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAD8dpNgMfcp38v9cuJ8xrIBKNfieg-XyJXoeQenD6flfOUkYz5y2Guk6Gr0R2wIB3EV8jTmf_igZnDk4usA1lwHJCwsOdGGyKN7G5g9RZP-L20RdfgQ4zj300qOP7D3niLfCkn508SFAlCCa0SNUSZvk-AEl7SBYnClR5Og-HdiAhMN0xkdFELcMKDxrz0x62UtMydTpXUYrdxt7Uyy7h3IpuY3qSSXC0jXPjQNmlcvWI6HsBfebemOHxdanDhPA"/>
+<div>
+<h2 class="font-title-md text-title-md font-bold text-on-surface">Koffi</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">@koffi · 3 oct</p>
+</div>
+</div>
+<button aria-label="Options du message" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">more_horiz</span>
+</button>
+</div>
+<div class="mt-3.5 space-y-3">
+<p class="font-body-md text-body-md text-on-surface leading-relaxed">
+            Trois heures à traquer une fuite mémoire en production avant de réaliser qu'un simple écouteur d'événements n'était jamais détaché lors du démontage du composant. Toujours vérifier le cycle de vie avant d'incriminer le runtime.
+          </p>
+<div class="flex flex-wrap gap-2">
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container-low text-primary font-label-md text-label-md">
+              #debogage
+            </span>
+</div>
+</div>
+<!-- Semantic Action Bar -->
+<div class="mt-4 pt-3 border-t border-outline-variant flex items-center justify-between">
+<button class="flex items-center gap-1.5 text-primary-container font-label-lg text-label-lg hover:bg-surface-container-low px-2.5 py-1.5 rounded-xl transition-all duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">arrow_upward</span>
+<span>42</span>
+</button>
+<button class="flex items-center gap-1.5 text-error font-label-lg text-label-lg hover:bg-surface-container-low px-2.5 py-1.5 rounded-xl transition-all duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">chat_bubble</span>
+<span>14</span>
+</button>
+<button class="flex items-center gap-1.5 text-tertiary font-label-lg text-label-lg hover:bg-surface-container-low px-2.5 py-1.5 rounded-xl transition-all duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">repeat</span>
+<span>8</span>
+</button>
+<button aria-label="Enregistrer" class="flex items-center gap-1.5 text-on-primary-fixed-variant font-label-lg text-label-lg hover:bg-surface-container-low px-2.5 py-1.5 rounded-xl transition-all duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">bookmark</span>
+</button>
+</div>
+</article>
+<!-- Second Peeking Post Card -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-[22px] p-5">
+<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<img class="w-10 h-10 rounded-full object-cover border border-outline-variant" data-alt="Portrait de Claire, architecte logicielle, lumière naturelle douce, tons chauds minimalistes, style éditorial sobre." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA9oxfGfnX42UpSC-FPP_3DyqZA16Uphfhzv48Z7oJNNQwlUDun5RT-wSYYX8BCGnW54uliLfOnhHvkfvsDno3b8EX0RDX-jsSoQ42_E05wCgEocBjDZEg63IVvLaluT87_JkwvvPN17BR-sZIwcU4hhXmPYYVuYgOaI8QAKY81g3wfPB0YcuX84uCkBNAM2q2Ceh4H6_wIbCl4OrJmpgXUZX19m9DyYYOlBR3lvQQOS8ynlVgMXmgJeDxCY3qY6g"/>
+<div>
+<h2 class="font-title-md text-title-md font-bold text-on-surface">Claire</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">@claire_arch · 3 oct</p>
+</div>
+</div>
+<button aria-label="Options du message" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">more_horiz</span>
+</button>
+</div>
+<div class="mt-3.5 space-y-3">
+<p class="font-body-md text-body-md text-on-surface leading-relaxed">
+            Retour d'expérience sur la migration de notre monolithe vers des services modulaires avec PostgreSQL : la simplicité opérationnelle reste notre meilleur levier de vélocité.
+          </p>
+</div>
+</article>
+</main>
+<!-- BottomNavBar -->
+<nav aria-label="Navigation principale" class="fixed bottom-0 left-0 right-0 z-50 max-w-md mx-auto">
+<div class="bg-surface-container-lowest dark:bg-inverse-surface rounded-[26px] mx-4 mb-4 flex justify-around items-center px-3 py-2">
+<a class="flex flex-col items-center justify-center bg-secondary-container dark:bg-secondary text-primary dark:text-on-secondary rounded-full px-4 py-1.5 transition-all duration-150 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px] text-primary-container" style="font-variation-settings: 'FILL' 1;">home</span>
+<span class="font-label-sm text-label-sm mt-0.5">Accueil</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-4 py-1.5 hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface rounded-full transition-all duration-150 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]">explore</span>
+<span class="font-label-sm text-label-sm mt-0.5">Explorer</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-4 py-1.5 hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface rounded-full transition-all duration-150 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]">forum</span>
+<span class="font-label-sm text-label-sm mt-0.5">Salons</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-4 py-1.5 hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface rounded-full transition-all duration-150 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]">chat_bubble</span>
+<span class="font-label-sm text-label-sm mt-0.5">Messages</span>
+</a>
+</div>
+</nav>
+</div>
+</body></html>
