@@ -4,6 +4,7 @@ import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AppShell, IconButton } from "@/components/AppShell";
+import { useTheme } from "@/hooks/useTheme";
 import { CallButtons, participantsFromUsers } from "@/components/calls/CallButtons";
 import { Icon, asIconName } from "@/components/Icon";
 import { Avatar, EmptyState, Loading, PrimaryButton } from "@/components/Avatar";
@@ -60,6 +61,8 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
   const toast = useToast();
 
   const [group, setGroup] = useState<Group | null>(null);
+  const [theme] = useTheme();
+  const flamme = theme === "flamme";
   /** Les dépôts du groupe — la fusion groupe ↔ dépôt. */
   const [repos, setRepos] = useState<Project[]>([]);
   const [channels, setChannels] = useState<ChannelLite[] | null>(null);
@@ -791,90 +794,9 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
     toast(`#${slug} ouvert`);
   }
 
-  return (
-    <AppShell
-      title={group ? group.name : "Groupe"}
-      path={active ? `~/groupes/${id}/${active.slug}` : `~/groupes/${id}`}
-      wide
-      immersive
-    >
-      {/* ── Coque du tchat ──
-          Plein écran sur téléphone (l'en-tête et la barre basse de
-          l'application s'effacent derrière), deux volets à partir de
-          `shell` : le rail de canaux tient alors à côté de la discussion.
-          Un seul arbre, deux dispositions — le composeur vit **dans** la
-          colonne, il ne peut donc pas être recouvert. */}
-      <div className="fixed inset-0 z-(--z-sheet) flex flex-col overlay-frost
-        shell:static shell:bg-page shell:z-auto shell:h-[calc(100dvh-var(--h-topbar)-var(--h-banner,0px))] shell:flex-row">
-
-        {/* Rail de canaux — colonne à gauche sur grand écran seulement :
-            un rail de 164 px volerait un tiers d'un écran de 390 px. */}
-        <nav aria-label="Canaux" className="hidden shrink-0 flex-col overflow-y-auto
-          border-r border-edge glass-flat shell:flex shell:w-44">
-          <p className="label-micro px-3 pt-3 pb-1.5 text-chalk-4">Canaux</p>
-
-          <div className="flex flex-col gap-0.5 px-1.5">
-            {ordered.map((c) => {
-              const on = c.slug === active?.slug;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setActiveSlug(c.slug)}
-                  aria-current={on ? "true" : undefined}
-                  className={`relative flex w-full items-center gap-1.5
-                    rounded-(--radius-chip) px-2.5 py-2 text-left text-13
-                    transition-colors
-                    ${on
-                      ? "bg-surface-2 font-semibold text-signal"
-                      : "text-chalk-3 hover:bg-surface-2/60 hover:text-chalk"}`}
-                >
-                  {on && <span className="absolute inset-y-0 left-0 w-[3px] bg-signal" />}
-                  <Icon name={c.is_private ? "lock" : "hash"} size={12} strokeWidth={2}
-                    className={on ? "text-signal" : "text-chalk-4"} />
-                  <span className="min-w-0 flex-1 truncate">{c.name || c.slug}</span>
-                  {(unreadByChannel[c.id] ?? 0) > 0 && (
-                    <span className="tnum flex min-w-5 shrink-0 items-center justify-center rounded-[var(--radius-pill)]
-                      bg-signal px-1 font-mono text-11 font-bold leading-4 text-void">
-                      {(unreadByChannel[c.id] ?? 0) > 99 ? "99+" : unreadByChannel[c.id]}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-
-            <button type="button" onClick={() => setOpenNew(true)}
-              className="flex w-full items-center gap-1.5 rounded-(--radius-chip)
-                px-2.5 py-2 text-left text-13 text-chalk-4 transition-colors
-                hover:bg-surface-2/60 hover:text-chalk">
-              <Icon name="plus" size={12} strokeWidth={2} />
-              <span className="truncate">Nouveau canal</span>
-            </button>
-          </div>
-
-          {/* Dépôts du groupe : le code se lit dans la même pièce que la
-              discussion. Discret — n'apparaît que si le groupe en a. */}
-          {repos.length > 0 && (
-            <>
-              <p className="label-micro px-3 pt-4 pb-1.5 text-chalk-4">Dépôts</p>
-              <div className="flex flex-col gap-0.5 px-1.5 pb-3">
-                {repos.map((r) => (
-                  <Link key={r.id} href={`/projects/${r.id}`} title={`Ouvrir ${r.name}`}
-                    className="flex w-full items-center gap-1.5 rounded-(--radius-chip)
-                      px-2.5 py-2 text-left text-sm text-chalk-3 transition-colors
-                      hover:bg-surface-2/60 hover:text-signal">
-                    <span aria-hidden="true" className="shrink-0 leading-none text-signal-d">
-                      <Icon name={asIconName(r.emoji, "layers")} size={12} strokeWidth={1.8} />
-                    </span>
-                    <span className="truncate">{r.name}</span>
-                  </Link>
-                ))}
-              </div>
-            </>
-          )}
-        </nav>
-
-        {/* ── Discussion ── */}
+  /* La colonne de discussion, partagee par les deux coques (flamme
+  `comm` et classique) : un seul arbre, deux dispositions. */
+  const chatColumn = (
         <div className="relative flex min-w-0 min-h-0 flex-1 flex-col">
           <header className="shrink-0 border-b border-edge glass-strong">
             <div className="flex h-(--h-topbar) items-center gap-2.5 px-3 safe-top">
@@ -1218,7 +1140,132 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
             />
           </ComposerBar>
         </div>
+  );
+
+  return (
+    <AppShell
+      title={group ? group.name : "Groupe"}
+      path={active ? `~/groupes/${id}/${active.slug}` : `~/groupes/${id}`}
+      wide
+      immersive
+    >
+      {/* ── Coque du tchat ──
+          En thème flamme, la composition multi-panneaux de la maquette :
+          `comm` = liste des canaux (280 px) + fil ; sur téléphone la liste
+          occupe l'écran et le fil s'ouvre par-dessus (`translateX`).
+          Le thème classique garde la coque d'origine, intacte. */}
+      {flamme ? (
+        <div className="comm dn-comm">
+          <div className="chans" aria-label="Canaux du groupe">
+            <div className="banner" style={{ background: "var(--psoft)", color: "var(--tx)" }}>
+              <h2 className="disp">{group?.name ?? "Groupe"}</h2>
+              {group?.description && <p>{group.description}</p>}
+            </div>
+            <div className="cat">Salons</div>
+            {ordered.map((c) => {
+              const lu = unreadByChannel[c.id] ?? 0;
+              return (
+                <button key={c.id} type="button"
+                  className={`chan${lu > 0 ? " unr" : ""}`}
+                  aria-current={c.slug === active?.slug ? "true" : undefined}
+                  onClick={() => setActiveSlug(c.slug)}>
+                  <Icon name={c.is_private ? "lock" : "hash"} size={20} />
+                  <span className="nm">{c.name || c.slug}</span>
+                  {lu > 0 && <span className="cnt">{lu > 99 ? "99+" : lu}</span>}
+                </button>
+              );
+            })}
+            <div className="cat">Dépôts</div>
+            {repos.map((r) => (
+              <Link key={r.id} href={`/projects/${r.id}`} className="chan">
+                <span aria-hidden="true" className="shrink-0 leading-none">
+                  <Icon name={asIconName(r.emoji, "layers")} size={18} strokeWidth={1.8} />
+                </span>
+                <span className="nm">{r.name}</span>
+              </Link>
+            ))}
+            <button type="button" onClick={() => setOpenNew(true)} className="chan">
+              <Icon name="plus" size={20} />
+              <span className="nm">Nouveau salon</span>
+            </button>
+          </div>
+          <div className="pane dn-chan-pane">{chatColumn}</div>
+        </div>
+      ) : (
+      <div className="fixed inset-0 z-(--z-sheet) flex flex-col overlay-frost
+        shell:static shell:bg-page shell:z-auto shell:h-[calc(100dvh-var(--h-topbar)-var(--h-banner,0px))] shell:flex-row">
+
+        {/* Rail de canaux — colonne à gauche sur grand écran seulement :
+            un rail de 164 px volerait un tiers d'un écran de 390 px. */}
+        <nav aria-label="Canaux" className="hidden shrink-0 flex-col overflow-y-auto
+          border-r border-edge glass-flat shell:flex shell:w-44">
+          <p className="label-micro px-3 pt-3 pb-1.5 text-chalk-4">Canaux</p>
+
+          <div className="flex flex-col gap-0.5 px-1.5">
+            {ordered.map((c) => {
+              const on = c.slug === active?.slug;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setActiveSlug(c.slug)}
+                  aria-current={on ? "true" : undefined}
+                  className={`relative flex w-full items-center gap-1.5
+                    rounded-(--radius-chip) px-2.5 py-2 text-left text-13
+                    transition-colors
+                    ${on
+                      ? "bg-surface-2 font-semibold text-signal"
+                      : "text-chalk-3 hover:bg-surface-2/60 hover:text-chalk"}`}
+                >
+                  {on && <span className="absolute inset-y-0 left-0 w-[3px] bg-signal" />}
+                  <Icon name={c.is_private ? "lock" : "hash"} size={12} strokeWidth={2}
+                    className={on ? "text-signal" : "text-chalk-4"} />
+                  <span className="min-w-0 flex-1 truncate">{c.name || c.slug}</span>
+                  {(unreadByChannel[c.id] ?? 0) > 0 && (
+                    <span className="tnum flex min-w-5 shrink-0 items-center justify-center rounded-[var(--radius-pill)]
+                      bg-signal px-1 font-mono text-11 font-bold leading-4 text-void">
+                      {(unreadByChannel[c.id] ?? 0) > 99 ? "99+" : unreadByChannel[c.id]}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+
+            <button type="button" onClick={() => setOpenNew(true)}
+              className="flex w-full items-center gap-1.5 rounded-(--radius-chip)
+                px-2.5 py-2 text-left text-13 text-chalk-4 transition-colors
+                hover:bg-surface-2/60 hover:text-chalk">
+              <Icon name="plus" size={12} strokeWidth={2} />
+              <span className="truncate">Nouveau canal</span>
+            </button>
+          </div>
+
+          {/* Dépôts du groupe : le code se lit dans la même pièce que la
+              discussion. Discret — n'apparaît que si le groupe en a. */}
+          {repos.length > 0 && (
+            <>
+              <p className="label-micro px-3 pt-4 pb-1.5 text-chalk-4">Dépôts</p>
+              <div className="flex flex-col gap-0.5 px-1.5 pb-3">
+                {repos.map((r) => (
+                  <Link key={r.id} href={`/projects/${r.id}`} title={`Ouvrir ${r.name}`}
+                    className="flex w-full items-center gap-1.5 rounded-(--radius-chip)
+                      px-2.5 py-2 text-left text-sm text-chalk-3 transition-colors
+                      hover:bg-surface-2/60 hover:text-signal">
+                    <span aria-hidden="true" className="shrink-0 leading-none text-signal-d">
+                      <Icon name={asIconName(r.emoji, "layers")} size={12} strokeWidth={1.8} />
+                    </span>
+                    <span className="truncate">{r.name}</span>
+                  </Link>
+                ))}
+              </div>
+            </>
+          )}
+        </nav>
+
+        {/* ── Discussion ── */}
+        {chatColumn}
       </div>
+      )}
 
       {/* ── Création de canal ── */}
       <Sheet open={openNew} onClose={() => setOpenNew(false)} title="Nouveau canal">

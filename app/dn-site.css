@@ -489,3 +489,17 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
     transform: translate(-50%, -50%);
   }
 }
+
+/* ── Composition multi-panneaux des groupes (chante 1) ──────────────
+   La maquette : `.comm` = grille liste + fil ; sur telephone le fil
+   s'ouvre par-dessus la liste (comme `.msgs .pane`). Sur grand ecran,
+   la liste tient a cote (280 px) et le fil a droite. */
+.dn .dn-comm { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.dn .dn-comm .chans { position: relative; overflow-y: auto; scrollbar-width: none; padding-bottom: 120px; border-right: 1px solid var(--line); }
+/* Le fil s'ouvre par-dessus la liste au tap sur un canal (comme `.msgs
+   .pane`), et la liste reste visible sur les grand ecrans. */
+.dn .dn-chan-pane { position: absolute; inset: 0; z-index: 8; }
+@container app (min-width: 960px) {
+  .dn .dn-comm { grid-template-columns: 280px minmax(0, 1fr); }
+  .dn .dn-chan-pane { position: relative; z-index: auto; transform: none; }
+}
