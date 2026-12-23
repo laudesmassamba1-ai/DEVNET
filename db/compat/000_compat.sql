@@ -40,35 +40,51 @@ create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
 
 -- ── Schéma `auth` minimal ──────────────────────────────────
--- `auth.users` garde la forme lue par `handle_new_user()`
--- (colonnes `id`, `email`, `raw_user_meta_data`).
-create schema if not exists auth;
+-- Sur une base PostgreSQL directe (Neon), ce fichier crée le schéma
+-- `auth` attendu par les migrations. Sur Supabase, `auth` appartient à
+-- l'authentification gérée : on ne touche ni à ses tables ni à ses
+-- fonctions, et on laisse la plateforme à ses droits.
+do $$
+begin
+  if not exists (
+    select 1 from information_schema.tables
+    where table_schema = 'auth' and table_name = 'users'
+  ) then
+    execute 'create schema if not exists auth';
+    execute $ddl$
+      create table if not exists auth.users (
+        id                 uuid primary key default gen_random_uuid(),
+        email              text not null default '',
+        raw_user_meta_data jsonb not null default '{}'::jsonb,
+        created_at         timestamptz not null default now()
+      )
+    $ddl$;
+  end if;
 
-create table if not exists auth.users (
-  id                 uuid primary key default gen_random_uuid(),
-  email              text not null default '',
-  raw_user_meta_data jsonb not null default '{}'::jsonb,
-  created_at         timestamptz not null default now()
-);
+  if not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'auth' and p.proname = 'uid'
+  ) then
+    execute $ddl$
+      create or replace function auth.uid()
+      returns uuid language sql stable as $fn$
+        select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
+      $fn$
+    $ddl$;
+  end if;
 
--- Identité posée par requête, dans la transaction, jamais au niveau
--- session : `set_config(..., true)` est local à la transaction, donc
--- un pool ne peut pas faire fuir l'identité d'un utilisateur à
--- l'autre (piège classique des pools de connexions).
-create or replace function auth.uid()
-returns uuid
-language sql
-stable
-as $$
-  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
-$$;
-
-create or replace function auth.role()
-returns text
-language sql
-stable
-as $$
-  select nullif(current_setting('request.jwt.claim.role', true), '');
+  if not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'auth' and p.proname = 'role'
+  ) then
+    execute $ddl$
+      create or replace function auth.role()
+      returns text language sql stable as $fn$
+        select nullif(current_setting('request.jwt.claim.role', true), '');
+      $fn$
+    $ddl$;
+  end if;
+end
 $$;
 
 -- ── Publication temps réel ─────────────────────────────────
@@ -85,19 +101,27 @@ end
 $$;
 
 -- ── Droits de base ─────────────────────────────────────────
-grant usage on schema auth to anon, authenticated, service_role;
-grant execute on function auth.uid() to anon, authenticated, service_role;
-grant execute on function auth.role() to anon, authenticated, service_role;
+-- Sur Supabase, le rôle applicatif n'est pas propriétaire du schéma
+-- `auth` : ces GRANT sont alors laissés à la plateforme.
+do $$
+begin
+  begin
+    execute 'grant usage on schema auth to anon, authenticated, service_role';
+    execute 'grant execute on function auth.uid() to anon, authenticated, service_role';
+    execute 'grant execute on function auth.role() to anon, authenticated, service_role';
+  exception when insufficient_privilege then
+    raise notice 'droits sur auth laissés à la plateforme';
+  end;
 
-grant usage on schema public to anon, authenticated, service_role;
-
--- Les tables créées ensuite (par les migrations) doivent être
--- atteignables par les rôles RLS, sinon les politiques ne sont
--- jamais évaluées : `permission denied` au lieu d'un refus propre.
-alter default privileges in schema public
-  grant select, insert, update, delete on tables to anon, authenticated, service_role;
-alter default privileges in schema public
-  grant usage, select on sequences to anon, authenticated, service_role;
+  begin
+    execute 'grant usage on schema public to anon, authenticated, service_role';
+    execute 'alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated, service_role';
+    execute 'alter default privileges in schema public grant usage, select on sequences to anon, authenticated, service_role';
+  exception when insufficient_privilege then
+    raise notice 'droits par défaut sur public laissés à la plateforme';
+  end;
+end
+$$;
 
 -- ── `search_path` de la base ───────────────────────────────
 -- Nouvelle sessions uniquement : `public` d'abord, puis `extensions`.

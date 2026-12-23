@@ -10,6 +10,7 @@ import { AdminData } from "@/components/AdminData";
 import { AdminDependencies } from "@/components/AdminDependencies";
 import { AdminIncidents } from "@/components/AdminIncidents";
 import { AdminModeration } from "@/components/AdminModeration";
+import { AdminModerationProviders } from "@/components/AdminModerationProviders";
 import { AdminPolicy } from "@/components/AdminPolicy";
 import { AdminRadar } from "@/components/AdminRadar";
 import { AdminReports } from "@/components/AdminReports";
@@ -36,6 +37,7 @@ const RENDERERS: Partial<Record<AdminModuleKey, () => React.ReactElement>> = {
   radar: () => <AdminRadar />,
   content: () => <AdminReports />,
   moderation: () => <AdminModeration />,
+  providers: () => <AdminModerationProviders />,
   policy: () => <AdminPolicy />,
   cases: () => <AdminCases />,
   sanctions: () => <AdminSanctions />,

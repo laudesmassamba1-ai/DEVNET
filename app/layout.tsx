@@ -1,5 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Space_Grotesk as SpaceGrotesk } from "next/font/google";
+import {
+  Bricolage_Grotesque as BricolageGrotesque,
+  Inter,
+  JetBrains_Mono,
+  Plus_Jakarta_Sans as PlusJakartaSans,
+  Space_Grotesk as SpaceGrotesk,
+} from "next/font/google";
 import Script from "next/script";
 import { BackendGate } from "@/components/BackendGate";
 import { CallProvider } from "@/components/calls/CallProvider";
@@ -26,10 +32,18 @@ import {
   PWA_THEME_COLORS,
 } from "@/lib/pwa";
 import { MOTION_LEVEL_KEY, REDUCED_MOTION_KEY } from "@/lib/ui-preferences";
-import { DEFAULT_THEME, THEMES, THEME_KEY } from "@/lib/themes";
+import { DEFAULT_THEME, THEMES, THEME_KEY, THEME_LOCKED } from "@/lib/themes";
 import "./globals.css";
 // La peau du second thème : elle ne touche qu'aux formes de `classique`.
 import "./classique.css";
+// La maquette validée, recopiée telle quelle : coque et écrans `dn-*`.
+// Avant `flamme.css` : son reset `.dn *` ne doit pas effacer les
+// espacements des composants `fx-*` et `fl-*` du thème.
+import "./dn.css";
+import "./dn-site.css";
+// La peau du thème par défaut, `flamme` : formes, flamme et animations.
+import "./flamme.css";
+import "./flamme-ui.css";
 
 /**
  * Typographie DevNet — deux familles, deux rôles.
@@ -40,6 +54,25 @@ import "./classique.css";
  *   colonne, code. Le mono n'est pas un effet « technique », c'est ce qui
  *   fait qu'un compteur ne saute pas et qu'une colonne s'aligne.
  */
+
+/* Les deux familles du thème `flamme` : Bricolage Grotesque pour les titres
+   et les chiffres de progression, Plus Jakarta Sans pour l'interface. Elles
+   ne sont lues que par ce thème (`app/flamme.css`), d'où `preload: false`. */
+const bricolage = BricolageGrotesque({
+  subsets: ["latin"],
+  display: "swap",
+  weight: ["600", "700", "800"],
+  variable: "--font-bricolage",
+  preload: false,
+});
+
+const jakarta = PlusJakartaSans({
+  subsets: ["latin"],
+  display: "swap",
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-jakarta",
+  preload: false,
+});
 
 const spaceGrotesk = SpaceGrotesk({
   subsets: ["latin"],
@@ -153,7 +186,9 @@ export const viewport: Viewport = {
 const mediaOrigin = process.env.R2_PUBLIC_URL?.trim().replace(/\/+$/, "") ?? "";
 
 /** Les idéaux de thème, pour le script de pré-peinture (source unique). */
-const THEME_IDS = JSON.stringify(THEMES.map((theme) => theme.id));
+const THEME_IDS = JSON.stringify(
+  THEME_LOCKED ? [DEFAULT_THEME] : THEMES.map((theme) => theme.id),
+);
 const THEME_COLORS = JSON.stringify(PWA_THEME_COLORS);
 
 export default function RootLayout({
@@ -171,21 +206,21 @@ export default function RootLayout({
       // sinon la page défile visiblement vers le haut à chaque clic.
       data-scroll-behavior="smooth"
       data-theme={DEFAULT_THEME}
-      className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable} ${bricolage.variable} ${jakarta.variable}`}
       suppressHydrationWarning
     >
       <body className="antialiased">
         <EquerreSprite />
         {/*
-          Deux thèmes habitent l'app (`lib/themes.ts`) : la charte papier par
-          défaut, le classique orange/noir pour qui le réclame. Le réglage
+          Trois thèmes habitent l'app (`lib/themes.ts`) : la flamme par défaut,
+          la charte papier et le classique orange/noir pour qui les réclame. Le réglage
           vit dans `localStorage` ; le script ci-dessous le pose sur `<html>`
           **avant** la première peinture — un thème qui arrive après peinture
           est un thème qui clignote. Le thème du compte sert ensuite de valeur
           de départ sur un appareil qui n'a jamais choisi (`ThemeSync`).
         */}
         <Script id="devnet-theme" strategy="beforeInteractive">
-          {`try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});if(t&&${THEME_IDS}.indexOf(t)>=0){document.documentElement.dataset.theme=t;var c=${THEME_COLORS}[t];if(c){var m=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<m.length;i++)m[i].setAttribute("content",c);}}}catch(e){}`}
+          {`try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});if(t&&${THEME_IDS}.indexOf(t)>=0){document.documentElement.dataset.theme=t;var c=${THEME_COLORS}[t];if(c){var m=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<m.length;i++)m[i].setAttribute("content",c);}}if(localStorage.getItem("devnet:mode")==="sombre"){document.documentElement.dataset.mode="sombre";var n=document.querySelectorAll('meta[name="theme-color"]');for(var k=0;k<n.length;k++)n[k].setAttribute("content","#0D0E10");}}catch(e){}`}
         </Script>
         {/*
           Les médias vivent sur R2, pas sur le domaine de l'app : sans

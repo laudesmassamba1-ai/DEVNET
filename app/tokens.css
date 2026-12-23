@@ -446,3 +446,226 @@
     0 14px 36px rgb(0 0 0 / 60%),
     0 36px 74px -30px rgb(0 0 0 / 75%);
 }
+[data-theme="flamme"] {
+  /* ── Flamme claire : la lecture par défaut (décision du 21/12) ──────
+     Le papier chaud du prototype, des cartes blanches cernées d'un
+     filet, l'orange de DevNet pour agir. La flamme (orange, rose, ambre)
+     garde son dégradé sur ce qui récompense ; les simples boutons sont
+     en aplat. Le mode sombre (`data-mode="sombre"`) reprend le bloc
+     suivant. Les encres de texte sont assombries pour tenir 4,5:1. */
+  color-scheme: light;
+
+  --bg: #F6F5F3;
+  --s1: #FFFFFF;
+  --s2: #EFEDE9;
+  --ln: #E4E0DA;
+  --tx: #141210;
+  --mu: #4A4642;
+  --tx-4: #635E58;
+
+  --or: #FF7A45;
+  --or-hover: #F2672F;
+  --or-tx: #B83C0A;
+  --bl: #141210;
+  --gd: #5E3A00;
+  --gl: #0B7A43;
+  --pp: #FFFFFF;
+
+  /* Sur papier, l'orange vif ne se lit pas en texte (2,4:1) : le texte
+     « signal » prend l'orange profond, les aplats gardent l'orange vif. */
+  --color-signal: var(--or-tx);
+  --pi: #F6F5F3;
+  --ink: #241007;
+
+  --flame-1: #FF7A45;
+  --flame-2: #FF3D7F;
+  --flame-3: #FFC53D;
+  --flame-ok: #12A15A;
+  --flame-ink: #241007;
+  --flame-soft: rgb(255 122 69 / 14%);
+  --flame-hot-soft: rgb(214 31 75 / 9%);
+  --flame-gold-soft: rgb(255 197 61 / 22%);
+  --flame-ok-soft: rgb(18 161 90 / 11%);
+  --flame-line: #DDD8D0;
+
+  --av-1: #FF7A45; --av-1-fg: #241007; --av-1-ink: #B2502B;
+  --av-2: #3DDC84; --av-2-fg: #052E16; --av-2-ink: #1F8A50;
+  --av-3: #FFC53D; --av-3-fg: #1F1400; --av-3-ink: #A77A12;
+  --av-4: #7DD3FC; --av-4-fg: #06222F; --av-4-ink: #3D8DB3;
+  --av-5: #FF8FB1; --av-5-fg: #3B0A1E; --av-5-ink: #B5547A;
+
+  --code-bg: #F6F9F8;
+  --code-plain: #17211F;
+  --code-keyword: #BE123C;
+  --code-string: #8A5300;
+  --code-number: #B83C0A;
+  --code-function: #0369A1;
+  --code-type: #0B7A43;
+  --code-prop: #7A4A00;
+  --code-comment: #586866;
+  --code-punct: #4A4642;
+  --diff-add: #0B7A43;
+  --diff-del: #C81D46;
+  --diff-add-bg: rgb(18 161 90 / 10%);
+  --diff-del-bg: rgb(214 31 75 / 8%);
+  --diff-ctx: #586866;
+  --diff-add-tx: #0B7A43;
+  --diff-del-tx: #C81D46;
+
+  --hero-grid: color-mix(in srgb, var(--pp) 12%, var(--pi));
+  --signal-soft: var(--or);
+  --signal-glow: rgb(255 122 69 / 30%);
+  --signal-ring-glow: rgb(255 122 69 / 28%);
+  --overlay-veil: rgb(246 245 243 / 84%);
+
+  --heat-0: #EFEDE9;
+  --heat-1: #FFD9C7;
+  --heat-2: #FFA67F;
+  --heat-3: #FF7A45;
+
+  --masque-encre: #000;
+
+  --glass-fill: #FFFFFF;
+  --glass-fill-strong: #FFFFFF;
+  --glass-edge: #E4E0DA;
+  --glass-sheen: transparent;
+  --glass-ink-sheen: transparent;
+  --glass-ink-shadow: transparent;
+  --glass-blur: 0px;
+  --glass-shadow: none;
+
+  --radius-chip:  10px;
+  --radius-input: 16px;
+  --radius-card:  22px;
+  --radius-pill:  999px;
+
+  --elev-1: 0 1px 2px rgb(20 18 16 / 6%);
+  --elev-2: 0 12px 28px -16px rgb(20 18 16 / 22%);
+  --elev-3: 0 30px 64px -28px rgb(20 18 16 / 30%);
+  --elev-action: none;
+  --elev-lift: 0 22px 48px -24px rgb(20 18 16 / 28%);
+}
+
+[data-theme="flamme"][data-mode="sombre"] {
+  /* ── Flamme : l'orange de DevNet, vivant ───────────────────────────
+     La DA validée le 21/12 (prototype `.impeccable/mocks/prototype`).
+     Un noir froid et neutre pour que l'orange brûle, des surfaces posées
+     cernées d'un filet fin, et une **flamme** — orange, rose, ambre —
+     réservée à ce qui récompense : séries, niveaux, stories, publier.
+     Le reste de l'interface reste calme : la flamme n'est pas un fond.
+
+     Rôles des couleurs vives :
+       orange #FF7A45  la marque, l'action, le niveau
+       rose   #FF3D7F  le direct, l'appel manqué, raccrocher, le danger
+       ambre  #FFC53D  les étoiles, les stickers, les gains d'XP
+       vert   #3DDC84  en ligne, décrocher, ce qui va bien
+
+     Contrastes mesurés sur le noir `#0D0E10` :
+       encre #F4F4F5  17,9:1   méta #AAAFB7   8,9:1
+       plancher #8A9099 6,0:1  orange #FF8F5E 8,4:1
+       encre sombre #241007 sur l'orange #FF7A45 : 7,6:1 */
+  color-scheme: dark;
+
+  --bg: #0D0E10;
+  --s1: #15171A;
+  --s2: #1D2024;
+  --ln: #272A30;
+  --tx: #F4F4F5;
+  --mu: #AAAFB7;
+  --tx-4: #8A9099;
+
+  --or: #FF7A45;
+  --or-hover: #FF9466;
+  --or-tx: #FF8F5E;
+  --bl: #F4F4F5;
+  --gd: #FFC53D;
+  --gl: #3DDC84;
+  --pp: #15171A;
+  --pi: #0D0E10;
+  --ink: #241007;
+
+  /* La flamme : trois arrêts, posés une fois. `app/flamme.css` les
+     compose en dégradé conique ; aucun composant ne les lit en direct. */
+  --flame-1: #FF7A45;
+  --flame-2: #FF3D7F;
+  --flame-3: #FFC53D;
+  --flame-ok: #3DDC84;
+  --flame-ink: #241007;
+  --flame-soft: rgb(255 122 69 / 15%);
+  --flame-hot-soft: rgb(255 61 127 / 15%);
+  --flame-gold-soft: rgb(255 197 61 / 14%);
+  --flame-ok-soft: rgb(61 220 132 / 14%);
+  --flame-line: #30343B;
+
+  /* Avatars vifs : une teinte franche, une initiale sombre (≥ 7:1). */
+  --av-1: #FF7A45; --av-1-fg: #241007; --av-1-ink: #B2502B;
+  --av-2: #3DDC84; --av-2-fg: #052E16; --av-2-ink: #1F8A50;
+  --av-3: #FFC53D; --av-3-fg: #1F1400; --av-3-ink: #A77A12;
+  --av-4: #7DD3FC; --av-4-fg: #06222F; --av-4-ink: #3D8DB3;
+  --av-5: #FF8FB1; --av-5-fg: #3B0A1E; --av-5-ink: #B5547A;
+
+  --code-bg: #0A0B0D;
+  --code-plain: #E6E6E3;
+  --code-keyword: #FF7B72;
+  --code-string: #A5D6FF;
+  --code-number: #79C0FF;
+  --code-function: #FFB38A;
+  --code-type: #7EE787;
+  --code-prop: #FFDD88;
+  --code-comment: #8B949E;
+  --code-punct: #B9BDC1;
+  --diff-add: #86E58F;
+  --diff-del: #FF9B91;
+  --diff-add-bg: rgb(134 229 143 / 9%);
+  --diff-del-bg: rgb(255 155 145 / 9%);
+  --diff-ctx: #8B949E;
+  --diff-add-tx: #86E58F;
+  --diff-del-tx: #FF9B91;
+
+  --hero-grid: color-mix(in srgb, var(--pi) 12%, var(--pp));
+  --signal-soft: var(--or);
+  --signal-glow: rgb(255 122 69 / 30%);
+  --signal-ring-glow: rgb(255 122 69 / 28%);
+  --overlay-veil: rgb(13 14 16 / 86%);
+
+  /* La grille d'activité brûle : du noir à l'orange franc. */
+  --heat-0: #1D2024;
+  --heat-1: #4A2415;
+  --heat-2: #A9492A;
+  --heat-3: #FF7A45;
+
+  --masque-encre: #000;
+
+  /* Aplats : ni verre, ni reflet, ni ombre. Une barre « flottante » est
+     une surface pleine cernée d'un trait. */
+  --glass-fill: #15171A;
+  --glass-fill-strong: #15171A;
+  --glass-edge: #272A30;
+  --glass-sheen: transparent;
+  --glass-ink-sheen: transparent;
+  --glass-ink-shadow: transparent;
+  --glass-blur: 0px;
+  --glass-shadow: none;
+
+  /* La forme : des cartes très arrondies, des contrôles en pilule. */
+  --radius-chip:  10px;
+  --radius-input: 16px;
+  --radius-card:  22px;
+  --radius-pill:  999px;
+
+  /* Les cartes et la flamme gardent leur ombre ; les simples boutons
+     n'en ont pas (`--elev-action`). */
+  --elev-1:
+    inset 0 1px 0 rgb(255 255 255 / 4%),
+    0 1px 2px rgb(0 0 0 / 40%);
+  --elev-2:
+    inset 0 1px 0 rgb(255 255 255 / 5%),
+    0 12px 28px -14px rgb(0 0 0 / 65%);
+  --elev-3:
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 30px 64px -24px rgb(0 0 0 / 75%);
+  --elev-action: none;
+  --elev-lift:
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 22px 48px -20px rgb(0 0 0 / 70%);
+}

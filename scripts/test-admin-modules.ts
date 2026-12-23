@@ -54,7 +54,7 @@ for (const key of ["settings", "analytics", "progress", "moderation", "security"
  * inadvertance alors que son écran, sa route et sa fonction existent —
  * et la console recommencerait à sous-vendre ce qu'elle sait faire.
  */
-for (const key of ["content", "incidents", "communications", "data", "dependencies", "platform"] as const) {
+for (const key of ["content", "incidents", "communications", "data", "dependencies", "platform", "providers"] as const) {
   const adminModule = ADMIN_MODULES.find((item) => item.key === key);
   assert.equal(adminModule?.status, "complet", `${key} doit être déclaré complet.`);
 }

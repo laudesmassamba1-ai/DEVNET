@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { AppShell, IconButton } from "@/components/AppShell";
+import { AppShell } from "@/components/AppShell";
 import { Field } from "@/components/Field";
-import { Icon, asIconName } from "@/components/Icon";
-import { EmptyState, Loading } from "@/components/Avatar";
 import { Sheet } from "@/components/Sheet";
 import { useToast } from "@/components/Toast";
 import { useSession } from "@/hooks/useSession";
+import { FxIcon } from "@/components/flamme/FxIcon";
 import {
   VISIBILITY_HELP, VISIBILITY_LABEL, createCommunity, fetchCommunities,
   fetchMyCommunityIds, joinCommunity,
@@ -20,6 +19,11 @@ const ICONS = ["globe", "code", "terminal", "bolt", "grid",
 
 const VISIBILITIES: CommunityVisibility[] = ["public", "restricted", "private"];
 
+/**
+ * Communautés — la liste des fils publics, dans le balisage de la
+ * maquette (`.search`, `.sec-t`, `.row`, `.btn`). Créer une communauté
+ * ouvre la feuille existante ; rien de la logique n'a changé.
+ */
 export default function CommunitiesPage() {
   const { profile } = useSession();
   const toast = useToast();
@@ -114,44 +118,59 @@ export default function CommunitiesPage() {
       title="Communautés"
       path="~/communautés"
       action={
-        <IconButton label="Créer une communauté" name="plus" dataTour="communities-new" onClick={() => setOpen(true)} />
+        <button
+          type="button"
+          className="btn pri"
+          style={{ height: 36, padding: "0 14px", fontSize: 13 }}
+          data-tour="communities-new"
+          onClick={() => setOpen(true)}
+        >
+          <FxIcon name="plus" size={16} />
+          Créer
+        </button>
       }
     >
-      <div className="px-(--gutter) pt-3" data-tour="communities-list">
-        <div className="mb-4 rounded-(--radius-input) border border-line-3 bg-surface-2 px-3.5 py-3
-          text-12 leading-relaxed text-chalk-2">
-          Les communautés sont des <span className="font-bold text-chalk">fils publics</span> :
-          on y publie des posts, on s&apos;y abonne par thème. Pour discuter en direct,
-          ce sont les <span className="font-bold text-chalk">groupes</span>.
-        </div>
+      <div data-tour="communities-list">
+        <label className="search" style={{ marginTop: 4 }}>
+          <FxIcon name="search" size={20} />
+          <input
+            aria-label="Rechercher une communauté"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Rechercher une communauté"
+          />
+        </label>
 
-        <input
-          aria-label="Rechercher une communauté"
-          value={query} onChange={(e) => setQuery(e.target.value)}
-          placeholder="Rechercher une communauté…"
-          className="mb-4 h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface
-            px-3.5 text-15 shadow-sh-1 placeholder:text-chalk-4
-            focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
-        />
-
-        {communities === null && <Loading />}
+        {communities === null && (
+          <p className="meta" style={{ padding: "24px 16px" }}>
+            Chargement…
+          </p>
+        )}
 
         {communities !== null && visible.length === 0 && (
-          <EmptyState title="Aucune communauté trouvée" />
+          <p className="meta" style={{ padding: "24px 16px" }}>
+            Aucune communauté trouvée.
+          </p>
         )}
 
         {mine.length > 0 && (
           <>
-            <SectionLabel>Mes communautés</SectionLabel>
+            <div className="sec-t">
+              <h2 className="disp">Mes communautés</h2>
+              <span className="meta">{mine.length}</span>
+            </div>
             {mine.map((c) => <CommunityRow key={c.id} c={c} joined />)}
           </>
         )}
 
         {others.length > 0 && (
           <>
-            <SectionLabel top>Découvrir</SectionLabel>
+            <div className="sec-t" style={{ paddingTop: 18 }}>
+              <h2 className="disp">Découvrir</h2>
+              <span className="meta">{others.length}</span>
+            </div>
             {others.map((c) => (
-              <CommunityRow key={c.id} c={c} onJoin={() => join(c)} />
+              <CommunityRow key={c.id} c={c} onJoin={() => void join(c)} />
             ))}
           </>
         )}
@@ -202,12 +221,11 @@ export default function CommunitiesPage() {
               <button key={k} type="button" onClick={() => setIcon(k)}
                 aria-label={`Icône ${k}`} aria-pressed={icon === k}
                 className="flex aspect-square items-center justify-center rounded-(--radius-input)
-                  border border-line-3 transition-colors"
-                data-active={icon === k ? "true" : "false"}
+                  border border-line-3 text-12 font-bold transition-colors"
                 style={icon === k
                   ? { background: "var(--color-signal)", color: "var(--color-void)" }
-                  : { background: "var(--color-surface-2)", color: "var(--color-signal-d, var(--color-chalk))" }}>
-                <Icon name={k} size={18} strokeWidth={1.7} />
+                  : { background: "var(--color-surface-2)", color: "var(--color-chalk)" }}>
+                {k.slice(0, 1).toUpperCase()}
               </button>
             ))}
           </div>
@@ -231,16 +249,6 @@ export default function CommunitiesPage() {
   );
 }
 
-function SectionLabel({ children, top }: { children: React.ReactNode; top?: boolean }) {
-  return (
-    <div className={`mb-2.5 flex items-center gap-2.5 text-12 font-bold
-      ${top ? "pt-4" : "pt-2"}`}>
-      {children}
-      <span className="h-0.5 flex-1 bg-surface/85" />
-    </div>
-  );
-}
-
 function CommunityRow({ c, joined, onJoin }: {
   c: Community;
   joined?: boolean;
@@ -248,44 +256,48 @@ function CommunityRow({ c, joined, onJoin }: {
 }) {
   const inner = (
     <>
-      <span className="relative size-10.5 shrink-0">
-        <span className="flex size-8.5 items-center justify-center rounded-(--radius-input)
-          border border-line-3 bg-surface-2 text-signal-d">
-          <Icon name={asIconName(c.icon, "globe")} size={18} strokeWidth={1.7} />
-        </span>
-        <span className="absolute -right-1 -bottom-1 flex size-4.5 items-center justify-center
-          rounded-[var(--radius-pill)] border border-line-2 bg-signal text-12 font-extrabold text-void">
-          {(c.member_count || 0) > 9 ? "9+" : Math.max(1, c.member_count || 1)}
-        </span>
+      <span
+        className="av sq"
+        style={{ "--s": "48px", "--bgc": "var(--psoft)", "--fgc": "var(--ptx)" } as React.CSSProperties}
+        aria-hidden="true"
+      >
+        {c.name.slice(0, 2).toLocaleUpperCase("fr")}
       </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className="line-clamp-2 break-words font-bold sm:line-clamp-1">{c.name}</span>
-          <span className="shrink-0 rounded-(--radius-chip) border border-line-3 px-1.5 py-0.5
-            text-12 font-bold text-chalk-3">
-            {VISIBILITY_LABEL[c.visibility]}
+      <div className="mid">
+        <div className="l1">
+          <b>{c.name}</b>
+        </div>
+        <div className="l2">
+          <span className="tx">
+            <span>
+              {VISIBILITY_LABEL[c.visibility]} · {c.member_count} membre{c.member_count > 1 ? "s" : ""}
+              {c.description ? ` · ${c.description}` : ""}
+            </span>
           </span>
         </div>
-        <p className="mt-0.5 line-clamp-2 text-12 text-chalk-4 sm:line-clamp-1">{c.description}</p>
       </div>
       {joined ? (
-        <span className="text-chalk-4"><Icon name="chevron-right" size={16} /></span>
+        <span className="meta">Membre</span>
       ) : (
-        <button type="button" onClick={onJoin}
-          className="mo-press inline-flex h-(--h-tap) shrink-0 items-center rounded-(--radius-chip) border border-line-3 bg-signal px-3.5
-            text-12 font-bold text-void shadow-sh-1">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onJoin?.();
+          }}
+          className="btn out"
+          style={{ height: 36, padding: "0 14px", fontSize: 13 }}
+        >
           Rejoindre
         </button>
       )}
     </>
   );
 
-  const cls = "depth-card mb-[9px] flex items-center gap-3.5 rounded-(--radius-card) " +
-    "border border-edge glass-flat p-3.5";
-
   return joined ? (
-    <Link href={`/communities/${c.slug}`} className={cls}>{inner}</Link>
+    <Link href={`/communities/${c.slug}`} className="row">{inner}</Link>
   ) : (
-    <div className={cls}>{inner}</div>
+    <div className="row">{inner}</div>
   );
 }

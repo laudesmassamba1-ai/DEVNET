@@ -1,6 +1,11 @@
 import { loadRestSchema, type RestForeignKey, type RestTable } from "./schema";
 import { evaluateText } from "@/lib/moderation/service";
 import { blockedDomains } from "@/lib/trust-safety/engine";
+import {
+  ensembleSettings,
+  firstBlockingFinding,
+  inspectWithEnsemble,
+} from "@/lib/trust-safety/ensemble";
 import { analyzeInserted, storeFlags, type PendingFlag } from "./post-write";
 import { inspectLinks } from "@/lib/trust-safety/engines/link";
 import { inspectSecrets } from "@/lib/trust-safety/engines/secrets";
@@ -622,8 +627,8 @@ async function moderateWrite(
         // on préfère publier et journaliser l'absence de verdict.
         continue;
       }
-      if (result.verdict === "allow") continue;
 
+      // Le blocage local est certain : inutile de consommer du quota IA.
       if (result.verdict === "block") {
         throw new RestError(
           422,
@@ -632,6 +637,33 @@ async function moderateWrite(
           result.matches.map((match) => match.category).join(","),
         );
       }
+
+      // Consensus externe : OpenAI (sécurité), Groq (politique) et
+      // Cloudflare (second avis), uniquement si des clés existent. Sans
+      // clé, `inspectWithEnsemble` rend une liste vide sans appel réseau.
+      //
+      // Les messages privés ne sortent pas par défaut : le filtre local
+      // reste seul juge, sauf consentement explicite d'exploitation. Une
+      // « modération ultime » qui envoie toutes les conversations à trois
+      // fournisseurs n'est pas une modération, c'est une fuite.
+      const privateTable = table.name === "direct_messages" || table.name === "group_messages";
+      const ensemble = !privateTable || ensembleSettings().privateMessages
+        ? await inspectWithEnsemble(value).catch(() => ({ findings: [], runs: [] }))
+        : { findings: [], runs: [] };
+      const immediate = firstBlockingFinding(ensemble.findings);
+      if (immediate) {
+        throw new RestError(
+          422,
+          "MODERATION_BLOCKED",
+          "ce contenu demande une vérification avant publication.",
+          immediate.category,
+        );
+      }
+
+      const externalReview = ensemble.findings.filter(
+        (finding) => (finding.score ?? 1) >= 0.45 && finding.severity !== "info",
+      );
+      if (result.verdict === "allow" && externalReview.length === 0) continue;
 
       // Un secret publié est déjà lu : il est refusé avant l'écriture.
       const links = inspectLinks(value, domains);
@@ -662,18 +694,37 @@ async function moderateWrite(
         });
       }
 
-      flags.push({
-        table: table.name,
-        field,
-        targetId: typeof row.id === "string" ? row.id : null,
-        severity: result.severity,
-        reason: result.reason ?? "terme à surveiller",
-        details: {
-          terms: result.matches.map((match) => match.term),
-          categories: [...new Set(result.matches.map((match) => match.category))],
-          author: typeof row.author_id === "string" ? row.author_id : null,
-        },
-      });
+      for (const finding of externalReview) {
+        flags.push({
+          table: table.name,
+          field,
+          targetId: typeof row.id === "string" ? row.id : null,
+          severity: finding.severity,
+          reason: finding.explanationCode,
+          details: {
+            engine: "ensemble",
+            provider: finding.provider ?? "inconnu",
+            category: finding.category,
+            score: finding.score ?? null,
+            ...finding.evidence,
+          },
+        });
+      }
+
+      if (result.verdict !== "allow") {
+        flags.push({
+          table: table.name,
+          field,
+          targetId: typeof row.id === "string" ? row.id : null,
+          severity: result.severity,
+          reason: result.reason ?? "terme à surveiller",
+          details: {
+            terms: result.matches.map((match) => match.term),
+            categories: [...new Set(result.matches.map((match) => match.category))],
+            author: typeof row.author_id === "string" ? row.author_id : null,
+          },
+        });
+      }
     }
   }
   return flags;

@@ -58,6 +58,17 @@ export const ADMIN_MODULES = [
       "File de relecture (texte, image, heuristique, sentinelle), termes administrables et empreintes de médias bannies. Confirmer ne supprime rien : le module Contenu reste le seul chemin d'effacement.",
   },
   {
+    key: "providers",
+    href: "/admin/providers",
+    label: "Fournisseurs IA",
+    icon: "shield",
+    priority: "P1",
+    status: "complet",
+    surface: "backend",
+    reason:
+      "État du consensus : moteur local, OpenAI, Groq et Cloudflare, quotas gratuits documentés, constats enregistrés et configuration. Aucune clé n'est affichée et aucun appel n'est déclenché par l'écran.",
+  },
+  {
     key: "cases",
     href: "/admin/cases",
     label: "Dossiers",

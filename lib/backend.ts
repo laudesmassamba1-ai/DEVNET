@@ -77,6 +77,7 @@ function set(next: Partial<BackendProbe>): BackendProbe {
  * de diagnostic et par le rechargement de page.
  */
 export async function probeBackend(force = false): Promise<BackendProbe> {
+  const forced = process.env.NEXT_PUBLIC_FORCE_DEMO === "true";
   // Forcer le mode démo via variable d'environnement
   if (process.env.NEXT_PUBLIC_FORCE_DEMO === "true") {
     return set({
@@ -104,8 +105,13 @@ export async function probeBackend(force = false): Promise<BackendProbe> {
       method: "GET",
       signal: controller.signal,
       // La route est cacheable quelques secondes côté CDN ; un « Réessayer »
-      // explicite doit au contraire ignorer ce cache.
+      // explicite doit au contraire ignorer ce cache. En démonstration
+      // forcée, le verdict n'est jamais mis en cache : servi depuis le
+      // cache navigateur, il pouvait annoncer « online » alors que le
+      // serveur venait de basculer — la page restait en mode réel et le
+      // bouton de démonstration n'apparaissait nulle part.
       cache: force ? "reload" : "default",
+      headers: forced ? { "Cache-Control": "no-cache" } : undefined,
     });
     if (!res.ok) {
       return set({

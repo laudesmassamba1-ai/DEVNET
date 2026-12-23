@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ongletActif, type NavNode } from "@/lib/nav";
+import { useTheme } from "@/hooks/useTheme";
 
 /**
  * Les onglets de page — niveau 2 de la navigation.
@@ -24,13 +26,38 @@ import { ongletActif, type NavNode } from "@/lib/nav";
 export function DaTabs({ node }: { node?: NavNode }) {
   const pathname = usePathname();
   const search = useSearchParams().toString();
-  if (!node?.tabs) return null;
+  const [theme] = useTheme();
+  const listRef = useRef<HTMLUListElement>(null);
+  /* Flamme : une pastille glisse sous l'onglet ouvert, comme sur le
+     prototype. Mesurée après rendu, recalculée au redimensionnement. */
+  const [ind, setInd] = useState<{ x: number; w: number } | null>(null);
+  const actif = node?.tabs ? ongletActif(node, pathname, search) : undefined;
+  const actifHref = actif?.href;
 
-  const actif = ongletActif(node, pathname, search);
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list || theme !== "flamme") return;
+    const place = () => {
+      const el = list.querySelector<HTMLElement>('[aria-current="page"]');
+      setInd(el ? { x: el.offsetLeft, w: el.offsetWidth } : null);
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [theme, actifHref]);
+
+  if (!node?.tabs) return null;
 
   return (
     <div className="da-tabs" role="navigation" aria-label={`Sections de ${node.label}`}>
-      <ul className="da-tabs__list">
+      <ul ref={listRef} className="da-tabs__list">
+        {theme === "flamme" && ind ? (
+          <li
+            aria-hidden="true"
+            className="fx-tabs__ind"
+            style={{ transform: `translateX(${ind.x}px)`, width: ind.w }}
+          />
+        ) : null}
         {node.tabs.map((tab) => {
           const on = tab.href === actif?.href;
           return (

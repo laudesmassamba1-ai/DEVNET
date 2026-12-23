@@ -1,8 +1,9 @@
 /**
  * Les deux thèmes de DevNet — registre, réglage, application.
  *
- * La communauté habite deux habillages, une seule application :
+ * La communauté habite trois habillages, une seule application :
  *
+ *   flamme     — l'orange vivant : la DA par défaut depuis le 21/12.
  *   charte     — papier, encre et rouge : la charte (`app/tokens.css`).
  *   classique  — orange sur noir : le thème d'origine, revenu sur demande.
  *
@@ -27,7 +28,7 @@
  */
 import type { AuthUser } from "@/lib/rest/client";
 
-export type ThemeId = "charte" | "classique";
+export type ThemeId = "flamme" | "charte" | "classique";
 
 export interface ThemeDef {
   id: ThemeId;
@@ -40,6 +41,13 @@ export interface ThemeDef {
 }
 
 export const THEMES: readonly ThemeDef[] = [
+  {
+    id: "flamme",
+    name: "Flamme",
+    tagline: "L’orange de DevNet, vif et animé",
+    description:
+      "Le DevNet d’aujourd’hui : un noir neutre, des cartes cernées d’un trait fin, l’orange pour agir et une flamme orange, rose et ambre pour les séries, les niveaux et les stories.",
+  },
   {
     id: "charte",
     name: "Charte",
@@ -56,7 +64,7 @@ export const THEMES: readonly ThemeDef[] = [
   },
 ] as const;
 
-export const DEFAULT_THEME: ThemeId = "charte";
+export const DEFAULT_THEME: ThemeId = "flamme";
 
 /** Clé du réglage d'apparence — même régime que `devnet:motion-level`. */
 export const THEME_KEY = "devnet:theme";
@@ -65,11 +73,19 @@ export const THEME_KEY = "devnet:theme";
 export const THEME_EVENT = "devnet:theme";
 
 export function isThemeId(value: unknown): value is ThemeId {
-  return value === "charte" || value === "classique";
+  return value === "flamme" || value === "charte" || value === "classique";
 }
 
-/** Toute valeur inconnue retombe sur la charte : jamais de thème cassé. */
+/** Toute valeur inconnue retombe sur le thème par défaut : jamais de thème cassé. */
+/**
+ * Thème verrouillé (décision de Laudes, 21/12) : l'ancienne direction
+ * artistique ne s'affiche plus. Charte et classique restent dans le code
+ * le temps de la refonte, mais aucun réglage enregistré ne les rallume.
+ */
+export const THEME_LOCKED = true;
+
 export function normalizeTheme(value: string | null | undefined): ThemeId {
+  if (THEME_LOCKED) return DEFAULT_THEME;
   return isThemeId(value) ? value : DEFAULT_THEME;
 }
 
@@ -112,7 +128,8 @@ export function setThemeAttribute(id: ThemeId): void {
 }
 
 /** Applique le thème et le mémorise sur l'appareil. */
-export function applyTheme(id: ThemeId): boolean {
+export function applyTheme(requested: ThemeId): boolean {
+  const id = THEME_LOCKED ? DEFAULT_THEME : requested;
   setThemeAttribute(id);
   try {
     localStorage.setItem(THEME_KEY, id);

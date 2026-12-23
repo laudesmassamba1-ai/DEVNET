@@ -22,6 +22,8 @@ import { recordModerationFlag } from "@/lib/moderation/service";
 import { recordSecurityEvent } from "@/lib/security/events";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { analyzeMedia } from "@/lib/trust-safety/engine";
+import { firstBlockingFinding, inspectImageWithOpenAI } from "@/lib/trust-safety/ensemble";
+import type { TrustFinding } from "@/lib/trust-safety/policy";
 import { transcodeVideo } from "@/lib/video-transcode-server";
 import { withUser } from "@/platform/infrastructure/postgres/with-user";
 
@@ -286,6 +288,8 @@ export async function POST(request: Request): Promise<NextResponse> {
   let phash: string | null = null;
   let skinRatio: number | null = null;
   let review: { severity: "warning" | "critical"; reason: string } | null = null;
+  let aiFindings: TrustFinding[] = [];
+  let aiReview: TrustFinding | null = null;
   let transcoded = false;
 
   if (kind === "video") {
@@ -295,21 +299,8 @@ export async function POST(request: Request): Promise<NextResponse> {
       mime = result.mime;
       transcoded = result.transcoded;
       if (result.poster) {
-        // La vignette évite de charger la vidéo entière pour afficher une
-        // carte dans le fil. Sans stockage objet, elle reste une data URL
-        // légère (une seule image WebP de 640 px).
-        try {
-          const remote = await putMediaObject(
-            `${requested.slice(0, 100)}-poster.webp`,
-            new Uint8Array(result.poster),
-            "image/webp",
-          );
-          posterUrl = remote
-            ?? `data:image/webp;base64,${result.poster.toString("base64")}`;
-        } catch {
-          posterUrl = `data:image/webp;base64,${result.poster.toString("base64")}`;
-        }
-        const visual = await inspectImage(result.poster);
+        const poster = result.poster;
+        const visual = await inspectImage(poster);
         phash = visual.phash;
         skinRatio = visual.skinRatio;
         review = visual.review;
@@ -325,6 +316,61 @@ export async function POST(request: Request): Promise<NextResponse> {
             { error: "ce média a été bloqué par la modération" },
             { status: 422, headers: NO_STORE },
           );
+        }
+
+        // La vignette est une image : elle passe par le même consensus que
+        // les photos, avant d'être déposée. Une vidéo dont la vignette est
+        // choquante ne doit pas laisser cet aperçu dans le stockage.
+        const ai = await inspectImageWithOpenAI({ bytes: poster, mime: "image/webp" });
+        aiFindings = ai.findings;
+        const blocking = firstBlockingFinding(aiFindings);
+        if (blocking) {
+          await recordSecurityEvent({
+            kind: "media.blocked",
+            severity: "warning",
+            subject: "vignette vidéo refusée par le consensus",
+            details: {
+              kind,
+              provider: blocking.provider ?? "inconnu",
+              category: blocking.category,
+            },
+          });
+          await recordModerationFlag({
+            targetType: "media",
+            targetId: requested,
+            source: "ai",
+            severity: blocking.severity,
+            reason: blocking.explanationCode,
+            details: {
+              engine: "ensemble",
+              provider: blocking.provider ?? "inconnu",
+              category: blocking.category,
+              score: blocking.score ?? null,
+              model: blocking.providerVersion ?? null,
+              poster: true,
+            },
+          });
+          return NextResponse.json(
+            { error: "cette vidéo demande une vérification avant publication." },
+            { status: 422, headers: NO_STORE },
+          );
+        }
+        aiReview = aiFindings
+          .filter((finding) => finding.severity !== "info" && (finding.score ?? 1) >= 0.45)
+          .sort((left, right) => (right.score ?? 0) - (left.score ?? 0))[0] ?? null;
+
+        // La vignette évite de charger la vidéo entière pour afficher une
+        // carte dans le fil. Sans stockage objet, elle reste une data URL
+        // légère (une seule image WebP de 640 px).
+        try {
+          const remote = await putMediaObject(
+            `${requested.slice(0, 100)}-poster.webp`,
+            new Uint8Array(poster),
+            "image/webp",
+          );
+          posterUrl = remote ?? `data:image/webp;base64,${poster.toString("base64")}`;
+        } catch {
+          posterUrl = `data:image/webp;base64,${poster.toString("base64")}`;
         }
       }
     }
@@ -375,6 +421,48 @@ export async function POST(request: Request): Promise<NextResponse> {
         { status: 422, headers: NO_STORE },
       );
     }
+
+    // OpenAI reçoit l'image en data URL base64 : aucune URL publique n'est
+    // nécessaire, et l'image est vérifiée avant d'être écrite. Une panne ou
+    // un quota épuisé rend une liste vide : l'empreinte et l'heuristique
+    // locales restent seules juges, l'envoi n'est pas bloqué.
+    const ai = await inspectImageWithOpenAI({ bytes, mime });
+    aiFindings = ai.findings;
+    const blocking = firstBlockingFinding(aiFindings);
+    if (blocking) {
+      await recordSecurityEvent({
+        kind: "media.blocked",
+        severity: "warning",
+        subject: "image refusée par le consensus",
+        details: {
+          kind,
+          provider: blocking.provider ?? "inconnu",
+          category: blocking.category,
+        },
+      });
+      await recordModerationFlag({
+        targetType: "media",
+        targetId: requested,
+        source: "ai",
+        severity: blocking.severity,
+        reason: blocking.explanationCode,
+        details: {
+          engine: "ensemble",
+          provider: blocking.provider ?? "inconnu",
+          category: blocking.category,
+          score: blocking.score ?? null,
+          model: blocking.providerVersion ?? null,
+        },
+      });
+      return NextResponse.json(
+        { error: "cette image demande une vérification avant publication." },
+        { status: 422, headers: NO_STORE },
+      );
+    }
+
+    aiReview = aiFindings
+      .filter((finding) => finding.severity !== "info" && (finding.score ?? 1) >= 0.45)
+      .sort((left, right) => (right.score ?? 0) - (left.score ?? 0))[0] ?? null;
   }
 
   /* La clé est réservée en base AVANT l'écriture distante. Écrire d'abord
@@ -466,7 +554,28 @@ export async function POST(request: Request): Promise<NextResponse> {
       { status: 409, headers: NO_STORE },
     );
   }
-    if (review) {
+    // Un constat externe prioritaire remplace le signal heuristique dans la
+    // ligne ouverte : la file n'affiche qu'un motif par cible. Le détail
+    // conserve la trace du fournisseur, jamais le contenu de l'image.
+    if (aiReview) {
+      await recordModerationFlag({
+        targetType: "media",
+        targetId: requested,
+        source: "ai",
+        severity: aiReview.severity,
+        reason: aiReview.explanationCode,
+        details: {
+          kind,
+          phash,
+          engine: "ensemble",
+          provider: aiReview.provider ?? "inconnu",
+          category: aiReview.category,
+          score: aiReview.score ?? null,
+          model: aiReview.providerVersion ?? null,
+          heuristic: review?.reason ?? null,
+        },
+      });
+    } else if (review) {
       await recordModerationFlag({
         targetType: "media",
         targetId: requested,
@@ -489,6 +598,7 @@ export async function POST(request: Request): Promise<NextResponse> {
         phash,
         skinRatio,
         review,
+        findings: aiFindings.filter((finding) => finding.severity !== "info"),
         blocked: false,
         transcoded,
         originMime,

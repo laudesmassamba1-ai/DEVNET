@@ -60,9 +60,9 @@ export const RAIL: NavNode[] = [
     icon: "feed",
     n: "01",
     tabs: [
-      { href: "/feed", label: "Mixte", match: ["/feed"] },
-      { href: "/feed?tri=populaire", label: "Populaire" },
+      { href: "/feed", label: "Pour toi", match: ["/feed"] },
       { href: "/feed?tri=suivis", label: "Suivis" },
+      { href: "/feed?tri=populaire", label: "Populaire" },
       { href: "/feed?tri=recents", label: "Récents" },
     ],
   },

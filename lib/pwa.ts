@@ -15,13 +15,14 @@ export const PWA_SHORT_NAME = "DevNet";
 export const PWA_DESCRIPTION =
   "La plateforme d'échange entre étudiants et professionnels du numérique en Afrique.";
 /**
- * Barre d'état et fond de lancement — la charte papier, le thème par défaut.
+ * Barre d'état et fond de lancement.
  *
  * Le manifeste est statique ; la couleur réellement peinte est reposée au
- * changement de thème (`lib/themes.ts`). Ces deux constantes disent ce que
- * voient les systèmes avant toute session : la matière de la charte.
+ * changement de thème (`lib/themes.ts`). La barre suit le thème par défaut
+ * (flamme, noir) ; le fond de lancement garde le papier des icônes générées
+ * (`scripts/pwa/generate-assets.mjs`) tant qu'elles ne sont pas refaites.
  */
-export const PWA_THEME_COLOR = "#EFEAE0";
+export const PWA_THEME_COLOR = "#0D0E10";
 export const PWA_BACKGROUND_COLOR = "#EFEAE0";
 
 /**
@@ -30,6 +31,7 @@ export const PWA_BACKGROUND_COLOR = "#EFEAE0";
  * voir une barre de papier sur un écran noir.
  */
 export const PWA_THEME_COLORS = {
+  flamme: "#F6F5F3",
   charte: "#EFEAE0",
   classique: "#0C0C0B",
 } as const;

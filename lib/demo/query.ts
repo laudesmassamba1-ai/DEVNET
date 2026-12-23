@@ -1660,7 +1660,12 @@ class Query<S = Row[]> {
     if (!spec) return rows.map((r) => ({ ...r }));
 
     const { plain, embeds } = parseColumns(spec);
-    let out = rows.map((r) => project(r, plain));
+    /* Les jointures se résolvent sur la ligne complète : `author_id` (ou
+       `user_id`, `sender_id`…) doit encore être là. On ne projette les
+       colonnes demandées qu'après, en gardant les alias joints. Sans ça,
+       un `select("id, text, author:users(...)")` perdait la clé de
+       liaison et rendait `author: null` partout. */
+    let out = rows.map((r) => ({ ...r }));
 
     for (const e of embeds) {
       if (!isTable(e.table)) continue;
@@ -1701,6 +1706,10 @@ class Query<S = Row[]> {
       });
     }
 
+    if (plain) {
+      const keep = [...plain, ...embeds.map((e) => e.alias)];
+      out = out.map((r) => project(r, keep));
+    }
     return out;
   }
 

@@ -1,434 +1,277 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AppShell, IconButton } from "@/components/AppShell";
-import { Avatar, EmptyState, Loading } from "@/components/Avatar";
-import { CodeBlock } from "@/components/CodeBlock";
-import { Icon, asIconName, isIconName } from "@/components/Icon";
-import { Motion, CountUp } from "@/components/Motion";
-import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { AppShell } from "@/components/AppShell";
+import { Avatar } from "@/components/Avatar";
+import { useToast } from "@/components/Toast";
 import { useSession } from "@/hooks/useSession";
+import { FxIcon } from "@/components/flamme/FxIcon";
+import { FlammeRail } from "@/components/flamme/FlammeRail";
 import { fetchDiscover, type Discover } from "@/lib/discover";
-import { levelFor } from "@/lib/gamification";
-import { stageSpec } from "@/lib/match";
-import type { LeaderEntry } from "@/lib/progress";
-import type { Community, PostWithAuthor, Project } from "@/lib/types";
-import { badgeFor } from "@/lib/verification";
-import { timeAgo } from "@/lib/utils";
+import { joinCommunity } from "@/lib/communities";
+import type { Community, PostWithAuthor } from "@/lib/types";
+
+/**
+ * Explorer — la copie de l'écran « Explorer » de la maquette validée
+ * (`.impeccable/mocks/prototype/index.html`) : recherche, tags, cartes
+ * « En direct » pleines de code, communautés à rejoindre. Les données
+ * sont celles du site (`fetchDiscover`) : rien n'est inventé.
+ */
+
+const VISIBILITY_TEXT: Record<string, string> = {
+  public: "ouvert",
+  restricted: "sur demande",
+  private: "privé",
+};
 
 export default function DiscoverPage() {
-  const { profile, loading: sessionLoading } = useSession();
+  const { profile } = useSession();
   const router = useRouter();
+  const toast = useToast();
   const [data, setData] = useState<Discover | null>(null);
+  const [joined, setJoined] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     let alive = true;
     fetchDiscover(profile ?? null).then((d) => {
-      if (alive) setData(d);
+      if (!alive) return;
+      setData(d);
+      setJoined(new Set(d.joined));
     });
     return () => {
       alive = false;
     };
   }, [profile]);
 
-  return (
-    <AppShell
-      path="~/vivier"
-      action={
-        <IconButton
-          label="Rechercher un développeur"
-          name="search"
-          onClick={() => router.push("/search")}
-        />
+  /** Tags réellement présents dans les publications de code chargées. */
+  const tags = useMemo(() => {
+    const counts = new Map<string, { tag: string; count: number }>();
+    for (const post of data?.proofs ?? []) {
+      for (const match of (post.text ?? "").matchAll(/#([\p{L}\p{N}_-]+)/gu)) {
+        const key = match[1].toLocaleLowerCase("fr");
+        const current = counts.get(key);
+        counts.set(key, { tag: current?.tag ?? match[1], count: (current?.count ?? 0) + 1 });
       }
-    >
-      <div className="px-(--gutter) pb-10 pt-3">
-        <Motion role="none">
-          <Hero data={data} />
-        </Motion>
+    }
+    return [...counts.values()].sort((a, b) => b.count - a.count).slice(0, 7);
+  }, [data]);
 
-        {!data ? (
-          <div className="py-16">
-            <Loading label="Balayage du vivier" />
+  function onSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const q = String(new FormData(event.currentTarget).get("q") ?? "").trim();
+    router.push(q ? `/search?q=${encodeURIComponent(q)}` : "/search");
+  }
+
+  async function join(c: Community) {
+    if (!profile) {
+      router.push("/login");
+      return;
+    }
+    const { error } = await joinCommunity(c.id, profile.id);
+    // Rejoindre deux fois n'est pas une erreur d'écran : la clé primaire
+    // refuse le doublon, et c'est tant mieux.
+    if (error && !/duplicate|unique/i.test(error)) {
+      toast(`Erreur : ${error}`, "err");
+      return;
+    }
+    setJoined((prev) => new Set(prev).add(c.id));
+    toast("Communauté rejointe");
+  }
+
+  return (
+    <AppShell rail={<FlammeRail tags={tags} me={profile?.id ?? null} />}>
+      <form className="search" role="search" onSubmit={onSearch} style={{ marginTop: 4 }}>
+        <FxIcon name="search" size={20} />
+        <input
+          name="q"
+          type="search"
+          placeholder="Personnes, code, communautés"
+          aria-label="Rechercher"
+        />
+      </form>
+
+      {tags.length > 0 && (
+        <div className="tags">
+          {tags.map((t, i) => (
+            <Link
+              key={t.tag}
+              href={`/search?tag=${encodeURIComponent(t.tag)}`}
+              className={`chip${i === 0 ? " on" : ""}`}
+            >
+              #{t.tag}
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {!data ? (
+        <p className="meta" style={{ padding: "24px 16px" }}>
+          Chargement…
+        </p>
+      ) : (
+        <>
+          <div className="sec-t">
+            <h2 className="disp">En direct</h2>
+            <Link href="/search">Tout voir</Link>
           </div>
-        ) : (
-          <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_286px]">
-            <div className="min-w-0 space-y-8">
-              <Motion role="none" delay={40}>
-                <Section title="Le courant" note="Ce qui monte cette semaine">
-                  <Rising rows={data.rising} />
-                </Section>
-              </Motion>
-
-              <Motion role="none" delay={80}>
-                <Section title="Preuves récentes" note="Du code qui a tourné">
-                  <Proofs proofs={data.proofs} />
-                </Section>
-              </Motion>
-
-              <Motion role="none" delay={120}>
-                <Section title="Ateliers ouverts" note="On y cherche des mains">
-                  <Ateliers ateliers={data.ateliers} />
-                </Section>
-              </Motion>
-
-              <Motion role="none" delay={160}>
-                <Section title="Cercles" note="Des salles où entrer">
-                  <Cercles cercles={data.cercles} joined={data.joined} />
-                </Section>
-              </Motion>
+          {data.proofs.length === 0 ? (
+            <p className="meta" style={{ padding: "0 16px 16px" }}>
+              Aucune publication de code pour l’instant.
+            </p>
+          ) : (
+            <div className="shows">
+              {data.proofs.slice(0, 4).map((post) => (
+                <ShowCard key={post.id} post={post} />
+              ))}
             </div>
+          )}
 
-            <aside className="space-y-4 lg:sticky lg:top-[calc(var(--h-topbar)+12px)]">
-              <NextStep xp={data.myXp} ready={!sessionLoading} signedIn={Boolean(profile)} />
-              <Shortcuts />
-              <section className="rounded-(--radius-card) border border-dashed border-line-2 p-4">
-                <p className="label-micro text-chalk-4">Règle du vivier</p>
-                <p className="mt-2 text-sm leading-relaxed text-chalk-3">
-                  Rien ici ne se découvre au hasard : une preuve publiée, un atelier qui
-                  cherche des mains, un cercle qui s&apos;ouvre. Des traces de travail,
-                  pas des images à faire défiler.
-                </p>
-              </section>
-            </aside>
+          {data.ateliers.length > 0 && (
+            <>
+              <div className="sec-t" style={{ paddingTop: 18 }}>
+                <h2 className="disp">Ateliers ouverts</h2>
+                <Link href="/projects">Tout voir</Link>
+              </div>
+              {data.ateliers.map((p) => (
+                <div className="row" key={p.id}>
+                  <span
+                    className="av sq"
+                    style={{ "--s": "48px", "--bgc": "var(--psoft)", "--fgc": "var(--ptx)" } as React.CSSProperties}
+                    aria-hidden="true"
+                  >
+                    <FxIcon name="code" size={20} />
+                  </span>
+                  <div className="mid">
+                    <div className="l1">
+                      <b>
+                        <Link href={`/projects/${p.id}`}>{p.name}</Link>
+                      </b>
+                    </div>
+                    <div className="l2">
+                      <span className="tx">
+                        <span>
+                          {p.demand_languages.length > 0
+                            ? `Cherche ${p.demand_languages.slice(0, 3).join(", ")}`
+                            : "Toutes les mains"}
+                          {p.description ? ` · ${p.description}` : ""}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+                  <Link href={`/projects/${p.id}`} className="btn out" style={{ height: 36, padding: "0 14px", fontSize: 13 }}>
+                    Voir
+                  </Link>
+                </div>
+              ))}
+            </>
+          )}
+
+          <div className="sec-t" style={{ paddingTop: 18 }}>
+            <h2 className="disp">Communautés à rejoindre</h2>
           </div>
-        )}
-      </div>
+          {data.cercles.length === 0 ? (
+            <p className="meta" style={{ padding: "0 16px 16px" }}>
+              Aucune communauté pour l’instant.
+            </p>
+          ) : (
+            data.cercles.map((c) => (
+              <div className="row" key={c.id}>
+                <span
+                  className="av sq"
+                  style={{ "--s": "48px", "--bgc": "var(--psoft)", "--fgc": "var(--ptx)" } as React.CSSProperties}
+                  aria-hidden="true"
+                >
+                  {c.name.slice(0, 2).toLocaleUpperCase("fr")}
+                </span>
+                <div className="mid">
+                  <div className="l1">
+                    <b>
+                      <Link href={`/communities/${c.slug}`}>{c.name}</Link>
+                    </b>
+                  </div>
+                  <div className="l2">
+                    <span className="tx">
+                      <span>
+                        {c.member_count} membre{c.member_count > 1 ? "s" : ""} ·{" "}
+                        {VISIBILITY_TEXT[c.visibility] ?? "ouvert"}
+                        {c.description ? ` · ${c.description}` : ""}
+                      </span>
+                    </span>
+                  </div>
+                </div>
+                {joined.has(c.id) ? (
+                  <Link
+                    href={`/communities/${c.slug}`}
+                    className="btn out"
+                    style={{ height: 36, padding: "0 14px", fontSize: 13 }}
+                  >
+                    Ouvrir
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn out"
+                    style={{ height: 36, padding: "0 14px", fontSize: 13 }}
+                    onClick={() => void join(c)}
+                  >
+                    Rejoindre
+                  </button>
+                )}
+              </div>
+            ))
+          )}
+        </>
+      )}
     </AppShell>
   );
 }
 
-function Hero({ data }: { data: Discover | null }) {
-  const xp = data?.myXp;
-  const level = xp === undefined ? null : levelFor(xp);
-
-  return (
-    <section className="relative overflow-hidden rounded-(--radius-card) border border-line-2 bg-surface p-6 depth-panel sm:p-8">
-      <h1 className="mt-3 max-w-[20ch] font-display text-[clamp(1.75rem,4.2vw,2.7rem)] font-bold leading-[1.03] tracking-[-0.035em] text-chalk">
-        Ce qui monte <span className="text-signal">se prouve</span>.
-      </h1>
-      <p className="mt-3 max-w-[48ch] text-13 leading-relaxed text-chalk-3">
-        Le Vivier ne classe pas des images. Il écoute les publications de code, les
-        ateliers qui recrutent et les cercles qui s&apos;ouvrent — puis il montre ce
-        qui mérite une visite.
-      </p>
-
-      <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
-        <div>
-          <dt className="label-micro text-chalk-4">Preuves · 7 j</dt>
-          <dd className="tnum mt-1 font-display text-26 font-bold leading-none text-chalk">
-            {data ? <CountUp value={data.signalsWeek} /> : "—"}
-          </dd>
-        </div>
-        <div>
-          <dt className="label-micro text-chalk-4">Ta marche</dt>
-          <dd className="mt-1 flex items-baseline gap-2">
-            <span className="font-display text-26 font-bold leading-none text-chalk">
-              {level ? level.title : "—"}
-            </span>
-            {level?.next && (
-              <span className="label-micro text-chalk-4">
-                {level.toNext} pts → {level.next.title}
-              </span>
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt className="label-micro text-chalk-4">À lire</dt>
-          <dd className="tnum mt-1 font-display text-26 font-bold leading-none text-chalk">
-            {data ? <CountUp value={data.proofs.length} /> : "—"}
-          </dd>
-        </div>
-      </dl>
-    </section>
-  );
-}
-
-function Section({
-  title,
-  note,
-  children,
-}: {
-  title: string;
-  note: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section>
-      <header className="mb-3 flex items-baseline gap-3 border-b border-line-2 pb-2">
-        <h2 className="font-display text-15 font-bold tracking-[-0.01em] text-chalk">
-          {title}
-        </h2>
-        <span className="ml-auto hidden text-12 text-chalk-4 sm:block">{note}</span>
-      </header>
-      {children}
-    </section>
-  );
-}
-
-function Rising({ rows }: { rows: LeaderEntry[] }) {
-  if (rows.length === 0) {
-    return <EmptyState title="Personne n'a publié cette semaine" hint="Le courant repartira au premier post." icon={<Icon name="chart" size={18} />} />;
-  }
-
-  const top = Math.max(...rows.map((r) => r.xp), 1);
-
-  return (
-    <ol>
-      {rows.map((r) => (
-        <li key={r.id} className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
-          <span className={`tnum label w-5 shrink-0 text-13 ${r.rank === 1 ? "text-signal" : "text-chalk-4"}`}>
-            {String(r.rank).padStart(2, "0")}
-          </span>
-          <Avatar
-            name={r.prenom}
-            color={r.avatarColor}
-            className="size-7 border-(--bw-thin) text-12"
-          />
-          <div className="min-w-0 flex-1">
-            <Link href={`/u/${r.pseudo}`} className="flex items-center gap-1.5 truncate text-13 font-semibold text-chalk hover:text-signal">
-              {r.me ? "Toi" : r.prenom}
-              {r.verified && (
-                <VerifiedBadge
-                  tier={badgeFor({ verified: r.verified, is_admin: r.isAdmin }, r.totalXp)}
-                  size="sm"
-                />
-              )}
-            </Link>
-            <span className="label-micro block truncate text-chalk-4">@{r.pseudo}</span>
-          </div>
-          <span className="hidden h-[3px] w-27.5 overflow-hidden rounded-full bg-line-2 sm:block">
-            <span
-              className="block h-full rounded-full bg-signal"
-              style={{ width: `${Math.max(8, (r.xp / top) * 100)}%` }}
-            />
-          </span>
-          <span className="tnum label-micro shrink-0 text-signal">+{r.xp}</span>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-function Proofs({ proofs }: { proofs: PostWithAuthor[] }) {
-  if (proofs.length === 0) {
-    return <EmptyState title="Aucune preuve récente" hint="Publie du code pour ouvrir le vivier." icon={<Icon name="code" size={18} />} />;
-  }
-
-  const [featured, ...rest] = proofs;
-
-  return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <ProofCard proof={featured} featured />
-      {rest.slice(0, 5).map((p) => (
-        <ProofCard key={p.id} proof={p} />
-      ))}
-    </div>
-  );
-}
-
-function ProofCard({ proof, featured = false }: { proof: PostWithAuthor; featured?: boolean }) {
-  const author = proof.author;
-  const badge = author ? badgeFor(author, author.xp) : null;
+/** Une carte « En direct » : le code en fond, le titre et l'auteur en bas. */
+function ShowCard({ post }: { post: PostWithAuthor }) {
+  const author = post.author;
+  const text = (post.text ?? "").trim();
+  const title = text.length > 0 ? text.split("\n")[0].slice(0, 72) : `Extrait ${post.lang ?? "code"}`;
+  const code = post.code ?? post.diff ?? post.output ?? text;
 
   return (
     <Link
-      href={`/post/${proof.id}`}
-      className={`group flex min-w-0 flex-col overflow-hidden rounded-(--radius-card) border border-line-2 bg-surface p-4 depth-card transition-colors hover:border-line-3 hover:bg-surface-2/50
-        ${featured ? "sm:col-span-2" : ""}`}
+      href={`/post/${post.id}`}
+      className="show"
+      aria-label={`Ouvrir la publication : ${title}`}
+      style={{ textDecoration: "none", color: "inherit" }}
     >
-      <div className="flex items-center gap-2">
-        <Avatar
-          name={author?.prenom ?? "?"}
-          color={author?.avatar_color}
-          className="size-6 border-(--bw-thin) text-12"
-        />
-        <span className="flex min-w-0 items-center gap-1.5 truncate text-sm font-semibold text-chalk">
-          {author?.prenom ?? "Anonyme"}
-          {badge && <VerifiedBadge tier={badge} size="sm" />}
+      <pre aria-hidden="true">{code + "\n".repeat(6) + code}</pre>
+      <span className="tp">
+        <span className="livepill">
+          <i />
+          CODE
         </span>
-        <span className="label-micro ml-auto shrink-0 text-chalk-4">{timeAgo(proof.created_at)}</span>
-      </div>
-
-      {proof.text && (
-        <p className={`mt-2.5 whitespace-pre-wrap text-13 leading-[1.55] text-chalk-2 ${featured ? "line-clamp-4" : "line-clamp-3"}`}>
-          {proof.text}
-        </p>
-      )}
-
-      {featured && proof.code ? (
-        <div className="mt-3">
-          <CodeBlock
-            code={proof.code}
-            lang={proof.lang}
-            copyable={false}
-            maxHeight={128}
-          />
-        </div>
-      ) : (
-        proof.code && (
-          <pre className="mt-2.5 max-h-16 overflow-hidden rounded-(--radius-input) border border-line bg-void/90 px-3 py-2 font-mono text-12 leading-[1.5] text-page/85">
-            {proof.code.split("\n").slice(0, 3).join("\n")}
-          </pre>
-        )
-      )}
-
-      <div className="mt-auto flex items-center gap-4 pt-3 text-chalk-4">
-        <span className="label-micro flex items-center gap-1.5">
-          <Icon name="like" size={11} /> {proof.likes}
+        <span className="viewers">
+          <FxIcon name="heart" size={13} />
+          {post.likes}
         </span>
-        <span className="label-micro flex items-center gap-1.5">
-          <Icon name="comment" size={11} /> {proof.comments}
-        </span>
-        <span className="ml-auto flex items-center gap-1 text-12 text-chalk-4 transition-colors group-hover:text-signal">
-          Lire <Icon name="chevron-right" size={11} />
-        </span>
-      </div>
-    </Link>
-  );
-}
-
-function Ateliers({ ateliers }: { ateliers: Project[] }) {
-  if (ateliers.length === 0) {
-    return <EmptyState title="Aucun atelier ouvert" hint="Les projets qui recrutent apparaîtront ici." icon={<Icon name="package" size={18} />} />;
-  }
-
-  return (
-    <ul className="space-y-2">
-      {ateliers.map((p) => (
-        <li key={p.id}>
-          <Link
-            href={`/projects/${p.id}`}
-            className="group flex items-start gap-3 rounded-(--radius-input) border border-line px-3 py-2.5 transition-colors hover:border-line-3 hover:bg-surface-2/50"
-          >
-            <span className="grid size-9 shrink-0 place-items-center rounded-(--radius-input) border border-line bg-surface-2 text-base">
-              {isIconName(p.emoji) ? (
-                <Icon name={p.emoji} size={16} />
-              ) : /\p{Extended_Pictographic}/u.test(p.emoji) ? (
-                p.emoji
-              ) : (
-                <Icon name="package" size={16} />
-              )}
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-baseline gap-2">
-                <span className="truncate text-13 font-semibold text-chalk">{p.name}</span>
-                <span className="label-micro shrink-0 text-chalk-4">{stageSpec(p.stage).label}</span>
-              </div>
-              <p className="mt-0.5 line-clamp-1 text-12 text-chalk-3">{p.description}</p>
-              {p.demand_languages.length > 0 && (
-                <div className="mt-1.5 flex flex-wrap gap-1">
-                  {p.demand_languages.slice(0, 4).map((l) => (
-                    <span key={l} className="label-micro rounded-full border border-line-2 px-1.5 py-0.5 text-chalk-4">
-                      {l}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-            <Icon name="chevron-right" size={14} className="mt-1 shrink-0 text-chalk-4 transition-colors group-hover:text-signal" />
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Cercles({ cercles, joined }: { cercles: Community[]; joined: Set<string> }) {
-  if (cercles.length === 0) {
-    return <EmptyState title="Aucun cercle" hint="Crée la première communauté." icon={<Icon name="globe" size={18} />} />;
-  }
-
-  return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {cercles.map((c) => (
-        <Link
-          key={c.id}
-          href={`/communities/${c.slug}`}
-          className="group flex items-start justify-between gap-3 rounded-(--radius-card) border border-line-2 bg-surface p-4 transition-colors hover:border-line-3 hover:bg-surface-2/50"
-        >
-          <span className="grid size-9 place-items-center rounded-full border border-line bg-surface-2 text-chalk-2">
-            <Icon name={asIconName(c.icon, "globe")} size={16} />
+      </span>
+      <span className="bt">
+        {post.lang && (
+          <span className="fchip">
+            <FxIcon name="code" size={13} />
+            {post.lang}
           </span>
-          <div className="min-w-0 flex-1">
-            <span className="block truncate text-13 font-semibold text-chalk">{c.name}</span>
-            <span className="label-micro mt-0.5 block text-chalk-4">{c.member_count} membres</span>
-          </div>
-          {joined.has(c.id) ? (
-            <span className="label-micro shrink-0 text-signal">membre</span>
-          ) : (
-            <Icon name="chevron-right" size={14} className="mt-1 shrink-0 text-chalk-4 transition-colors group-hover:text-signal" />
-          )}
-        </Link>
-      ))}
-    </div>
-  );
-}
-
-function NextStep({ xp, ready, signedIn }: { xp?: number; ready: boolean; signedIn: boolean }) {
-  if (!ready) return null;
-
-  if (!signedIn) {
-    return (
-      <section className="rounded-(--radius-card) border border-line-2 bg-surface p-4">
-        <p className="prompt-label text-chalk-2">Ta prochaine marche</p>
-        <p className="mt-2 text-sm text-chalk-3">Connecte-toi pour suivre ton palier.</p>
-        <Link href="/login" className="label-micro mt-3 inline-flex items-center gap-1 text-signal">
-          Se connecter <Icon name="chevron-right" size={11} />
-        </Link>
-      </section>
-    );
-  }
-
-  const level = levelFor(xp ?? 0);
-
-  return (
-    <section className="rounded-(--radius-card) border border-line-2 bg-surface p-4 depth-card">
-      <p className="prompt-label text-chalk-2">Ta prochaine marche</p>
-      <div className="mt-3 flex items-center gap-2">
-        <span className="font-display text-15 font-bold text-chalk">{level.title}</span>
-        <span className="label-micro ml-auto text-chalk-4">palier {level.level}</span>
-      </div>
-      <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-line-2">
-        <div className="h-full rounded-full bg-signal" style={{ width: `${level.progress * 100}%` }} />
-      </div>
-      <p className="mt-2 text-12 text-chalk-3">
-        {level.next
-          ? `${level.toNext} pts avant ${level.next.title}`
-          : "Palier maximal — tu transmets."}
-      </p>
-      <Link href="/profile" className="label-micro mt-3 inline-flex items-center gap-1 text-signal">
-        Ma progression <Icon name="chevron-right" size={11} />
-      </Link>
-    </section>
-  );
-}
-
-function Shortcuts() {
-  const links = useMemo(
-    () => [
-      { href: "/search", label: "Trouver un développeur", icon: "search" as const },
-      { href: "/projects", label: "Ouvrir un atelier", icon: "package" as const },
-      { href: "/groups", label: "Rejoindre un groupe", icon: "groups" as const },
-    ],
-    [],
-  );
-
-  return (
-    <section className="rounded-(--radius-card) border border-line-2 bg-surface p-2">
-      {links.map((l) => (
-        <Link
-          key={l.href}
-          href={l.href}
-          className="flex items-center gap-2.5 rounded-(--radius-input) px-2.5 py-2 text-sm text-chalk-3 transition-colors hover:bg-surface-2/60 hover:text-chalk"
-        >
-          <Icon name={l.icon} size={14} />
-          {l.label}
-          <Icon name="chevron-right" size={11} className="ml-auto text-chalk-4" />
-        </Link>
-      ))}
-    </section>
+        )}
+        <b>{title}</b>
+        <span className="h">
+          <Avatar
+            name={author?.prenom}
+            handle={author?.pseudo}
+            src={author?.avatar_url}
+            color={author?.avatar_color}
+            px={22}
+          />
+          {author?.prenom ?? "Anonyme"}
+        </span>
+      </span>
+    </Link>
   );
 }

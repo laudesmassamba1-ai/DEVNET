@@ -1,0 +1,227 @@
+/*
+ * DevNet — ce que le site ajoute à la maquette (app/dn.css).
+ * La maquette vit dans un appareil simulé ; ici elle remplit la fenêtre.
+ * Rien d'autre : toute règle visuelle vient de la maquette.
+ */
+
+/* L'appareil devient la fenêtre : c'est lui qui porte le conteneur
+   « app » dont dépendent les règles @container (min-width: 960px). */
+.dn-host {
+  position: fixed;
+  inset: 0;
+  container: app / inline-size;
+}
+
+.dn {
+  font-family: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Les liens de Next.js remplacent les boutons de la maquette. */
+.dn a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.dn .fx-av__img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+/* Barre basse et encoche des téléphones. */
+.dn .tabbar {
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+}
+.dn .screen {
+  padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+}
+
+/* En-tête : le logo sur téléphone, le titre de la page sur ordinateur
+   (la maquette les pose en style en ligne). */
+.dn .dn-hdr-logo {
+  display: flex;
+  flex: 1;
+}
+.dn .dn-hdr-title {
+  font-size: 24px;
+}
+.dn .dn-hdr-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dn .dn-side-pub {
+  margin: 12px 0 4px;
+}
+.dn .dn-me-who {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.2;
+}
+.dn .dn-me-who b,
+.dn .dn-me-who .meta {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Les écrans sans colonne de droite prennent la place. */
+@container app (min-width: 960px) {
+  .dn .body.dn-norail {
+    grid-template-columns: 252px minmax(0, 1fr) 0;
+  }
+}
+
+/* Notifications : le corps de la ligne est un bouton, la croix reste à part. */
+.dn .nt-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 12px;
+  text-align: left;
+  color: inherit;
+}
+
+/* Le texte des lignes `.row` s'arrête sur des points de suspension. */
+.dn .row .l2 .tx > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Un bouton de la maquette peut porter un lien (Relever, Voir…). */
+.dn a.btn {
+  text-decoration: none;
+}
+
+/* La demande d'activation des notifications ne recouvre pas la barre basse. */
+.pwa-toast {
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+}
+@media (min-width: 960px) {
+  .pwa-toast {
+    bottom: 24px !important;
+  }
+}
+
+/* Hors de la coque (palette, fenêtres), l'avatar garde son diamètre. */
+.fx-av {
+  width: var(--s);
+  height: var(--s);
+  font-size: calc(var(--s) * 0.36);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  container-type: normal;
+}
+
+
+/* ── Messagerie : le volet de la maquette (liste + conversation) ───────── */
+.dn .screen.dn-bare { padding-bottom: 0; overflow: hidden; }
+.dn .ib.dn-ib-raised { background: var(--raised); }
+.dn .dn-welcome {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 24px;
+  text-align: center;
+}
+.dn .dn-welcome-art {
+  width: 84px;
+  height: 84px;
+  border-radius: 28px;
+  display: grid;
+  place-items: center;
+  background: var(--psoft);
+  color: var(--ptx);
+  margin-bottom: 6px;
+}
+.dn .dn-welcome h2 { font-size: 22px; letter-spacing: -.02em; }
+.dn .dn-welcome p { max-width: 34ch; font-size: 15px; line-height: 1.5; }
+.dn .dn-welcome-cta { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; }
+
+/* Le composeur existant (ChatComposer) prend la forme du champ de la maquette. */
+.dn .msgs .compo .chat-composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.dn .msgs .compo .chat-composer-field {
+  flex: 1;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 23px;
+  background: var(--raised);
+  border: 0;
+  box-shadow: none;
+  padding: 0 4px 0 6px;
+  backdrop-filter: none;
+}
+.dn .msgs .compo .chat-composer-field > textarea {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  outline: 0;
+  resize: none;
+  font-size: 16px;
+  line-height: 1.45;
+  padding: 11px 6px;
+  color: var(--tx);
+  max-height: 132px;
+}
+.dn .msgs .compo .chat-composer-field > textarea::placeholder { color: var(--tx3); }
+.dn .msgs .compo .chat-composer-field .message-attach,
+.dn .msgs .compo .chat-composer-field .chat-composer-code {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: var(--tx2);
+  display: grid;
+  place-items: center;
+  box-shadow: none;
+}
+.dn .msgs .compo .chat-composer-field .chat-composer-code[data-active="true"] {
+  background: var(--psoft);
+  color: var(--ptx);
+}
+.dn .msgs .compo .chat-composer-send {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 50%;
+  border: 0;
+  background: var(--p);
+  color: var(--onp);
+  display: grid;
+  place-items: center;
+  box-shadow: none;
+  transition: transform .15s, opacity .2s;
+}
+.dn .msgs .compo .chat-composer-send:active { transform: scale(.94); }
+.dn .msgs .compo .chat-composer-send:disabled { opacity: .45; }
+
+/* Fil ouvert : la barre basse s'efface, comme dans la maquette. */
+.dn .body:has(.msgs .pane.open) ~ .tabbar {
+  transform: translateY(130%);
+  opacity: 0;
+  pointer-events: none;
+}

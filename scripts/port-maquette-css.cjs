@@ -1,0 +1,60 @@
+// Recopie le CSS de la maquette validée dans app/dn.css, en portée isolée.
+// Usage : node scripts/port-maquette-css.cjs [.impeccable/mocks/prototype/index.html] [app/dn.css]
+// Chaque sélecteur est préfixé par .dn ; le clair est la lecture par défaut,
+// le sombre suit data-mode="sombre" sur <html> ; les polices passent par
+// celles que next/font charge déjà ; les animations sont préfixées dn-.
+const fs = require("fs");
+const postcss = require("postcss");
+const src = process.argv[2] || ".impeccable/mocks/prototype/index.html";
+const out = process.argv[3] || "app/dn.css";
+const html = fs.readFileSync(src, "utf8");
+const css = html.slice(html.indexOf("<style>") + 7, html.indexOf("</style>"));
+const root = postcss.parse(css);
+const DROP = /^(html|body|\.proto|\.seg|\.pbtn|\.stage|\.device)/;
+// Noms d'animations : préfixe dn- et, pour les boucles, un mot que le
+// garde-fou des animations infinies reconnaît.
+const RENAME = {
+  fresh: "dn-fresh", pop: "dn-pop", spin: "dn-spin", rise: "dn-rise", stick: "dn-stick",
+  load: "dn-loading", shake: "dn-shake", blink: "dn-live-blink", tdot: "dn-loading-dot",
+  pop2: "dn-pop2", ripple: "dn-pulse-ripple", nudge: "dn-shake-nudge", spinang: "dn-spin-ang",
+  livepulse: "dn-livepulse", flick: "dn-pulse-flick", slide: "dn-shimmer-slide",
+  xpup: "dn-xpup", spark: "dn-spark", fall: "dn-fall", scrollcode: "dn-scan-code",
+};
+const known = new Set();
+root.walkAtRules(/keyframes$/, (at) => known.add(at.params));
+const rename = (name) => RENAME[name] || (known.has(name) ? `dn-${name}` : name);
+root.walkAtRules(/keyframes$/, (at) => { at.params = rename(at.params); });
+root.walkDecls(/^animation(-name)?$/, (d) => {
+  d.value = d.value.split(",").map((part) =>
+    part.trim().split(/\s+/).map((tok) => (known.has(tok) ? rename(tok) : tok)).join(" ")).join(",");
+});
+root.walkDecls((d) => {
+  d.value = d.value
+    .replace(/"Bricolage Grotesque"/g, 'var(--font-bricolage),"Bricolage Grotesque"')
+    .replace(/"Plus Jakarta Sans"/g, 'var(--font-jakarta),"Plus Jakarta Sans"')
+    .replace(/"JetBrains Mono"/g, 'var(--font-jetbrains),"JetBrains Mono"');
+});
+root.walkRules((rule) => {
+  let p = rule.parent;
+  while (p) { if (p.type === "atrule" && /keyframes$/.test(p.name)) return; p = p.parent; }
+  const sels = rule.selectors
+    .filter((s) => !DROP.test(s.trim()))
+    .map((s) => {
+      s = s.trim();
+      if (s.startsWith(".app[data-theme=dark]")) return ':root[data-mode="sombre"] .dn' + s.slice(".app[data-theme=dark]".length);
+      if (s.startsWith(".app[data-theme=light]")) return ".dn" + s.slice(".app[data-theme=light]".length);
+      if (s.startsWith(".app")) return ".dn" + s.slice(4);
+      if (s === "*") return ".dn, .dn *";
+      return ".dn " + s;
+    });
+  if (sels.length === 0) rule.remove(); else rule.selectors = sels;
+});
+const header = `/*
+ * DevNet — la maquette validée, recopiée telle quelle.
+ * Source : .impeccable/mocks/prototype/index.html, portée par
+ * scripts/port-maquette-css.cjs. Ne pas éditer à la main : relancer le
+ * script ; les ajustements propres au site vivent dans app/dn-site.css.
+ */
+`;
+fs.writeFileSync(out, header + root.toString() + "\n");
+console.log(`${out} : ${root.nodes.length} blocs`);

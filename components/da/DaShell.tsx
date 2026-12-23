@@ -11,6 +11,7 @@ import { DaRail } from "@/components/da/DaRail";
 import { DaTabs } from "@/components/da/DaTabs";
 import { DaIcon } from "@/components/da/DaIcon";
 import { CommandPalette } from "@/components/da/CommandPalette";
+import { FlammeShell } from "@/components/flamme/FlammeShell";
 import { RAIL, destinationActive } from "@/lib/nav";
 import { useTheme } from "@/hooks/useTheme";
 import { haptic } from "@/lib/haptics";
@@ -271,6 +272,34 @@ export function DaShell({
       delete root.dataset.keyboardOpen;
     };
   }, []);
+
+
+  /* Thème flamme : la coque du prototype validé remplace la tranche, la
+     barre haute et la barre basse. Compteurs, composeur et palette de
+     commandes restent ceux d'ici. */
+  if (theme === "flamme") {
+    return (
+      <>
+        <FlammeShell
+          profile={profile}
+          unread={unread}
+          rail={rail}
+          action={action}
+          onCompose={compose}
+          tabsSlot={
+            tabs ? (
+              <Suspense fallback={null}>
+                <DaTabs node={destinationActive(pathname)} />
+              </Suspense>
+            ) : null
+          }
+        >
+          {children}
+        </FlammeShell>
+        <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      </>
+    );
+  }
 
   return (
     <>

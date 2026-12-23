@@ -745,3 +745,101 @@ sont des sections de page et non cette route.
                 Portes : tsc 0, eslint 0 sur les fichiers touchés, verify:ui
                 tenu (valeurs arbitraires 435 → 430), build exit 0,
                 a11y + a11y-themes 12/12, layout + motion 10/10.
+
+ [16/12] lead — TERMINÉ (gamification). `lib/gamification-nudges.ts`
+                (nouveau, module pur), `lib/gamification.ts` (+`inGrace`,
+                +`streakGrace`), `lib/challenges.ts` (+`challengeDeadline`,
+                +`challengeUngained`), `components/ProgressPanel.tsx`
+                (carte « Comment ça t'incite »), + test branché dans
+                `npm test`. Aucun fichier d'un autre agent touché.
+                Note : 2 valeurs Tailwind arbitraires de plus au cliquet —
+                l'outillage les compte ailleurs (la nouvelle carte n'en
+                ajoute aucune, vérifié). Cliquet toujours tenu.
+
+──────────────────────────────────────────────────────────────────────────
+ [21/12] design — ANNONCE : nouveau thème « flamme » (DA validée par
+                Laudes : orange #FF7A45 + couleurs vives, contours fins,
+                animations, gamification). Ajout seul, rien de retiré :
+                · app/tokens.css → NOUVEAU bloc [data-theme="flamme"] en fin
+                  de fichier (blocs existants intacts) ;
+                · app/flamme.css (nouveau) → la peau du thème, portée
+                  par [data-theme="flamme"] uniquement ;
+                · lib/themes.ts → id « flamme » ajouté, DEFAULT_THEME =
+                  « flamme » (charte et classique restent choisissables) ;
+                · lib/pwa.ts → couleur de barre du thème ;
+                · app/layout.tsx → import de flamme.css + deux polices
+                  (Bricolage Grotesque, Plus Jakarta Sans), aucune ligne
+                  existante retirée ;
+                · scripts/check-contrast.mjs, tests/e2e/a11y-themes.spec.ts
+                  → le nouveau thème passe les mêmes portes.
+                Pas touché : globals.css, dock flottant, AppShell, BottomNav,
+                fichiers modifiés non commités des autres agents.
+ [21/12] design — SUITE : app/feed/page.tsx (branche « flamme » seulement :
+                stories + carte de progression + LevelCelebration ; charte et
+                classique inchangés) et nouveau components/flamme/FeedProgress.tsx.
+ [21/12] design — SUITE 2 (Laudes veut le site identique à la maquette) :
+                branches « flamme » seulement, les autres thèmes inchangés :
+                · components/da/DaShell.tsx → sous flamme, rend la nouvelle
+                  coque components/flamme/FlammeShell.tsx (compteurs,
+                  composeur, palette restent ceux de DaShell) ;
+                · components/da/DaTabs.tsx → pastille qui glisse ;
+                · components/PostCard.tsx → en-tête et actions du prototype ;
+                · components/Avatar.tsx → disque vif + initiales ;
+                · nouveaux : components/flamme/FxIcon.tsx, app/flamme-ui.css.
+                AppShell, BottomNav, FloatingDock : non touchés.
+ [21/12] design — SUITE 3 : lib/themes.ts → THEME_LOCKED (l'affichage reste
+                sur « flamme », charte et classique ne se rallument plus) ;
+                app/layout.tsx suit ; components/PostCard.tsx → ancien
+                en-tête et anciennes actions retirés, remplacés par le
+                nouveau components/flamme/FxPost.tsx ; tokens flamme : boutons
+                sans ombre. Le sélecteur de thème des paramètres (agent B)
+                n'a plus d'effet : à masquer quand l'agent B le juge bon.
+ [21/12] design — SUITE 4 : thème flamme CLAIR par défaut (bloc
+                [data-theme="flamme"] dans app/tokens.css), sombre en option
+                via data-mode="sombre" (components/flamme/useFlammeMode.ts,
+                script d'avant-peinture de app/layout.tsx, bouton dans la
+                coque). lib/pwa.ts : couleur flamme claire. Contraste : 5
+                thèmes mesurés. Feed : champ « Quoi de neuf ».
+
+ [21/12] flamme — COPIE DE LA MAQUETTE (écrans principaux) : reprise du port
+                du prototype validé, sans toucher aux autres thèmes ni à la base.
+                · app/layout.tsx → l'ordre des feuilles change : dn.css et
+                  dn-site.css passent AVANT flamme.css / flamme-ui.css. Le
+                  reset `.dn *` effaçait marges et paddings des composants
+                  flamme (carte de progression cassée, onglets collés).
+                · nouveaux components/flamme/FlammeRail.tsx (rail de la
+                  maquette : recherche, Ta semaine, Défi du jour, Tendances,
+                  À suivre — données réelles) et FxFollow.tsx (bouton Suivre
+                  en classes dn).
+                · app/feed/page.tsx → rail = FlammeRail sous flamme ;
+                  lib/nav.ts → onglets du fil : Pour toi, Suivis, Populaire,
+                  Récents (ordre et libellés de la maquette).
+                · app/decouvrir/page.tsx → réécrit : recherche, tags, cartes
+                  « En direct » pleines de code, ateliers ouverts, communautés
+                  à rejoindre (classes dn : .search, .tags, .chip, .shows,
+                  .show, .sec-t, .row, .btn).
+                · app/communities/page.tsx → liste en .row / .btn, recherche
+                  .search, feuille « Créer » inchangée.
+                · app/notifications/page.tsx → lignes .nt (avatar + pastille
+                  .ni + .dotu), filtres en .chip, « Tout lire » et « Vider »
+                  dans l'en-tête, rail « Non lues par type » en .rcard.
+                  Logique, données et actions inchangées.
+                · app/dn-site.css → .nt-main, a.btn, .pwa-toast au-dessus de
+                  la barre basse sous 960 px.
+                Vérifié : tsc --noEmit = 0 ; navigateur réel (1440 et 390 px)
+                sur /feed, /decouvrir, /communities, /notifications : 0
+                débordement horizontal, 0 erreur JS nouvelle, filtres et
+                « Tout lire » fonctionnels.
+                RESTE À FAIRE (ancien balisage, à reprendre) : /profile et
+                /u/[pseudo], /messages, /post/[id], /search, /github,
+                /projects, /groups, /signets, /settings et les écrans d'accès.
+
+[21/12] flamme — PROFIL, MESSAGES, EXPLORER (suite des écrans)
+- app/profile/page.tsx : en-tête maquette (.prof anneau + niveau, stats, nom, bio, liens, chips, boutons Modifier / Profil public), bloc .hl (Projets, Défis, Badges, Série), grille .contrib (vraies activeDays sur 26 semaines), onglets .ptabs avec pastille .pind glissante, panneau Publications en cartes .card. Panneaux Travail / Progression / Infos / Réglages conservés.
+- app/messages/page.tsx : vue maquette .msgs (liste .list : en-tête, recherche, filtres Discussions / Non lus / Favoris, lignes .row ; volet .pane : en-tête .th, .feed avec bulles .m/.bub, composeur ChatComposer restylé en .compo via app/dn-site.css). Envoi, favoris, non-lus, filtres et feuille « Nouvelle conversation » conservés. Les menus avancés des anciennes bulles (répondre, corriger, épingler, réactions, appels) ne sont plus exposés dans la nouvelle vue.
+- components/AppShell.tsx : en thème flamme, les écrans immersifs (messages, groupes, projets) passent par FlammeShell au lieu de l'ancienne barre haute ; IDE et admin restent à part.
+- components/flamme/FlammeShell.tsx : mode « bare » pour /messages (pas de .wrap ni d'en-tête de page, pas de rail, barre basse masquée quand un fil est ouvert).
+- lib/demo/query.ts : correction de shape() — les colonnes demandées étaient projetées avant la résolution des jointures, ce qui rendait author: null et vidait « En direct » sur Explorer ; la projection passe après.
+- lib/discover.ts : repli si le filtre has_code=true ne rend rien.
+- Vérifié : tsc 0 ; captures 1440 + 390 de /profile, /messages (liste + fil + frappe), /decouvrir : overflow 0, aucune erreur JS.
+- Restent en ancien balisage : /u/[pseudo], /post/[id], /groups, /groups/[id], /projects, /github, /signets, /settings, /aide, /a-propos, pages légales, /login, /register.

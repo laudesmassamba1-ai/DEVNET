@@ -24,7 +24,11 @@ const ROUTES = [
   { path: "/messages", label: "messages", session: true },
 ];
 
-const THEMES = [{ id: "charte", label: "papier" }, { id: "classique", label: "orange" }] as const;
+const THEMES = [
+  { id: "flamme", label: "flamme" },
+  { id: "charte", label: "papier" },
+  { id: "classique", label: "orange" },
+] as const;
 
 for (const theme of THEMES) {
   for (const route of ROUTES) {

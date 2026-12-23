@@ -29,9 +29,14 @@ import { Sheet } from "@/components/Sheet";
 import { groupStoriesByAuthor, StoryRail, StoryViewer } from "@/components/StoryRail";
 import { useToast } from "@/components/Toast";
 import { FeedHero } from "@/components/ui/FeedHero";
+import { FeedProgress } from "@/components/flamme/FeedProgress";
+import { LevelCelebration } from "@/components/LevelCelebration";
+import { useChallenges } from "@/hooks/useChallenges";
+import { useProgress } from "@/hooks/useProgress";
 import { useTheme } from "@/hooks/useTheme";
 import { FEED_DENSITY_KEY, type FeedDensity } from "@/lib/ui-preferences";
 import { FeedRail } from "@/components/da/FeedRail";
+import { FlammeRail } from "@/components/flamme/FlammeRail";
 import { api, usingDemoData } from "@/lib/api/client";
 import { useSession } from "@/hooks/useSession";
 const StatusComposer = dynamic(() =>
@@ -167,6 +172,11 @@ function FeedScreen() {
   /** Le thème courant : deux interfaces, un seul comportement. */
   const [theme] = useTheme();
   const classique = theme === "classique";
+  /* Le thème par défaut reprend la structure du prototype validé :
+     stories, carte de progression, onglets, puis le fil. */
+  const flamme = theme === "flamme";
+  const { progress } = useProgress(flamme ? profile : null);
+  const challenges = useChallenges(flamme ? profile : null);
   /** Densité de lecture, comme dans l'ancienne interface. */
   const [density, setDensity] = useState<FeedDensity>("comfortable");
   const [densityReady, setDensityReady] = useState(false);
@@ -1368,6 +1378,15 @@ function FeedScreen() {
       daTabs={false}
       path="~/fil"
       rail={
+        flamme ? (
+          <FlammeRail
+            tags={trendingTags}
+            suggestions={rail.suggestions}
+            me={profile?.id ?? null}
+            progress={progress}
+            challenge={challenges[0] ?? null}
+          />
+        ) : (
         <FeedRail
           tags={trendingTags}
           activeDays={activeDays}
@@ -1381,6 +1400,7 @@ function FeedScreen() {
           me={profile?.id ?? null}
           builders={buildersRail}
         />
+        )
       }
     >
       <div data-feed-density={classique ? density : undefined}>
@@ -1438,8 +1458,26 @@ function FeedScreen() {
               </button>
             </div>
           </div>
-        ) : (
+        ) : flamme ? null : (
           <FeedHero />
+        )}
+
+        {/* Flamme : les stories d'abord, puis la progression — l'ordre du
+            prototype. Le rail plus bas ne s'affiche alors pas une
+            seconde fois. */}
+        {flamme && (
+          <>
+            <div className="da-feed-stories">
+              <StoryRail
+                stories={stories ?? []}
+                me={profile?.id ?? null}
+                onOpen={setStoryOpen}
+                onPublish={() => setOpenStoryCompose(true)}
+              />
+            </div>
+            <FeedProgress profile={profile} progress={progress} challenges={challenges} />
+            <LevelCelebration xp={progress?.stats.xp} />
+          </>
         )}
 
        {/* Le niveau 2 est l'en-tête de la liste, pas une seconde barre de
@@ -1455,7 +1493,7 @@ function FeedScreen() {
         {!classique && <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label="Publier une publication"
+          aria-label="Écrire une publication"
           className="da-compose"
         >
           <span className="da-compose__avatar" aria-hidden="true">
@@ -1467,25 +1505,31 @@ function FeedScreen() {
               className="size-full border-0"
             />
           </span>
-          <span className="da-compose__hint">Publier une publication…</span>
-          <span className="da-compose__go" aria-hidden="true">
-            <Icon name="edit" size={14} strokeWidth={1.8} />
-            <span>Écrire</span>
+          <span className="da-compose__hint">
+            {flamme ? `Quoi de neuf${profile?.prenom ? `, ${profile.prenom}` : ""} ?` : "Publier une publication…"}
           </span>
+          {flamme ? (
+            <span className="fx-btn fx-btn--pri fx-compose__go" aria-hidden="true">Publier</span>
+          ) : (
+            <span className="da-compose__go" aria-hidden="true">
+              <Icon name="edit" size={14} strokeWidth={1.8} />
+              <span>Écrire</span>
+            </span>
+          )}
         </button>}
 
         {/* Le rail des statuts est la seule rangée de personnes du fil :
             les cercles ouvrent la série de chacun, et le cercle personnel
             ouvre le studio. Sans lui, la visionneuse restait branchée
             dans le vide. */}
-        <div className="da-feed-stories">
+        {!flamme && <div className="da-feed-stories">
           <StoryRail
             stories={stories ?? []}
             me={profile?.id ?? null}
             onOpen={setStoryOpen}
             onPublish={() => setOpenStoryCompose(true)}
           />
-        </div>
+        </div>}
 
         {/* Une ligne, pas une carte : la notice dit un état du jeu de
             données, ce n'est pas un objet à manier. Elle prend la

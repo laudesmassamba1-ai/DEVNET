@@ -16,6 +16,7 @@ import { getBackFallback } from "@/lib/navigation";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { PublicFooter } from "@/components/PublicFooter";
 import { DaShell } from "@/components/da/DaShell";
+import { useTheme } from "@/hooks/useTheme";
 
 /** Navigation par clavier, comme dans un terminal : une touche, un écran. */
 const KEY_FOCUS: Record<string, string> = {
@@ -131,6 +132,7 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const { session, profile, loading } = useSession();
+  const [theme] = useTheme();
   const router = useRouter();
   /* Le pathname est le battement du re-tampon : à chaque navigation,
      le logo de la barre se « tamponne » à nouveau et la barre de
@@ -232,8 +234,16 @@ export function AppShell({
      retirée sur demande de Laudes : le rail de gauche montre déjà la
      section. Le rail de contexte, lui, arrive dans la colonne
      « Inspecteur », qui porte maintenant son titre. */
+  /* En thème flamme, les écrans « immersifs » (messages, groupes, projets)
+     gardent la coque de la maquette au lieu de l'ancienne barre haute.
+     Seuls l'IDE (pleine largeur) et l'administration restent à part. */
+  const flammeHost =
+    theme === "flamme" &&
+    !publicView &&
+    !pathname.startsWith("/admin") &&
+    !pathname.startsWith("/ide");
   const daFrame =
-    da || (!immersive && !publicView && !pathname.startsWith("/admin"));
+    da || flammeHost || (!immersive && !publicView && !pathname.startsWith("/admin"));
 
   if (daFrame) {
     return (

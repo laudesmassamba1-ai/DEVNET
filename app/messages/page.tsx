@@ -15,6 +15,7 @@ import { MessageAttachmentButtons, MessageAttachmentView } from "@/components/Me
 import { ReportButton } from "@/components/ReportButton";
 import { DMContext } from "@/components/DMContext";
 import { ChatComposer, ComposerBar } from "@/components/ChatComposer";
+import { FxIcon } from "@/components/flamme/FxIcon";
 import { useToast } from "@/components/Toast";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { badgeFor, xpOf } from "@/lib/verification";
@@ -1355,450 +1356,175 @@ export default function MessagesPage() {
           tête ; la messagerie n'en avait aucun, et un lecteur d'écran
           arrivait dans une liste sans savoir sur quel écran il était. */}
       <h1 className="sr-only">Messages</h1>
-      <div className="wa-msg shell:grid shell:h-[calc(100dvh-var(--h-topbar)-var(--h-banner,0px))]
-        shell:grid-cols-[330px_minmax(0,1fr)]" data-tour="messages-list">
-        {/* Volet conversation — plein écran sur mobile, deuxième
-            colonne sur grand écran, où la liste reste visible : c'est
-            la grammaire d'un tchat, pas d'un aller-retour. */}
-        <section className="min-w-0 min-h-0 shell:order-2">
+      <div className="msgs" data-tour="messages-list">
+        <div className="list">
+          <header className="hdr">
+            <h1 className="disp">Messages</h1>
+            <button
+              type="button"
+              className="ib dn-ib-raised"
+              aria-label="Nouvelle conversation"
+              data-tour="messages-new"
+              onClick={() => setOpenNew(true)}
+            >
+              <FxIcon name="edit" size={20} />
+            </button>
+          </header>
+          <label className="search">
+            <FxIcon name="search" size={20} />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Rechercher"
+              aria-label="Rechercher une conversation"
+            />
+          </label>
+          <div className="chips" role="tablist" aria-label="Filtrer les discussions" style={{ padding: "0 16px 10px" }}>
+            {(
+              [
+                ["all", "Discussions"],
+                ["unread", "Non lus"],
+                ["favorites", "Favoris"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={inboxFilter === key}
+                className={`chip${inboxFilter === key ? " on" : ""}`}
+                onClick={() => setInboxFilter(key)}
+              >
+                {label}
+                {key === "unread" && waiting > 0 ? ` · ${waiting}` : ""}
+              </button>
+            ))}
+          </div>
+
+          {visibleConvs === null && (
+            <p className="meta" style={{ padding: "12px 16px" }}>
+              Chargement des conversations…
+            </p>
+          )}
+          {visibleConvs?.length === 0 && (
+            <p className="meta" style={{ padding: "12px 16px" }}>
+              {search.trim()
+                ? "Aucune conversation ne correspond."
+                : "Aucune conversation pour l’instant."}
+            </p>
+          )}
+          {visibleConvs?.map((item) => {
+            const { conv, other } = item;
+            const unread = unreadConvs[conv.id] ?? 0;
+            const selected = active?.conv.id === conv.id;
+            return (
+              <button
+                key={conv.id}
+                type="button"
+                onClick={() => void openConversation(item)}
+                className={`row${unread > 0 ? " unread" : ""}`}
+                style={selected ? { background: "var(--raised)" } : undefined}
+              >
+                <Avatar
+                  name={other?.prenom}
+                  color={other?.avatar_color}
+                  src={other?.avatar_url}
+                  size="md"
+                />
+                <span className="mid">
+                  <span className="l1">
+                    <b>{other?.prenom ?? "Utilisateur"}</b>
+                    {favorites.has(conv.id) && <FxIcon name="star" size={13} />}
+                    {conv.last_message_at && (
+                      <span className="meta time">{clockTime(conv.last_message_at)}</span>
+                    )}
+                  </span>
+                  <span className="l2">
+                    <span className="tx">{conv.last_message || "Nouveau fil"}</span>
+                  </span>
+                </span>
+                {unread > 0 && <span className="cnt">{unread > 99 ? "99+" : unread}</span>}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className={`pane${active && peer ? " open" : ""}`}>
           {active && peer ? (
-            <div className="wa-thread fixed inset-0 z-(--z-sheet) flex flex-col
-              overlay-frost shell:static shell:bg-page shell:z-auto shell:h-full">
-              <header className="wa-thread__head flex shrink-0 items-center gap-2.5 px-3
-                text-chalk safe-top sm:px-5">
-                <button type="button" aria-label="Fermer la conversation"
-                  onClick={() => { setActive(null); setMessages(null); }}
-                  className="mo-press flex size-9.5 items-center justify-center
-                    rounded-full border-0 text-chalk-4 transition-colors
-                    hover:bg-surface-2 hover:text-chalk shell:hidden">
-                  <Icon name="chevron-left" size={18} />
+            <>
+              <div className="th">
+                <button
+                  type="button"
+                  className="ib back"
+                  aria-label="Retour aux conversations"
+                  onClick={() => setActive(null)}
+                >
+                  <FxIcon name="back" size={24} />
                 </button>
                 <Avatar
                   name={peer.prenom}
                   color={peer.avatar_color}
                   src={peer.avatar_url}
-                  size="md"
-                  className="wa-thread__avatar"
+                  px={42}
                 />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 truncate font-display text-14 font-bold tracking-[-0.01em]">
-                    <span className="truncate">{peer.prenom}</span>
-                    {peer.verified && <VerifiedBadge tier={badgeFor(peer, xpOf(peer))} size="sm" className="shrink-0 translate-y-[1px]" />}
-                  </div>
-                  <div className="wa-thread__sub truncate">
-                    <Icon name="lock" size={9} strokeWidth={2.2} />
-                    <span className="font-mono">@{peer.pseudo}</span>
-                    <span aria-hidden>·</span>
-                    <span>fil privé</span>
-                  </div>
+                <div className="who">
+                  <b>{peer.prenom}</b>
+                  <small className={typingNames.length > 0 ? "typ" : undefined}>
+                    {typingNames.length > 0 ? "écrit…" : `@${peer.pseudo}`}
+                  </small>
                 </div>
                 <button
                   type="button"
-                  aria-label={favorites.has(active.conv.id) ? "Retirer cette conversation des favoris" : "Ajouter cette conversation aux favoris"}
-                  title={favorites.has(active.conv.id) ? "Retirer des favoris" : "Ajouter aux favoris"}
+                  className="ib"
+                  aria-label={
+                    favorites.has(active.conv.id)
+                      ? "Retirer cette conversation des favoris"
+                      : "Ajouter cette conversation aux favoris"
+                  }
                   aria-pressed={favorites.has(active.conv.id)}
                   onClick={() => toggleFavorite(active.conv.id)}
-                  className={`mo-press flex size-9.5 shrink-0 items-center justify-center
-                    rounded-full border-0 transition-colors hover:bg-surface-2
-                    ${favorites.has(active.conv.id) ? "text-signal" : "text-chalk-4 hover:text-chalk"}`}
                 >
-                  <Icon name="star" size={16} fill={favorites.has(active.conv.id) ? "currentColor" : "none"} />
+                  <FxIcon name="star" size={22} />
                 </button>
-                <CallButtons
-                  scope="direct"
-                  contextId={peer.id}
-                  title={peer.prenom}
-                  participants={participantsFromUsers([peer])}
-                />
-                <button type="button" aria-label="Chercher dans les échanges"
-                  title="Chercher dans les échanges"
-                  aria-pressed={findOpen}
-                  onClick={() => setFindOpen((v) => {
-                    if (v) setFind("");
-                    return !v;
-                  })}
-                  className={`mo-press flex size-9.5 shrink-0 items-center justify-center
-                    rounded-full border-0 transition-colors
-                    ${findOpen
-                      ? "bg-signal text-void"
-                      : "text-chalk-4 hover:bg-surface-2 hover:text-chalk"}`}>
-                  <Icon name="search" size={15} />
-                </button>
-                <Link href={`/u/${encodeURIComponent(peer.pseudo)}?tab=posts`} aria-label="Voir les publications" title="Voir les publications"
-                  className="mo-press hidden size-9.5 shrink-0 items-center justify-center rounded-full
-                    border-0 text-chalk-4 transition-colors hover:bg-surface-2 hover:text-chalk md:flex">
-                  <Icon name="file-text" size={15} />
-                </Link>
-                <Link href={`/u/${encodeURIComponent(peer.pseudo)}`} aria-label="Voir le profil"
-                  title="Voir le profil"
-                  className="thread-profile-link mo-press flex size-9.5 shrink-0 items-center
-                    justify-center rounded-full border-0 text-chalk-4 transition-colors
-                    hover:bg-surface-2 hover:text-chalk">
-                  <Icon name="info" size={15} />
-                </Link>
-              </header>
+              </div>
 
-              {pinnedMessage && (
-                <div className="wa-pinbar">
-                  <button
-                    type="button"
-                    className="wa-pinbar__open"
-                    onClick={() =>
-                      document
-                        .getElementById(`dm-msg-${pinnedMessage.id}`)
-                        ?.scrollIntoView({ behavior: "smooth", block: "center" })
-                    }
-                  >
-                    <span className="wa-pinbar__icon"><Icon name="pin" size={13} /></span>
-                    <span className="min-w-0 flex-1 text-left">
-                      <span className="wa-pinbar__label">Message épinglé</span>
-                      <span className="wa-pinbar__text">{previewOf(pinnedMessage.text)}</span>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Désépingler ce message"
-                    title="Désépingler"
-                    onClick={() => void togglePin(pinnedMessage.id)}
-                    className="wa-pinbar__close"
-                  >
-                    <Icon name="close" size={13} />
-                  </button>
-                </div>
-              )}
-
-              {/* Recherche dans la conversation. Repliée par défaut : un
-                  filtre d'affichage, rien de plus — on lit ce qu'on
-                  cherche sans quitter le fil. */}
-              {findOpen && (
-                <div className="wa-findbar  flex shrink-0 items-center gap-2 px-4 py-2">
-                  <Icon name="search" size={14} className="shrink-0 text-chalk-4" />
-                  <input
-                    ref={focusOnMount}
-                    aria-label="Rechercher dans la conversation"
-                    value={find}
-                    onChange={(e) => setFind(e.target.value)}
-                    placeholder={`Chercher dans les échanges avec ${peer.prenom}…`}
-                    className="h-7.5 w-full border-none bg-transparent text-sm text-chalk
-                      placeholder:text-chalk-4"
-                  />
-                  <button
-                    type="button" aria-label="Fermer la recherche"
-                    onClick={() => { setFind(""); setFindOpen(false); }}
-                    className="mo-press flex size-5 items-center justify-center
-                      border border-line-2 text-chalk-4 transition-colors hover:border-line-3 hover:text-chalk"
-                  >
-                    <Icon name="close" size={11} strokeWidth={2.4} />
-                  </button>
-                </div>
-              )}
-
-              <div
-                ref={wallRef}
-                onScroll={(event) => {
-                  const el = event.currentTarget;
-                  setWallAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 90);
-                }}
-                className="chat-wall wa-chat-wall min-h-0 flex-1 overflow-y-auto px-2.5 pt-3 pb-3 sm:px-6"
-              >
-                <div className="wa-chat-intro">
-                  <Icon name="lock" size={11} strokeWidth={2} />
-                  <span>Ce fil est privé. Seuls toi et {peer.prenom} pouvez le lire.</span>
-                </div>
-                {/* La bande de contexte précède les messages : c'est la
-                    première chose qu'on voit en ouvrant une conversation — ce
-                    que l'autre fait en ce moment, pour écrire en sachant qui
-                    lit. */}
-                <DMContext key={peer.id} peer={peer} />
-                {messages === null && <Loading />}
-                {messages?.length === 0 && (
-                  <EmptyState title="Aucun message" />
-                )}
-                {messages !== null && messages.length > 0 && visible?.length === 0 && (
-                  <EmptyState title="Aucun résultat" icon={<Icon name="search" size={20} strokeWidth={1.5} />}
-                    hint={`Rien pour « ${find.trim()} ».`} />
+              <div className="feed" ref={wallRef}>
+                {messages === null && <div className="day">Chargement…</div>}
+                {messages !== null && (visible?.length ?? 0) === 0 && (
+                  <div className="day">Dis bonjour à {peer.prenom}.</div>
                 )}
                 {visible?.map((m, i) => {
                   const mine = m.author_id === profile?.id;
-                  // Seuls les messages qu'on a écrits portent un accusé :
-                  // on ne peut pas savoir si quelqu'un d'autre a lu, et
-                  // l'afficher quand même serait afficher une information
-                  // qu'on n'a pas.
-                  const receipt = mine
-                    ? receiptFor(m.created_at, readMarks, profile?.id ?? "")
-                    : null;
-                  const isLatest = i === (visible?.length ?? 0) - 1;
-                  // Le message cité est cherché dans la fenêtre chargée. S'il
-                  // est plus ancien, on n'affiche pas de citation plutôt que
-                  // d'inventer un contenu — la réponse reste lisible seule.
-                  const parent = m.reply_to_id
-                    ? (messages ?? []).find((x) => x.id === m.reply_to_id)
-                    : null;
-                  const previous = i > 0 ? visible?.[i - 1] : null;
-                  const newDay = !previous || dayStamp(previous.created_at) !== dayStamp(m.created_at);
-                  // Messages consécutifs d'une même personne : on resserre
-                  // l'espace au lieu de répéter le geste d'une bulle isolée.
-                  const grouped =
-                    !newDay &&
-                    Boolean(previous) &&
-                    previous!.author_id === m.author_id &&
-                    new Date(m.created_at).getTime() - new Date(previous!.created_at).getTime() <
-                      5 * 60_000;
-
+                  const previous = visible[i - 1];
+                  const newDay =
+                    !previous || dayStamp(previous.created_at) !== dayStamp(m.created_at);
                   return (
                     <Fragment key={m.id}>
-                      {newDay && (
-                        <div className="wa-day">
-                          <span>{dayHeading(m.created_at)}</span>
-                        </div>
-                      )}
-                    <div
-                      id={`dm-msg-${m.id}`}
-                      className={`${mine ? "mo-msg-in" : "mo-msg-in-alt"} wa-row group/message flex flex-col
-                        ${grouped ? "wa-row--grouped" : ""}
-                        ${mine ? "items-end" : "items-start"}`}
-                    >
-                      {parent && (
-                        <ReplyQuote
-                          author={parent.author_name}
-                          text={parent.text}
-                          align={mine ? "right" : "left"}
-                          onClick={() =>
-                            document
-                              .getElementById(`dm-msg-${parent.id}`)
-                              ?.scrollIntoView({ behavior: "smooth", block: "center" })
+                      {newDay && <div className="day">{dayHeading(m.created_at)}</div>}
+                      <div className={`m ${mine ? "me" : "them"}`}>
+                        <div
+                          className={`bub${m.is_code ? " code-b" : ""}`}
+                          style={
+                            m.is_code
+                              ? {
+                                  fontFamily: "var(--font-jetbrains), monospace",
+                                  fontSize: 12.5,
+                                  whiteSpace: "pre-wrap",
+                                }
+                              : { whiteSpace: "pre-wrap" }
                           }
-                        />
-                      )}
-                      <div className={`dm-message-bubble wa-bubble max-w-[84%] px-3 py-2
-                        text-13 leading-[1.5] break-words whitespace-pre-wrap
-                        ${mine ? "wa-bubble--out" : "wa-bubble--in"}
-                        ${m.is_code ? "wa-bubble--code font-mono text-12 leading-[1.6]" : ""}`}
-                      >
-                        {/* Carte de la story d'origine — le contexte du message. */}
-                        {m.story_id && (
-                          <div
-                            className="mb-1.5 flex items-center gap-2 rounded-(--radius-chip)
-                              border border-line-2 bg-surface-2/60 px-2.5 py-1.5"
-                          >
-                            <Icon name="image" size={11} strokeWidth={2.2} className="shrink-0 text-signal-d" />
-                            <span className="label-micro shrink-0 text-chalk-3">Story</span>
-                            <span className="min-w-0 truncate text-12 text-chalk-2">
-                              {storyCards[m.story_id] === null
-                                ? "Story expirée"
-                                : storyCards[m.story_id]?.caption?.trim() || "Story"}
-                            </span>
-                          </div>
-                        )}
-
-                        <MessageAttachmentView
-                          gifUrl={m.gif_url}
-                          gifAlt={m.gif_alt}
-                          mediaUrl={m.media_url}
-                          mediaType={m.media_type}
-                          mediaWaveform={m.media_waveform}
-                          mediaDurationMs={m.media_duration_ms}
-                          sticker={
-                            m.sticker_id ? stickerCatalog.get(m.sticker_id) ?? null : null
-                          }
-                        />
-
-                        {m.is_code && (
-                          <button
-                            type="button"
-                            onClick={() => void copyCode(m.text)}
-                            className="mb-1 flex items-center gap-1 font-mono text-12 font-bold
-                              text-chalk-4 transition-colors
-                              hover:text-signal"
-                          >
-                            <Icon name="copy" size={11} />
-                            copier
-                          </button>
-                        )}
-                        {m.is_code ? (
-                          <span>{m.text}</span>
-                        ) : splitContent(m.text).map((segment, j) =>
-                          segment.tag ? (
-                            <button
-                              key={j}
-                              type="button"
-                              onClick={() => router.push(`/search?tag=${encodeURIComponent(segment.tag!)}`)}
-                              title={`Voir les publications #${segment.tag}`}
-                              className="font-medium text-signal"
-                            >
-                              {segment.text}
-                            </button>
-                          ) : segment.mention ? (
-                            <button
-                              key={j}
-                              type="button"
-                              onClick={() => router.push(`/u/${encodeURIComponent(segment.mention!)}`)}
-                              title={`Ouvrir le profil de @${segment.mention}`}
-                              className="font-medium text-chalk hover:text-signal"
-                            >
-                              {segment.text}
-                            </button>
-                          ) : (
-                            <span key={j}>{segment.text}</span>
-                          ),
-                        )}
-                        <div className="wa-bubble__meta">
-                          {clockTime(m.created_at)}
-                          {m.edited_at && (
-                            <span
-                              className="ml-1.5"
-                              title={`Corrigé le ${new Date(m.edited_at).toLocaleString("fr-FR")}`}
-                            >
-                              · modifié
-                            </span>
-                          )}
-                          {m.deliveryStatus === "sending" && (
-                            <span className="ml-1.5" role="status">Envoi…</span>
-                          )}
-                          {m.deliveryStatus === "queued" && (
-                            <span className="ml-1.5" role="status">En attente du réseau</span>
-                          )}
-                          {m.deliveryStatus === "failed" && (
-                            <button
-                              type="button"
-                              onClick={() => void retryMessage(m.id)}
-                              aria-label="Réessayer l’envoi du message"
-                              className="ml-1.5 font-semibold text-danger underline underline-offset-2"
-                            >
-                              Échec · Réessayer
-                            </button>
-                          )}
-                          {!m.deliveryStatus && receipt && (
-                            <Receipt state={receipt.state} isLatest={isLatest} />
-                          )}
+                        >
+                          {m.text}
+                          <span className="tm">{clockTime(m.created_at)}</span>
                         </div>
                       </div>
-                      <MessageExtras
-                        summary={reactions[m.id] ?? []}
-                        pinned={pins.has(m.id)}
-                        align={mine ? "right" : "left"}
-                        onToggleReaction={(emoji) => void toggleReaction(m.id, emoji)}
-                        onReply={() => {
-                          // Répondre pendant une correction abandonne le
-                          // brouillon : sans cela, le texte corrigé partirait
-                          // comme réponse à un autre message.
-                          if (editing) cancelEdit();
-                          setReplyTo(m);
-                        }}
-                        onTogglePin={() => void togglePin(m.id)}
-                        onForward={() => setForwardingMessage(m)}
-                        onEdit={mine && !m.deliveryStatus ? () => startEdit(m) : undefined}
-                        onDelete={mine ? () => setPendingDelete(m.id) : undefined}
-                        report={
-                          !mine && profile ? (
-                            <ReportButton
-                              me={profile.id}
-                              targetId={m.id}
-                              targetType="direct_message"
-                              targetAuthorId={m.author_id}
-                              targetLabel="ce message privé"
-                              compact
-                            />
-                          ) : undefined
-                        }
-                      />
-                      {pendingDelete === m.id && (
-                        <div
-                          role="alertdialog"
-                          aria-label="Confirmer la suppression du message"
-                          className={`mt-1 flex flex-wrap items-center gap-2 border border-danger
-                            bg-surface px-2.5 py-2 text-12 text-chalk shadow-sh-1
-                            ${mine ? "self-end" : "self-start"}`}
-                        >
-                          <Icon name="trash" size={14} className="text-danger" />
-                          <span className="mr-auto">Supprimer ce message ?</span>
-                          <button
-                            type="button"
-                            onClick={() => setPendingDelete(null)}
-                            className="rounded-(--radius-chip) border border-line-3 px-2 py-1
-                              font-mono text-12 font-bold
-                              text-chalk-3 transition-colors hover:text-chalk"
-                          >
-                            annuler
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void removeMessage(m.id)}
-                            className="mo-press rounded-(--radius-chip) border border-danger bg-danger
-                              px-2 py-1 font-mono text-12 font-bold
-                              text-void"
-                          >
-                            supprimer
-                          </button>
-                        </div>
-                      )}
-                    </div>
                     </Fragment>
                   );
                 })}
-
-                {find.trim() && (
-                  <p className="px-1 pb-0.5 pt-1.5 text-12 text-chalk-4">
-                    {visible?.length ?? 0} résultat{(visible?.length ?? 0) > 1 ? "s" : ""}{" "}
-                    sur {messages?.length ?? 0} messages
-                  </p>
-                )}
-
-                {/* La ligne de frappe vit **après** les messages, jamais
-                    au-dessus : elle décrit le bas de la conversation, la
-                    où l'œil revient après avoir lu. Au-dessus, elle
-                    pousserait la liste vers le bas à chaque apparition. */}
-                <TypingLine names={typingNames} />
                 <div ref={endRef} />
-
               </div>
-              {!wallAtBottom && (
-                <button
-                  type="button"
-                  onClick={scrollToBottom}
-                  aria-label="Revenir aux derniers messages"
-                  className="wa-scroll-bottom"
-                >
-                  <Icon name="chevron-down" size={16} />
-                  <span>Derniers messages</span>
-                </button>
-              )}
-              <ComposerBar>
-                {editing && (
-                  <div className="mb-1.5 flex items-center gap-2 rounded-(--radius-input)
-                    border border-signal/50 bg-signal/10 px-2.5 py-1.5 text-12 text-chalk-3">
-                    <Icon name="edit" size={12} className="shrink-0 text-signal" />
-                    <span className="min-w-0 flex-1 truncate">
-                      Correction du message…
-                    </span>
-                    <button
-                      type="button"
-                      onClick={cancelEdit}
-                      aria-label="Annuler la correction"
-                      className="shrink-0 text-chalk-4 transition-colors hover:text-danger"
-                    >
-                      <Icon name="close" size={12} />
-                    </button>
-                  </div>
-                )}
-                {replyTo && (
-                  <div className="mb-1.5 flex items-center gap-2 rounded-(--radius-input)
-                    border border-line-2 bg-surface px-2.5 py-1.5 text-12 text-chalk-3">
-                    <Icon name="comment" size={12} className="shrink-0 text-signal" />
-                    <span className="min-w-0 flex-1 truncate">
-                      Réponse à{" "}
-                      <span className="font-bold text-chalk">{replyTo.author_name}</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setReplyTo(null)}
-                      aria-label="Annuler la réponse"
-                      className="shrink-0 text-chalk-4 transition-colors hover:text-danger"
-                    >
-                      <Icon name="close" size={12} />
-                    </button>
-                  </div>
-                )}
+
+              <div className="compo">
                 <ChatComposer
                   id="dm-composer"
                   value={text}
@@ -1808,304 +1534,50 @@ export default function MessagesPage() {
                   }}
                   onSend={() => void send()}
                   attachments={
-                    <>
-                      <MessageAttachmentButtons
-                        disabled={!active || sending || uploadingMedia}
-                        onGif={(gif) => void send({ kind: "gif", gif })}
-                        onSticker={(sticker) => void send({ kind: "sticker", stickerId: sticker.id })}
-                        onMedia={attachMedia}
-                        onVoice={attachVoice}
-                      />
-                    </>
+                    <MessageAttachmentButtons
+                      disabled={!active || sending || uploadingMedia}
+                      onGif={(gif) => void send({ kind: "gif", gif })}
+                      onSticker={(sticker) => void send({ kind: "sticker", stickerId: sticker.id })}
+                      onMedia={attachMedia}
+                      onVoice={attachVoice}
+                    />
                   }
                   onTyping={notifyTyping}
                   sending={sending}
                   code={asCode}
                   onToggleCode={() => setAsCode((v) => !v)}
-                  placeholder={
-                    editing
-                      ? "Corriger…"
-                      : asCode
-                        ? "Code…"
-                        : "Message…"
-                  }
+                  placeholder={editing ? "Corriger…" : asCode ? "Code…" : "Message…"}
                 />
-              </ComposerBar>
-            </div>
+              </div>
+            </>
           ) : (
-            /* Le volet droit était un vides de ~1000 px portant une seule
-               ligne : « Choisis une conversation ». C'est un ordre, pas un
-               contenu — et la page la plus consultée du produit restait la
-               plus creuse à grande largeur.
-
-               Il devient un résumé de la boîte : ce qui attend, avec qui,
-               depuis quand. Ces chiffres existent déjà (`convs`, `unread`) ;
-               ils n'étaient simplement pas montrés ici. */
-            <div className="wa-welcome hidden h-full overflow-y-auto shell:flex">
-              <div className="wa-welcome__inner">
-                <div className="wa-welcome__art" aria-hidden>
-                  <span className="wa-welcome__ring wa-welcome__ring--a" />
-                  <span className="wa-welcome__ring wa-welcome__ring--b" />
-                  <span className="wa-welcome__bubble">
-                    <Icon name="comment" size={28} strokeWidth={1.6} />
-                  </span>
-                  <span className="wa-welcome__spark wa-welcome__spark--a">+</span>
-                  <span className="wa-welcome__spark wa-welcome__spark--b">·</span>
-                </div>
-
-                <p className="wa-welcome__eyebrow">Messagerie DevNet</p>
-                <h2 className="wa-welcome__title">La conversation commence ici.</h2>
-                <p className="wa-welcome__lead">
-                  Choisis un fil à gauche ou ouvre un nouveau message. Tes échanges
-                  restent privés, au même endroit que le reste de ta vie DevNet.
-                </p>
-
-                <div className="wa-welcome__cta">
-                  <button type="button" onClick={() => setOpenNew(true)} className="wa-welcome__primary">
-                    <Icon name="edit" size={15} />
-                    Nouvelle conversation
-                  </button>
-                  {mostRecent && (
-                    <button type="button" onClick={() => setActive(mostRecent)} className="wa-welcome__secondary">
-                      Reprendre avec {mostRecent.other?.prenom ?? "un contact"}
-                      <Icon name="chevron-right" size={14} />
-                    </button>
-                  )}
-                </div>
-
-                <div className="wa-welcome__stats">
-                  <div>
-                    <b>{convs?.length ?? "—"}</b>
-                    <span>conversations</span>
-                  </div>
-                  <div>
-                    <b className={waiting > 0 ? "text-signal" : ""}>{waiting}</b>
-                    <span>non lus</span>
-                  </div>
-                  <div>
-                    <b>{new Set((convs ?? []).map((c) => c.other?.id ?? "?")).size}</b>
-                    <span>interlocuteurs</span>
-                  </div>
-                </div>
-
-                <section className="wa-recent">
-                  <header className="wa-recent__head">
-                    <h3>Récent</h3>
-                    <Link href="/feed">
-                      Le fil public
-                      <Icon name="chevron-right" size={12} />
-                    </Link>
-                  </header>
-                  {(convs ?? []).slice(0, 3).map((c) => (
-                    <button
-                      key={c.conv.id}
-                      type="button"
-                      onClick={() => setActive(c)}
-                      className="wa-conv wa-conv--welcome"
-                    >
-                      <Avatar
-                        name={c.other?.prenom}
-                        color={c.other?.avatar_color}
-                        src={c.other?.avatar_url}
-                        size="md"
-                      />
-                      <span className="wa-conv__main">
-                        <span className="wa-conv__top">
-                          <span className="wa-conv__name">{c.other?.prenom ?? "Conversation"}</span>
-                          {favorites.has(c.conv.id) && (
-                            <Icon name="star" size={11} fill="currentColor" className="text-signal" />
-                          )}
-                        </span>
-                        <span className="wa-conv__preview">{c.conv.last_message || "Nouveau fil"}</span>
-                      </span>
-                      <span className="wa-conv__aside">
-                        {c.conv.last_message_at && (
-                          <span className="wa-conv__time">{clockTime(c.conv.last_message_at)}</span>
-                        )}
-                        {(unreadConvs[c.conv.id] ?? 0) > 0 && <UnreadBadge count={unreadConvs[c.conv.id]} />}
-                      </span>
-                    </button>
-                  ))}
-                  {(convs?.length ?? 0) === 0 && (
-                    <p className="wa-recent__empty">Aucune conversation pour l&apos;instant.</p>
-                  )}
-                </section>
-
-                <div className="wa-welcome__links">
-                  <Link href="/groups">Groupes</Link>
-                  <span aria-hidden>·</span>
-                  <Link href="/communities">Communautés</Link>
-                  <span aria-hidden>·</span>
-                  <Link href="/feed">Fil</Link>
-                </div>
-
-                <p className="wa-welcome__foot">
-                  <Icon name="lock" size={11} strokeWidth={2} />
-                  Les messages privés ne sont pas publics. Ils n&apos;apparaissent ni dans le fil ni dans ton profil.
-                </p>
+            <div className="dn-welcome">
+              <div className="dn-welcome-art" aria-hidden="true">
+                <FxIcon name="msg" size={34} />
               </div>
-            </div>
-          )}
-        </section>
-
-        {/* Colonne liste — première colonne sur grand écran ; sur
-            mobile, c'est toute la page tant qu'aucune conversation
-            n'est ouverte. */}
-        <aside className={`wa-inbox ${active ? "hidden" : "block"} shell:flex shell:flex-col shell:order-1
-          shell:overflow-hidden`}>
-          <div className="wa-inbox__head">
-            <div className="wa-inbox__identity">
-              <span className="wa-inbox__mark" aria-hidden>
-                <Icon name="comment" size={17} strokeWidth={1.8} />
-              </span>
-              <div className="min-w-0">
-                <p className="wa-inbox__eyebrow">Espace privé</p>
-                <h2 className="wa-inbox__title">Messages</h2>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setOpenNew(true)}
-              className="wa-inbox__new"
-              aria-label="Nouvelle conversation"
-              title="Nouvelle conversation"
-            >
-              <Icon name="edit" size={16} />
-            </button>
-          </div>
-
-          <div className="wa-search">
-            <Icon name="search" size={15} className="shrink-0" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              aria-label="Rechercher une conversation"
-              placeholder="Rechercher ou démarrer…"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch("")}
-                aria-label="Effacer la recherche"
-                className="wa-search__clear"
-              >
-                <Icon name="close" size={12} />
-              </button>
-            )}
-          </div>
-
-          <div className="wa-filters" role="group" aria-label="Filtrer les conversations">
-            <button type="button" className="wa-filter" aria-pressed={inboxFilter === "all"} onClick={() => setInboxFilter("all")}>
-              Toutes <span>{convs?.length ?? "—"}</span>
-            </button>
-            <button type="button" className="wa-filter" aria-pressed={inboxFilter === "unread"} onClick={() => setInboxFilter("unread")}>
-              Non lus <span className={waiting > 0 ? "wa-filter__hot" : ""}>{waiting}</span>
-            </button>
-            <button type="button" className="wa-filter" aria-pressed={inboxFilter === "favorites"} onClick={() => setInboxFilter("favorites")}>
-              Favoris <span>{favorites.size}</span>
-            </button>
-          </div>
-
-          <div className="wa-inbox__scroll">
-
-          {friendRequests.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setOpenNew(true)}
-              className="mb-3 flex w-full items-center gap-2.5 rounded-(--radius-card) border border-signal bg-surface-2 p-2.5 text-left"
-            >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-(--radius-chip) bg-signal text-page">
-                <Icon name="users" size={14} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-13 font-bold">
-                  {friendRequests.length} demande{friendRequests.length > 1 ? "s" : ""} {"d'ami"}
-                </span>
-                <span className="block text-12 text-chalk-3">
-                  Accepter pour ouvrir la conversation
-                </span>
-              </span>
-              <Icon name="chevron-right" size={14} />
-            </button>
-          )}
-
-          {visibleConvs === null && <Loading />}
-
-          {visibleConvs?.length === 0 && (
-            <div className="wa-inbox__empty">
-              <EmptyState
-                title={
-                  needle
-                    ? "Aucun résultat"
-                    : inboxFilter === "unread"
-                      ? "Tout est à jour"
-                      : inboxFilter === "favorites"
-                        ? "Aucun favori"
-                        : "Aucune conversation"
-                }
-                hint={
-                  needle
-                    ? undefined
-                    : inboxFilter === "unread"
-                      ? "Les nouveaux messages apparaîtront ici."
-                      : inboxFilter === "favorites"
-                        ? "Ouvre un fil et touche l’étoile pour le retrouver ici."
-                        : "Démarre une conversation par le bouton en haut à droite."
-                }
-              />
-            </div>
-          )}
-
-          <div className="wa-conv-list">
-            {visibleConvs?.map((peer, i) => {
-              const { conv, other } = peer;
-              const unread = unreadConvs[conv.id] ?? 0;
-              const favorite = favorites.has(conv.id);
-              const selected = active?.conv.id === conv.id;
-
-              return (
-                <button
-                  key={conv.id}
-                  type="button"
-                  onClick={() => void openConversation(peer)}
-                  className={`wa-conv wa-conv--row  ${unread > 0 ? "is-unread" : ""} ${favorite ? "is-favorite" : ""} ${selected ? "is-active" : ""}`}
-                  style={{ animationDelay: `${cascade(i)}ms` }}
-                >
-                  <Avatar
-                    name={other?.prenom}
-                    color={other?.avatar_color}
-                    src={other?.avatar_url}
-                    size="md"
-                    className="wa-conv__avatar"
-                  />
-                  <span className="wa-conv__main">
-                    <span className="wa-conv__top">
-                      <span className="wa-conv__name">{other?.prenom ?? "Utilisateur"}</span>
-                      {other?.verified && <VerifiedBadge tier={badgeFor(other, xpOf(other))} size="sm" />}
-                      {favorite && (
-                        <Icon name="star" size={10} fill="currentColor" className="wa-conv__star" />
-                      )}
-                    </span>
-                    <span className="wa-conv__preview">{conv.last_message || "Nouveau fil"}</span>
-                  </span>
-                  <span className="wa-conv__aside">
-                    {conv.last_message_at && (
-                      <span className="wa-conv__time">{clockTime(conv.last_message_at)}</span>
-                    )}
-                    {unread > 0 ? (
-                      <UnreadBadge count={unread} />
-                    ) : (
-                      <span className="wa-conv__quiet" aria-hidden>
-                        <Icon name="check" size={11} />
-                      </span>
-                    )}
-                  </span>
+              <h2 className="disp">Choisis une conversation</h2>
+              <p className="meta">
+                Tes échanges restent privés. Ouvre un fil à gauche ou commence une nouvelle
+                conversation.
+              </p>
+              <div className="dn-welcome-cta">
+                <button type="button" className="btn pri" onClick={() => setOpenNew(true)}>
+                  <FxIcon name="edit" size={17} />
+                  Nouvelle conversation
                 </button>
-              );
-            })}
-          </div>
-          </div>
-        </aside>
+                {mostRecent && (
+                  <button
+                    type="button"
+                    className="btn soft"
+                    onClick={() => void openConversation(mostRecent)}
+                  >
+                    Reprendre avec {mostRecent.other?.prenom ?? "un contact"}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <Sheet open={openNew} onClose={() => setOpenNew(false)} title="Nouvelle conversation">

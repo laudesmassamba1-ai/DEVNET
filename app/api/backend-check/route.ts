@@ -15,6 +15,16 @@ const headers = {
   "Cache-Control": "public, max-age=10, s-maxage=30, stale-while-revalidate=60",
 };
 
+/**
+ * En démonstration forcée, le verdict est **volatile**.
+ *
+ * Servi cacheable, il pouvait arriver encore chaud : un verdict « online »
+ * obtenu avant la bascule restait collé, la page ne passait pas en démo, et
+ * le bouton « Démonstration » n'apparaissait nulle part. Une sonde dont la
+ * réponse survit à son propre motif ne sonde plus rien.
+ */
+const demoHeaders = { "Cache-Control": "no-store, max-age=0" };
+
 export async function GET() {
   if (process.env.NEXT_PUBLIC_FORCE_DEMO === "true") {
     return NextResponse.json(
@@ -22,7 +32,7 @@ export async function GET() {
         state: "offline",
         reason: "Mode démonstration forcé.",
       },
-      { headers },
+      { headers: demoHeaders },
     );
   }
 

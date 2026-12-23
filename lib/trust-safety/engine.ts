@@ -162,6 +162,8 @@ export async function analyzeMedia(input: {
   phash: string | null;
   skinRatio?: number | null;
   review?: { severity: "warning" | "critical"; reason: string } | null;
+  /** Constats texte/image déjà produits avant le stockage. */
+  findings?: TrustFinding[];
   blocked?: boolean;
   transcoded?: boolean;
   originMime?: string;
@@ -190,6 +192,10 @@ export async function analyzeMedia(input: {
           typeof input.skinRatio === "number" ? Math.round(input.skinRatio * 100) / 100 : null,
       },
     });
+  }
+
+  if (input.findings && input.findings.length > 0) {
+    findings.push(...input.findings);
   }
 
   if (input.kind === "video" && input.transcoded === false && /hevc|h265|av1/i.test(input.originMime ?? "")) {

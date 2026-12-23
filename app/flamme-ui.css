@@ -1,0 +1,705 @@
+/*
+ * DevNet — les composants du thème « flamme », recopiés du prototype
+ * validé (`.impeccable/mocks/prototype/index.html`) presque ligne pour
+ * ligne. Les noms de variables du prototype (`--canvas`, `--card`,
+ * `--raised`, `--p`…) sont des alias des jetons de `app/tokens.css` :
+ * aucune couleur n'est écrite ici.
+ *
+ * Classes `fx-*` : elles ne sont rendues que sous `[data-theme="flamme"]`
+ * (`FlammeShell`, branches `fx` de `PostCard` et d'`Avatar`).
+ */
+
+[data-theme="flamme"] {
+  --canvas: var(--bg);
+  --card: var(--s1);
+  --raised: var(--s2);
+  --line: var(--ln);
+  --line2: var(--flame-line);
+  --tx2: var(--mu);
+  --tx3: var(--tx-4);
+  --p: var(--or);
+  --onp: var(--ink);
+  --ptx: var(--or-tx);
+  --psoft: var(--flame-soft);
+  --c: var(--flame-2);
+  --csoft: var(--flame-hot-soft);
+  --a: var(--gd);
+  --asoft: var(--flame-gold-soft);
+  --g: var(--gl);
+  --gsoft: var(--flame-ok-soft);
+  --glass: var(--glass-fill);
+  --e-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --r-card: 22px;
+  --r-md: 16px;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   LA COQUE
+   ══════════════════════════════════════════════════════════════════ */
+.fx-app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+  background: var(--canvas);
+  color: var(--tx);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.fx-side,
+.fx-rail,
+.fx-d-only { display: none; }
+.fx-main {
+  position: relative;
+  min-width: 0;
+  padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+}
+.fx-meta { font-size: 13px; color: var(--tx3); }
+
+.fx-hdr {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky, 20);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 56px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px 16px;
+  background: var(--glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.fx-hdr__action { display: flex; align-items: center; }
+.fx-logo {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  color: var(--tx);
+  text-decoration: none;
+}
+.fx-logo > span:last-child {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.fx-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  background: var(--p);
+  color: var(--onp);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  box-shadow: inset 0 0 0 2px var(--glass-ink-sheen);
+}
+.fx-ib {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--tx);
+  transition: background-color 0.15s, transform 0.12s;
+}
+.fx-ib:hover { background: var(--raised); }
+.fx-ib:active { transform: scale(0.94); }
+.fx-hdr__av { width: 32px; height: 32px; }
+.fx-badge {
+  position: absolute;
+  top: 5px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--c);
+  color: var(--tx);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 0 2.5px var(--canvas);
+}
+
+/* Boutons */
+.fx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 0.12s, background-color 0.2s, color 0.2s;
+}
+.fx-btn:active { transform: scale(0.96); }
+.fx-btn--pri { background: var(--p); color: var(--onp); }
+.fx-btn--lg { height: 48px; font-size: 15px; }
+
+/* Avatar : disque vif et initiales */
+.fx-av {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--bgc);
+  color: var(--fgc);
+  container-type: inline-size;
+}
+.fx-av > span {
+  font-size: 36cqi;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+/* La barre basse flottante */
+.fx-tabbar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: var(--z-overlay, 40);
+  display: flex;
+  align-items: center;
+  height: 66px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: var(--glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: var(--glass-shadow);
+}
+.fx-t {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 54px;
+  border-radius: 20px;
+  color: var(--tx3);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.fx-t[aria-current="page"] { color: var(--tx); }
+.fx-t .fx-badge { top: 4px; right: calc(50% - 22px); }
+.fx-tind {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  z-index: 0;
+  height: 54px;
+  border-radius: 20px;
+  background: var(--raised);
+  transition: transform 0.36s var(--e-spring, var(--e-out)), opacity 0.2s;
+}
+.fx-pub {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 44px;
+  margin: 0 4px;
+  border-radius: 16px;
+  background: var(--p);
+  color: var(--flame-ink);
+  transition: transform 0.15s;
+}
+.fx-pub:active { transform: scale(0.92) rotate(90deg); }
+
+/* Bureau : barre latérale nommée, colonne centrale, colonne « à côté » */
+@media (min-width: 960px) {
+  .fx-app { grid-template-columns: 252px minmax(0, 1fr) 340px; }
+  .fx-app--norail { grid-template-columns: 252px minmax(0, 1fr); }
+  .fx-side {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    height: 100dvh;
+    padding: 16px 14px;
+    overflow-y: auto;
+    border-right: 1px solid var(--line);
+    scrollbar-width: none;
+  }
+  .fx-rail {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    height: 100dvh;
+    padding: 14px 18px;
+    overflow-y: auto;
+    border-left: 1px solid var(--line);
+    scrollbar-width: none;
+  }
+  .fx-main { padding-bottom: 40px; }
+  .fx-tabbar,
+  .fx-m-only { display: none; }
+  .fx-d-only { display: block; }
+  .fx-page-action { display: flex; justify-content: flex-end; padding: 12px 16px 0; }
+}
+.fx-side .fx-logo { flex: none; padding: 4px 10px 16px; }
+.fx-nav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--tx2);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s, color 0.15s;
+}
+.fx-nav:hover { background: var(--raised); color: var(--tx); }
+.fx-nav[aria-current="page"] {
+  background: var(--raised);
+  color: var(--tx);
+  font-weight: 800;
+}
+.fx-nav .fx-badge { position: static; margin-left: auto; box-shadow: none; }
+.fx-side__pub { margin: 12px 0 4px; }
+.fx-side__me {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.fx-side__av { width: 38px; height: 38px; }
+.fx-side__who { flex: 1; min-width: 0; line-height: 1.2; }
+.fx-side__who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ══════════════════════════════════════════════════════════════════
+   LA PUBLICATION — en-tête et actions du prototype
+   ══════════════════════════════════════════════════════════════════ */
+[data-theme="flamme"] .feed-post__rail { display: none; }
+[data-theme="flamme"] .feed-post { padding: 14px 14px 8px; }
+.fx-ph {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.fx-ph__av { width: 42px; height: 42px; }
+.fx-ph__who { flex: 1; min-width: 0; line-height: 1.25; }
+.fx-ph__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--tx);
+  font-size: 15px;
+  font-weight: 800;
+}
+.fx-ph__where { display: flex; margin-top: 3px; }
+.fx-flair {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.fx-flair--tip { background: var(--psoft); color: var(--ptx); }
+.fx-flair--proj { background: var(--raised); color: var(--tx2); }
+
+.fx-acts {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 4px -6px 0;
+}
+.fx-acts__grow { flex: 1; }
+.fx-vote {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  margin-right: 4px;
+  padding: 0 10px 0 2px;
+  border-radius: 999px;
+  background: var(--raised);
+  transition: background-color 0.2s;
+}
+.fx-vote button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--tx2);
+  transition: color 0.15s, background-color 0.15s;
+}
+.fx-vote button:hover { background: var(--line); }
+.fx-vote__sc {
+  position: relative;
+  min-width: 22px;
+  height: 20px;
+  overflow: hidden;
+  text-align: center;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.fx-vote__sc span {
+  position: absolute;
+  inset: 0;
+  animation: fx-roll 0.28s var(--e-out);
+}
+@keyframes fx-roll {
+  from { transform: translateY(-100%); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.fx-vote--up { background: var(--psoft); }
+.fx-vote--up .fx-vote__sc,
+.fx-vote--up .fx-vote__u { color: var(--ptx); }
+.fx-vote--up .fx-vote__u svg {
+  fill: currentColor;
+  animation: flamme-pop 0.32s var(--e-out);
+}
+.fx-act,
+[data-theme="flamme"] .fx-acts .feed-post__act {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tx2);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: background-color 0.15s, color 0.15s;
+}
+.fx-act:hover,
+[data-theme="flamme"] .fx-acts .feed-post__act:hover { background: var(--raised); color: var(--tx); }
+[data-theme="flamme"] .fx-acts .da-rempli::before { display: none; }
+.fx-act--on { color: var(--gd); }
+.fx-act--on svg { fill: currentColor; animation: flamme-pop 0.32s var(--e-out); }
+.fx-act--rp.fx-act--on { color: var(--ptx); }
+.fx-act--rp.fx-act--on svg { fill: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-pub,
+  .fx-vote__sc span,
+  .fx-vote--up .fx-vote__u svg,
+  .fx-act--on svg { animation: none; }
+  .fx-tind { transition: none; }
+}
+:root[data-motion-level="essentiel"] .fx-pub { animation: none; }
+
+/* ══════════════════════════════════════════════════════════════════
+   LES ONGLETS — la pastille qui glisse (`DaTabs`)
+   ══════════════════════════════════════════════════════════════════ */
+[data-theme="flamme"] .da-tabs { padding: 0 12px; margin: 0 0 14px; }
+[data-theme="flamme"] .da-tabs__list,
+[data-theme="flamme"] .da-center--nu .da-tabs__list {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  padding: 4px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--raised);
+}
+[data-theme="flamme"] .da-tabs__list > li:not(.fx-tabs__ind) { flex: 1; position: relative; z-index: 1; }
+[data-theme="flamme"] .da-tabs__item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 38px;
+  min-height: 38px;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--tx2);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: normal;
+  box-shadow: none;
+  transition: color 0.2s;
+}
+[data-theme="flamme"] .da-tabs__item--on {
+  background: transparent;
+  color: var(--tx);
+  box-shadow: none;
+}
+.fx-tabs__ind {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  z-index: 0;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 1px 0 var(--line), 0 0 0 1px var(--line);
+  list-style: none;
+  transition: transform 0.32s var(--e-spring, var(--e-out));
+}
+@media (prefers-reduced-motion: reduce) { .fx-tabs__ind { transition: none; } }
+
+/* ══════════════════════════════════════════════════════════════════
+   APLATS ET RESSORT — la direction validée le 21/12 : des couleurs
+   franches posées à plat, une seule par élément, aucun reflet, aucune
+   ombre, aucun flou. Le côté « cartoon » vient du trait épais et des
+   pressions qui rebondissent, pas d'un modelé.
+   ══════════════════════════════════════════════════════════════════ */
+[data-theme="flamme"] {
+  --e-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --trait: 2px;
+}
+[data-theme="flamme"] *,
+[data-theme="flamme"] *::before,
+[data-theme="flamme"] *::after {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  text-shadow: none;
+}
+
+/* Le trait : cartes, barres et champs sont cernés de 2 px. */
+[data-theme="flamme"] .feed-post,
+[data-theme="flamme"] .da-compose,
+.fx-tabbar,
+.fx-side__me,
+[data-theme="flamme"] .da-tabs__list {
+  border: var(--trait) solid var(--line);
+}
+.fx-hdr { border-bottom: var(--trait) solid var(--line); }
+@media (min-width: 960px) {
+  .fx-side { border-right-width: var(--trait); }
+  .fx-rail { border-left-width: var(--trait); }
+}
+
+/* Une couleur par bouton. */
+.fx-pub,
+.fx-btn--pri { background: var(--p); color: var(--onp); }
+.fx-mark { box-shadow: none; }
+.fx-badge { box-shadow: 0 0 0 var(--trait) var(--canvas); }
+.fx-tabs__ind { box-shadow: none; border: var(--trait) solid var(--line); }
+.fx-vote--up { background: var(--p); }
+.fx-vote--up .fx-vote__sc,
+.fx-vote--up .fx-vote__u { color: var(--onp); }
+.fx-act--on { color: var(--a); }
+.fx-act--rp.fx-act--on { color: var(--g); }
+
+/* Le ressort : on enfonce, ça rebondit. */
+.fx-pub,
+.fx-btn,
+.fx-ib,
+.fx-t,
+.fx-act,
+.fx-vote button,
+.fx-nav {
+  transition: transform 0.32s var(--e-spring), background-color 0.15s, color 0.15s;
+}
+.fx-pub:active { transform: scale(0.86) rotate(-8deg); }
+.fx-btn:active,
+.fx-ib:active,
+.fx-act:active,
+.fx-vote button:active { transform: scale(0.92); }
+.fx-t:active,
+.fx-nav:active { transform: scale(0.95); }
+@media (hover: hover) and (pointer: fine) {
+  .fx-pub:hover,
+  .fx-btn--pri:hover { transform: translateY(-2px) rotate(-2deg); }
+}
+
+@keyframes fx-boing {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.35) rotate(-10deg); }
+  60% { transform: scale(0.9) rotate(4deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+.fx-vote--up .fx-vote__u svg,
+.fx-act--on svg { animation: fx-boing 0.5s var(--e-spring); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-pub:active,
+  .fx-btn:active,
+  .fx-ib:active,
+  .fx-act:active,
+  .fx-vote button:active,
+  .fx-t:active,
+  .fx-nav:active,
+  .fx-pub:hover,
+  .fx-btn--pri:hover { transform: none; }
+  .fx-vote--up .fx-vote__u svg,
+  .fx-act--on svg { animation: none; }
+}
+
+/* Le bouton clair / sombre : l'astre fait un tour en changeant. */
+.fx-mode svg { transition: transform 0.5s var(--e-spring); }
+.fx-mode:active svg { transform: rotate(-90deg) scale(0.8); }
+@media (prefers-reduced-motion: reduce) { .fx-mode svg { transition: none; } }
+
+/* ══════════════════════════════════════════════════════════════════
+   LE CHAMP « QUOI DE NEUF » — à la manière de X : un visage, une
+   question, un seul bouton plein.
+   ══════════════════════════════════════════════════════════════════ */
+[data-theme="flamme"] .da-compose {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 10px 10px 12px;
+  border-radius: var(--r-card);
+  background: var(--card);
+  text-align: left;
+  transition: border-color 0.2s, transform 0.32s var(--e-spring);
+}
+[data-theme="flamme"] .da-compose:active { transform: scale(0.98); }
+[data-theme="flamme"] .da-compose__avatar { width: 40px; height: 40px; flex: none; }
+[data-theme="flamme"] .da-compose__hint {
+  flex: 1;
+  min-width: 0;
+  color: var(--tx3);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.fx-compose__go { height: 40px; padding: 0 18px; }
+
+/* ══════════════════════════════════════════════════════════════════
+   LES ICÔNES PLEINES — l'onglet ouvert remplit son icône et rebondit,
+   comme sur Instagram ; les autres restent au trait.
+   ══════════════════════════════════════════════════════════════════ */
+.fx-t[aria-current="page"] svg,
+.fx-nav[aria-current="page"] svg {
+  fill: currentColor;
+  fill-opacity: 0.18;
+  color: var(--p);
+  animation: fx-boing 0.4s var(--e-spring);
+}
+.fx-t[aria-current="page"] { color: var(--tx); }
+@media (hover: hover) and (pointer: fine) {
+  .fx-t:hover svg,
+  .fx-nav:hover svg { transform: translateY(-2px) rotate(-6deg); }
+}
+.fx-t svg,
+.fx-nav svg { transition: transform 0.32s var(--e-spring); }
+
+/* ══════════════════════════════════════════════════════════════════
+   LE JAILLISSEMENT D'XP — façon Duolingo : on vote, un « +1 » saute
+   au-dessus de la pilule et retombe.
+   ══════════════════════════════════════════════════════════════════ */
+.fx-vote { position: relative; }
+.fx-xp {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--flame-3);
+  color: var(--flame-ink);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: fx-xp-jump 0.9s var(--e-out) forwards;
+}
+@keyframes fx-xp-jump {
+  0% { transform: translate(-50%, 8px) scale(0.4); opacity: 0; }
+  30% { transform: translate(-50%, -10px) scale(1.15) rotate(-6deg); opacity: 1; }
+  55% { transform: translate(-50%, -16px) scale(1) rotate(3deg); opacity: 1; }
+  100% { transform: translate(-50%, -30px) scale(0.9); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-t[aria-current="page"] svg,
+  .fx-nav[aria-current="page"] svg { animation: none; }
+  .fx-t:hover svg,
+  .fx-nav:hover svg { transform: none; }
+  .fx-xp { animation-duration: 0.01s; }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   LA COLONNE « À CÔTÉ » — les cartes `.rcard` du prototype : blanches,
+   très arrondies, un titre en Bricolage, des lignes qui respirent.
+   ══════════════════════════════════════════════════════════════════ */
+.fx-rail .da-rail__inner { display: flex; flex-direction: column; gap: 14px; }
+.fx-rail .da-blk {
+  margin: 0;
+  padding: 14px 16px 10px;
+  border: var(--trait) solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.fx-rail .da-blk__ttl {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+  color: var(--tx);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+.fx-rail .da-tr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -8px;
+  padding: 8px;
+  border-radius: 12px;
+  color: var(--tx);
+  font-size: 15px;
+  font-weight: 700;
+  transition: background-color 0.15s, transform 0.32s var(--e-spring);
+}
+@media (hover: hover) and (pointer: fine) {
+  .fx-rail .da-tr:hover { background: var(--raised); transform: translateX(3px); }
+}
+.fx-rail .da-tr__ix { color: var(--tx3); font-size: 13px; font-weight: 700; min-width: 18px; }
+.fx-rail .da-tr__nm { flex: 1; min-width: 0; }
+.fx-rail .da-tr__ct { color: var(--tx3); font-size: 13px; font-weight: 600; }
+.fx-rail .da-liste { margin: 0; padding: 0; list-style: none; }
+/* L'ancienne DA suspendait vignettes et icônes dans la marge (marges
+   négatives) : ici elles rentrent dans la carte. */
+.fx-rail .da-blk li > a > span:first-child,
+.fx-rail .da-p__cham {
+  margin-left: 0;
+  flex: none;
+}
+.fx-rail .da-p__cham { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; }
+[data-theme="flamme"] .fx-av { border-radius: 50%; }

@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="fr" data-type="software" data-radius="sharp" data-ground="sand" data-buttons="solid" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DevNet : le réseau des développeurs africains, avec le code au milieu de la conversation</title>
+<meta name="description" content="DevNet réunit les développeurs africains : publie ce que tu construis, ouvre un projet, échange dans les groupes. Le code se colle dans la publication et s’exécute dans la page.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="DevNet : le réseau des développeurs africains">
+<meta property="og:description" content="Publie ce que tu construis, ouvre un projet, échange dans les groupes.">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/code/fragment.css">
+<link rel="stylesheet" href="assets/ui/diff-review/fragment.css">
+<link rel="stylesheet" href="assets/ui/notify/fragment.css">
+<link rel="stylesheet" href="assets/moments/letters-assemble/moment.css">
+<meta name="theme-color" content="#0f1f10">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js"><link rel="modulepreload" href="assets/moments/lib.js"><link rel="modulepreload" href="assets/moments/letters-assemble/moment.js">
+<style>
+:root {
+  --p-bg: #0f1f10; --p-surface: #162a17; --p-ink: #ffffff; --p-muted: #9aa39a;
+  --p-accent: #c6f19d; --p-accent-ink: #0f1f10; --p-action: #c6f19d; --p-action-ink: #0f1f10;
+  --p-inv-bg: #ffffff; --p-inv-surface: #ecedec; --p-inv-ink: #0f1f10; --p-inv-muted: #606c60;
+  --p-inv-accent: #0f1f10; --p-inv-accent-ink: #ffffff; --p-inv-action: #0f1f10; --p-inv-action-ink: #ffffff;
+  --font-display: "Geist", system-ui, sans-serif;
+  --font-text: "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.045em;
+  --u-bg: #ffffff; --u-ink: #16181a; --u-muted: #666c70; --u-accent: #2f6b3c;
+  --ui-radius: 3px;
+}
+/* LA PREUVE DU PREMIER ÉCRAN — une publication posée sur le fil.
+   La surcharge faite en <iframe> (l’aperçu de l’application) ne peignait pas les couleurs voulues ;
+   une image, qui se précharge, se capture et arrive sans faire sauter la page, tient mieux le rôle.
+   Le fichier se remplace par une capture de /feed quand le client l’a fournie. Pas de légende : une
+   image qui a besoin d’une légende avoue qu’elle ne se lit pas. */
+.hero-share { overflow: hidden; padding: 20px; background: #0b180c; border: 1px solid #2b3d2c; }
+.hero-share > .share { position: absolute; left: 20px; top: 20px; width: calc(100% - 40px); height: auto; border-radius: 3px; box-shadow: 0 18px 40px -24px rgba(0,0,0,0.65); }
+/* une seule paire de colonnes pour toute la page : 5 / 7, la même ligne de partage à chaque split */
+#devnet article { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s-6); align-items: start; }
+@media (min-width: 1024px) {
+  #devnet article { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--gutter); }
+  #devnet article > .panel { margin-top: 0; }
+}
+#devnet .card > div > h3 { font-size: var(--t-h3); }
+#devnet .talk__card { grid-column: 1 / -1; }
+#devnet .talk__card { grid-column: auto / span 6; }
+@media (min-width: 1024px) { #devnet .group > article.card > div:first-child { margin-left: calc(-1 * var(--c-pad)); } }
+.talk__card:not(.has-panel) { display: block; }
+.talk__card:not(.has-panel) { background: none; border: 0; box-shadow: none; padding: 0; }
+.talk__card:not(.has-panel) h3 { margin-top: var(--s-6); }
+#devnet .panel { --p-h: 336px; }
+#corrections .panel { --p-h: 340px; }
+.mo-la__sub { display: none; }
+@media (max-width: 639px) {
+  #devnet article { row-gap: 20px; }
+  #devnet .panel, #corrections .panel { --p-h: 232px; }
+  #devnet .rows li:nth-child(n+3) { display: none; }
+  #devnet .talk__card:nth-of-type(2) { display: none; }
+  #ide .card:nth-child(n+3) { display: none; }
+  #ide .panel { --p-h: 196px; }
+}
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Aller au contenu</a>
+    <a class="nav__logo" href="#top">DevNet</a>
+    <nav class="nav__links" aria-label="Principal">
+      <div class="nav__item">
+        <a class="nav__link" href="#devnet">Le réseau <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3"><p class="t-label">Publier</p><a href="#devnet">Le fil<span>Code, projets, trouvailles</span></a><a href="#ide">L’éditeur du navigateur<span>Huit langages, sans serveur</span></a></div>
+            <div class="menu-col span-3"><p class="t-label">Travailler</p><a href="#devnet">Les groupes<span>Canaux et rôles</span></a><a href="#devnet">Les projets<span>Reliés à GitHub</span></a></div>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#devnet">Groupes</a></div>
+      <div class="nav__item"><a class="nav__link" href="#ide">Éditeur</a></div>
+      <div class="nav__item"><a class="nav__link" href="#devnet">Communautés</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="#top">Se connecter</a>
+      <a class="btn btn--primary" href="#top">Créer un compte</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+    <div class="wrap">
+      <div class="hero-text grid hero-split">
+        <div class="hero-copy span-6">
+          <h1 id="hero-h">Le réseau des développeurs africains</h1>
+          <p class="t-lead">Publie ce que tu construis, ouvre un projet, échange dans les groupes. Une publication peut porter son code : on le lit ligne par ligne et on l’exécute dans la page.</p>
+          <div class="btn-row">
+            <a class="btn btn--primary" href="#devnet">Créer un compte<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+            <a class="btn btn--secondary" href="#ide">Voir l’éditeur</a>
+          </div>
+          <dl class="hero-facts">
+            <div><dt>Langages exécutés</dt><dd>8</dd></div>
+            <div><dt>Sync GitHub</dt><dd>Dans les deux sens</dd></div>
+            <div><dt>Installation</dt><dd>Aucune</dd></div>
+          </dl>
+        </div>
+        <div class="hero-visual hero-share frame span-6 start-7" data-fx="gradient-mesh" data-fx-seed="4821" data-fx-palette='{"bg":"#0f1f10","surface":"#162a17","ink":"#ffffff","muted":"#9aa39a","accent":"#c6f19d"}' data-fx-params='{"speed":0.05,"softness":0.7,"tint":0.35,"calm":0.55}'>
+          <svg class="share" viewBox="0 0 720 456" preserveAspectRatio="xMinYMin meet" role="img" aria-label="Une publication de DevNet : le texte, son bloc de code exécuté et les réponses en dessous" fetchpriority="high" font-family="Geist, system-ui, sans-serif">
+            <defs>
+              <clipPath id="share-clip"><rect x="0" y="0" width="720" height="456" rx="4"/></clipPath>
+              <clipPath id="code-clip"><rect x="76" y="196" width="568" height="150" rx="3"/></clipPath>
+            </defs>
+            <g clip-path="url(#share-clip)">
+              <rect width="720" height="456" fill="#fbfbfb"/>
+              <line x1="0" y1="56" x2="720" y2="56" stroke="#e6e6e6"/>
+              <text x="28" y="36" font-size="19" font-weight="600" fill="#16181a" letter-spacing="-0.02em">DevNet</text>
+              <text x="106" y="35" font-size="13" fill="#6b7075">Fil</text>
+              <text x="140" y="35" font-size="13" fill="#6b7075">Messages</text>
+              <text x="216" y="35" font-size="13" fill="#6b7075">Code</text>
+              <text x="262" y="35" font-size="13" fill="#6b7075">Projets</text>
+              <rect x="318" y="15" width="230" height="26" rx="3" fill="#f1f1f0"/>
+              <text x="330" y="33" font-size="12" fill="#8a9095">Rechercher</text>
+              <circle cx="676" cy="28" r="11" fill="#2f6b3c"/>
+              <text x="676" y="32" font-size="9" fill="#ffffff" text-anchor="middle" font-weight="600">FD</text>
+
+              <circle cx="28" cy="102" r="16" fill="#2f6b3c"/>
+              <text x="28" y="107" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="600">FD</text>
+              <text x="54" y="99" font-size="14" font-weight="600" fill="#16181a">Fatou Diallo</text>
+              <text x="140" y="99" font-size="12.5" fill="#6b7075">@fatou · Dakar</text>
+              <text x="54" y="117" font-size="12" fill="#8a9095">SDK paiements · il y a 12 min</text>
+              <text x="54" y="148" font-size="14.5" fill="#16181a">Le total de la facture avec la remise, exécuté dans le navigateur :</text>
+
+              <rect x="54" y="168" width="612" height="188" rx="3" fill="#f4f4f3"/>
+              <text x="76" y="192" font-size="11.5" fill="#6b7075" font-family="'Geist Mono', ui-monospace, monospace">devis.py</text>
+              <text x="606" y="192" font-size="11.5" fill="#2f6b3c" text-anchor="end" font-family="'Geist Mono', ui-monospace, monospace">1.8 s</text>
+              <line x1="54" y1="203" x2="666" y2="203" stroke="#e6e6e6"/>
+              <g font-family="'Geist Mono', ui-monospace, monospace" font-size="13">
+                <text x="76" y="228" fill="#9a9ea1">7</text><text x="104" y="228" fill="#7a3bb5">def</text><text x="140" y="228" fill="#16181a">total_devis(lignes, tva):</text>
+                <text x="76" y="250" fill="#9a9ea1">8</text><text x="104" y="250" fill="#16181a">  brut = sum(l.qt * l.prix for l in lignes)</text>
+                <rect x="76" y="258" width="568" height="22" fill="#eef3ee"/>
+                <text x="76" y="272" fill="#9a9ea1">9</text><text x="104" y="272" fill="#16181a">  remise = max(l.remise for l in lignes)</text>
+                <text x="76" y="294" fill="#9a9ea1">10</text><text x="104" y="294" fill="#7a3bb5">  return</text><text x="164" y="294" fill="#16181a">round((brut - remise) * (1 + tva), 2)</text>
+                <text x="76" y="316" fill="#9a9ea1">11</text><text x="104" y="316" fill="#6b7075"># 41 500 FCFA HT, TVA à 18 %</text>
+              </g>
+              <line x1="54" y1="330" x2="666" y2="330" stroke="#e6e6e6"/>
+              <text x="76" y="350" font-size="12.5" fill="#16181a" font-family="'Geist Mono', ui-monospace, monospace">48970.0</text>
+
+              <line x1="54" y1="378" x2="666" y2="378" stroke="#ececec"/>
+              <text x="54" y="370" font-size="13" fill="#6b7075">28 réponses</text>
+              <circle cx="80" cy="408" r="12" fill="#b0763f"/>
+              <text x="80" y="412" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="600">KM</text>
+              <text x="100" y="404" font-size="13" font-weight="600" fill="#16181a">Kwame Mensah</text>
+              <text x="206" y="404" font-size="11.5" fill="#8a9095">il y a 6 min</text>
+              <text x="100" y="422" font-size="13.5" fill="#16181a">Ça arrondit au centime : au Ghana on affiche deux décimales, au Sénégal une.</text>
+              <rect x="100" y="434" width="2" height="34" fill="#2f6b3c"/>
+              <text x="112" y="449" font-size="12.5" fill="#16181a">Une seule fonction, deux formats selon le pays.</text>
+              <text x="112" y="465" font-size="12.5" fill="#6b7075">Fatou Diallo · ligne 10</text>
+            </g>
+          </svg>
+        </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="devnet" style="--h: 2" aria-labelledby="devnet-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="devnet-h">Le fil, les groupes et les projets</h2>
+          <p>Ce que les gens écrivent, compilent et corrigent, avec le dépôt qui va avec. Ouvre une publication : le code s’y exécute, les réponses arrivent sur la ligne concernée.</p>
+        </div>
+        <article class="card">
+          <div>
+            <h3>Une publication qui porte son code</h3>
+            <p>Colle du code dans une publication : il s’affiche coloré, se sélectionne et se lance. La sortie apparaît sous le bloc, et la personne qui lit peut reprendre la ligne exacte qui a échoué.</p>
+            <ul class="rows">
+              <li><span class="rows__name">TypeScript<small>La sortie renvoie à sa ligne de code</small></span><span class="rows__value"><img src="assets/ui/icons/typescript.svg" alt="" width="20" height="20" style="display:block"></span></li>
+              <li><span class="rows__name">Python<small>Exécuté dans le navigateur</small></span><span class="rows__value"><img src="assets/ui/icons/python.svg" alt="" width="20" height="20" style="display:block"></span></li>
+              <li><span class="rows__name">Rust<small>Compilé à la volée</small></span><span class="rows__value"><img src="assets/ui/icons/rust.svg" alt="" width="20" height="20" style="display:block"></span></li>
+            </ul>
+          </div>
+          <div class="panel">
+            <div class="stage stage--fade-b">
+              <div class="at-rise fit" style="--fit-max:560px;--ax:max(24px, 50% - 280px);--ay:36px;--ay-sm:16px" data-ui-loop>
+                <div class="ui ui-panel ui-code" data-ui="code">
+                  <div class="ui-code__tabs">
+                    <span class="ui-code__tab is-on"><i class="ui-code__lang">PY</i>devis.py</span>
+                    <span class="ui-spacer"></span>
+                    <span class="ui-chip ui-chip--plain ui-code__chip" data-code-chip>1 correction</span>
+                  </div>
+                  <pre class="ui-code__pre"><code><span class="ui-code__ln" data-n="7"><span class="k">def</span> <span class="f">total_devis</span>(lignes, tva):</span>
+<span class="ui-code__ln" data-n="8"><span class="ui-code__ind">  </span>brut = <span class="f">sum</span>(l.qt * l.prix <span class="k">for</span> l <span class="k">in</span> lignes)</span>
+<span class="ui-code__ln" data-n="9" data-note="La remise vaut pour la ligne, pas pour le total."><span class="ui-code__ind">  </span>remise = <span class="f">max</span>(l.remise <span class="k">for</span> l <span class="k">in</span> lignes)</span>
+<span class="ui-code__ln is-mark" data-n="10"><span class="ui-code__ind">  </span><span class="k">return</span> <span class="f">round</span>((brut - remise) * (<span class="n">1</span> + tva), <span class="n">2</span>)</span>
+<span class="ui-code__ln" data-n="11"><span class="c"># 41 500 FCFA HT, 18 % de TVA</span></span></code></pre>
+                  <div class="ui-code__hint" data-code-hint><span class="ui-dot"></span><span data-code-text>La remise se calcule ligne par ligne.</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div class="grid">
+        <article class="card talk__card" aria-labelledby="pr-h">
+          <div>
+            <h3 id="pr-h">Une revue de code dans le mois</h3>
+            <p>Un projet importe un dépôt existant et synchronise les commits dans les deux sens. La revue se fait dans DevNet, la suggestion s’applique d’un clic, et la personne qui a écrit la ligne le voit sur place.</p>
+            <ul class="rows">
+              <li><span class="rows__name">Dépôt<small><img src="assets/ui/icons/github.svg" alt="" width="16" height="16" style="display:inline-block;vertical-align:-3px"> devnet/paiements</small></span><span class="rows__value">2 directions</span></li>
+              <li><span class="rows__name">Revue<small>Commentaire sur la ligne, suggestion appliquée</small></span><span class="rows__value">Dans la page</span></li>
+            </ul>
+          </div>
+          <div class="panel">
+            <div class="stage stage--fade-b">
+              <div class="at-rise fit" style="--fit-max:480px;--ax:24px;--ay:40px;--ay-sm:16px" data-ui-loop>
+                <div class="ui ui-panel ui-diff" data-ui="diff-review">
+                  <div class="ui-diff__head">
+                    <svg class="ui-icon ui-diff__fold" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 6.25 3.5 3.5 3.5-3.5"/></svg>
+                    <span class="ui-diff__tool" aria-hidden="true"><img src="assets/ui/icons/python.svg" alt=""></span>
+                    <span class="ui-diff__repo">devnet</span><i class="ui-diff__slash" aria-hidden="true">/</i>
+                    <span class="ui-diff__path"><span class="ui-diff__dir">paiements/</span><b>devis.py</b></span>
+                    <span class="ui-spacer"></span>
+                    <span class="ui-diff__stat"><b class="is-add">+3</b><b class="is-del">&minus;2</b></span>
+                  </div>
+                  <div class="ui-diff__hunk"><span>@@ -38,10 +38,11 @@</span> <em class="ui-diff__sig">total_devis</em></div>
+                  <div class="ui-diff__lines">
+                    <div class="ui-diff__ln"><i>38</i><i>38</i><span class="ui-diff__code"><span class="ui-diff__ind">  </span>brut = <span class="f">sum</span>(l.qt * l.prix <span class="k">for</span> l)</span></div>
+                    <div class="ui-diff__ln is-del"><i>39</i><i></i><span class="ui-diff__code"><span class="ui-diff__ind">  </span>remise = <mark class="ui-diff__w"><span class="n">5000</span></mark></span></div>
+                    <div class="ui-diff__ln is-add"><i></i><i>39</i><span class="ui-diff__code"><span class="ui-diff__ind">  </span>remise = <mark class="ui-diff__w">REFIS</mark></span></div>
+                    <div class="ui-diff__ln is-target" data-diff-target><i>40</i><i>40</i><span class="ui-diff__code"><span class="ui-diff__ind">  </span><span class="k">return</span> <span class="f">rnd</span>(brut - remise, <span class="n">2</span>)</span></div>
+                    <div class="ui-diff__sug" data-diff-sug><div class="ui-diff__ln is-add"><i></i><i>40</i><span class="ui-diff__code"><span class="ui-diff__ind">  </span><span class="k">return</span> <span class="f">rnd</span>(brut - remise, <span class="n">0</span>)</span></div></div>
+                    <div class="ui-diff__thread">
+                      <div class="ui-diff__by">
+                        <span class="ui-avatar" data-tone="4">FD</span>
+                        <span class="ui-diff__name">Fatou Diallo</span>
+                        <span class="ui-diff__time">2 min</span>
+                        <span class="ui-spacer"></span>
+                        <span class="ui-diff__act" data-diff-act>
+                          <button class="ui-btn ui-btn--sm ui-diff__apply" type="button" tabindex="-1" data-diff-apply><span class="ui-diff__lbl">Appliquer</span><i class="ui-diff__spin" aria-hidden="true"></i></button>
+                          <span class="ui-chip ui-diff__done"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.4 2.6 2.6L12 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Appliqué</span>
+                        </span>
+                      </div>
+                      <div class="ui-diff__msg">Au Sénégal on arrondit au franc.</div>
+                    </div>
+                    <div class="ui-diff__ln"><i>41</i><i>41</i><span class="ui-diff__code"><span class="ui-diff__ind">  </span>lignes = <span class="f">charger</span>(<span class="s">"aout"</span>)</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="card talk__card" aria-labelledby="gr-h">
+          <div>
+            <h3 id="gr-h">Des groupes avec canaux</h3>
+            <p>Un groupe par équipe, des canaux séparés, des rôles pour chacun. Accusés de lecture, réponses citées, messages épinglés, et la recherche dans tout l’historique du groupe.</p>
+            <ul class="rows">
+              <li><span class="rows__name">Canaux<small>Un sujet par canal, l’historique se garde</small></span><span class="rows__value">#api-v2</span></li>
+              <li><span class="rows__name">Accusés<small>Lu par qui, à quelle heure</small></span><span class="rows__value">Sur chaque message</span></li>
+            </ul>
+          </div>
+          <div class="panel">
+            <div class="stage stage--fade-b">
+              <div class="at-rise fit" style="--fit-max:440px;--ax:24px;--ay:40px;--ay-sm:16px" data-ui-loop>
+                <div class="ui ui-panel ui-chat" data-ui="chat">
+                  <div class="ui-head"><span class="ui-avatar" data-tone="3">KM</span><div class="ui-title">Kwame Mensah<small>#api-v2 · groupe Backend</small></div><span class="ui-spacer"></span><span class="ui-meta">Lu par 4</span></div>
+                  <div class="ui-chat__body">
+                    <div class="ui-chat__day">Aujourd’hui</div>
+                    <div class="ui-msg ui-msg--me" data-chat-q><span class="ui-msg__text">Le déploiement de 9 h est passé. Migration en cours.</span></div>
+                    <div class="ui-msg ui-msg--bot" data-chat-a>
+                      <span class="ui-avatar ui-msg__av" data-tone="4">FD</span>
+                      <span class="ui-msg__col">
+                        <span class="ui-chat__typing" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="ui-chat__answer">Le test casse sur Linux : <b>timezone=UTC</b>. Je corrige et je relance.</span>
+                        <span class="ui-chat__srcs"><span class="ui-chat__src">réponse de Fatou Diallo</span></span>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="ui-chat__input"><span class="ui-chat__ph">Écrire dans #api-v2</span><span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section statement" data-moment="letters-assemble" aria-labelledby="ide-h">
+    <div class="wrap">
+      <h2 class="mo-la__type" id="ide-h">Le code se compile dans la page</h2>
+    </div>
+  </section>
+
+  <section class="section g2" id="ide" aria-labelledby="ide-sec-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="ide-sec-h">L’éditeur intégré, dans le navigateur</h2>
+          <p>Huit langages tournent dans la page, y compris sur un téléphone : rien à installer, rien à louer pour essayer une fonction ou refermer un ticket.</p>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Exécuter du Rust</h3>
+            <p>Compilé à la volée, erreurs lisibles ligne par ligne, sortie sous le bloc. Le même éditeur s’ouvre depuis une publication.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b">
+                <div class="at-rise fit" style="--fit-max:500px;--ax:max(24px, 50% - 250px);--ay:36px;--ay-sm:16px" data-ui-loop>
+                  <div class="ui ui-panel ui-code" data-ui="code">
+                    <div class="ui-code__tabs">
+                      <span class="ui-code__tab is-on"><i class="ui-code__lang">RS</i>facture.rs</span>
+                      <span class="ui-spacer"></span>
+                      <span class="ui-chip ui-chip--plain ui-code__chip" data-code-chip>Sortie</span>
+                    </div>
+                    <pre class="ui-code__pre"><code><span class="ui-code__ln" data-n="1"><span class="k">fn</span> <span class="f">montant</span>(lignes: <span class="k">&amp;[(u32, u32)]</span>, tva: <span class="k">f64</span>) -&gt; <span class="k">f64</span> {</span>
+<span class="ui-code__ln" data-n="2"><span class="ui-code__ind">  </span><span class="k">let</span> b: <span class="k">u32</span> = lignes.<span class="f">map</span>(|(q, p)| q * p).<span class="f">sum</span>();</span>
+<span class="ui-code__ln" data-n="3"><span class="ui-code__ind">  </span>b <span class="k">as</span> <span class="k">f64</span> * (<span class="n">1.0</span> + tva)</span>
+<span class="ui-code__ln" data-n="4">}</span>
+<span class="ui-code__ln is-mark" data-n="5" data-note="La sortie s’affiche sous le bloc, sans quitter la page."><span class="f">println!</span>(<span class="s">"{:.0}"</span>, <span class="f">montant</span>(<span class="k">&amp;</span>[(<span class="n">3</span>, <span class="n">12000</span>)], <span class="n">0.18</span>));</span></code></pre>
+                    <div class="ui-code__hint" data-code-hint><span class="ui-dot"></span><span data-code-text>42480</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Suivre les réponses</h3>
+            <p>Chaque réponse, mention ou demande de revue arrive en notification ; l’ouvrir la marque comme lue partout.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b">
+                <div class="at-rise fit" style="--fit-max:380px;--ax:32px;--ay:calc(100% - 196px);--ay-sm:calc(100% - 176px)" data-ui-loop>
+                  <div class="ui ui-notify" data-ui="notify">
+                    <ul class="ui-notify__list">
+                      <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="1">AB</span><span class="ui-note__text"><span class="ui-note__title">Aïcha Bello a répondu<time>2 min</time></span><span class="ui-note__body">Migration en cours, canal #api-v2</span></span></li>
+                      <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="4">FD</span><span class="ui-note__text"><span class="ui-note__title">Fatou Diallo t’a mentionné<time>9 min</time></span><span class="ui-note__body">devnet/paiements/devis.py</span></span></li>
+                      <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="3">KM</span><span class="ui-note__text"><span class="ui-note__title">Kwame Mensah demande une revue<time>21 min</time></span><span class="ui-note__body">PR 218, projet Factures</span></span></li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Les défis de la semaine</h3>
+          <p>Paliers, séries et badges, avec un score qui suit la qualité du code publié. Les badges se voient sur le profil, pas seulement dans un menu.</p>
+          <div class="panel">
+            <div class="stage stage--fade-b">
+              <div class="at-rise fit" style="--fit-max:360px;--ax:24px;--ay:44px;--ay-sm:16px" data-ui-loop>
+                <div class="ui ui-panel ui-checks" data-ui="checklist">
+                  <div class="ui-checks__head"><div class="ui-title">Défi de la semaine</div><span class="ui-spacer"></span><div class="ui-meta">2 sur 4</div></div>
+                  <div class="ui-checks__bar"><i style="--k:0.5"></i></div>
+                  <ul class="ui-checks__list">
+                    <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Publier un bloc de code</span></li>
+                    <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Exécuter du Python</span></li>
+                    <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Relier un dépôt</span></li>
+                    <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Ouvrir un projet</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Chercher une personne</h3>
+            <p>Cherche par nom, par mot-clé ou par langage, et garde en signets privés ce que tu veux relire.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b">
+                <div class="at-rise fit" style="--fit-max:380px;--ax:24px;--ay:44px;--ay-sm:16px" data-ui-loop>
+                  <div class="ui ui-panel ui-win" data-ui="window" data-open="Actif" data-work="Recherche" data-done="Vu">
+                    <div class="ui-win__bar">
+                      <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                      <span class="ui-win__crumb"><b>Découvrir</b></span>
+                      <span class="ui-spacer"></span>
+                      <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Rust</span></span>
+                    </div>
+                    <div class="ui-win__body">
+                      <div class="ui-win__main">
+                        <div class="ui-win__cols" aria-hidden="true"><span>Qui</span><span>Ville</span><span>État</span><span>Post</span></div>
+                        <ul class="ui-win__rows">
+                          <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">MT</span><span class="ui-win__who">Moussa Traoré</span><span class="ui-win__sub">Bamako · Rust</span><span class="ui-win__st" data-st>Actif</span><span class="ui-win__age">3 j</span></li>
+                          <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">NC</span><span class="ui-win__who">Nadia Cherif</span><span class="ui-win__sub">Oran · Rust</span><span class="ui-win__st" data-st>Actif</span><span class="ui-win__age">5 j</span></li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Crée ton compte</h2><p class="t-lead">Un pseudo, une adresse vérifiée, et le fil s’ouvre. Rien à installer sur la machine.</p></div>
+        <a class="btn btn--primary" href="#top">Créer un compte<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">DevNet</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top">DevNet</a>
+          <p class="footer__lede">Le réseau des développeurs africains : le fil, les groupes, les projets et l’éditeur tiennent dans la même page.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Publier</h3><ul><li><a href="#devnet">Le fil</a></li><li><a href="#ide">L’éditeur</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Travailler</h3><ul><li><a href="#devnet">Groupes</a></li><li><a href="#devnet">Projets</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Le compte</h3><ul><li><a href="#top">Créer un compte</a></li><li><a href="#top">Se connecter</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>DevNet</h3><ul><li><a href="#top">À propos</a></li><li><a href="#top">Confidentialité</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 DevNet &nbsp; <a href="#top">Confidentialité</a> &nbsp; <a href="#top">Conditions</a></span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="assets/moments/moments.js"></script>
+<script type="module">
+  // le sol de l’effet : une couche WebGL au plus pour la page, montée si le navigateur la tient
+  import fx from './assets/effects/fx.js';
+  fx.mountAll(document);
+</script>
+</body>
+</html>

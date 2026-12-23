@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppShell, IconButton } from "@/components/AppShell";
@@ -37,7 +37,8 @@ import { normalizeUrl } from "@/lib/link-preview";
 import { useSession } from "@/hooks/useSession";
 import { useProgress } from "@/hooks/useProgress";
 import { loadLeaderboard, type LeaderEntry } from "@/lib/progress";
-import { levelFor } from "@/lib/gamification";
+import { heatmap, levelFor, todayKey } from "@/lib/gamification";
+import { FxIcon } from "@/components/flamme/FxIcon";
 import { accountLabel, avatarClass, timeAgo } from "@/lib/utils";
 import {
   AVATARS, FILIERES, LANGAGES, NIVEAUX,
@@ -439,6 +440,32 @@ export default function ProfilePage() {
   const completionPct = Math.round((completionDone / completionItems.length) * 100);
   const completionMissing = completionItems.filter((item) => !item.done).map((item) => item.label);
 
+  /* La grille de contributions : les jours réels de publication, sur
+     26 semaines, comme le bloc « contributions » de la maquette. */
+  const contribCells = useMemo(() => {
+    const days = progress?.stats.activeDays ?? [];
+    if (days.length === 0) return [];
+    const { cells } = heatmap(days, todayKey(), 26);
+    return cells.flat().filter((c) => !c.future);
+  }, [progress]);
+  const activeDayCount = progress?.stats.activeDays.length ?? 0;
+
+  /* La barre des onglets du profil : la pastille glisse sous l'onglet
+     ouvert, mesurée après rendu puis au redimensionnement. */
+  const ptabsRef = useRef<HTMLDivElement>(null);
+  const [pind, setPind] = useState<{ x: number; w: number } | null>(null);
+  useLayoutEffect(() => {
+    const box = ptabsRef.current;
+    if (!box) return;
+    const place = () => {
+      const el = box.querySelector<HTMLElement>('[aria-selected="true"]');
+      setPind(el ? { x: el.offsetLeft, w: el.offsetWidth } : null);
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [tab, editing, sessionLoading]);
+
   return (
     <AppShell
       title="Profil"
@@ -465,267 +492,219 @@ export default function ProfilePage() {
         />
       ) : (
         <>
-          <div className="px-(--gutter)" data-tour="profile-header">
-            {/* Sur grand écran, l'identité tient la colonne de gauche et les
-                compteurs celle de droite : la largeur disponible servait
-                jusqu'ici à étirer des lignes de texte, pas à rapprocher deux
-                informations qu'on lit ensemble. */}
-            <div className="grid gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-            <div className="min-w-0">
-            <div className="mt-4 mb-3 flex items-start gap-3.5">
-              <Avatar name={profile.prenom} color={profile.avatar_color} size="lg" />
-              <div className="min-w-0 flex-1 pt-0.5">
-                <h2 className="truncate font-display text-3xl font-bold tracking-[-0.035em] leading-tight max-[359px]:text-[26px]">
-                  {profile.prenom}
-                </h2>
-                <div className="mt-0.5 mb-2 text-14 text-chalk-3">
-                  @{profile.pseudo}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-12
-                    font-semibold
-                    ${profile.account_type === "professional"
-                      ? "border-warn/40 bg-warn/10 text-warn"
-                      : "border-ok/40 bg-ok/10 text-ok"}`}
-                  >
-                    <span aria-hidden className="size-1.5 rounded-full bg-current" />
-                    {accountLabel(profile.account_type)}
-                  </span>
-                    {profile.verified && (
-                      <VerifiedBadge
-                        size="lg"
-                        tier={badgeFor(profile, progress?.stats.xp ?? 0)}
-                      />
-                    )}
+          <div data-tour="profile-header">
+            <section className="prof" aria-label="Ton profil">
+              <div className="top">
+                <span className="ring" style={{ width: 94, height: 94 }}>
+                  <Avatar
+                    name={profile.prenom}
+                    handle={profile.pseudo}
+                    src={profile.avatar_url}
+                    color={profile.avatar_color}
+                    px={84}
+                  />
+                  {progress && <span className="lvpill">{progress.stats.level.level}</span>}
+                </span>
+                <div className="stats">
+                  <div>
+                    <b>{posts?.length ?? 0}</b>
+                    <span>publications</span>
+                  </div>
+                  <div>
+                    <b>{profile.followers ?? 0}</b>
+                    <span>abonnés</span>
+                  </div>
+                  <div>
+                    <b>{profile.following ?? 0}</b>
+                    <span>abonnements</span>
+                  </div>
                 </div>
               </div>
-            <div className="flex shrink-0 items-center gap-1.5 pt-1">
-              <IconButton label="Voir mon profil public" name="eye"
-                onClick={() => profile?.pseudo && router.push(`/u/${profile.pseudo}`)} />
-              <IconButton label="Revoir la visite guidée" name="help"
-                onClick={startTour} />
-              <IconButton label="Modifier le profil" name="edit"
-                onClick={() => setEditing((v) => !v)} />
-            </div>
-            </div>
 
-            <p className={`mb-4 max-w-[62ch] text-15 leading-[1.65] ${profile.bio ? "text-chalk-2" : "text-chalk-4 italic"}`}>
-              {profile.bio ||
-                "Aucune bio — clique sur l'icône crayon pour en ajouter une."}
-            </p>
-
-            <div className="mb-4 flex flex-wrap gap-1.5">
-              {(profile.langages ?? []).length === 0
-                ? <span className="text-12 text-chalk-4">Aucun langage renseigné</span>
-                : profile.langages.map((l) => (
-                  <span key={l}
-                    className="rounded-(--radius-chip) border-(--bw-thin) border-line-2
-                      bg-surface-2 px-2 py-1 text-12 font-medium text-chalk-2">
-                    {l}
-                  </span>
-                ))}
-            </div>
-            </div>
-
-            <div className="lg:pt-4 lg:order-first">
-            {completionPct < 100 ? (
-              <div className="mb-4 rounded-(--radius-card) border border-line-2                 bg-surface-2/60 p-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="label-micro text-chalk-4">Profil complété</div>
-                    <p className="mt-1 text-12 leading-relaxed text-chalk-2">
-                      {completionMissing.length === 1
-                        ? `Il reste : ${completionMissing[0]}.`
-                        : `Il reste : ${completionMissing.join(", ")}.`}
-                    </p>
-                  </div>
-                  <span className="tnum shrink-0 font-display text-20 font-bold leading-none text-signal">
-                    {completionPct}%
-                  </span>
-                </div>
-                <div
-                  className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-surface-3"
-                  role="progressbar"
-                  aria-label="Complétude du profil"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={completionPct}
+              <div className="nm">{profile.prenom}</div>
+              <p className="bio">{profile.bio || "Aucune bio pour l’instant."}</p>
+              {(profile.ville || profile.pays) && (
+                <span className="lnk">
+                  <FxIcon name="pin" size={16} />
+                  {[profile.ville, profile.pays].filter(Boolean).join(", ")}
+                </span>
+              )}
+              {profileSummary.githubLogin && (
+                <a
+                  className="lnk"
+                  href={`https://github.com/${profileSummary.githubLogin}`}
+                  target="_blank"
+                  rel="noreferrer noopener"
                 >
-                  <span
-                    className="block h-full rounded-full bg-signal"
-                    style={{ width: `${completionPct}%` }}
-                  />
-                </div>
+                  <FxIcon name="git" size={16} />
+                  github.com/{profileSummary.githubLogin}
+                </a>
+              )}
+
+              <div className="skills">
+                {(profile.langages ?? []).map((l) => (
+                  <span key={l}>{l}</span>
+                ))}
+                {progress && <span>Niveau {progress.stats.level.level}</span>}
+                <span>{accountLabel(profile.account_type)}</span>
+                {profile.verified && <span>Vérifié</span>}
+              </div>
+
+              <div className="bts">
+                <button type="button" className="btn pri" onClick={() => setEditing(true)}>
+                  <FxIcon name="edit" size={16} />
+                  Modifier le profil
+                </button>
                 <button
                   type="button"
-                  onClick={() => setEditing(true)}
-                  className="mt-2.5 inline-flex min-h-(--h-tap) items-center gap-1.5
-                    text-12 font-semibold text-signal hover:underline"
+                  className="btn soft"
+                  onClick={() => profile.pseudo && router.push(`/u/${profile.pseudo}`)}
                 >
-                  Compléter mon profil
-                  <Icon name="chevron-right" size={12} />
+                  Profil public
                 </button>
               </div>
-            ) : (
-              <div className="mb-4 flex items-center gap-2 rounded-(--radius-card)
-                border border-ok/30 bg-ok/10 px-3 py-2.5 text-12 font-semibold text-ok">
-                <Icon name="check" size={14} />
-                Profil complet
+            </section>
+
+            <div className="hl" aria-label="Repères">
+              <div>
+                <span className="hc">
+                  <FxIcon name="code" size={24} />
+                </span>
+                Projets
+                <span className="meta">{profileSummary.projects}</span>
+              </div>
+              <div>
+                <span className="hc">
+                  <FxIcon name="award" size={24} />
+                </span>
+                Défis
+                <span className="meta">{challenges.filter((c) => c.done).length}</span>
+              </div>
+              <div>
+                <span className="hc">
+                  <FxIcon name="star" size={24} />
+                </span>
+                Badges
+                <span className="meta">{badgeFor(profile, progress?.stats.xp ?? 0)?.index ?? 0}</span>
+              </div>
+              <div>
+                <span className="hc">
+                  <FxIcon name="flame" size={24} />
+                </span>
+                Série
+                <span className="meta">{progress?.stats.streak.current ?? 0} j</span>
+              </div>
+            </div>
+
+            {contribCells.length > 0 && (
+              <div className="contrib" style={{ margin: "0 16px 4px" }}>
+                <div className="ct">
+                  <span>
+                    {activeDayCount} jour{activeDayCount > 1 ? "s" : ""} actif
+                    {activeDayCount > 1 ? "s" : ""} cette année
+                  </span>
+                  <span className="t3">{new Date().getFullYear()}</span>
+                </div>
+                <div className="cgrid">
+                  {contribCells.map((c) => (
+                    <i
+                      key={c.day}
+                      title={`${c.day} · ${c.count} publication${c.count > 1 ? "s" : ""}`}
+                      style={
+                        c.level
+                          ? {
+                              background: `color-mix(in srgb, var(--p) ${[0, 28, 50, 75, 100][c.level]}%, var(--raised))`,
+                            }
+                          : undefined
+                      }
+                    />
+                  ))}
+                </div>
               </div>
             )}
-            <div className="mb-4 flex gap-7 border-t border-line-3 pt-3.5">
-              <div>
-                <div className="tnum font-display text-20 font-bold leading-none">
-                  <CountUp value={posts?.length ?? 0} />
-                </div>
-                <div className="label-micro mt-0.5 text-chalk-3">Posts</div>
-              </div>
-              <div>
-                <div className="tnum font-display text-20 font-bold leading-none">
-                  <CountUp value={profile.followers ?? 0} />
-                </div>
-                <div className="label-micro mt-0.5 text-chalk-3">Abonnés</div>
-              </div>
-              <div>
-                <div className="tnum font-display text-20 font-bold leading-none">
-                  <CountUp value={profile.following ?? 0} />
-                </div>
-                <div className="label-micro mt-0.5 text-chalk-3">Suivis</div>
-              </div>
-            </div>
-            <div className="mb-4 grid grid-cols-2 gap-2">
-              {/* XP figurait ici ET dans la ligne d'identité au-dessus, en
-                  orange dans les deux cas. Une mesure qu'on montre deux
-                  fois n'est pas mise en avant, elle est dupliquée : le
-                  lecteur ne sait plus laquelle regarder. Elle reste ici,
-                  dans la grille de détail, une seule fois. */}
-              <div className="rounded-(--radius-card) border border-line-2 bg-surface-2/60 px-3 py-2.5">
-                <div className="label-micro text-chalk-4">XP</div>
-                <div className="tnum mt-1 font-display text-20 font-bold leading-none text-signal">
-                  <CountUp value={progress?.stats.xp ?? 0} />
-                </div>
-              </div>
-              <div className="rounded-(--radius-card) border border-line-2 bg-surface-2/60 px-3 py-2.5">
-                <div className="label-micro text-chalk-4">Niveau</div>
-                <div className="mt-1 text-sm font-bold leading-tight text-signal">
-                  {progress ? levelFor(progress.stats.xp).title : "Nouveau"}
-                </div>
-              </div>
-              <div className="rounded-(--radius-card) border border-line-2 bg-surface-2/60 px-3 py-2.5">
-                <div className="label-micro text-chalk-4">Dépôts</div>
-                <div className="tnum mt-1 font-display text-20 font-bold leading-none text-chalk">
-                  {profileSummary.projects}
-                </div>
-              </div>
-              <div className="rounded-(--radius-card) border border-line-2 bg-surface-2/60 px-3 py-2.5">
-                <div className="label-micro text-chalk-4">Score moyen</div>
-                {profileSummary.scoreLoading ? (
-                  <div className="mt-1 flex items-center gap-2">
-                    <Loading label="" />
-                    <span className="text-12 text-chalk-4">Calcul en cours…</span>
-                  </div>
-                ) : profileSummary.scoreFailed ? (
-                  <div className="mt-1 font-display text-20 font-bold leading-none text-chalk-3">
-                    —
-                    <div className="mt-1 font-sans text-12 font-normal text-chalk-4">
-                      score indisponible
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <div className="tnum mt-1 font-display text-20 font-bold leading-none text-chalk">
-                      {profileSummary.scoreAverage}
-                    </div>
-                    <div className="mt-0.5 text-12 text-chalk-4">
-                      {profileSummary.scoreCount > 0
-                        ? `sur ${profileSummary.scoreCount} dépôt${profileSummary.scoreCount > 1 ? "s" : ""}`
-                        : "aucun dépôt analysable"}
-                    </div>
-                  </>
-                )}
-              </div>
-              <div className="rounded-(--radius-card) border border-line-2 bg-surface-2/60 px-3 py-2.5">
-                <div className="label-micro text-chalk-4">Groupes</div>
-                <div className="tnum mt-1 font-display text-20 font-bold leading-none text-chalk">
-                  {profileSummary.groups}
-                </div>
-              </div>
-              <div className="rounded-(--radius-card) border border-line-2 bg-surface-2/60 px-3 py-2.5">
-                <div className="label-micro text-chalk-4">GitHub</div>
-                <div className="mt-1 font-mono text-12 font-bold leading-tight text-chalk-2">
-                  {profileSummary.githubLogin ? `@${profileSummary.githubLogin}` : "Non relié"}
-                </div>
-              </div>
-            </div>
-            </div>
-            </div>
 
-            <WovenBand tone="phosphor" className="mt-4" />
-
-            <div className="relative -mx-(--gutter) border-b border-line-3 px-(--gutter)">
-              <div
-                role="tablist"
-                aria-label="Contenu du profil"
-                data-tour="profile-tabs"
-                className="grid grid-cols-5"
-              >
-                {TABS.map((t) => (
-                  <button
-                    key={t.key}
-                    role="tab"
-                    type="button"
-                    aria-selected={tab === t.key}
-                    onClick={() => setTab(t.key)}
-                    className={`tab-underline min-h-(--h-tap) min-w-0 px-1 py-3 text-13 font-medium
-                      whitespace-nowrap transition-colors duration-(--d-fast)
-                      ${tab === t.key
-                        ? "text-chalk"
-                        : "text-chalk-3 hover:text-chalk"}`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
+            <div
+              className="ptabs"
+              role="tablist"
+              aria-label="Contenu du profil"
+              data-tour="profile-tabs"
+              ref={ptabsRef}
+            >
+              <span
+                className="pind"
+                aria-hidden="true"
+                style={pind ? { width: pind.w, transform: `translateX(${pind.x}px)` } : { opacity: 0 }}
+              />
+              {TABS.map((t) => (
+                <button
+                  key={t.key}
+                  role="tab"
+                  type="button"
+                  aria-selected={tab === t.key}
+                  onClick={() => setTab(t.key)}
+                >
+                  {t.label}
+                </button>
+              ))}
             </div>
+          </div>
 
             {tab === "work" && (
               <ProfileWorkPanel profileId={profile.id} />
             )}
 
             {tab === "posts" && (
-              <div className="py-4">
-                {posts === null && <Loading />}
+              <div style={{ paddingTop: 10 }}>
+                {posts === null && (
+                  <p className="meta" style={{ padding: "0 16px 16px" }}>
+                    Chargement des publications…
+                  </p>
+                )}
                 {posts?.length === 0 && (
-                  <EmptyState title="Aucun post" />
+                  <p className="meta" style={{ padding: "0 16px 16px" }}>
+                    Aucune publication pour l’instant.
+                  </p>
                 )}
                 {posts?.map((p) => (
-                  <article key={p.id}
-                    className=" mb-3 rounded-(--radius-card) border
-                      border-l-[6px] border-line-3 border-l-line-3 bg-surface px-4 py-4 shadow-sh-1">
-                    {/* Le texte est rendu tel quel : React l'échappe, et
-                        `esc()` ici pouvait couper une entité en deux au
-                        milieu (`&l`), laissant un fragment illisible au
-                        bord de l'aperçu. */}
-                    <div className="mb-2 line-clamp-3 whitespace-pre-wrap text-15 leading-[1.6] text-chalk-2">
-                      {p.text.slice(0, 240)}
-                    </div>
-                    {p.has_code && (
-                      <div className="mb-2 inline-flex items-center rounded-(--radius-chip) border
-                        border-line-3 bg-surface-3 px-2 py-0.5 font-mono text-12 font-bold
-                        text-chalk">
-                        {p.lang || "Code"}
+                  <article key={p.id} className="card">
+                    <div className="ph">
+                      <Avatar
+                        name={profile.prenom}
+                        handle={profile.pseudo}
+                        src={profile.avatar_url}
+                        color={profile.avatar_color}
+                        px={42}
+                      />
+                      <div className="who">
+                        <b>{profile.prenom}</b>
+                        <span className="meta">
+                          @{profile.pseudo} · {timeAgo(p.created_at)}
+                        </span>
                       </div>
-                    )}
-                    <div className="flex gap-4 text-12 text-chalk-3">
-                      <span className="flex items-center gap-1.5">
-                        <Icon name="like" size={12} />
-                        <span className="tnum">{p.likes || 0}</span>
+                      {p.has_code && <span className="flair tip">{p.lang || "Code"}</span>}
+                    </div>
+                    <p className="pbody" style={{ whiteSpace: "pre-wrap" }}>
+                      {p.text.slice(0, 280)}
+                    </p>
+                    <div className="acts" style={{ paddingBottom: 8 }}>
+                      <span
+                        className="ib"
+                        style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "0 8px", fontSize: 14 }}
+                      >
+                        <FxIcon name="heart" size={17} />
+                        {p.likes || 0}
                       </span>
-                      <span className="flex items-center gap-1.5">
-                        <Icon name="comment" size={12} />
-                        <span className="tnum">{p.comments || 0}</span>
+                      <span
+                        className="ib"
+                        style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "0 8px", fontSize: 14 }}
+                      >
+                        <FxIcon name="msg" size={17} />
+                        {p.comments || 0}
                       </span>
-                      <span className="ml-auto">{timeAgo(p.created_at)}</span>
+                      <span className="grow" />
+                      <Link href={`/post/${p.id}`} className="btn soft" style={{ height: 34, padding: "0 14px", fontSize: 13 }}>
+                        Ouvrir
+                      </Link>
                     </div>
                   </article>
                 ))}
@@ -1013,7 +992,6 @@ export default function ProfilePage() {
                 </div>
               </div>
             )}
-          </div>
         </>
       )}
       {/* La célébration se monte avec la page : le palier franchi entre

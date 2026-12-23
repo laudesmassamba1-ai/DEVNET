@@ -63,6 +63,22 @@ export {
   type TextAnalysis,
 } from "./engine";
 
+export {
+  enabledProviders as enabledModerationProviders,
+  firstBlockingFinding,
+  fuseProviderFindings,
+  inspectImageWithOpenAI,
+  inspectWithEnsemble,
+  invalidateEnsembleCache,
+  parseCloudflareResponse,
+  parseGroqResponse,
+  parseOpenAIResponse,
+  type EnsembleResult,
+  type ImageInspectionResult,
+  type ModerationProvider,
+  type ProviderRun,
+} from "./ensemble";
+
 export { purgeExpiredTrustSafety } from "./retention";
 export { hidesSensitiveMedia, isSensitiveMedia } from "./media-visibility";
 

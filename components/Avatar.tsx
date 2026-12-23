@@ -24,12 +24,33 @@ const SIZE = {
  * Une photo, quand elle existe, occupe le même cadre. La charte le
  * découpe en disque ; le classique garde son carré doux.
  */
+/** Les six teintes de la maquette validée : fond vif, initiales foncées. */
+const FLAMME_PALETTE: [string, string][] = [
+  ["#FF6B7D", "#2A0309"],
+  ["#FBBF24", "#1F1400"],
+  ["#7DD3FC", "#06222F"],
+  ["#3DDC84", "#052E16"],
+  ["#C2410C", "#FFFFFF"],
+  ["#F9A8D4", "#3B0A22"],
+];
+/** `avatar_color` (nom stocké) → une teinte de la maquette. */
+const FLAMME_TONE: Record<string, number> = { pink: 0, orange: 4, lime: 3, sage: 2, violet: 5 };
+const PX: Record<string, number> = { xs: 20, sm: 28, md: 36, lg: 56, xl: 64 };
+
+function toneOf(seed: string): number {
+  let h = 0;
+  for (let i = 0; i < seed.length; i += 1) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return h % FLAMME_PALETTE.length;
+}
+
 export function Avatar({
   name,
   color,
   handle,
   src,
   size = "sm",
+  px,
+  ring = false,
   className = "",
 }: {
   name?: string | null;
@@ -44,6 +65,10 @@ export function Avatar({
   /** Photo de profil ; la composition reste le repli. */
   src?: string | null;
   size?: keyof typeof SIZE;
+  /** Thème flamme : diamètre exact en pixels, comme dans la maquette. */
+  px?: number;
+  /** Thème flamme : sans pastille de présence (avatars dans un anneau). */
+  ring?: boolean;
   className?: string;
 }) {
   const [theme] = useTheme();
@@ -55,6 +80,28 @@ export function Avatar({
    * l'ancien thème, on retrouvait les triangles dans des carrés colorés,
    * ce que cette interface n'a jamais montré.
    */
+  /* Flamme : le visage du prototype — un disque de couleur vive et les
+     initiales, ou la photo. La teinte suit `avatar_color` quand il est
+     posé, sinon le pseudo : la même personne garde la même couleur. */
+  if (theme === "flamme") {
+    const [bg, fg] = FLAMME_PALETTE[FLAMME_TONE[color ?? ""] ?? toneOf(handle ?? name ?? "devnet")];
+    const d = px ?? PX[size] ?? 28;
+    return (
+      <span
+        aria-hidden="true"
+        data-size={size}
+        className={`av nod fx-av ${ring ? "fx-av--ring" : ""} ${px ? "" : SIZE[size]} ${className}`}
+        style={{ "--s": `${d}px`, "--bgc": bg, "--fgc": fg } as React.CSSProperties}
+      >
+        {src ? (
+          <img src={src} alt="" className="fx-av__img" loading="lazy" />
+        ) : (
+          initials(name ?? handle)
+        )}
+      </span>
+    );
+  }
+
   if (theme === "classique") {
     return (
       <div

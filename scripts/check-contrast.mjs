@@ -76,6 +76,8 @@ const TOKENS = existsSync("app/tokens.css") ? readFileSync("app/tokens.css", "ut
 const rawDark = parse(slice('[data-theme="dark"] {', "\n}", TOKENS));
 const rawLight = parse(slice('[data-theme="charte"] {', "\n}", TOKENS));
 const rawClassique = parse(slice('[data-theme="classique"] {', "\n}", TOKENS));
+const rawFlamme = parse(slice('[data-theme="flamme"] {', "\n}", TOKENS));
+const rawFlammeSombre = parse(slice('[data-theme="flamme"][data-mode="sombre"] {', "\n}", TOKENS));
 const alias = parse(slice("@theme {", "\n}"));
 
 /* Deux namespaces, comme dans le CSS réel : les jetons bruts de
@@ -85,6 +87,16 @@ const alias = parse(slice("@theme {", "\n}"));
 const dark = { raw: rawDark, alias };
 const light = { raw: { ...rawDark, ...rawLight }, alias };
 const classique = { raw: { ...rawDark, ...rawClassique }, alias };
+/* Un thème peut redéfinir un alias Tailwind (`--color-signal`) dans son
+   bloc : la porte le lit comme le navigateur, par-dessus `@theme`. */
+function aliasOverrides(block) {
+  const out = {};
+  for (const m of block.matchAll(/--color-([a-z0-9-]+)\s*:\s*([^;]+);/g)) out[m[1]] = m[2].trim();
+  return out;
+}
+const flammeBlock = slice('[data-theme="flamme"] {', "\n}", TOKENS);
+const flamme = { raw: { ...rawLight, ...rawFlamme }, alias: { ...alias, ...aliasOverrides(flammeBlock) } };
+const flammeSombre = { raw: { ...rawDark, ...rawFlamme, ...rawFlammeSombre }, alias };
 
 /* Trois lectures de la même échelle, toutes peintes par l'app : la base
    sombre, la charte papier (`charte`) et le classique orange/noir. La porte
@@ -94,6 +106,8 @@ const THEMES = [
   ["sombre", dark],
   ["clair", light],
   ["classique", classique],
+  ["flamme", flamme],
+  ["flamme sombre", flammeSombre],
 ];
 
 const hex = (value) => {

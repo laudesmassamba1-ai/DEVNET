@@ -2,7 +2,6 @@
 
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Avatar } from "./Avatar";
 import { PostLinkBlock } from "./feed/PostLinkBlock";
 import { MediaLightbox, type LightboxImage } from "./MediaLightbox";
 import { RemoteImage } from "./RemoteImage";
@@ -13,24 +12,14 @@ import { Icon, asIconName } from "./Icon";
 import { Motion, useCount, useInView } from "./Motion";
 import { ReactionPicker } from "./ReactionPicker";
 import { ReportButton } from "./ReportButton";
-import { ACTION, MENU_ROW, InlineVideo } from "./feed/PostCardMedia";
-import { PostShareButton } from "./PostShareButton";
+import { MENU_ROW, InlineVideo } from "./feed/PostCardMedia";
+import { FxPostActs, FxPostHead } from "./flamme/FxPost";
 import { QuoteComposer } from "./QuoteComposer";
 import { QuotedPostCard } from "./QuotedPostCard";
 import { Sheet } from "./Sheet";
-import { VerifiedBadge } from "./VerifiedBadge";
-import { badgeFor } from "@/lib/verification";
-import { timeAgo } from "@/lib/utils";
 import { splitContent, splitSujet } from "@/lib/text";
 import { InlineExternalLink } from "@/components/InlineExternalLink";
 import type { PostWithAuthor } from "@/lib/types";
-
-/** Les deux encres du signet. `.da-rempli` décide ensemble l'aplat et
- * l'encre du survol, d'après `data-invert` : aucune couleur locale ici. */
-const BOOKMARK = {
-  on: "text-signal",
-  off: "text-chalk-3",
-} as const;
 
 /**
  * Carte de post.
@@ -314,36 +303,10 @@ function PostCardInner({
             nom, et la maquette ne le porte pas. Le menu des gestes rares
             n'y est pas non plus : il descend en fin de carte, avec les
             autres gestes. */}
-        <Motion role="none" className="feed-post__l1">
-          {/* Le visage de l'auteur dans la carte : l'ancienne interface le
-              posait là, et il ne sert qu'au thème classique — il reste dans
-              le document pour la charte, simplement hors de la vue
-              (`app/classique.css`), sans changer le rendu. */}
-          <Avatar
-            name={name}
-            handle={pseudo}
-            color={author?.avatar_color}
-            src={author?.avatar_url}
-            size="md"
-            className="feed-post__avatar"
+          <FxPostHead
+            post={post} name={name} pseudo={pseudo} kindLabel={kindLabel}
+            onOpenProfile={onOpenProfile} onMenu={() => setMenuOpen(true)}
           />
-          {pseudo ? (
-            <button
-              type="button"
-              onClick={() => onOpenProfile?.(pseudo)}
-              className="feed-post__who relative z-10 inline-flex items-center gap-1.5"
-            >
-              {name}
-              {author?.verified && (
-                <VerifiedBadge tier={badgeFor(author, author?.xp ?? 0)} size="inline" />
-              )}
-            </button>
-          ) : (
-            <span className="feed-post__who">{name}</span>
-          )}
-          <span className="feed-post__kind">{kindLabel}</span>
-          <span className="feed-post__when">{timeAgo(post.created_at)}</span>
-        </Motion>
 
         {/* ── Le sujet ──
             La première ligne du texte, quand elle tient en un sujet : le
@@ -590,99 +553,11 @@ function PostCardInner({
         )}
 
         {/* ── Actions ── */}
-        <Motion
-          role="none"
-          className="feed-post__acts justify-between"
-        >
-          <div className="flex items-center">
-            <button
-              type="button"
-              onClick={() => onOpenComments?.(post.id)}
-              aria-label={`${comments} commentaire${comments === 1 ? "" : "s"} — ouvrir le fil`}
-              /* L'encre et l'aplat du survol se décident ensemble, dans
-                 `.da-rempli` : ce bouton ne déclare donc pas sa couleur de
-                 survol, il déclare seulement ce qu'il est — neutre. */
-              className={`${ACTION} feed-post__act--reply da-rempli text-chalk-3`}
-            >
-              <Icon name="comment" size={15} strokeWidth={1.7} />
-              <span aria-hidden="true" className="hidden text-12 sm:inline">
-                Répondre
-              </span>
-              <span aria-hidden="true" className="tnum text-11 text-chalk-4">
-                {comments}
-              </span>
-            </button>
-
-            {/* Le repost vit dans la ligne, pas seulement dans la feuille
-                des gestes rares : c'est un des quatre gestes du quotidien,
-                et un bouton caché est un bouton qui n'existe pas. Le mot
-                visible change d'état — « Republié » — pour que l'encre
-                rouge ne soit pas la seule à dire ce qui s'est passé. */}
-            <button
-              type="button"
-              onClick={() => onRepost?.(post.id)}
-              aria-pressed={reposted}
-              aria-label={
-                reposted
-                  ? "Republié — retirer de mon fil"
-                  : "Republier — ajouter à mon fil"
-              }
-              title={reposted ? "Retirer de mon fil" : "Republier dans mon fil"}
-              data-invert={reposted ? "mark" : "neutral"}
-              className={`${ACTION} da-rempli ${reposted ? "text-signal" : "text-chalk-3"}`}
-            >
-              <Motion key={String(reposted)} role="pop" as="span" delay={0}>
-                <Icon name="repost" size={16} strokeWidth={1.7} />
-              </Motion>
-            </button>
-          </div>
-          <div className="ml-auto flex flex-wrap items-center">
-            <button
-              type="button"
-              onClick={() => onBookmark?.(post.id)}
-              aria-pressed={bookmarked}
-              aria-label={
-                bookmarked
-                  ? "Retirer des signets"
-                  : "Enregistrer dans les signets"
-              }
-              title={bookmarked ? "Retirer des signets" : "Enregistrer"}
-              /* `data-invert` dit à l'aplat de survol quelle encre il doit
-                 porter : la teintée tant que le bouton est enclenché, celle
-                 de la page sinon — c'est l'inversion, pas une couleur locale. */
-              data-invert={bookmarked ? "mark" : "neutral"}
-              className={`${ACTION} da-rempli ${BOOKMARK[bookmarked ? "on" : "off"]}`}
-            >
-              <Motion key={String(bookmarked)} role="pop" as="span" delay={0}>
-                <Icon
-                  name="bookmark"
-                  size={15}
-                  fill={bookmarked ? "currentColor" : "none"}
-                  strokeWidth={1.7}
-                />
-              </Motion>
-            </button>
-
-            <PostShareButton
-              title={post.text || post.link_title || "Publication DevNet"}
-              url={`${origin}/post/${post.id}`}
-            />
-
-            {/* Les gestes rares (citer, réagir, masquer) vivaient dans une
-                feuille qui n'avait aucun déclencheur : le menu existait mais
-                restait inaccessible. Ce bouton est ce déclencheur, au même
-                rang que les autres actions de la carte. */}
-            <button
-              type="button"
-              onClick={() => setMenuOpen(true)}
-              aria-label="Plus d'actions"
-              title="Plus d'actions"
-              className={`${ACTION} da-rempli text-chalk-3`}
-            >
-              <Icon name="dots" size={16} strokeWidth={1.8} />
-            </button>
-          </div>
-        </Motion>
+          <FxPostActs
+            post={post} origin={origin} liked={liked} likes={likes} comments={comments}
+            reposted={!!reposted} bookmarked={!!bookmarked} onVote={() => voter(post.id)}
+            onOpenComments={onOpenComments} onRepost={onRepost} onBookmark={onBookmark}
+          />
         </div>
 
         <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Actions">

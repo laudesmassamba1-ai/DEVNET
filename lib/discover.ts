@@ -28,13 +28,20 @@ function errorFree<T>(result: { data: unknown; error: unknown; count?: number | 
 export async function fetchDiscover(me: User | null): Promise<Discover> {
   const since = new Date(Date.now() - WEEK).toISOString();
 
-  const [proofsRes, countRes, projects, communities, joined, rising] = await Promise.all([
+  const [proofsRes, latestRes, countRes, projects, communities, joined, rising] = await Promise.all([
     api
       .from("posts")
       .select(PROOF_COLUMNS)
       .eq("has_code", true)
       .order("created_at", { ascending: false })
       .limit(18),
+    /* Repli : si le filtre booléen ne rend rien (mode démo), on lit les
+       dernières publications et on garde celles qui portent du code. */
+    api
+      .from("posts")
+      .select(PROOF_COLUMNS)
+      .order("created_at", { ascending: false })
+      .limit(24),
     api
       .from("posts")
       .select("id", { count: "exact", head: true })
@@ -46,8 +53,14 @@ export async function fetchDiscover(me: User | null): Promise<Discover> {
     me ? loadLeaderboard(me) : Promise.resolve([] as LeaderEntry[]),
   ]);
 
+  let proofRows = errorFree<PostWithAuthor[]>(proofsRes, []);
+  if (proofRows.length === 0) {
+    proofRows = errorFree<PostWithAuthor[]>(latestRes, []).filter(
+      (p) => p.has_code || Boolean(p.code),
+    );
+  }
   const [proofs, myXp] = await Promise.all([
-    withAuthorXp(errorFree<PostWithAuthor[]>(proofsRes, []).filter((p) => p.author)),
+    withAuthorXp(proofRows.filter((p) => p.author)),
     me ? loadAuthorXp([me.id]) : Promise.resolve(new Map<string, number>()),
   ]);
 
