@@ -870,3 +870,85 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
 }
 /* L'en-tete de la coque (hdr) passe au-dessus de tout. */
 .dn .hdr { z-index: 8; }
+
+/* ── Dépeaufinage des états (audit du 23/12) ────────────────────────
+   1. La coque ne portait AUCUN anneau de focus clavier : `outline:none`
+      partout, le seul vrai ring venait de `:focus-visible` de la charte,
+      et il se perdait sur les éléments à fond plein. Un anneau flamme
+      global, en `:focus-visible` seulement (la souris ne le voit pas).
+   2. Le presse tactile : la maquette presse ses boutons à l'échelle ;
+      la coque ne le faisait que sur `.btn`. Les gestes de la barre
+      d'actions (vote, commentaire, republier, signet, partager) et les
+      vignettes l'ont désormais aussi.
+   3. En mode sombre, les aperçus de thèmes de /settings peignent
+      volontairement leurs thèmes — on les laisse (décision produit),
+      mais leur voile clair ne doit pas trancher sur le papier sombre :
+      leur filet prend le filet sombre. */
+.dn button:focus-visible,
+.dn a:focus-visible,
+.dn [role="button"]:focus-visible,
+.dn input:focus-visible,
+.dn textarea:focus-visible,
+.dn select:focus-visible {
+  outline: 2px solid var(--p);
+  outline-offset: 2px;
+  border-radius: inherit;
+}
+.dn .fx-act:active,
+.dn .fx-vote__u:active,
+.dn .fx-vote__d:active,
+.dn .ib:active,
+.dn .chip:active,
+.dn .nav:active,
+.dn .story:active .ring {
+  transform: scale(0.94);
+}
+.dn .fx-act,
+.dn .ib,
+.dn .chip {
+  transition: transform 0.12s, background-color 0.15s, color 0.15s,
+              border-color 0.15s, box-shadow 0.15s;
+}
+:root[data-mode="sombre"] [data-theme="flamme"] .tp-dock,
+:root[data-mode="sombre"] [data-theme="flamme"] .rounded-\(--radius-card\).border {
+  border-color: var(--ln);
+}
+
+/* ── Dépeaufinage du rail (audit du 23/12) ──────────────────────────
+   Les cartes du rail (`rcard`) n'avaient aucune transition : le lien
+   vers les tendances et les suggestions ne répondait pas au survol
+   desktop. La maquette ne les anime pas, mais une carte sans réponse
+   au pointeur lit « morte » ; un lifted léger, dans le langage de la
+   maison (filet qui se resserre, ombre portée courte), sans rien
+   déplacer. */
+.dn .rcard {
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.dn .rcard:hover {
+  border-color: var(--line2);
+  box-shadow: 0 4px 14px rgb(20 18 16 / 0.06);
+}
+:root[data-mode="sombre"] .dn .rcard:hover {
+  box-shadow: none;
+}
+
+/* ── Dépeaufinage des pages d'authentification (audit du 23/12) ─────
+   La page de connexion posait les profils suggérés en cartes 22 px
+   classiques, sans aucune animation d'entrée : le reste de la maison
+   entre en cascade. Une entrée douce, une seule fois, dans le langage
+   de la coque (rise + fade), et le lifted au survol déjà porté par
+   `lift-press`. En mode sombre, ces cartes suivent les jetons. */
+@keyframes dn-auth-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+[data-theme="flamme"] button.group.flex.rounded-\(--radius-card\) {
+  animation: dn-auth-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+[data-theme="flamme"] button.group.flex.rounded-\(--radius-card\):nth-of-type(2) { animation-delay: 0.05s; }
+[data-theme="flamme"] button.group.flex.rounded-\(--radius-card\):nth-of-type(3) { animation-delay: 0.1s; }
+[data-theme="flamme"] button.group.flex.rounded-\(--radius-card\):nth-of-type(4) { animation-delay: 0.15s; }
+[data-theme="flamme"] button.group.flex.rounded-\(--radius-card\):nth-of-type(5) { animation-delay: 0.2s; }
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="flamme"] button.group.flex.rounded-\(--radius-card\) { animation: none; }
+}
