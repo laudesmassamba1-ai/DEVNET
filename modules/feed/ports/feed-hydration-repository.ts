@@ -17,7 +17,7 @@ export interface FeedHydration {
   reactions: Record<string, string>;
   bookmarkedPostIds: string[];
   /**
-   * Le sens du vote du lecteur, par publication (migration 036) :
+   * Le sens du vote du lecteur, par publication (migration 111) :
    * 1 = haut, −1 = bas, absent = pas de vote. Avant la migration ce
    * champ est vide — l'écran retombe sur `likedPostIds`.
    */

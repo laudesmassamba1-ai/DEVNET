@@ -490,7 +490,7 @@ export class PostgresFeedRepository implements FeedRepository {
     }
   }
 
-  /** Vote a deux sens (migration 036) : un seul geste par personne. */
+  /** Vote a deux sens (migration 111) : un seul geste par personne. */
   async setVote(
     postId: string,
     userId: string,

@@ -61,7 +61,7 @@ export function createFeedService(
      * exclusifs. `current` dit ce que l'écran croit (null si inconnu) :
      * recliquer sur son propre sens retire le vote.
      *
-     * Tant que la migration 036 n'est pas appliquée, le dépôt n'expose
+     * Tant que la migration 111 n'est pas appliquée, le dépôt n'expose
      * pas `setVote` et on retombe sur le like simple — le ▼ reste
      * disponible partout sans casser le déploiement.
      */
@@ -76,7 +76,7 @@ export function createFeedService(
         current === direction ? null : direction;
 
       if (!repository.setVote) {
-        // Déploiement sans la migration 036 : le like simple reste la
+        // Déploiement sans la migration 111 : le like simple reste la
         // vérité ; un ▼ se traduit par un retrait de like.
         if (wanted === null) {
           try {

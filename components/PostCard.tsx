@@ -65,7 +65,7 @@ function PostCardInner({
   index?: number;
   onToggleLike?: (id: string) => void;
   /**
-   * Le sens du vote du lecteur (migration 036) : 1 = ▲, −1 = ▼,
+   * Le sens du vote du lecteur (migration 111) : 1 = ▲, −1 = ▼,
    * null = pas de vote (ou base sans la migration). Sans `onToggleVote`,
    * la carte garde le like simple d'avant.
    */

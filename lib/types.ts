@@ -392,6 +392,39 @@ export interface Story {
   expires_at: string;
 }
 
+/* ── Lives (migration 110) ─────────────────────────────────────────── */
+
+export interface Live {
+  id: string;
+  host_id: string;
+  community_id: string | null;
+  title: string;
+  state: "en_direct" | "termine";
+  started_at: string;
+  ended_at: string | null;
+}
+
+export interface LiveMessage {
+  id: string;
+  live_id: string;
+  author_id: string;
+  body: string;
+  created_at: string;
+}
+
+export type LiveReactionKind = "flamme" | "coeur" | "eclair";
+
+export interface LiveReaction {
+  live_id: string;
+  user_id: string;
+  kind: LiveReactionKind;
+  count: number;
+  updated_at: string;
+}
+
+/** Un live avec son hôte résolu, pour le rail et le salon. */
+export type LiveWithHost = Live & { host: UserLite | null };
+
 /** Une story avec son auteur résolu, pour le rail et le lecteur. */
 export type StoryWithAuthor = Story & { author: UserLite | null };
 

@@ -27,6 +27,9 @@ import { PostCard } from "@/components/PostCard";
 import { PostOwnerTools } from "@/components/PostOwnerTools";
 import { Sheet } from "@/components/Sheet";
 import { groupStoriesByAuthor, StoryRail, StoryViewer } from "@/components/StoryRail";
+import { LiveRoom } from "@/components/LiveRoom";
+import { fetchLives } from "@/lib/lives";
+import type { LiveWithHost } from "@/lib/types";
 import { useToast } from "@/components/Toast";
 import { FeedHero } from "@/components/ui/FeedHero";
 import { FeedProgress } from "@/components/flamme/FeedProgress";
@@ -244,6 +247,9 @@ function FeedScreen() {
   const [storyOpen, setStoryOpen] = useState<string | null>(null);
   /** Les stories vivantes, lues dans la table — pas déduites du fil. */
   const [stories, setStories] = useState<StoryWithAuthor[] | null>(null);
+  /** Les salons en direct (migration 110) — le rail « En direct » du feed. */
+  const [lives, setLives] = useState<LiveWithHost[] | null>(null);
+  const [liveOpen, setLiveOpen] = useState<string | null>(null);
   /** Feuille de publication d'une story. */
   const [openStoryCompose, setOpenStoryCompose] = useState(false);
   const [seeding, setSeeding] = useState(false);
@@ -261,7 +267,7 @@ function FeedScreen() {
   /** Ids des posts enregistrés dans les signets. */
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
   /**
-   * Le sens du vote du lecteur, par post (migration 036) : 1 = ▲,
+   * Le sens du vote du lecteur, par post (migration 111) : 1 = ▲,
    * −1 = ▼. Avant la migration ce dictionnaire reste vide et l'écran
    * retombe sur `likedIds` — le comportement d'avant, intact.
    */
@@ -718,14 +724,18 @@ function FeedScreen() {
    * distincts, et c'est le sens de la migration.
    */
   const refreshStories = useCallback(async () => {
-    setStories(await fetchLiveStories());
+    const [s, l] = await Promise.all([fetchLiveStories(), fetchLives()]);
+    setStories(s);
+    setLives(l);
   }, []);
 
   useEffect(() => {
     let alive = true;
     const refresh = async () => {
-      const rows = await fetchLiveStories();
-      if (alive) setStories(rows);
+      const [rows, l] = await Promise.all([fetchLiveStories(), fetchLives()]);
+      if (!alive) return;
+      setStories(rows);
+      setLives(l);
     };
     void refresh();
 
@@ -1563,6 +1573,44 @@ function FeedScreen() {
                 onPublish={() => setOpenStoryCompose(true)}
               />
             </div>
+            {/* Les salons en direct, comme la maquette : chaque live est
+                une carte `.show` que le salon en direct ouvre. */}
+            {lives && lives.length > 0 ? (
+              <div className="lives dn-lives">
+                {lives.map((l) => (
+                  <button
+                    key={l.id}
+                    type="button"
+                    className="show"
+                    aria-label={`Ouvrir le direct : ${l.title}`}
+                    onClick={() => setLiveOpen(l.id)}
+                  >
+                    <pre aria-hidden="true">{"def flaky():\n  random.seed()\n  return run_tests()\n\nassert flaky() == 0\n" .repeat(4)}</pre>
+                    <span className="tp">
+                      <span className="livepill">
+                        <i />
+                        EN DIRECT
+                      </span>
+                    </span>
+                    <span className="bt">
+                      <b>{l.title}</b>
+                      <span className="h">
+                        {l.host ? (
+                          <Avatar
+                            handle={l.host.pseudo}
+                            name={l.host.prenom}
+                            src={l.host.avatar_url}
+                            color={l.host.avatar_color}
+                            px={22}
+                          />
+                        ) : null}
+                        {l.host?.prenom ?? "…"}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <FeedProgress profile={profile} progress={progress} challenges={challenges} />
             <LevelCelebration xp={progress?.stats.xp} />
           </>
@@ -2295,6 +2343,14 @@ function FeedScreen() {
           void publishStoryGifFromStudio(picked.url, audience);
         }}
       />
+
+      {liveOpen ? (
+        <LiveRoom
+          liveId={liveOpen}
+          me={profile?.id ?? null}
+          onClose={() => setLiveOpen(null)}
+        />
+      ) : null}
 
       {openStories.length > 0 && (
         <StoryViewer

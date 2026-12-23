@@ -101,7 +101,7 @@ export function FxPostActs({
   bookmarked: boolean;
   onVote: () => void;
   /**
-   * Le sens du vote du lecteur (migration 036) : 1 = haut, −1 = bas.
+   * Le sens du vote du lecteur (migration 111) : 1 = haut, −1 = bas.
    * Sans `onVoteDirection` (base sans migration), le bas ne s'affiche
    * pas et la carte garde le like simple.
    */

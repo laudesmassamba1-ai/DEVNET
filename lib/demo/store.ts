@@ -24,7 +24,8 @@ import { DEMO_ISSUE_COMMENTS, DEMO_ISSUES } from "./issues";
 import { DEMO_PROJECT_PAGES } from "./pages";
 import {
   DEMO_BOOKMARKS, DEMO_COMMENT_REPLIES, DEMO_MESSAGE_PINS,
-  DEMO_MESSAGE_REACTIONS, DEMO_STORIES,
+  DEMO_MESSAGE_REACTIONS, DEMO_STORIES, DEMO_LIVES, DEMO_LIVE_MESSAGES,
+  DEMO_LIVE_REACTIONS,
 } from "./profond";
 import { extractTags } from "../tags";
 import { replayNotifications } from "./notifications";
@@ -141,6 +142,10 @@ export interface DemoStore {
   group_message_pins: Row[];
   /** Stories, avec leur expiration. */
   stories: Row[];
+  /** Salons en direct, chat et réactions (migration 110). */
+  lives: Row[];
+  live_messages: Row[];
+  live_reactions: Row[];
   /** Réactions sur un message, privé ou de groupe. */
   message_reactions: Row[];
   /** Épingles : comme les signets, elles sont privées. */
@@ -208,7 +213,7 @@ const TABLES: (keyof DemoStore)[] = [
   "pull_requests",
   "project_pages",
   "reactions", "reposts",
-  "bookmarks", "community_pinned_posts", "community_post_votes", "group_message_pins", "stories", "message_reactions", "message_pins",
+  "bookmarks", "community_pinned_posts", "community_post_votes", "group_message_pins", "stories", "lives", "live_messages", "live_reactions", "message_reactions", "message_pins",
   "proofs", "snippets", "review_corrections",
   "project_tasks", "project_applications",
   "project_forks", "project_ratings",
@@ -270,6 +275,9 @@ function seed(): DemoStore {
     community_post_votes: [],
     group_message_pins: [],
     stories: structuredClone(DEMO_STORIES) as unknown as Row[],
+    lives: structuredClone(DEMO_LIVES) as unknown as Row[],
+    live_messages: structuredClone(DEMO_LIVE_MESSAGES) as unknown as Row[],
+    live_reactions: structuredClone(DEMO_LIVE_REACTIONS) as unknown as Row[],
     message_reactions: structuredClone(DEMO_MESSAGE_REACTIONS) as unknown as Row[],
     message_pins: structuredClone(DEMO_MESSAGE_PINS) as unknown as Row[],
     // Les réponses en fil vivent dans `comments`, pas dans une table à

@@ -581,7 +581,7 @@ export async function fetchLikedPostIds(me: string, postIds: string[]): Promise<
 }
 
 /**
- * Le sens du vote de `me`, par publication (migration 036).
+ * Le sens du vote de `me`, par publication (migration 111).
  *
  * La colonne `vote` peut manquer si la migration n'est pas encore
  * appliquée : la requête qui la nomme échoue alors, et on rend un objet

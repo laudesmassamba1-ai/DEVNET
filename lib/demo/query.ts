@@ -109,6 +109,8 @@ function sameValue(a: unknown, b: unknown): boolean {
  */
 const COMPOSITE_KEYS: Record<string, string[]> = {
   post_likes: ["post_id", "user_id"],
+  // 110 : une reaction live est une ligne par (live, personne, genre).
+  live_reactions: ["live_id", "user_id", "kind"],
   reactions: ["post_id", "user_id"],
   reposts: ["post_id", "user_id"],
   bookmarks: ["post_id", "user_id"],
@@ -174,6 +176,10 @@ const UPDATE_ALLOWED_COLUMNS: Record<string, string[]> = {
   // 094 : même contrat de correction que les messages privés ; le message
   // ne change ni d'auteur, ni de canal, ni de groupe, ni de date.
   group_messages: ["text", "is_code", "edited_at"],
+  // 110 : un live se referme (`state`, `ended_at`), jamais ailleurs ;
+  // une reaction live se recompute (`count`, `updated_at`).
+  lives: ["state", "ended_at"],
+  live_reactions: ["count", "updated_at"],
 };
 
 /**
@@ -642,6 +648,17 @@ const INSERT_ROW_RULES: Record<string, (candidate: Row, me: string, store: DemoS
   projects: (candidate: Row, me: string): boolean =>
     candidate.created_by === me,
 
+  // 110 : un salon se lance soi-même ; on parle et on réagit dans un
+  // salon `en_direct`. Miroir des politiques de la migration.
+  lives: (candidate: Row, me: string): boolean =>
+    candidate.host_id === me && candidate.state === "en_direct",
+  live_messages: (candidate: Row, me: string, store: DemoStore): boolean =>
+    candidate.author_id === me &&
+    store.lives.some((l) => l.id === candidate.live_id && l.state === "en_direct"),
+  live_reactions: (candidate: Row, me: string, store: DemoStore): boolean =>
+    candidate.user_id === me &&
+    store.lives.some((l) => l.id === candidate.live_id && l.state === "en_direct"),
+
   // `pm_self` (004) permet d'ajouter sa propre ligne ; `pm_manage_insert`
   // (027) y ajoute l'invitation par un administrateur. Les deux politiques
   // de la base sont permissives et donc cumulées — on fait pareil ici.
@@ -900,6 +917,27 @@ const DERIVED_AFTER_INSERT: Record<string, (row: Row) => void> = {
     row.body ??= "";
     row.position ??= 0;
     row.updated_at ??= row.created_at;
+  },
+  /**
+   * Les valeurs par défaut de la migration 110 (`lives`,
+   * `live_messages`, `live_reactions`). Un salon ouvert naît `en_direct`
+   * avec son heure ; un message live naît horodaté ; une réaction
+   * naît à 0 puis recompte. Sans ce rejeu, une ligne insérée en démo
+   * porterait `undefined` là où la base pose une défaut — et le salon
+   * se lirait fermé.
+   */
+  lives: (row) => {
+    row.state ??= "en_direct";
+    row.started_at ??= new Date().toISOString();
+    row.ended_at ??= null;
+    row.community_id ??= null;
+  },
+  live_messages: (row) => {
+    row.created_at ??= new Date().toISOString();
+  },
+  live_reactions: (row) => {
+    row.count ??= 0;
+    row.updated_at ??= new Date().toISOString();
   },
   /**
    * Les valeurs par défaut de la migration 018 (`stories`).
@@ -1701,6 +1739,8 @@ class Query<S = Row[]> {
           // extension n'a ni `author_id` ni `user_id`, donc cette ligne ne
           // peut pas voler la place d'un autre rattachement.
           related.find((u) => u.id === row.owner_id) ??
+          // `host_id` : un salon en direct joint son hôte (migration 110).
+          related.find((u) => u.id === row.host_id) ??
           null;
         return { ...row, [e.alias]: found ? project(found, e.cols.length ? e.cols : null) : null };
       });

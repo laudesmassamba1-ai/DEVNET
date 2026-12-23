@@ -1,5 +1,5 @@
 import type {
-  Bookmark, Comment, MessagePin, MessageReaction, Story,
+  Bookmark, Comment, Live, LiveMessage, LiveReaction, MessagePin, MessageReaction, Story,
 } from "@/lib/types";
 import { DEMO_POSTS, DEMO_USERS } from "./data";
 import { DEMO_COMMENTS } from "./social";
@@ -226,3 +226,34 @@ export const DEMO_STORIES: Story[] = [
     expires_at: fromNow(-4 * HOUR),
   },
 ].filter((s) => USER_IDS.has(s.author_id));
+
+/* ── Lives (migration 110) ───────────────────────────────────────────
+   Le salon en direct de la maquette : Thabo débogue en direct. Vivant
+   (commencé il y a 12 minutes, encore en direct), avec le chat qui
+   monte et les réactions déjà posées. */
+
+export const DEMO_LIVES: Live[] = [
+  {
+    id: "lv-1",
+    host_id: "u-thabo",
+    community_id: null,
+    title: "Débogage en direct",
+    state: "en_direct" as const,
+    started_at: fromNow(-12 * MIN),
+    ended_at: null,
+  },
+].filter((l) => USER_IDS.has(l.host_id));
+
+export const DEMO_LIVE_MESSAGES: LiveMessage[] = [
+  { id: "lm-1", live_id: "lv-1", author_id: "u-koffi", body: "le seed est dans la boucle, c'est ça", created_at: fromNow(-8 * MIN) },
+  { id: "lm-2", live_id: "lv-1", author_id: "u-aminata", body: "random.seed() avant chaque run ou une fois ?", created_at: fromNow(-6 * MIN) },
+  { id: "lm-3", live_id: "lv-1", author_id: "u-zainab", body: "j'ai eu exactement ce bug en TS la semaine dernière", created_at: fromNow(-3 * MIN) },
+  { id: "lm-4", live_id: "lv-1", author_id: "u-koffi", body: "regarde la ligne 42 👀", created_at: fromNow(-90_000) },
+].filter((m) => USER_IDS.has(m.author_id));
+
+export const DEMO_LIVE_REACTIONS: LiveReaction[] = [
+  { live_id: "lv-1", user_id: "u-koffi", kind: "flamme" as const, count: 2, updated_at: fromNow(-2 * MIN) },
+  { live_id: "lv-1", user_id: "u-aminata", kind: "coeur" as const, count: 1, updated_at: fromNow(-4 * MIN) },
+  { live_id: "lv-1", user_id: "u-zainab", kind: "flamme" as const, count: 3, updated_at: fromNow(-1 * MIN) },
+  { live_id: "lv-1", user_id: "u-youssef", kind: "eclair" as const, count: 1, updated_at: fromNow(-5 * MIN) },
+].filter((r) => USER_IDS.has(r.user_id));

@@ -38,7 +38,7 @@ export class RestFeedRepository implements FeedRepository {
   }
 
   /**
-   * Vote a deux sens (migration 036) : un seul geste par personne.
+   * Vote a deux sens (migration 111) : un seul geste par personne.
    * On lit le vote existant puis on bascule, on pose ou on retire —
    * la clé primaire interdit deux lignes pour le même vote.
    */

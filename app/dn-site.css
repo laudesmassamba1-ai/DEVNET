@@ -559,3 +559,190 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
   transition: color 0.2s, background 0.2s;
 }
 [data-theme="flamme"] .stk-tab.on { background: var(--s1); color: var(--tx); box-shadow: 0 1px 0 var(--ln), 0 0 0 1px var(--ln); }
+
+/* ── Le salon en direct (migration 110) ─────────────────────────────
+   `.liveroom` de la maquette, recopié : noir plein, dégradé de
+   lisibilité, chat masqué en haut, réactions qui jaillissent
+   (`flyup`), carte du défi encadrée de flamme. Le salon est rendu
+   dans `document.body` (portal) : on le joint par sa propre classe,
+   pas par `.dn`. */
+.liveroom {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #08080A;
+  color: #F4F4F5;
+  overflow: hidden;
+}
+.liveroom::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(8, 8, 10, 0.85) 0, transparent 22%, transparent 40%, rgba(8, 8, 10, 0.96) 78%);
+}
+.lrscreen {
+  position: absolute;
+  inset: 0;
+  padding: 120px 18px 0;
+  font: 500 14px/1.75 "JetBrains Mono", ui-monospace, monospace;
+  color: #D0D3D8;
+  white-space: pre;
+  overflow: hidden;
+}
+.lrtop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 10px 0 14px;
+}
+.lrtop .mid { flex: 1; min-width: 0; line-height: 1.25; }
+.lrtop .mid b { font-size: 15px; display: block; }
+.lrtop .mid small { font-size: 12.5px; color: #AAAFB7; }
+.lrtop .ib {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+.lrtags {
+  position: absolute;
+  top: 66px;
+  left: 14px;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+}
+.livepill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: #D61F4B;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.livepill i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  animation: dn-live-blink 1.2s infinite;
+}
+.viewers {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.lrchat {
+  position: absolute;
+  left: 12px;
+  right: 84px;
+  bottom: 96px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 210px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%);
+  mask-image: linear-gradient(180deg, transparent, #000 30%);
+  justify-content: flex-end;
+}
+.lrchat div {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.35;
+  animation: dn-rise 0.35s var(--e-out, ease-out);
+}
+.lrchat b { margin-right: 6px; }
+.lrreact {
+  position: absolute;
+  right: 10px;
+  bottom: 150px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lrreact button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.08);
+  transition: transform 0.12s;
+}
+.lrreact button:active { transform: scale(0.9); }
+.lrform {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 22px;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.lrform input {
+  flex: 1;
+  height: 46px;
+  border-radius: 23px;
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  padding: 0 16px;
+  font-size: 15px;
+  outline: none;
+}
+.lrform input::placeholder { color: rgba(255, 255, 255, 0.75); }
+.lrform button {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #FF7A45;
+  color: #241007;
+}
+.lrform button:disabled { opacity: 0.45; }
+.fly {
+  position: absolute;
+  right: 22px;
+  bottom: 160px;
+  z-index: 3;
+  pointer-events: none;
+  animation: dn-flyup var(--t, 2.4s) cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
+@keyframes dn-flyup {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  12% { opacity: 1; transform: translate(0, -20px) scale(1.15); }
+  100% { opacity: 0; transform: translate(var(--dx, 0px), -300px) scale(0.8) rotate(var(--rt, 0deg)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fly { animation: none; opacity: 1; }
+  .livepill i { animation: none; }
+}

@@ -32,7 +32,7 @@ export interface FeedRepository {
    * Un seul geste par personne (clé primaire) : poser le même sens
    * qu'un vote existant le retire ; changer de sens met à jour ; un
    * vote absent est inséré. La colonne `vote` arrive avec la
-   * migration 036 ; tant qu'elle n'est pas appliquée, l'insertion
+   * migration 111 ; tant qu'elle n'est pas appliquée, l'insertion
    * avec `vote` échoue et l'appelant retombe sur `addLike`.
    */
   setVote?(postId: string, userId: string, direction: FeedVoteDirection): Promise<"created" | "removed" | "flipped">;
