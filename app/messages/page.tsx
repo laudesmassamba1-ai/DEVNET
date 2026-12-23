@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AppShell, IconButton } from "@/components/AppShell";
@@ -1322,6 +1322,28 @@ export default function MessagesPage() {
       (a, b) => Number(favorites.has(b.conv.id)) - Number(favorites.has(a.conv.id)),
     );
   }, [searchedConvs, inboxFilter, favorites, unreadConvs]);
+
+  const ongletsRef = useRef<(HTMLButtonElement | null)[]>([]);
+  const [indicateur, setIndicateur] = useState<React.CSSProperties>({});
+  const reposeIndicateur = useCallback(() => {
+    const index = ["all", "unread", "favorites"].indexOf(inboxFilter);
+    const el = ongletsRef.current[index];
+    if (!el?.parentElement) return;
+    setIndicateur({
+      transform: `translateX(${el.offsetLeft - 4}px)`,
+      width: `${el.offsetWidth}px`,
+    });
+  }, [inboxFilter]);
+
+  useLayoutEffect(() => {
+    reposeIndicateur();
+  }, [inboxFilter, reposeIndicateur, visibleConvs]);
+
+  /* Un changement de taille d'écran décale l'indicateur : on le repose. */
+  useEffect(() => {
+    window.addEventListener("resize", reposeIndicateur);
+    return () => window.removeEventListener("resize", reposeIndicateur);
+  }, [reposeIndicateur]);
   const needle = search.trim();
 
   // L'épingle la plus récente du fil : une bannière au-dessus des messages,
@@ -1379,20 +1401,24 @@ export default function MessagesPage() {
               aria-label="Rechercher une conversation"
             />
           </label>
-          <div className="chips" role="tablist" aria-label="Filtrer les discussions" style={{ padding: "0 16px 10px" }}>
+          {/* Les onglets de la messagerie : la pastille de la maquette
+              (`.tabs`), pas des chips posés à la ligne. L'indicateur
+              blanc glisse sous l'onglet ouvert. */}
+          <div className="tabs" role="tablist" aria-label="Filtrer les discussions">
+            <span className="ind" aria-hidden="true" style={indicateur} />
             {(
               [
                 ["all", "Discussions"],
                 ["unread", "Non lus"],
                 ["favorites", "Favoris"],
               ] as const
-            ).map(([key, label]) => (
+            ).map(([key, label], i) => (
               <button
                 key={key}
                 type="button"
                 role="tab"
+                ref={(el) => { ongletsRef.current[i] = el; }}
                 aria-selected={inboxFilter === key}
-                className={`chip${inboxFilter === key ? " on" : ""}`}
                 onClick={() => setInboxFilter(key)}
               >
                 {label}

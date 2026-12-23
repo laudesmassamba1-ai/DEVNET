@@ -973,3 +973,41 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
 .dn.dn-pin-compact .fl-prog__lv b { font-size: 14px; }
 .dn.dn-pin-compact .fl-prog__lv span { font-size: 12px; }
 .dn.dn-pin-compact .fl-prog__bar { margin-top: 8px; }
+
+
+/* ── La visionneuse de statuts, calée sur la maquette (`.storyv`) ───
+   Mesuré côte à côte : la maquette pose ses barres à 3 px sans ombre
+   interne, son champ « Répondre… » à 46 px de rayon 23 px et un filet
+   blanc à 40 %, son pied de page à 12/10/16 avec un écart de 8 px, et
+   son corps (`.svb`) à 22 px de rayon. L'app avait : une ombre interne
+   sur les barres, un filet à 20 % et un fond de verre autour du champ.
+   On aligne les quatre, sans rien d'autre. */
+[data-theme="flamme"] .story-stage { background: #030607; }
+[data-theme="flamme"] .story-film__track {
+  box-shadow: none;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.3);
+}
+[data-theme="flamme"] .story-composer {
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  border-radius: 23px;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 15px;
+}
+[data-theme="flamme"] .story-composer:hover {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.06);
+}
+[data-theme="flamme"] .story-composer__emoji {
+  border-color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.75);
+}
+[data-theme="flamme"] .story-composer__placeholder { color: rgba(255, 255, 255, 0.75); }
+[data-theme="flamme"] .story-composer-row {
+  gap: 8px;
+  padding: 12px 10px 16px;
+  align-items: center;
+}
