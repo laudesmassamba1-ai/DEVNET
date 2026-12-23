@@ -202,12 +202,8 @@ export default function CommunitiesPage() {
           <div className="grid grid-cols-3 gap-2">
             {VISIBILITIES.map((v) => (
               <button key={v} type="button" onClick={() => setVisibility(v)}
-                className="mo-press rounded-(--radius-input) border px-2 py-2.5 text-12 font-bold
-                  transition-colors"
-                data-active={visibility === v ? "true" : "false"}
-                style={visibility === v
-                  ? { borderColor: "var(--color-line-3)", background: "var(--color-signal)", color: "var(--color-void)" }
-                  : { borderColor: "var(--color-line-3)", background: "var(--color-surface)", color: "var(--color-chalk-2)" }}>
+                className={`chip mo-press justify-center px-2 py-2.5 text-12 font-bold${visibility === v ? " on" : ""}`}
+                data-active={visibility === v ? "true" : "false"}>
                 {VISIBILITY_LABEL[v]}
               </button>
             ))}

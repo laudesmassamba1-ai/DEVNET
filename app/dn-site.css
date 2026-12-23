@@ -372,3 +372,19 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
    Le reset `font:inherit` de dn.css ramenait la hauteur de ligne a 1.4 ;
    on laisse le champ remplir la barre, comme dans le prototype. */
 .dn .search input { line-height: normal; height: 100%; }
+
+/* Composeur de publication (communautés) : la grammaire des surfaces de la
+   maquette — champ enfoncé, rayon 16 px, filet calme, pas d'ombre dessinée. */
+.dn .field-uni {
+  border-radius: 16px;
+  background: var(--sunk);
+  border: 1px solid var(--line);
+  color: var(--tx);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.dn .field-uni::placeholder { color: var(--tx3); }
+.dn .field-uni:focus {
+  border-color: var(--line2);
+  box-shadow: 0 0 0 3px var(--psoft);
+}

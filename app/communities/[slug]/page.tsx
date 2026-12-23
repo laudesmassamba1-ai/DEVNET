@@ -503,15 +503,13 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
               {amMember ? (
                 community.created_by !== profile?.id && (
                   <button type="button" onClick={leave}
-                    className="mo-press rounded-(--radius-chip) border border-line-3 px-3.5 py-1.5
-                      text-12 font-bold text-chalk-2 hover:text-chalk">
+                    className="btn out mo-press px-3.5 py-1.5 text-12 font-bold text-chalk-2 hover:text-chalk">
                     Quitter
                   </button>
                 )
               ) : (
                 <button type="button" onClick={join}
-                  className="mo-press rounded-(--radius-chip) border border-line-3 bg-signal px-3.5
-                    py-1.5 text-12 font-bold text-void shadow-sh-1">
+                  className="btn pri mo-press px-3.5 py-1.5 text-12 font-bold">
                   Rejoindre
                 </button>
               )}
@@ -545,24 +543,20 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
               onChange={(e) => setTitle(e.target.value)}
               maxLength={120}
               placeholder="Titre facultatif"
-              className="mb-2 h-(--h-tap) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5
-                text-15 font-semibold tracking-tight shadow-sh-1 placeholder:font-normal
-                placeholder:tracking-normal placeholder:text-chalk-4
-                focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
+              className="field-uni mb-2 h-(--h-tap) w-full px-3.5
+                text-15 font-semibold tracking-tight placeholder:font-normal
+                placeholder:tracking-normal"
             />
             <textarea
               aria-label="Publier un message dans la communauté"
               value={draft} onChange={(e) => setDraft(e.target.value)}
               rows={2} placeholder={`Publier dans ${community.name}…`}
-              className="mb-2 w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
-                text-15 leading-[1.6] shadow-sh-1 placeholder:text-chalk-4
-                focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
+              className="field-uni mb-2 w-full px-3.5 py-3
+                text-15 leading-[1.6]"
             />
             <div className="flex justify-end">
               <button type="button" onClick={publish} disabled={busy}
-                className="mo-press inline-flex h-(--h-tap) items-center gap-2 rounded-(--radius-input)
-                  border border-line-3 bg-signal px-4 text-sm font-bold text-void shadow-sh-2
-                  disabled:opacity-40">
+                className="btn pri mo-press px-4 text-sm font-bold disabled:opacity-40">
                 <Icon name="send" size={14} />
                 Publier
               </button>
@@ -583,8 +577,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
                   type="button"
                   aria-pressed={sortMode === value}
                   onClick={() => setSortMode(value)}
-                  className={`min-h-8 px-2.5 text-12 font-bold transition-colors
-                    ${sortMode === value ? "bg-signal text-void" : "text-chalk-3 hover:text-chalk"}`}
+                  className={`chip mo-press text-12 font-bold${sortMode === value ? " on" : ""}`}
                 >
                   {label}
                 </button>
@@ -597,7 +590,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
                   setPendingNew(0);
                   if (community) void loadPosts(community.id);
                 }}
-                className="min-h-8 border border-signal bg-signal px-3 text-12 font-bold text-void"
+                className="btn pri mo-press px-3 text-12 font-bold"
               >
                 {pendingNew} nouvelle{pendingNew > 1 ? "s" : ""} discussion{pendingNew > 1 ? "s" : ""}
               </button>
