@@ -952,3 +952,24 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
 @media (prefers-reduced-motion: reduce) {
   [data-theme="flamme"] button.group.flex.rounded-\(--radius-card\) { animation: none; }
 }
+
+/* ── Le repli du haut épinglé (audit du 23/12) ──────────────────────
+   Épinglée, la carte de niveau pesait 323 px (défis, classement,
+   série) — plus du tiers d'un téléphone. Au défilement, `.dn-pin-compact`
+   la replie en une fine barre : l'anneau et le texte du niveau, la
+   barre XP, la série. Défis et classement vivent sur /profile. */
+.dn.dn-pin-compact .fl-prog__qhead,
+.dn.dn-pin-compact .fl-prog__quests,
+.dn.dn-pin-compact .fl-prog__peer {
+  display: none;
+}
+.dn.dn-pin-compact .fl-prog {
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border-radius: 18px;
+}
+.dn.dn-pin-compact .fl-prog__ring { width: 34px; height: 34px; }
+.dn.dn-pin-compact .fl-prog__ring b { font-size: 14px; }
+.dn.dn-pin-compact .fl-prog__lv b { font-size: 14px; }
+.dn.dn-pin-compact .fl-prog__lv span { font-size: 12px; }
+.dn.dn-pin-compact .fl-prog__bar { margin-top: 8px; }

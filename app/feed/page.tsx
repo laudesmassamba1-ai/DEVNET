@@ -740,6 +740,19 @@ function FeedScreen() {
     const carte = document.querySelector<HTMLElement>(".dn .fl-prog");
     const tabs = document.querySelector<HTMLElement>(".dn .da-tabs");
     if (!root || !carte || !tabs) return;
+
+    /* Le haut épinglé ne doit pas manger l'écran au défilement : dès que
+       le fil bouge, la carte de niveau se replie en une fine barre
+       (niveau, barre XP, série) — les défis et le classement se
+       relisent sur /profile. Le repli se lève au retour en haut. */
+    const scroller = root.querySelector<HTMLElement>(".screen");
+    const poserRepli = () => {
+      const y = scroller?.scrollTop ?? window.scrollY;
+      root.classList.toggle("dn-pin-compact", y > 24);
+    };
+    poserRepli();
+    scroller?.addEventListener("scroll", poserRepli, { passive: true });
+
     const mesurer = () => {
       const hautHdr = 56;
       const hCarte = carte.getBoundingClientRect().height;
@@ -751,7 +764,10 @@ function FeedScreen() {
     const ro = new ResizeObserver(mesurer);
     ro.observe(carte);
     ro.observe(tabs);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      scroller?.removeEventListener("scroll", poserRepli);
+    };
   }, [flamme, progress]);
 
   useEffect(() => {
