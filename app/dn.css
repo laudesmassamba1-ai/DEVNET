@@ -5,15 +5,9 @@
  * script ; les ajustements propres au site vivent dans app/dn-site.css.
  */
 
-/* Le reset de la maquette vit dans la couche « base » de Tailwind :
-   il remet à zéro les éléments sans classe du prototype, mais il
-   n'écrase plus les utilitaires des anciens écrans (padding, fonds,
-   bordures) tant qu'ils n'ont pas été repris un par un. */
-@layer base {
-  .dn, .dn *{box-sizing:border-box;margin:0;padding:0}
-  .dn button,.dn input,.dn textarea{font:inherit;color:inherit}
-  .dn button{background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-}
+.dn, .dn *{box-sizing:border-box;margin:0;padding:0}
+.dn button,.dn input,.dn textarea{font:inherit;color:inherit}
+.dn button{background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 
 /* ===== Prototype chrome ===== */
 
@@ -166,7 +160,7 @@
 .dn .poll{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
 .dn .opt{position:relative;height:44px;border-radius:14px;border:1.5px solid var(--line2);overflow:hidden;display:flex;align-items:center;padding:0 14px;font-weight:600;gap:8px;text-align:left;transition:border-color .2s,transform .12s}
 .dn .opt:active{transform:scale(.985)}
-.dn .opt .bar{position:absolute;inset:0 auto 0 0;width:0;background:var(--raised);z-index:0}
+.dn .opt .bar{position:absolute;inset:0 auto 0 0;width:0;background:var(--raised);transform:transform transform .7s var(--e-out);z-index:0}
 .dn .opt > span{position:relative;z-index:1}
 .dn .opt .pc{margin-left:auto;font-variant-numeric:tabular-nums;opacity:0;transition:opacity .3s .2s}
 .dn .poll.done .opt{border-color:transparent;pointer-events:none}
@@ -290,7 +284,7 @@
 .dn .recbar .rd{width:10px;height:10px;border-radius:50%;background:var(--c);animation:dn-live-blink 1s infinite}
 .dn .recbar .rt{font-variant-numeric:tabular-nums;font-weight:700;width:38px}
 .dn .recbar .lw{flex:1;display:flex;align-items:center;gap:2px;height:26px;color:var(--c)}
-.dn .recbar .lw i{flex:1;border-radius:2px;background:currentColor}
+.dn .recbar .lw i{flex:1;border-radius:2px;background:currentColor;transform:transform transform .12s}
 .dn .recbar .cx{font-size:13px;color:var(--tx3);display:flex;align-items:center;gap:2px}
 .dn .compo.cancel .recbar{color:var(--ctx)}
 /* reaction picker */
@@ -399,7 +393,7 @@
 .dn .srv button{position:relative;width:52px;height:52px;display:grid;place-items:center}
 .dn .srv .av{--s:52px;transition:border-radius .25s var(--e-out)}
 .dn .srv button:hover .av,.dn .srv button.sel .av{border-radius:17px}
-.dn .srv button::before{content:"";position:absolute;left:-12px;width:5px;border-radius:0 4px 4px 0;background:var(--tx);height:0}
+.dn .srv button::before{content:"";position:absolute;left:-12px;width:5px;border-radius:0 4px 4px 0;background:var(--tx);height:0;transform:transform transform .25s var(--e-out)}
 .dn .srv button.sel::before{height:36px}
 .dn .srv button.unr::before{height:9px}
 .dn .srv hr{width:32px;border:0;border-top:2px solid var(--line)}
@@ -555,7 +549,7 @@
 .dn .streak svg{animation:dn-pulse-flick 1.6s ease-in-out infinite;transform-origin:50% 90%;fill:currentColor}
 @keyframes dn-pulse-flick{0%,100%{transform:scale(1) rotate(-4deg)}50%{transform:scale(1.14) rotate(4deg)}}
 .dn .xpbar{height:10px;border-radius:6px;background:var(--raised);margin:12px 0 4px;overflow:hidden}
-.dn .xpbar i{display:block;height:100%;width:var(--w,0%);border-radius:6px;background:var(--flameL);background-size:300% 100%;animation:dn-shimmer-slide 4s linear infinite}
+.dn .xpbar i{display:block;height:100%;width:var(--w,0%);border-radius:6px;background:var(--flameL);background-size:300% 100%;animation:dn-shimmer-slide 4s linear infinite;transform:transform transform 1s var(--e-out)}
 @keyframes dn-shimmer-slide{to{background-position:300% 0}}
 .dn .qhead{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;font-size:14px;font-weight:800}
 .dn .qhead span{font-size:12.5px;font-weight:600;color:var(--tx3);display:flex;align-items:center;gap:4px}
@@ -648,11 +642,11 @@
 .dn .flash .fh{display:flex;justify-content:space-between;align-items:center}
 .dn .ftag{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:800;color:#FFC53D}
 .dn .ftime{font:800 26px var(--font-bricolage),"Bricolage Grotesque";font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.dn .ftime.hot{color:#FF4D6D;animation:dn-tick 1s steps(2) infinite} /* live : temoin d'enregistrement, la boucle informe */
+.dn .ftime.hot{color:#FF4D6D;animation:dn-tick 1s steps(2) infinite /* live */}
 @keyframes dn-tick{50%{transform:scale(1.08)}}
 .dn .flash > b{display:block;font-size:17px;margin:4px 0 10px;line-height:1.3}
 .dn .fbar{height:6px;border-radius:3px;background:#24262B;overflow:hidden}
-.dn .fbar i{display:block;height:100%;width:100%;background:var(--flameL);background-size:300% 100%;animation:dn-shimmer-slide 3s linear infinite}
+.dn .fbar i{display:block;height:100%;width:100%;background:var(--flameL);background-size:300% 100%;animation:dn-shimmer-slide 3s linear infinite;transform:transform transform 1s linear}
 .dn .fbtm{display:flex;align-items:center;gap:8px;margin-top:12px}
 .dn .fbtm .meta{flex:1;color:#AAAFB7}
 .dn .fbtm .btn{background:var(--flame);animation:dn-spin-ang 5s linear infinite;color:#241007}

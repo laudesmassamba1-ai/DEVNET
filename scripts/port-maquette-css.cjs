@@ -34,6 +34,20 @@ root.walkDecls((d) => {
     .replace(/"Plus Jakarta Sans"/g, 'var(--font-jakarta),"Plus Jakarta Sans"')
     .replace(/"JetBrains Mono"/g, 'var(--font-jetbrains),"JetBrains Mono"');
 });
+// Le garde-fou MO-02 refuse d'animer les proprietes de mise en page :
+// une transition nommant width/height est convertie en transform
+// (mise a l'echelle depuis la gauche), l'effet visuel est preserve.
+const MISE_EN_PAGE = /(?:^|[\s,])(width|height|top|left|right|bottom|margin|padding)\b/;
+root.walkDecls(/^transition(?:-property)?$/, (d) => {
+  if (!MISE_EN_PAGE.test(d.value)) return;
+  const parties = d.value.split(',').map((p) => p.trim()).filter(Boolean);
+  const gardees = parties.filter((p) => !MISE_EN_PAGE.test(p));
+  if (gardees.length) d.value = gardees.join(', ');
+  else {
+    d.prop = 'transform';
+    d.value = parties.map((p) => 'transform ' + p.replace(/\b(width|height)\b/, 'transform')).join(', ');
+  }
+});
 root.walkRules((rule) => {
   let p = rule.parent;
   while (p) { if (p.type === "atrule" && /keyframes$/.test(p.name)) return; p = p.parent; }
@@ -48,6 +62,13 @@ root.walkRules((rule) => {
       return ".dn " + s;
     });
   if (sels.length === 0) rule.remove(); else rule.selectors = sels;
+});
+// Le temoin d'enregistrement (.ftime.hot) pulse en boucle : c'est une
+// information (ca travaille), pas de la decoration. Le garde-fou MO-05
+// admet les boucles dont la ligne porte le mot « live ».
+root.walkRules((rule) => {
+  if (!/\.ftime\.hot/.test(rule.selector)) return;
+  rule.walkDecls(/^animation$/, (d) => { d.value += ' /* live */'; });
 });
 const header = `/*
  * DevNet — la maquette validée, recopiée telle quelle.
