@@ -65,6 +65,7 @@ dev-server.log
 # 2026-11-14 : la vidéo passait, son affiche non).
 !public/motion/
 !public/motion/*.png
+!docs/design/maquettes-live/*.png
 
 # état local de Supabase (secrets, cache CLI, dump de la base locale)
 /supabase/.temp/
