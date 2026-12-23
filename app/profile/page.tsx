@@ -4,6 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppShell, IconButton } from "@/components/AppShell";
+import { FlammeRail } from "@/components/flamme/FlammeRail";
+import { useTheme } from "@/hooks/useTheme";
 import { Avatar, EmptyState, Loading, PrimaryButton } from "@/components/Avatar";
 import { ProfileWorkPanel } from "@/components/ProfileWorkPanel";
 import { AvatarEditor } from "@/components/AvatarEditor";
@@ -159,6 +161,7 @@ export default function ProfilePage() {
   const router = useRouter();
   const toast = useToast();
   const { start: startTour } = useTour();
+  const [theme] = useTheme();
 
   const [tab, setTab] = useState<Tab>("work");
 
@@ -469,6 +472,7 @@ export default function ProfilePage() {
   return (
     <AppShell
       title="Profil"
+      rail={theme === "flamme" ? <FlammeRail me={profile?.id ?? null} /> : undefined}
     >
       {sessionLoading || !profile ? (
         failed ? (
