@@ -20,6 +20,7 @@ import {
 import {
   fetchFeedPage as fetchFeedPageFromContainer,
   toggleFeedLike,
+  toggleFeedVote,
 } from "@/platform/container";
 import {
   DEFAULT_FEED_PAGE_SIZE,
@@ -165,6 +166,34 @@ export async function toggleLike(
     if (queued) return { liked: wanted, error: null };
   }
   return result;
+}
+
+/* ── Votes a deux sens (maquette : ▲ +1, ▼ −1) ──────────────────────── */
+
+/**
+ * Bascule le vote de `me` sur le post `postId` vers `direction`.
+ *
+ * `current` dit ce que l'écran croit (null si inconnu) : recliquer sur
+ * son propre sens retire le vote, changer de sens le retourne. La file
+ * hors-ligne du like simple ne porte pas de sens : hors-ligne, le ▼
+ * est refusé proprement plutot que d'envoyer un +1 par erreur.
+ */
+export async function toggleVote(
+  postId: string,
+  me: string,
+  direction: 1 | -1,
+  current?: 1 | -1 | null,
+): Promise<{ direction: 1 | -1 | null; error: string | null }> {
+  if (!me) return { direction: current ?? null, error: "Non connecté" };
+  if (
+    typeof navigator !== "undefined" &&
+    !navigator.onLine &&
+    direction === -1 &&
+    current !== 1
+  ) {
+    return { direction: current ?? null, error: "Vote négatif indisponible hors-ligne" };
+  }
+  return toggleFeedVote(postId, me, direction, current);
 }
 
 /* ── Réactions ────────────────────────────────────────────────────── */
@@ -549,6 +578,33 @@ export async function fetchLikedPostIds(me: string, postIds: string[]): Promise<
 
   if (error) return [];
   return ((data as { post_id: string }[]) ?? []).map((r) => String(r.post_id));
+}
+
+/**
+ * Le sens du vote de `me`, par publication (migration 036).
+ *
+ * La colonne `vote` peut manquer si la migration n'est pas encore
+ * appliquée : la requête qui la nomme échoue alors, et on rend un objet
+ * vide — l'écran retombe sur `likedPostIds` sans erreur visible.
+ */
+export async function fetchMyVoteDirections(
+  me: string,
+  postIds: string[],
+): Promise<Record<string, 1 | -1>> {
+  if (postIds.length === 0 || !me) return {};
+
+  const { data, error } = await api
+    .from("post_likes")
+    .select("post_id,vote")
+    .eq("user_id", me)
+    .in("post_id", postIds);
+
+  if (error) return {};
+  const out: Record<string, 1 | -1> = {};
+  for (const row of (data as { post_id: string; vote?: number }[]) ?? []) {
+    if (row.vote === 1 || row.vote === -1) out[String(row.post_id)] = row.vote;
+  }
+  return out;
 }
 
 /**

@@ -1,7 +1,12 @@
 import { api } from "@/lib/api/client";
 import type { PostWithAuthor } from "@/lib/types";
 import { POST_AUTHOR_COLUMNS } from "@/lib/post-projections";
-import type { FeedPage, FeedPageRequest, FeedRepository } from "../../ports/feed-repository";
+import type {
+  FeedPage,
+  FeedPageRequest,
+  FeedRepository,
+  FeedVoteDirection,
+} from "../../ports/feed-repository";
 import {
   FeedRepositoryError,
   hasNoFollowedAuthors,
@@ -30,6 +35,55 @@ export class RestFeedRepository implements FeedRepository {
     if (error) {
       throw new FeedRepositoryError("remove-like", error.code ?? "unknown");
     }
+  }
+
+  /**
+   * Vote a deux sens (migration 036) : un seul geste par personne.
+   * On lit le vote existant puis on bascule, on pose ou on retire —
+   * la clé primaire interdit deux lignes pour le même vote.
+   */
+  async setVote(
+    postId: string,
+    userId: string,
+    direction: FeedVoteDirection,
+  ): Promise<"created" | "removed" | "flipped"> {
+    const { data: actuel, error: lectureErreur } = await api
+      .from("post_likes")
+      .select("vote")
+      .eq("post_id", postId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (lectureErreur) {
+      throw new FeedRepositoryError("add-like", lectureErreur.code ?? "unknown");
+    }
+    const existant = (actuel as { vote?: number } | null)?.vote ?? null;
+
+    if (existant === direction) {
+      const { error } = await api
+        .from("post_likes")
+        .delete()
+        .eq("post_id", postId)
+        .eq("user_id", userId);
+      if (error) throw new FeedRepositoryError("remove-like", error.code ?? "unknown");
+      return "removed";
+    }
+    if (existant !== null) {
+      const { error } = await api
+        .from("post_likes")
+        .update({ vote: direction })
+        .eq("post_id", postId)
+        .eq("user_id", userId);
+      if (error) throw new FeedRepositoryError("add-like", error.code ?? "unknown");
+      return "flipped";
+    }
+    const { error } = await api.from("post_likes").insert({
+      post_id: postId,
+      user_id: userId,
+      vote: direction,
+    });
+    if (!error) return "created";
+    if (error.code === "23505") return "flipped";
+    throw new FeedRepositoryError("add-like", error.code ?? "unknown");
   }
 
   async fetchPage(request: FeedPageRequest): Promise<FeedPage> {

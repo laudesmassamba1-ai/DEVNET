@@ -490,6 +490,47 @@ export class PostgresFeedRepository implements FeedRepository {
     }
   }
 
+  /** Vote a deux sens (migration 036) : un seul geste par personne. */
+  async setVote(
+    postId: string,
+    userId: string,
+    direction: 1 | -1,
+  ): Promise<"created" | "removed" | "flipped"> {
+    try {
+      return await this.dependencies.asUser(userId, async (query) => {
+        const actuel = await query<{ vote: number }>(
+          "select vote from public.post_likes where post_id = $1 and user_id = $2",
+          [postId, userId],
+        );
+        const existant = actuel[0]?.vote ?? null;
+
+        if (existant === direction) {
+          await query(
+            "delete from public.post_likes where post_id = $1 and user_id = $2",
+            [postId, userId],
+          );
+          return "removed" as const;
+        }
+        if (existant !== null) {
+          await query(
+            "update public.post_likes set vote = $3 where post_id = $1 and user_id = $2",
+            [postId, userId, direction],
+          );
+          return "flipped" as const;
+        }
+        await query(
+          "insert into public.post_likes (post_id, user_id, vote) values ($1, $2, $3)",
+          [postId, userId, direction],
+        );
+        return "created" as const;
+      });
+    } catch (error) {
+      const code = pgCode(error);
+      if (code === "23505") return "flipped";
+      throw new FeedRepositoryError("add-like", code, { cause: error });
+    }
+  }
+
   private async followedAuthorIds(readerId: string): Promise<string[]> {
     let rows: { followee_id: string }[];
     try {

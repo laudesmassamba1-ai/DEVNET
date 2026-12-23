@@ -86,6 +86,8 @@ export function FxPostActs({
   reposted,
   bookmarked,
   onVote,
+  voteDirection = null,
+  onVoteDirection,
   onOpenComments,
   onRepost,
   onBookmark,
@@ -98,6 +100,13 @@ export function FxPostActs({
   reposted: boolean;
   bookmarked: boolean;
   onVote: () => void;
+  /**
+   * Le sens du vote du lecteur (migration 036) : 1 = haut, −1 = bas.
+   * Sans `onVoteDirection` (base sans migration), le bas ne s'affiche
+   * pas et la carte garde le like simple.
+   */
+  voteDirection?: 1 | -1 | null;
+  onVoteDirection?: (direction: 1 | -1) => void;
   onOpenComments?: (id: string) => void;
   onRepost?: (id: string) => void;
   onBookmark?: (id: string) => void;
@@ -105,25 +114,47 @@ export function FxPostActs({
   /* Le « +1 » qui jaillit à chaque vote donné (pas au retrait). La clé
      relance l'animation à chaque nouveau vote. */
   const [burst, setBurst] = useState(0);
+  /* Le bas de la maquette : `.vote.down` — fond cramoisi doux, score et
+     geste en encre rouge, icône pleine avec le même pop que le haut. */
+  const down = voteDirection === -1;
+  const up = liked && !down;
   return (
         <div className="fx-acts relative z-10">
-          <div className={`fx-vote${liked ? " fx-vote--up" : ""}`}>
+          <div className={`fx-vote${up ? " fx-vote--up" : ""}${down ? " fx-vote--down" : ""}`}>
             <button
               type="button"
               className="fx-vote__u"
               onClick={() => {
+                if (onVoteDirection) {
+                  onVoteDirection(1);
+                  if (!liked && !down) setBurst((n) => n + 1);
+                  return;
+                }
                 if (!liked) setBurst((n) => n + 1);
                 onVote();
               }}
-              aria-pressed={liked}
-              aria-label={liked ? "Retirer mon vote" : "Voter pour"}
+              aria-pressed={up}
+              aria-label={up ? "Retirer mon vote" : "Voter pour"}
             >
               <FxIcon name="up" size={19} />
             </button>
             <span className="fx-vote__sc tnum">
               <span key={likes}>{likes}</span>
             </span>
-            {burst > 0 && liked ? (
+            {/* Le bas de la maquette : meme pastille, geste a droite du
+                score, etat `.down` — fond cramois doux, encre rouge. */}
+            {onVoteDirection ? (
+              <button
+                type="button"
+                className="fx-vote__d"
+                onClick={() => onVoteDirection(-1)}
+                aria-pressed={down}
+                aria-label={down ? "Retirer mon vote négatif" : "Voter contre"}
+              >
+                <FxIcon name="down" size={19} />
+              </button>
+            ) : null}
+            {burst > 0 && up ? (
               <span key={burst} className="fx-xp" aria-hidden="true">
                 +1
               </span>

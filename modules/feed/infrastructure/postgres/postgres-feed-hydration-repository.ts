@@ -47,12 +47,17 @@ const HYDRATION_SQL = `
     coalesce((
       select json_object_agg(x.post_id::text, x.emoji) from public.reactions x
        where x.user_id = $1 and x.post_id = any($2::uuid[])
-    ), '{}'::json) as reactions
+    ), '{}'::json) as reactions,
+    coalesce((
+      select json_object_agg(l.post_id::text, l.vote) from public.post_likes l
+       where l.user_id = $1 and l.post_id = any($2::uuid[])
+    ), '{}'::json) as votes
 `;
 
 interface HydrationRow extends Record<string, unknown> {
   liked: string[] | null;
   reposted: string[] | null;
+  votes?: Record<string, 1 | -1> | null;
   bookmarked: string[] | null;
   reactions: Record<string, string> | null;
 }
@@ -86,6 +91,7 @@ export class PostgresFeedHydrationRepository implements FeedHydrationRepository 
       repostedPostIds: (row?.reposted ?? []).map(String),
       bookmarkedPostIds: (row?.bookmarked ?? []).map(String),
       reactions: row?.reactions ?? {},
+      votes: row?.votes ?? {},
     };
   }
 }

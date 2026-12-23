@@ -58,6 +58,16 @@ export function toggleFeedLike(
   return feedWriter.toggleLike(postId, userId);
 }
 
+/** Le vote a deux sens de la maquette : ▲ +1, ▼ −1. */
+export function toggleFeedVote(
+  postId: string,
+  userId: string,
+  direction: 1 | -1,
+  current?: 1 | -1 | null,
+): Promise<{ direction: 1 | -1 | null; error: string | null }> {
+  return feedWriter.toggleVote(postId, userId, direction, current);
+}
+
 /** Lecture : `/api/feed` en production, backend de démonstration sans base. */
 export function getReadFeedRepository(): FeedRepository {
   if (shouldUseMemoryFeed()) return new MemoryFeedRepository();

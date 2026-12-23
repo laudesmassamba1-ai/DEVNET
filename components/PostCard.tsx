@@ -40,6 +40,8 @@ function PostCardInner({
   index,
   liked,
   onToggleLike,
+  voteDirection = null,
+  onToggleVote,
   onOpenComments,
   onOpenProfile,
   isMine = false,
@@ -62,6 +64,13 @@ function PostCardInner({
   /** Rang dans le fil, affiché dans la marge de titre. */
   index?: number;
   onToggleLike?: (id: string) => void;
+  /**
+   * Le sens du vote du lecteur (migration 036) : 1 = ▲, −1 = ▼,
+   * null = pas de vote (ou base sans la migration). Sans `onToggleVote`,
+   * la carte garde le like simple d'avant.
+   */
+  voteDirection?: 1 | -1 | null;
+  onToggleVote?: (id: string, direction: 1 | -1) => void;
   /** Ouvre le fil de commentaires du post. */
   onOpenComments?: (id: string) => void;
   onOpenProfile?: (pseudo: string) => void;
@@ -555,7 +564,12 @@ function PostCardInner({
         {/* ── Actions ── */}
           <FxPostActs
             post={post} origin={origin} liked={liked} likes={likes} comments={comments}
-            reposted={!!reposted} bookmarked={!!bookmarked} onVote={() => voter(post.id)}
+            reposted={!!reposted} bookmarked={!!bookmarked}
+            onVote={() => voter(post.id)}
+            voteDirection={voteDirection}
+            onVoteDirection={onToggleVote
+              ? (direction) => onToggleVote(post.id, direction)
+              : undefined}
             onOpenComments={onOpenComments} onRepost={onRepost} onBookmark={onBookmark}
           />
         </div>

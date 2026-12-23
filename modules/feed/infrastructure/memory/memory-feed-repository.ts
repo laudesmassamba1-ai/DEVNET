@@ -35,6 +35,55 @@ export class MemoryFeedRepository implements FeedRepository {
     }
   }
 
+  /** Vote a deux sens en demo : même grammaire que le dépôt REST. */
+  async setVote(
+    postId: string,
+    userId: string,
+    direction: 1 | -1,
+  ): Promise<"created" | "removed" | "flipped"> {
+    const { data: actuel } = await demoFrom("post_likes")
+      .select("vote")
+      .eq("post_id", postId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    const existant = (actuel as { vote?: number } | null)?.vote ?? null;
+
+    if (existant === direction) {
+      const { error } = await demoFrom("post_likes")
+        .delete()
+        .eq("post_id", postId)
+        .eq("user_id", userId);
+      if (error) {
+        throw new FeedRepositoryError("remove-like", "memory-write-failed", {
+          cause: new Error(error.message),
+        });
+      }
+      return "removed";
+    }
+    if (existant !== null) {
+      const { error } = await demoFrom("post_likes")
+        .update({ vote: direction })
+        .eq("post_id", postId)
+        .eq("user_id", userId);
+      if (error) {
+        throw new FeedRepositoryError("add-like", "memory-write-failed", {
+          cause: new Error(error.message),
+        });
+      }
+      return "flipped";
+    }
+    const { error } = await demoFrom("post_likes").insert({
+      post_id: postId,
+      user_id: userId,
+      vote: direction,
+    });
+    if (!error) return "created";
+    if (/duplicate key|23505/i.test(error.message)) return "flipped";
+    throw new FeedRepositoryError("add-like", "memory-write-failed", {
+      cause: new Error(error.message),
+    });
+  }
+
   async fetchPage(request: FeedPageRequest): Promise<FeedPage> {
     const followedIds = await this.getFollowedIds(request);
     if (followedIds === null) return this.fetchAllPosts(request);

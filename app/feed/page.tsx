@@ -64,8 +64,9 @@ import {
   fetchFeedPageCached as fetchFeedPage,
   fetchLikedPostIds,
   fetchMyReactions,
+  fetchMyVoteDirections,
   fetchRepostIds,
-  setReaction, toggleLike, toggleRepost, type FeedScope,
+  setReaction, toggleLike, toggleRepost, toggleVote, type FeedScope,
   invalidatePostCache,
   fetchFollowSuggestions,
 } from "@/lib/social";
@@ -134,15 +135,16 @@ async function hydrateFeed(
   if (!me) return null;
   if (!usingDemoData()) return fetchFeedHydration(postIds);
 
-  const [likedPostIds, repostedPostIds, reactions, bookmarkedPostIds] =
+  const [likedPostIds, repostedPostIds, reactions, bookmarkedPostIds, votes] =
     await Promise.all([
       fetchLikedPostIds(me, postIds),
       fetchRepostIds(me, postIds),
       fetchMyReactions(me, postIds),
       fetchBookmarkedPostIds(me, postIds),
+      fetchMyVoteDirections(me, postIds),
     ]);
 
-  return { likedPostIds, repostedPostIds, reactions, bookmarkedPostIds };
+  return { likedPostIds, repostedPostIds, reactions, bookmarkedPostIds, votes };
 }
 
 const COMPOSER_TOOL =
@@ -258,6 +260,12 @@ function FeedScreen() {
   const [repostedIds, setRepostedIds] = useState<string[]>([]);
   /** Ids des posts enregistrés dans les signets. */
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
+  /**
+   * Le sens du vote du lecteur, par post (migration 036) : 1 = ▲,
+   * −1 = ▼. Avant la migration ce dictionnaire reste vide et l'écran
+   * retombe sur `likedIds` — le comportement d'avant, intact.
+   */
+  const [voteDirs, setVoteDirs] = useState<Record<string, 1 | -1>>({});
   /** Post dont on ouvre le fil de commentaires. */
   const [commentsFor, setCommentsFor] = useState<string | null>(null);
 
@@ -271,6 +279,7 @@ function FeedScreen() {
   const reactionsRef = useRef(reactions);
   const repostedIdsRef = useRef(repostedIds);
   const bookmarkedIdsRef = useRef(bookmarkedIds);
+  const voteDirsRef = useRef(voteDirs);
   useEffect(() => {
     /* Les miroirs sont recopiés après le rendu, jamais pendant : une ref
        écrite dans le corps du composant sort du modèle de React
@@ -281,7 +290,8 @@ function FeedScreen() {
     reactionsRef.current = reactions;
     repostedIdsRef.current = repostedIds;
     bookmarkedIdsRef.current = bookmarkedIds;
-  }, [profile, likedIds, reactions, repostedIds, bookmarkedIds]);
+    voteDirsRef.current = voteDirs;
+  }, [profile, likedIds, reactions, repostedIds, bookmarkedIds, voteDirs]);
   /**
    * Les commentaires ne s'ancrent à droite que si la place existe vraiment.
    *
@@ -471,6 +481,7 @@ function FeedScreen() {
       setRepostedIds((prev) => [...new Set([...prev, ...hydration.repostedPostIds])]);
       setReactions((prev) => ({ ...prev, ...hydration.reactions }));
       setBookmarkedIds((prev) => [...new Set([...prev, ...hydration.bookmarkedPostIds])]);
+      if (hydration.votes) setVoteDirs((prev) => ({ ...prev, ...hydration.votes }));
     }
     setPostProjects((prev) => {
       const next = new Map(prev);
@@ -640,6 +651,7 @@ function FeedScreen() {
         setRepostedIds(hydration.repostedPostIds);
         setReactions(hydration.reactions);
         setBookmarkedIds(hydration.bookmarkedPostIds);
+        setVoteDirs(hydration.votes ?? {});
       }
       setPostProjects(
         new Map(
@@ -1056,8 +1068,84 @@ function FeedScreen() {
     setLikedIds((prev) =>
       liked ? [...new Set([...prev, id])] : prev.filter((x) => x !== id),
     );
+    setVoteDirs((prev) => {
+      const next = { ...prev };
+      if (liked) next[id] = 1;
+      else delete next[id];
+      return next;
+    });
     void refresh();
   }, [toast, refresh]);
+
+  /**
+   * Le vote a deux sens de la maquette : ▲ +1, ▼ −1, mutuellement
+   * exclusifs. Recliquer sur son propre sens retire le vote.
+   *
+   * L'optimiste reflète le score : ▲ ajoute +1, ▼ retranche 1, et
+   * basculer d'un sens a l'autre déplace de 2. En cas d'erreur on
+   * revient en arrière, comme pour le like.
+   */
+  const onToggleVote = useCallback(
+    async (id: string, direction: 1 | -1) => {
+      const profile = profileRef.current;
+      if (!profile) return;
+
+      const current = voteDirsRef.current[id] ?? (likedIdsRef.current.includes(id) ? 1 : null);
+      const wanted: 1 | -1 | null = current === direction ? null : direction;
+
+      const delta =
+        wanted === null
+          ? -(current ?? 0)
+          : current === null
+            ? wanted
+            : current === 1
+              ? wanted - 1
+              : wanted + 1;
+
+      setVoteDirs((prev) => {
+        const next = { ...prev };
+        if (wanted === null) delete next[id];
+        else next[id] = wanted;
+        return next;
+      });
+      setLikedIds((prev) =>
+        wanted === 1 ? [...new Set([...prev, id])] : prev.filter((x) => x !== id),
+      );
+      setPosts((prev) =>
+        prev?.map((p) => (p.id === id ? { ...p, likes: (p.likes ?? 0) + delta } : p)) ?? null,
+      );
+
+      const { direction: result, error } = await toggleVote(id, profile.id, direction, current);
+      if (error) {
+        setVoteDirs((prev) => {
+          const next = { ...prev };
+          if (current === null) delete next[id];
+          else next[id] = current;
+          return next;
+        });
+        setLikedIds((prev) =>
+          current === 1 ? [...new Set([...prev, id])] : prev.filter((x) => x !== id),
+        );
+        setPosts((prev) =>
+          prev?.map((p) => (p.id === id ? { ...p, likes: (p.likes ?? 0) - delta } : p)) ?? null,
+        );
+        toast(error.includes("hors-ligne") ? error : "Vote impossible", "err");
+        return;
+      }
+
+      setVoteDirs((prev) => {
+        const next = { ...prev };
+        if (result === null) delete next[id];
+        else if (result === 1 || result === -1) next[id] = result;
+        return next;
+      });
+      setLikedIds((prev) =>
+        result === 1 ? [...new Set([...prev, id])] : prev.filter((x) => x !== id),
+      );
+      void refresh();
+    },
+    [toast, refresh],
+  );
 
   /**
    * Réaction : on pose, on remplace ou on retire.
@@ -1642,6 +1730,8 @@ function FeedScreen() {
             index={i + 1}
             meId={profile?.id ?? null}
             liked={likedIds.includes(p.id)}
+            voteDirection={voteDirs[p.id] ?? null}
+            onToggleVote={onToggleVote}
             reaction={reactions[p.id] ?? null}
             onReact={onReact}
             reposted={repostedIds.includes(p.id)}

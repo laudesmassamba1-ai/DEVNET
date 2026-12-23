@@ -16,6 +16,12 @@ export interface FeedHydration {
   /** Émoji choisi par le lecteur, par publication. */
   reactions: Record<string, string>;
   bookmarkedPostIds: string[];
+  /**
+   * Le sens du vote du lecteur, par publication (migration 036) :
+   * 1 = haut, −1 = bas, absent = pas de vote. Avant la migration ce
+   * champ est vide — l'écran retombe sur `likedPostIds`.
+   */
+  votes?: Record<string, 1 | -1>;
 }
 
 export function emptyHydration(): FeedHydration {

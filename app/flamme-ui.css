@@ -703,3 +703,20 @@
 }
 .fx-rail .da-p__cham { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; }
 [data-theme="flamme"] .fx-av { border-radius: 50%; }
+
+/* ── Le vote a deux sens de la maquette (migration 036) ───────────────
+   `.vote.down` : fond cramois doux, score et geste en encre rouge,
+   icone pleine avec le meme pop que le haut. */
+[data-theme="flamme"] .fx-vote--down { background: var(--csoft); }
+[data-theme="flamme"] .fx-vote--down .fx-vote__sc,
+[data-theme="flamme"] .fx-vote--down .fx-vote__d { color: var(--ctx); }
+[data-theme="flamme"] .fx-vote--down .fx-vote__d svg {
+  fill: currentColor;
+  animation: flamme-pop 0.32s var(--e-out);
+}
+[data-theme="flamme"] .fx-vote__d {
+  position: relative;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="flamme"] .fx-vote--down .fx-vote__d svg { animation: none; }
+}
