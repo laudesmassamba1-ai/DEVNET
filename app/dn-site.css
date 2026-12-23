@@ -225,3 +225,38 @@
   opacity: 0;
   pointer-events: none;
 }
+
+/* Bulle sticker : la maquette pose le sticker nu, incline et encadre de
+   blanc, sans bulle de conversation autour. Le sélecteur de la classe
+   vient de components/MessageAttachments.tsx. */
+.dn .dn-sticker-bubble { margin: 2px 0 4px; }
+.dn .dn-sticker-bubble .stk,
+.dn .dn-sticker-bubble [role="img"] {
+  transform: rotate(-4deg);
+}
+
+/* Grille de stickers : la maquette montre trois grandes vignettes par
+   ligne, hautees de 88 px, avec un hover discret et un clic qui s'enfonce.
+   Le selecteur de classe vient de components/StickerGrid.tsx. */
+.dn .dn-stk-grid { gap: 10px; padding: 6px 0 2px; }
+.dn .dn-stk-grid > li > button {
+  min-height: 88px;
+  border-radius: 18px;
+  transition: background .15s, transform .15s;
+}
+.dn .dn-stk-grid > li > button:hover { background: var(--raised); }
+.dn .dn-stk-grid > li > button:active { transform: scale(.92); }
+
+/* Pas de mode sombre : la maquette validée n'a qu'un visage, le clair.
+   Le jeton `devnet:mode` peut rester dans le stockage d'un ancien visiteur,
+   mais il ne change plus rien ici. */
+:root[data-mode="sombre"] .dn {
+  --canvas:#F6F5F3;--card:#FFFFFF;--raised:#EFEDE9;--sunk:#E8E5E0;--line:#E4E0DA;--line2:#CFC9C0;
+  --tx:#141210;--tx2:#4A4642;--tx3:#6A655F;
+  --p:#FF7A45;--onp:#241007;--ptx:#C2410C;--psoft:rgba(255,122,69,.14);
+  --c:#D61F4B;--ctx:#C81D46;--csoft:rgba(214,31,75,.09);
+  --a:#E09B00;--atx:#8F5600;--asoft:rgba(255,197,61,.2);
+  --g:#12A15A;--gtx:#0B7A43;--gsoft:rgba(18,161,90,.11);
+  --me:#FFE1D3;--metx:#1A0B05;--them:#FFFFFF;--glass:rgba(246,245,243,.84);
+  --code:#F6F9F8;--kw:#BE123C;--str:#A16207;--fn:#0369A1;--num:#C2410C;--com:#7A8B88;--ctxt:#17211F;
+}

@@ -220,7 +220,7 @@ export default function RootLayout({
           de départ sur un appareil qui n'a jamais choisi (`ThemeSync`).
         */}
         <Script id="devnet-theme" strategy="beforeInteractive">
-          {`try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});if(t&&${THEME_IDS}.indexOf(t)>=0){document.documentElement.dataset.theme=t;var c=${THEME_COLORS}[t];if(c){var m=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<m.length;i++)m[i].setAttribute("content",c);}}if(localStorage.getItem("devnet:mode")==="sombre"){document.documentElement.dataset.mode="sombre";var n=document.querySelectorAll('meta[name="theme-color"]');for(var k=0;k<n.length;k++)n[k].setAttribute("content","#0D0E10");}}catch(e){}`}
+          {`try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});if(t&&${THEME_IDS}.indexOf(t)>=0){document.documentElement.dataset.theme=t;var c=${THEME_COLORS}[t];if(c){var m=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<m.length;i++)m[i].setAttribute("content",c);}}try{localStorage.removeItem("devnet:mode")}catch(e){}}catch(e){}`}
         </Script>
         {/*
           Les médias vivent sur R2, pas sur le domaine de l'app : sans

@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { FxIcon, type FxIconName } from "@/components/flamme/FxIcon";
-import { useFlammeMode } from "@/components/flamme/useFlammeMode";
 import { haptic } from "@/lib/haptics";
 import type { User } from "@/lib/types";
 
@@ -106,9 +105,7 @@ export function FlammeShell({
 }) {
   void tabsSlot;
   const pathname = usePathname();
-  const [mode, toggleMode] = useFlammeMode();
-  const modeLabel = mode === "sombre" ? "Passer en clair" : "Passer en sombre";
-  const modeIcon: FxIconName = mode === "sombre" ? "sun" : "moon";
+  // Pas de mode sombre : la maquette validée n'a qu'un visage, le clair.
   const counts = { message: unread.message, notification: unread.total };
   const home = pathname === "/feed";
   /* Les deux écrans qui portent leur propre colonne (liste + volet) comme
@@ -161,9 +158,6 @@ export function FlammeShell({
                   <b>{profile.prenom || profile.pseudo}</b>
                   <div className="meta">@{profile.pseudo}</div>
                 </div>
-                <button type="button" className="ib" aria-label={modeLabel} onClick={toggleMode}>
-                  <FxIcon name={modeIcon} size={20} />
-                </button>
                 <Link href="/settings" className="ib" aria-label="Réglages">
                   <FxIcon name="settings" size={20} />
                 </Link>
@@ -186,9 +180,6 @@ export function FlammeShell({
                     </span>
                     <h1 className="disp d-only dn-hdr-title">{titleOf(pathname)}</h1>
                     {action ? <div className="dn-hdr-action">{action}</div> : null}
-                    <button type="button" className="ib m-only" aria-label={modeLabel} onClick={toggleMode}>
-                      <FxIcon name={modeIcon} size={22} />
-                    </button>
                     <Link href="/notifications" className="ib m-only" aria-label="Notifications">
                       <FxIcon name="bell" size={24} />
                       <Badge n={counts.notification} />

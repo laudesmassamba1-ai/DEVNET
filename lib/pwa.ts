@@ -22,7 +22,7 @@ export const PWA_DESCRIPTION =
  * (flamme, noir) ; le fond de lancement garde le papier des icônes générées
  * (`scripts/pwa/generate-assets.mjs`) tant qu'elles ne sont pas refaites.
  */
-export const PWA_THEME_COLOR = "#0D0E10";
+export const PWA_THEME_COLOR = "#F6F5F3";
 export const PWA_BACKGROUND_COLOR = "#EFEAE0";
 
 /**

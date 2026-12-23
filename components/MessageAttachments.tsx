@@ -157,7 +157,7 @@ export function MessageAttachmentView({
   }
   if (sticker) {
     return (
-      <div className="mo-burst py-1" data-message-media="sticker">
+      <div className="dn-sticker-bubble mo-burst py-1" data-message-media="sticker">
         <StickerFace
           kind={sticker.kind}
           glyph={sticker.glyph}

@@ -146,7 +146,7 @@ export function StickerGrid({
       )}
 
       {rows !== null && shown.length > 0 && (
-        <ul className="grid grid-cols-4 gap-2">
+        <ul className="dn-stk-grid grid grid-cols-3 gap-2">
           {shown.map((sticker) => {
             const isSelected = current?.id === sticker.id;
             return (
