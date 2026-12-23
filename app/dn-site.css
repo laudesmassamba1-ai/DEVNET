@@ -320,3 +320,30 @@
 .dn .dn-stories .size-9\.5 { width: 62px; height: 62px; }
 .dn .dn-stories .size-11 { width: 44px; height: 44px; }
 .dn .dn-stories button { background: none; border: 0; }
+
+/* La banne de consentement des cookies vit dans le theme classique
+   (fixed, z-toast=400) mais la coque flamme (.dn-host) est un calque
+   fixe qui la recouvrait : elle bloquait la barre basse et les actions
+   du bas sans qu'on puisse la voir ni la fermer. On la remonte au-dessus
+   de tout, et on la redonne a la coque flamme (fond, bordure, boutons). */
+body > section[role="dialog"][aria-labelledby="cookie-title"] {
+  z-index: 9999 !important;
+  border-radius: 22px 22px 0 0;
+  border: 1px solid var(--line, #E4E0DA);
+  background: var(--card, #FFFFFF);
+  color: var(--tx, #141210);
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, .14);
+}
+body > section[role="dialog"][aria-labelledby="cookie-title"] button {
+  border-radius: 14px;
+}
+
+/* Barre basse : les cibles tactiles font 54 px de haut dans une barre
+   de 66 px ; le contrat exige 44 px minimum pour un pouce, c'est bon,
+   mais les libelles etaient a 11,5 px (corriges plus haut). On force
+   une hauteur minimale de cible sur les liens de la barre. */
+.dn .tabbar .t { min-height: 44px; }
+
+/* Les rangées d'onglets qui défilent (notifications, explorer) ne
+   doivent jamais masquer la barre basse : marge basse reservee. */
+.dn .tags { padding-bottom: 24px; }
