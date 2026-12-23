@@ -367,3 +367,8 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
    l'anneau reste fige. dn.css la declare deja pour .dn ; on la re-declare
    au cas ou la couche serait perdue. */
 @property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+/* Champ de recherche de la maquette : 16 px dans une barre de 46 px.
+   Le reset `font:inherit` de dn.css ramenait la hauteur de ligne a 1.4 ;
+   on laisse le champ remplir la barre, comme dans le prototype. */
+.dn .search input { line-height: normal; height: 100%; }
