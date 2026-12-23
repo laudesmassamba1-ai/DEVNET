@@ -450,7 +450,7 @@ export default function SettingsPage() {
                 <button
                   type="submit"
                   disabled={pwBusy}
-                  className="lift-press mt-1 flex h-(--h-tap) items-center justify-center rounded-(--radius-input) border border-signal bg-signal px-5 text-13 font-bold text-void shadow-sh-2 disabled:opacity-60"
+                  className="btn-flamme mt-1 w-full disabled:opacity-60"
                 >
                   {pwBusy ? "Enregistrement…" : "Changer le mot de passe"}
                 </button>
@@ -594,9 +594,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={() => void togglePush()}
                       disabled={pushBusy}
-                      className="lift-press flex h-(--h-tap) items-center justify-center
-                        rounded-(--radius-input) border border-signal bg-signal px-4
-                        text-13 font-bold text-void shadow-sh-2 disabled:opacity-60"
+                      className="btn-flamme w-full disabled:opacity-60"
                     >
                       {pushBusy ? "Activation…" : "Activer écran verrouillé"}
                     </button>
@@ -629,9 +627,7 @@ export default function SettingsPage() {
                 type="button"
                 onClick={() => void enableNotifications()}
                 disabled={notifyBusy}
-                className="lift-press mt-4 flex h-(--h-tap) items-center justify-center
-                  rounded-(--radius-input) border border-signal bg-signal px-5
-                  text-13 font-bold text-void shadow-sh-2 disabled:opacity-60"
+                className="btn-flamme mt-4 w-full disabled:opacity-60"
               >
                 {notifyBusy ? "Demande…" : "Activer les alertes"}
               </button>
@@ -652,7 +648,7 @@ export default function SettingsPage() {
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
                 href="/settings/retours"
-                className="lift-press inline-flex h-(--h-tap) items-center justify-center rounded-(--radius-input) border border-signal bg-signal px-4 text-13 font-bold text-void shadow-sh-2"
+                className="btn-flamme"
               >
                 Signaler un bug ou une idée
               </Link>

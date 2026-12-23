@@ -399,9 +399,7 @@ function LoginForm() {
                 type="button"
                 onClick={enterDemo}
                 disabled={busy}
-                className="lift-press flex h-(--h-tap) w-full items-center justify-center gap-2
-                  rounded-(--radius-input) border border-signal bg-signal
-                  text-13 font-bold text-void shadow-sh-2 disabled:opacity-40"
+                className="btn-flamme w-full gap-2 disabled:opacity-40"
               >
                 {busy ? <Spinner /> : <>Entrer comme @{(demoPick ?? DEMO_ME).pseudo}</>}
               </button>
@@ -505,12 +503,7 @@ function LoginForm() {
             <button
               type="submit"
               disabled={busy}
-              className={`lift-press flex h-(--h-tap) w-full items-center justify-center gap-2
-                rounded-(--radius-input) border
-                ${isDemo
-                  ? "border-line-3 bg-surface text-chalk hover:border-signal"
-                  : "border-signal bg-signal text-void"}
-                text-13 font-semibold shadow-sh-2 disabled:opacity-40`}
+              className={isDemo ? "btn-out w-full" : "btn-flamme w-full disabled:opacity-40"}
             >
               {busy ? <Spinner /> : "Se connecter"}
             </button>

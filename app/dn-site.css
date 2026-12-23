@@ -388,3 +388,74 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
   border-color: var(--line2);
   box-shadow: 0 0 0 3px var(--psoft);
 }
+
+/* Boutons primaires des ecrans hors maquette (settings, auth, admin) :
+   la grammaire du prototype — pilule, orange plein, encre brulee,
+   pas d'ombre dessinee, presse a l'echelle. */
+[data-theme="flamme"] .btn-flamme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--or);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+  transition: transform 0.12s, background 0.2s, opacity 0.2s;
+}
+[data-theme="flamme"] .btn-flamme:hover { background: var(--or-hover); }
+[data-theme="flamme"] .btn-flamme:active { transform: scale(0.96); }
+[data-theme="flamme"] .btn-flamme:disabled { opacity: 0.45; pointer-events: none; }
+
+/* Champs de ces meme ecrans : surface enfoncee, rayon 16, halo flamme. */
+[data-theme="flamme"] .champ-flamme {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--ln);
+  border-radius: 16px;
+  background: var(--s2);
+  color: var(--tx);
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+[data-theme="flamme"] .champ-flamme::placeholder { color: var(--tx-4); }
+[data-theme="flamme"] .champ-flamme:focus {
+  border-color: var(--flame-line);
+  box-shadow: 0 0 0 3px var(--flame-soft);
+}
+
+/* Cartes : papier blanc plein, filet calme, comme la maquette. */
+[data-theme="flamme"] .carte-flamme {
+  background: var(--s1);
+  border: 1px solid var(--ln);
+  border-radius: 22px;
+}
+
+/* Bouton secondaire des ecrans hors maquette : contour calme, comme la
+   maquette (.btn.out), actif seulement en theme flamme. */
+[data-theme="flamme"] .btn-out {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--flame-line);
+  color: var(--tx);
+  font-weight: 700;
+  font-size: 14px;
+  transition: transform 0.12s, background 0.2s;
+}
+[data-theme="flamme"] .btn-out:hover { background: var(--s2); }
+[data-theme="flamme"] .btn-out:active { transform: scale(0.96); }
+[data-theme="flamme"] .btn-out:disabled { opacity: 0.45; pointer-events: none; }
