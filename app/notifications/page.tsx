@@ -270,6 +270,7 @@ export default function NotificationsPage() {
           className="tags"
           role="tablist"
           aria-label="Type de notification"
+          data-overflow-ok
           style={{ paddingTop: 2 }}
         >
           {(

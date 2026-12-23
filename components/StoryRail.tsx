@@ -101,7 +101,7 @@ export function StoryRail({
         <span className="label-micro text-chalk-3">24 h</span>
       </div>
 
-      <div className="-mx-(--gutter) flex gap-3 overflow-x-auto px-(--gutter) pb-2">
+      <div className="dn-stories -mx-(--gutter) flex gap-3 overflow-x-auto px-(--gutter) pb-2">
         {/* Le cercle d'écriture passe en tête quand on peut publier : c'est
             l'action, et une action se place là où l'œil arrive.
 
@@ -192,7 +192,7 @@ export function StoryRail({
                 type="button"
                 onClick={() => onOpen(g.authorId)}
                 aria-label={`${storyLabel}, ${unseen ? "statut non vu" : "statut déjà vu"}`}
-                className=" group flex w-14 shrink-0 flex-col items-center gap-1.5"
+                className="dn-story group flex w-14 shrink-0 flex-col items-center gap-1.5"
                 style={{ animationDelay: `${cascade(i, 40, 400)}ms` }}
               >
                 {/* Deux états, deux matières : l'anneau de marque pour ce
@@ -200,7 +200,7 @@ export function StoryRail({
                     dégradé ne clignote pas : c'est une information, pas un
                     appel à l'action. */}
                 <span
-                  className={`relative flex size-12.5 items-center justify-center
+                  className={`ring${unseen ? "" : " seen"} relative flex size-12.5 items-center justify-center
                     rounded-[var(--radius-pill)] p-[2px] transition-transform
                     duration-(--d-fast) ease-(--ease-spring)
                     ${

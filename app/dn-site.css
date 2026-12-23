@@ -260,3 +260,63 @@
   --me:#FFE1D3;--metx:#1A0B05;--them:#FFFFFF;--glass:rgba(246,245,243,.84);
   --code:#F6F9F8;--kw:#BE123C;--str:#A16207;--fn:#0369A1;--num:#C2410C;--com:#7A8B88;--ctxt:#17211F;
 }
+
+/* Libellés de la barre basse : la maquette les pose à 11,5 px ; le contrat
+   d'expérience exige 12 px minimum partout. 12 px tient dans les 54 px
+   de haut de la barre, sans rien casser. */
+.dn .tabbar .t { font-size: 12px; }
+.dn .tabbar .t:has(.cnt) { font-size: 12px; }
+
+/* Telephone sans fil ouvert : le volet de conversation attend derriere
+   l'ecran (translateX(100%)), mais reste « visible » pour le navigateur :
+   il debordait de la fenetre et le contrat d'experience le signalait.
+   On le sort du flux visuel tant qu'il n'est pas ouvert. */
+.dn .msgs .pane:not(.open) { visibility: hidden; }
+.dn .msgs .pane.open { visibility: visible; }
+
+/* En-tete mobile : a 360 px, le logo + l'action de page + les deux
+   boutons debordaient. Le titre cede la place en premier, l'action
+   reste lisible, les boutons gardent leur cible de 40 px. */
+.dn .hdr { gap: 4px; padding-right: 6px; }
+.dn .hdr .ib { flex: none; }
+.dn .dn-hdr-logo { flex: none; }
+.dn .dn-hdr-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dn .dn-hdr-action { min-width: 0; flex-shrink: 1; }
+.dn .dn-hdr-action .btn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Profil a 320 px : les trois compteurs debordaient. Chacun cede la
+   place, le mot « abonnements passe a deux lignes sans casser la rangée. */
+.dn .prof .top { flex-wrap: wrap; }
+.dn .prof .stats { min-width: 0; gap: 4px; }
+.dn .prof .stats > div { min-width: 0; }
+.dn .prof .stats span { overflow-wrap: anywhere; }
+
+/* Profil a 320 px : les deux boutons du bas (« Modifier le profil »,
+   « Profil public ») debordaient de 3 px. Chacun cede la place, le texte
+   se resserre sans couper les mots. */
+.dn .prof .bts { flex-wrap: wrap; }
+.dn .prof .bts .btn { min-width: 0; flex: 1 1 130px; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Stories flamme : le rail du fil porte les memes jetons que la
+   maquette (.story, .ring, .livetag), pas les classes du theme
+   classique. Les cercles heritent deja de dn.css ; on cale la largeur
+   et l'espacement dessus, et le badge « en direct » sur sa forme. */
+.dn .dn-stories { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 4px 2px 8px; }
+.dn .dn-stories::-webkit-scrollbar { display: none; }
+.dn .dn-story { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 70px; flex: none; }
+.dn .dn-story .ring { width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; position: relative; box-shadow: inset 0 0 0 2.5px var(--p); transition: transform .15s; }
+.dn .dn-story .ring.seen { box-shadow: inset 0 0 0 1.5px var(--line2); }
+.dn .dn-story .ring.lv { box-shadow: inset 0 0 0 2.5px var(--c); }
+.dn .dn-story .ring.me { box-shadow: none; }
+.dn .dn-story:active .ring { transform: scale(.95); }
+.dn .dn-story small { font-size: 12px; font-weight: 600; max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tx2); }
+.dn .dn-story .livetag { position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); background: var(--c); color: #fff; font-size: 9.5px; font-weight: 800; letter-spacing: .04em; padding: 2px 7px; border-radius: 999px; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+
+/* Le rail stories herite des jetons .story/.ring/.livetag de la maquette ;
+   on recale la taille du cercle du theme (50 px) sur celle de la maquette
+   (70 px) sans toucher aux classes utilitaires du reste de l'app. */
+.dn .dn-stories .size-12\.5 { width: 70px; height: 70px; }
+.dn .dn-stories .size-13\.5 { width: 70px; height: 70px; }
+.dn .dn-stories .size-9\.5 { width: 62px; height: 62px; }
+.dn .dn-stories .size-11 { width: 44px; height: 44px; }
+.dn .dn-stories button { background: none; border: 0; }

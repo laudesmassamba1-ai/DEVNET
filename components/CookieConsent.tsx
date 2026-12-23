@@ -184,7 +184,7 @@ export function CookieConsent() {
             <button
               type="button"
               onClick={() => setCustom(true)}
-              className="inline-flex min-h-10 items-center px-1.5 font-mono text-11 sm:min-h-11 sm:px-2 sm:text-12 text-chalk-3 underline-sweep hover:text-chalk"
+              className="inline-flex min-h-10 items-center px-1.5 font-mono text-12 sm:min-h-11 sm:px-2 text-chalk-3 underline-sweep hover:text-chalk"
             >
               Personnaliser
             </button>
