@@ -46,7 +46,7 @@ function faceRules() {
   return [...new Set(rules)].join("\n");
 }
 
-const TILE = readFileSync(path.join(ROOT, "public", "favicon.svg"), "utf8");
+const MARK = readFileSync(path.join(ROOT, "public", "favicon.svg"), "utf8");
 
 const html = `<!doctype html>
 <html lang="fr">
@@ -60,8 +60,8 @@ const html = `<!doctype html>
     padding: 60px 68px; background: #0D0E10; color: #F4F4F5;
     font-family: "Archivo", system-ui, sans-serif;
   }
-  .brand { display: flex; align-items: center; gap: 18px; }
-  .brand svg { width: 72px; height: 72px; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand svg { width: 64px; height: 64px; }
   .brand b, h1, .tag { font-family: "Archivo", system-ui, sans-serif; font-weight: 800; font-stretch: 116%; letter-spacing: -.035em; }
   .brand b { font-size: 46px; }
   h1 { margin-top: 74px; font-size: 92px; line-height: .98; }
@@ -70,7 +70,7 @@ const html = `<!doctype html>
 </style>
 </head>
 <body>
-  <div class="brand">${TILE}<b>devnet</b></div>
+  <div class="brand">${MARK}<b>devnet</b></div>
   <h1>Publie, apprends,<br />construis à plusieurs.</h1>
   <p>Le réseau des développeurs africains : publications, projets, salons et code qui s’exécute.</p>
   <span class="tag" style="background:#7DD3FC;color:#04222F;right:70px;top:70px;transform:rotate(5deg)">ça compile</span>
@@ -88,6 +88,8 @@ async function main() {
     const page = await browser.newPage({
       viewport: { width: 1200, height: 630 },
       deviceScaleFactor: 1,
+      // La carte est noire : la marque y prend sa couleur claire.
+      colorScheme: "dark",
     });
     await page.setContent(html, { waitUntil: "load" });
     // Les polices locales doivent être prêtes avant la capture : sans cette

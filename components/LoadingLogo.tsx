@@ -1,8 +1,7 @@
 import { Logo } from "@/components/Logo";
 
 /**
- * Le chargement montre la marque : la tuile respire et la flamme tourne
- * autour. En mouvement réduit, elle reste posée.
+ * Le chargement montre la marque : le signe respire. En mouvement réduit, elle reste posée.
  */
 export function LoadingLogo({
   size = "md",

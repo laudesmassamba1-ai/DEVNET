@@ -52,7 +52,7 @@ export default function SetupPage() {
        `section` nommées plutôt que dix régions sans étiquette. */
     <main className="mx-auto min-h-dvh max-w-[520px] px-(--gutter) py-8">
       <header className="mb-7 flex items-center gap-3">
-        <Logo size={38} className="rounded-(--radius-card) ring-2 ring-signal" />
+        <Logo size={38} />
         <div>
           <h1 className="font-display text-26 font-bold tracking-[-0.03em]">
             État du backend

@@ -164,17 +164,17 @@ async function main() {
   checkSource("scripts/pwa/generate-assets.mjs", [
     'bg: "#0D0E10"',
     '"brand-mark.json"',
-    "MARK_MONO",
+    "mono: true",
   ]);
   const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
   /* Un seul tracé pour l'application et ses icônes : le fichier produit doit
      contenir celui que `components/Logo.tsx` dessine. */
-  const mark = JSON.parse(read("lib/brand-mark.json")) as { body: string; colors: Record<string, string> };
+  const mark = JSON.parse(read("lib/brand-mark.json")) as { body: string };
   check("logo : l'application lit le tracé partagé", read("components/Logo.tsx").includes("@/lib/brand-mark.json"));
   check(
     "logo : les icônes servies portent le même tracé",
     ["public/favicon.svg", "public/logo.svg", "public/icons/app-icon.svg", "public/icons/app-icon-maskable.svg"].every((file) =>
-      read(file).includes(mark.body) && read(file).includes(mark.colors.tile),
+      read(file).includes(mark.body),
     ),
   );
 

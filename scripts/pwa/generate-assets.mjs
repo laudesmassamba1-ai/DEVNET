@@ -25,71 +25,46 @@ const PUBLIC_DIR = path.join(ROOT, "public");
 const ICONS_DIR = path.join(PUBLIC_DIR, "icons");
 const SPLASH_DIR = path.join(PUBLIC_DIR, "splash");
 
-/** Le « dn » en okapi, sur sa grille de 96, partagé avec `components/Logo.tsx`. */
+/** Un « D » en flèche, sur sa grille de 96, partagé avec `components/Logo.tsx`. */
 const MARK_DATA = JSON.parse(readFileSync(path.join(ROOT, "lib", "brand-mark.json"), "utf8"));
-const COLORS = { bg: "#0D0E10", signal: MARK_DATA.colors.tile };
+const COLORS = { bg: "#0D0E10", ...MARK_DATA.colors };
 
-/** Le signe, ramené à une grille de 48. */
-const mark = (scale, body, details) => `
-  <g transform="translate(24 24) scale(${scale / 2}) translate(-46.25 -47.25)">
-    ${body}
-    ${details}
-  </g>`;
-const circle = `<circle cx="${MARK_DATA.eye.cx}" cy="${MARK_DATA.eye.cy}" r="${MARK_DATA.eye.r}" />`;
-const MARK = mark(
-  0.94,
-  `<path fill="${MARK_DATA.colors.ink}" d="${MARK_DATA.body}" />`,
-  `<g fill="${MARK_DATA.colors.cream}">${circle}<path d="${MARK_DATA.stripes}" /></g>`,
-);
+/** Le signe nu, dans la couleur demandée. */
+const mark = (color) => `<path fill="${color}" fill-rule="evenodd" d="${MARK_DATA.body}" />`;
+
+/** Pose le signe au centre d'une surface ; `side` est le côté de sa grille. */
+function centered(width, height, side, body) {
+  const x = ((width - side) / 2).toFixed(2);
+  const y = ((height - side) / 2).toFixed(2);
+  return `<g transform="translate(${x} ${y}) scale(${(side / MARK_DATA.box).toFixed(4)})">${body}</g>`;
+}
 
 /**
- * Même signe en monochrome, pour les contextes qui teintent eux-mêmes
- * l'icône (badge Android, barre d'état) : l'œil et les rayures y sont des
- * trous, pour rester lisibles sans deuxième couleur.
+ * L'icône installée. iOS et Android exigent un fond plein : c'est celui de
+ * l'écran de démarrage, pour qu'aucun cadre ne s'y dessine. `coverage` est la
+ * part du côté occupée par la grille, plus petite pour une icône maskable,
+ * dont le bord peut être rogné.
  */
-const MARK_MONO = mark(
-  1.1,
-  `<mask id="trous" maskUnits="userSpaceOnUse" x="0" y="0" width="96" height="96"><rect width="96" height="96" fill="#fff" /><g fill="#000">${circle}<path d="${MARK_DATA.stripes}" /></g></mask>`,
-  `<path fill="#FFFFFF" mask="url(#trous)" d="${MARK_DATA.body}" />`,
-);
-
-/** La tuile complète, coins arrondis : favicon, logo, écran de démarrage. */
-const TILE = `<rect width="48" height="48" rx="12.5" fill="${COLORS.signal}" />${MARK}`;
-
-/**
- * Un carré plein : le mark est centré, jamais collé au bord. `coverage` est
- * la part du côté occupée par le dessin — 1,02 pour une icône classique,
- * 0,7 pour une icône maskable, dont le bord peut être rogné.
- */
-function iconSvg({ coverage = 1.02, background = COLORS.signal, mono = false } = {}) {
-  const scale = (512 * coverage) / 48;
-  const offset = (512 - 48 * scale) / 2;
+function iconSvg({ coverage = 0.68, background = COLORS.bg, mono = false } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   ${background ? `<rect width="512" height="512" fill="${background}" />` : ""}
-  <g transform="translate(${offset.toFixed(3)} ${offset.toFixed(3)}) scale(${scale.toFixed(4)})">
-    ${mono ? MARK_MONO : MARK}
-  </g>
+  ${centered(512, 512, 512 * coverage, mark(mono ? "#FFFFFF" : COLORS.cream))}
 </svg>`;
 }
 
-/** Le favicon et le logo détouré : la tuile, coins arrondis. */
-function tileSvg() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="DevNet">
-  ${TILE}
+/** La marque sans fond. Sa couleur suit le thème, clair ou sombre, du navigateur. */
+function bareSvg() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="DevNet">
+  <style>.s{fill:${COLORS.ink}}@media (prefers-color-scheme:dark){.s{fill:${COLORS.cream}}}</style>
+  <path class="s" fill-rule="evenodd" d="${MARK_DATA.body}" />
 </svg>`;
 }
 
-/** Écran de démarrage iOS : fond plein, mark centré, rien d'autre. */
+/** Écran de démarrage iOS : fond plein, marque centrée, rien d'autre. */
 function splashSvg(width, height) {
-  const side = Math.round(Math.min(width, height) * 0.26);
-  const scale = side / 48;
-  const x = (width - side) / 2;
-  const y = (height - side) / 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <rect width="${width}" height="${height}" fill="${COLORS.bg}" />
-  <g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(4)})">
-    ${TILE}
-  </g>
+  ${centered(width, height, Math.min(width, height) * 0.24, mark(COLORS.cream))}
 </svg>`;
 }
 
@@ -136,8 +111,8 @@ async function main() {
   await mkdir(SPLASH_DIR, { recursive: true });
 
   const icon = iconSvg();
-  const maskable = iconSvg({ coverage: 0.7 });
-  const mono = iconSvg({ background: null, mono: true, coverage: 0.86 });
+  const maskable = iconSvg({ coverage: 0.52 });
+  const mono = iconSvg({ background: null, mono: true, coverage: 0.7 });
 
   // La source SVG est servie : elle reste nette à toutes les tailles et
   // documente le dessin pour qui veut le reprendre.
@@ -145,9 +120,9 @@ async function main() {
   await writeFile(path.join(ICONS_DIR, "app-icon-maskable.svg"), maskable);
   await writeFile(path.join(ICONS_DIR, "app-icon-monochrome.svg"), mono);
   // `logo.svg` est la marque détourée pour les usages hors application
-  // (partages, documents) ; le favicon reprend la même tuile.
-  await writeFile(path.join(PUBLIC_DIR, "logo.svg"), tileSvg());
-  await writeFile(path.join(PUBLIC_DIR, "favicon.svg"), tileSvg());
+  // (partages, documents) ; le favicon reprend le même signe.
+  await writeFile(path.join(PUBLIC_DIR, "logo.svg"), bareSvg());
+  await writeFile(path.join(PUBLIC_DIR, "favicon.svg"), bareSvg());
 
   for (const size of ICON_SIZES) {
     await render(icon, size, size, path.join(ICONS_DIR, `icon-${size}.png`));

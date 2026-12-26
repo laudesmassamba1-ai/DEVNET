@@ -1056,7 +1056,7 @@ quadrantChart
 | **Agenda** : tâches privées liées à un projet ou un dépôt, directs programmés, lancement depuis l'agenda | ✅ exécuté à deux comptes |
 | **100 stickers** (`scripts/stickers/build.py`) et créateur ; les anciens sont retirés | ✅ |
 | **Profil** : un seul en-tête et les mêmes cartes que le fil (`components/profile/`) | ✅ |
-| **Logo** : tracé unique `lib/brand-mark.json`, icônes régénérées | ✅ |
+| **Logo** : un « D » plein taillé en flèche, `>` en creux, une couleur, sans cadre ; tracé unique `lib/brand-mark.json`, icônes régénérées | ✅ |
 | **Migrations 112, 113 et 114** : à passer en production avant de déployer | ⚠️ non appliquées |
 | **Changer un vote de sens** (▲ ⇄ ▼) : règle de modification ajoutée (**114**), et l'app tient aussi sans elle | ✅ exécuté sur une base jetable, avec et sans la migration |
 | **Rail droit unifié** — `FlammeRail` charge lui-même `tags` / `suggestions` / `lives` quand les props sont absentes | ✅ codé, `tsc --noEmit` propre |

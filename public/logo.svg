@@ -1,7 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="DevNet">
-  <rect width="48" height="48" rx="12.5" fill="#FF7A45" />
-  <g transform="translate(24 24) scale(0.47) translate(-46.25 -47.25)">
-    <path fill="#241007" d="M46 12c5.500 0 8.500 4 8.500 9.500V30H60c13.500 0 23 9.500 23 23v25.500a4 4 0 0 1-4 4h-6.500a4 4 0 0 1-4-4V58a7 7 0 0 0-14 0v20.500a4 4 0 0 1-4 4H44a4 4 0 0 1-4-4v-7.900A21.500 21.500 0 1 1 38.500 30V20.500C38.500 15 41 12 46 12Z" />
-    <g fill="#FFF6EA"><circle cx="31" cy="49.5" r="6.5" /><path d="M68.500 60h14.500v4h-14.500zM68.500 68.500h14.500v4h-14.500z" /></g>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="DevNet">
+  <style>.s{fill:#1B1210}@media (prefers-color-scheme:dark){.s{fill:#FFF6EA}}</style>
+  <path class="s" fill-rule="evenodd" d="M14 12h42l28 36-28 36H14zM32 28l15.500 20L32 68h15l15.500-20L47 28z" />
 </svg>
