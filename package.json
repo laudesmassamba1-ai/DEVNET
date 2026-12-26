@@ -24,6 +24,7 @@
     "test:rest-gateway": "tsx scripts/test-rest-gateway.ts",
     "test:auth-postgres": "tsx scripts/test-auth-postgres.ts",
     "test:auth-oauth": "tsx scripts/test-auth-oauth.ts",
+    "test:enflesh": "tsx scripts/test-enflesh.ts",
     "test:events": "tsx scripts/test-events.ts",
     "test:pwa": "tsx scripts/test-pwa.ts",
     "test:db": "npm run test:db-rls && npm run test:auth-postgres && npm run test:rest-gateway",

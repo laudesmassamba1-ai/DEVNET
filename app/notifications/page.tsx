@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CSSProperties } from "react";
 import { AppShell } from "@/components/AppShell";
@@ -9,6 +9,7 @@ import { waitForExit } from "@/components/Motion";
 import { useToast } from "@/components/Toast";
 import { useSession } from "@/hooks/useSession";
 import { FxIcon, type FxIconName } from "@/components/flamme/FxIcon";
+import { SlideMark } from "@/components/flamme/SlideMark";
 import { timeAgo } from "@/lib/utils";
 import { NOTIFICATION_KINDS, KIND_LABEL, notificationPhrase, unreadIds } from "@/lib/notify";
 import {
@@ -25,6 +26,8 @@ import {
 import { markChallengeAlertSeen } from "@/lib/challengeAlert";
 import { cachedQuery, invalidateCache } from "@/lib/queryCache";
 import type { NotificationGroup, NotificationKindKey } from "@/lib/notify";
+import { HouseArt } from "@/components/flamme/HouseArt";
+import { ListSkeleton } from "@/components/Skeleton";
 
 /**
  * Le centre de notifications — habillé par la maquette validée
@@ -50,15 +53,22 @@ const KIND_FX: Record<NotificationKindKey, FxIconName> = {
 
 /** La pastille posée sur l'avatar, couleur par type (jetons de la maquette). */
 const KIND_TINT: Record<NotificationKindKey, { bg: string; fg: string }> = {
-  challenge: { bg: "var(--asoft)", fg: "var(--atx)" },
-  like: { bg: "var(--p)", fg: "var(--onp)" },
-  follow: { bg: "var(--p)", fg: "var(--onp)" },
-  mention: { bg: "var(--a)", fg: "var(--av-3-fg)" },
-  comment: { bg: "var(--a)", fg: "var(--av-3-fg)" },
-  message: { bg: "var(--a)", fg: "var(--av-3-fg)" },
+  challenge: { bg: "var(--av-4)", fg: "var(--av-4-fg)" },
+  like: { bg: "var(--av-3)", fg: "var(--av-3-fg)" },
+  follow: { bg: "var(--av-2)", fg: "var(--av-2-fg)" },
+  mention: { bg: "var(--av-6)", fg: "var(--av-6-fg)" },
+  comment: { bg: "var(--av-1)", fg: "var(--av-1-fg)" },
+  message: { bg: "var(--av-5)", fg: "var(--av-5-fg)" },
   moderation: { bg: "var(--c)", fg: "var(--av-3-fg)" },
   appeal: { bg: "var(--c)", fg: "var(--av-3-fg)" },
 };
+
+/** Le jour d'une notification, en trois paquets : ce qui est neuf d'abord. */
+function dayBucket(iso: string): string {
+  const day = (at: Date) => new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
+  const days = Math.round((day(new Date()) - day(new Date(iso))) / 86_400_000);
+  return days <= 0 ? "Aujourd'hui" : days < 7 ? "Cette semaine" : "Plus tôt";
+}
 
 /**
  * Le titre d'un filtre vide.
@@ -275,6 +285,7 @@ export default function NotificationsPage() {
           data-overflow-ok
           style={{ paddingTop: 2 }}
         >
+          <SlideMark on={filter} />
           {(
             [["all", "Tout"], ...NOTIFICATION_KINDS.map((k) => [k, KIND_LABEL[k]])] as [
               Filter,
@@ -303,20 +314,18 @@ export default function NotificationsPage() {
           })}
         </div>
 
-        {page === null && (
-          <p className="meta" style={{ padding: "24px 16px" }}>
-            Lecture des notifications…
-          </p>
-        )}
+        {page === null && <ListSkeleton rows={5} label="Lecture des notifications" />}
 
         {emptyAll && (
-          <p className="meta" style={{ padding: "24px 16px" }}>
-            {filter === "all" ? "Rien à signaler." : EMPTY_TITLE[filter]}
-            {filter === "challenge" ? " Le tirage change à minuit." : ""}
-          </p>
+          <div className="dn-empty" role="status" key={filter}>
+            <HouseArt file="canard-dodo" />
+            <b>{filter === "all" ? "Rien à signaler" : EMPTY_TITLE[filter]}</b>
+            <p>{filter === "challenge" ? "Le tirage change à minuit." : "Ce qui te concerne apparaîtra ici."}</p>
+          </div>
         )}
 
-        {page?.groups.map((group) => {
+        <div className="nt-list casc" key={filter}>
+        {page?.groups.map((group, index) => {
           const latest = group.latest;
           const actor = latest.actor;
           const name = actor?.prenom ?? "Un compte supprimé";
@@ -325,16 +334,13 @@ export default function NotificationsPage() {
           const tint = KIND_TINT[group.kind];
           const isLeaving = leaving.has(group.key);
 
+          const bucket = dayBucket(latest.created_at);
+          const opens = index === 0 || dayBucket(page.groups[index - 1].latest.created_at) !== bucket;
+
           return (
-            <div
-              key={group.key}
-              className={`nt${unreadGroup ? " unread" : ""}`}
-              style={
-                isLeaving
-                  ? { opacity: 0.35, transform: "translateX(8px)", transition: "opacity var(--d-fast), transform var(--d-fast)" }
-                  : undefined
-              }
-            >
+            <Fragment key={group.key}>
+            {opens ? <h2 className="disp nt-day">{bucket}</h2> : null}
+            <div className={`nt${unreadGroup ? " unread" : ""}${isLeaving ? " nt--leaving" : ""}`}>
               <button
                 type="button"
                 className="nt-main"
@@ -343,7 +349,7 @@ export default function NotificationsPage() {
                 {group.kind === "challenge" ? (
                   <span
                     className="av"
-                    style={{ "--s": "44px", "--bgc": "var(--av-3)", "--fgc": "var(--av-3-fg)" } as CSSProperties}
+                    style={{ "--s": "48px", "--bgc": "var(--av-3)", "--fgc": "var(--av-3-fg)" } as CSSProperties}
                     aria-hidden="true"
                   >
                     <FxIcon name="zap" size={20} />
@@ -354,11 +360,11 @@ export default function NotificationsPage() {
                     handle={actor?.pseudo}
                     src={actor?.avatar_url}
                     color={actor?.avatar_color}
-                    px={44}
+                    px={48}
                   />
                 )}
                 <span className="ni" style={{ background: tint.bg, color: tint.fg }} aria-hidden="true">
-                  <FxIcon name={KIND_FX[group.kind]} size={12} />
+                  <FxIcon name={KIND_FX[group.kind]} size={13} />
                 </span>
                 <span className="mid">
                   {group.kind === "challenge" ? (
@@ -397,8 +403,10 @@ export default function NotificationsPage() {
                 <FxIcon name="x" size={16} />
               </button>
             </div>
+            </Fragment>
           );
         })}
+        </div>
 
         {page?.more && (
           <div style={{ display: "flex", justifyContent: "center", padding: "12px 16px" }}>

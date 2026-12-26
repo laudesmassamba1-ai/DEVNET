@@ -161,7 +161,8 @@ export function MessageExtras({
         onClick={() => setActionsOpen((open) => !open)}
         aria-label="Actions du message"
         aria-expanded={actionsOpen}
-        className="message-actions__toggle mo-press"
+        data-side={align}
+        className="message-actions__toggle"
       >
         <Icon name="dots" size={16} strokeWidth={1.2} />
       </button>

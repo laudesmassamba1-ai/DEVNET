@@ -9,6 +9,7 @@ import { StickerCreator } from "./StickerCreator";
 import { StickerGrid } from "./StickerGrid";
 import type { StickerRowView } from "@/lib/stickers";
 import type { Gif } from "@/lib/gifs";
+import { SlideMark } from "@/components/flamme/SlideMark";
 
 type Tab = "stickers" | "gifs";
 
@@ -49,6 +50,7 @@ export function StickerGifPicker({
         aria-label="Type de média"
         className="stk-tabs mb-3"
       >
+          <SlideMark on={tab} tone="var(--s1)" />
         {(["stickers", "gifs"] as const).map((value) => (
           <button
             key={value}

@@ -91,14 +91,15 @@ test.describe("statuts", () => {
     await composer.getByRole("button", { name: "Publier", exact: true }).click();
     await expect(composer).toHaveCount(0);
 
-    const publie = await page.evaluate((url) => {
+    // Le magasin de démonstration écrit avec un léger différé.
+    const publie = () => page.evaluate((url) => {
       const key = Object.keys(localStorage).find((k) => /^devnet\.demo\.v\d+$/.test(k));
       const data = key ? JSON.parse(localStorage.getItem(key) ?? "null") : null;
       return (data?.stories ?? []).some(
         (story: { media_url?: string }) => story.media_url === url,
       );
     }, gifUrl);
-    expect(publie).toBe(true);
+    await expect.poll(publie).toBe(true);
   });
 
   test("le studio publie une story réservée aux abonnés", async ({ page }) => {

@@ -10,8 +10,9 @@
  *  · sans identité, `is_admin()` est faux ;
  *  · un membre ne peut pas s'auto-vérifier ni se nommer administrateur ;
  *  · un administrateur identifié le peut ;
- *  · une connexion de service (`current_user = session_user`) ou
- *    `service_role` contourne le verrou pour les migrations et le serveur.
+ *  · une connexion de service (`current_user = session_user`) contourne le
+ *    verrou pour les migrations et le serveur ;
+ *  · `service_role` n'a plus aucun droit sur les tables (migration 080).
  */
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
@@ -98,6 +99,12 @@ async function verifyAccountDeletion(client: Client): Promise<void> {
     `insert into public.notifications (recipient_id, actor_id, kind)
      values ($1, $2, 'follow')`,
     [recipientId, actorId],
+  );
+  // L'abonnement tombe en cascade et émet un événement : c'est lui qui
+  // bloquait la suppression avant la migration 115.
+  await client.query(
+    "insert into public.follows (follower_id, followee_id) values ($1, $2)",
+    [actorId, recipientId],
   );
 
   let failure: unknown = null;
@@ -215,12 +222,10 @@ async function main(): Promise<void> {
         return true;
       }),
     );
-    check(
-      "service_role contourne le verrou",
-      await inTransaction(client, async () => {
+    await expectPermissionDenied("service_role n'a plus de droits sur les comptes", () =>
+      inTransaction(client, async () => {
         await client.query("set local role service_role");
         await client.query("update public.users set verified = true where id = $1", [memberId]);
-        return true;
       }),
     );
 
@@ -259,11 +264,16 @@ async function main(): Promise<void> {
       residual[0],
     );
   } finally {
-    await client.query("delete from public.event_outbox where actor = any($1::uuid[])", [ids]);
-    await client.query("delete from public.users where id = any($1::uuid[])", [ids]);
-    await client.query("delete from auth.users where id = any($1::uuid[])", [ids]);
-    await client.end();
-    await closePostgresPool();
+    // Un nettoyage qui échoue ne doit pas laisser la connexion ouverte : le
+    // processus ne se terminait jamais, et le job avec lui.
+    try {
+      await client.query("delete from public.event_outbox where actor = any($1::uuid[])", [ids]);
+      await client.query("delete from public.users where id = any($1::uuid[])", [ids]);
+      await client.query("delete from auth.users where id = any($1::uuid[])", [ids]);
+    } finally {
+      await client.end();
+      await closePostgresPool();
+    }
   }
 
   if (failures.length > 0) {

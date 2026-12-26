@@ -61,7 +61,7 @@ export function CallButtons({
         title={`Appel audio — ${where}`}
         className={base}
       >
-        <Icon name="phone" size={14} />
+        <Icon name="phone" size={20} />
       </button>
       <button
         type="button"
@@ -71,7 +71,7 @@ export function CallButtons({
         title={`Appel vidéo — ${where}`}
         className={base}
       >
-        <Icon name="video" size={14} />
+        <Icon name="video" size={22} />
       </button>
     </>
   );

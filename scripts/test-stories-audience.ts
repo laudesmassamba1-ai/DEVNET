@@ -253,9 +253,13 @@ async function main(): Promise<void> {
       check("la seconde page progresse", secondPage.stories.length > 0, secondPage.stories.length);
     }
   } finally {
-    await cleanup(client);
-    await client.end();
-    await closePostgresPool();
+    // Un nettoyage qui échoue ne doit pas laisser la connexion ouverte.
+    try {
+      await cleanup(client);
+    } finally {
+      await client.end();
+      await closePostgresPool();
+    }
   }
 
   if (failures.length > 0) {

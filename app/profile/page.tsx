@@ -482,9 +482,8 @@ export default function ProfilePage() {
       {sessionLoading || !profile ? (
         failed ? (
           <EmptyState
-            title="Profil illisible"
+            title="Profil illisible" art="serveur-ko"
               surface="activité"
-            icon={<Icon name="flag" size={20} strokeWidth={1.5} />}
             action={
               <PrimaryButton onClick={retry}>Réessayer</PrimaryButton>
             }
@@ -556,7 +555,7 @@ export default function ProfilePage() {
                 onReload={reloadPosts}
                 empty={
                   <EmptyState
-                    title="Rien de publié pour l'instant"
+                    title="Rien de publié pour l'instant" art="cafe-vivant"
                     surface="profil"
                     action={<Link href="/feed" className="btn pri">Aller au fil</Link>}
                   />

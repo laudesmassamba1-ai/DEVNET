@@ -199,6 +199,7 @@ défaut. **Backend** : `existe`, `partiel`, `absent`, `statique`.
 | L8 | Contenu et économie de données | absente | P1 | absent | Membre | Pas de langages d'intérêt, contenu sensible, lecture auto, mode économie de données ou hors-ligne. |
 | L9 | Éditeur de code | absente | P1 | partiel | Membre | Monaco utilise des réglages fixes ; pas de thème, taille, tabulations, ligatures, formateur. |
 | L10 | Intégrations et développeurs | partielle | P1 | partiel | Membre | Liaison GitHub. Pas d'applications autorisées, jetons d'API ni webhooks. |
+| L20 | Progression Shift180 (Enflesh) | planifiée | P1 | absent | Membre | Liaison OAuth 2.1 Enflesh (`/shift180`), résumé de progression 180 jours via `/api/enflesh/**`, jetons hors table, cache 5 min. Aucune clé client OAuth ni secret webhook tant que Enflesh n'a pas délivré le client DevNet. |
 | L11 | Données et consentements | partielle | P1 | partiel | Membre | Export JSON depuis le profil. Pas d'historique de consentement, effacement de recherche, suppression de compte. |
 | L12 | Aide et à propos | partielle | P1 | statique | Membre | Liens vers l'aide et la confidentialité. Pas de contact, bug, nouveautés, licences, version. |
 | L13 | Zone avancée | absente | P2 | absent | Membre | Pas de vidage de cache, diagnostic de connexion ni journaux locaux. |

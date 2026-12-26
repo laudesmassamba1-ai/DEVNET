@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Loading } from "@/components/Avatar";
 import { useToast } from "@/components/Toast";
+import { SlideMark } from "@/components/flamme/SlideMark";
 
 /**
  * Sanctions et recours — le geste qui manquait après un signalement.
@@ -135,6 +136,7 @@ export function AdminSanctions() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-display-m font-semibold">Sanctions et recours</h2>
           <div className="flex gap-1" role="tablist" aria-label="Vue des sanctions">
+          <SlideMark on={tab} />
             {(["sanctions", "appeals"] as const).map((key) => (
               <button
                 key={key}

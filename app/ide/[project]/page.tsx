@@ -608,7 +608,7 @@ export default function IdePage() {
     return (
       <AppShell path="~/ide" immersive>
         <EmptyState
-          title="Projet introuvable"
+          title="Projet introuvable" art="canard-detective"
               surface="éditeur"
           action={
             <button

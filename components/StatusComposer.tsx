@@ -37,6 +37,7 @@ import { useStatusComposer } from "@/lib/use-status-composer";
 import { useOverlayChrome } from "@/lib/use-overlay-chrome";
 import type { Gif } from "@/lib/gifs";
 import type { StoryAudience } from "@/lib/types";
+import { FxIcon } from "@/components/flamme/FxIcon";
 
 type ComposerProps = {
   open: boolean;
@@ -406,56 +407,16 @@ function EditorShell({
       className="status-editor fixed inset-0 z-(--z-modal) flex flex-col"
       style={{ paddingTop: "var(--h-safe-top)", paddingBottom: "var(--h-safe-bottom)" }}
     >
-      <header className="status-bar">
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Fermer l’éditeur"
-          className="status-bar__close"
-        >
-          <Icon name="close" size={18} />
-          <span className="hidden sm:inline">Fermer</span>
+      <header className="st-top">
+        <button type="button" onClick={onClose} aria-label="Fermer l’éditeur" className="st-ib">
+          <FxIcon name="x" size={22} />
         </button>
-
-        <div className="status-bar__title">
-          <span>Nouveau statut</span>
-          <small>Visible 24 h · Audience au choix</small>
-        </div>
-
-        <div className="status-bar__history">
-          <button
-            type="button"
-            aria-label="Annuler"
-            title="Annuler"
-            disabled={!canUndo(history)}
-            onClick={state.undo}
-          >
-            <Icon name="undo" size={17} />
-          </button>
-          <button
-            type="button"
-            aria-label="Rétablir"
-            title="Rétablir"
-            disabled={!canRedo(history)}
-            onClick={state.redo}
-          >
-            <Icon name="redo" size={17} />
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={publish}
-          disabled={busy || !canPublish}
-          // Le libelle reste « Publier » pendant l'envoi : c'est un etat
-          // visuel, pas un autre bouton ; l'attente est dite par aria-busy.
-          aria-label="Publier"
-          aria-busy={busy || undefined}
-          title={canPublish ? undefined : "Ajoute un texte, une photo ou un GIF"}
-          className={`status-bar__publish ${canPublish ? "is-ready" : ""}`}
-        >
-          {busy ? <Icon name="refresh" size={16} /> : <Icon name="send" size={15} />}
-          <span>{busy ? "Envoi" : "Publier"}</span>
+        <h2 className="disp">Nouveau statut</h2>
+        <button type="button" className="st-ib" aria-label="Annuler" title="Annuler" disabled={!canUndo(history)} onClick={state.undo}>
+          <Icon name="undo" size={19} />
+        </button>
+        <button type="button" className="st-ib" aria-label="Rétablir" title="Rétablir" disabled={!canRedo(history)} onClick={state.redo}>
+          <Icon name="undo" size={19} className="st-redo" />
         </button>
       </header>
 
@@ -506,7 +467,7 @@ function EditorShell({
       </div>
 
       {error ? (
-        <p role="alert" className="px-4 pb-1 text-center text-sm text-danger">
+        <p role="alert" className="st-alert">
           {error}
         </p>
       ) : null}
@@ -542,8 +503,8 @@ function EditorShell({
       />
 
       {linkOpen ? (
-        <div className="status-linkbar">
-          <Icon name="link" size={15} className="shrink-0 text-chalk-3" />
+        <div className="st-link">
+          <FxIcon name="link" size={19} />
           <input
             value={link}
             onChange={(event) => setLink(event.target.value.slice(0, 2048))}
@@ -555,15 +516,9 @@ function EditorShell({
             placeholder="https://exemple.com"
             inputMode="url"
             autoComplete="url"
-            className="status-linkbar__input"
           />
-          <button
-            type="button"
-            onClick={() => setLinkOpen(false)}
-            aria-label="Fermer le champ lien"
-            className="status-linkbar__close"
-          >
-            <Icon name="check" size={15} />
+          <button type="button" onClick={() => setLinkOpen(false)} aria-label="Fermer le champ lien" className="st-ib">
+            <FxIcon name="check" size={20} />
           </button>
         </div>
       ) : null}
@@ -610,7 +565,21 @@ function EditorShell({
           setCropperOpen(true);
         }}
         hasVideo={isVideo}
-      />
+      >
+        <button
+          type="button"
+          onClick={publish}
+          disabled={busy || !canPublish}
+          // Le libellé accessible reste « Publier » pendant l'envoi : c'est un
+          // état, pas un autre bouton ; l'attente est dite par aria-busy.
+          aria-label="Publier"
+          aria-busy={busy || undefined}
+          title={canPublish ? undefined : "Ajoute un texte, une photo ou un GIF"}
+          className="btn pri st-go"
+        >
+          {busy ? "Envoi…" : "Publier"}
+        </button>
+      </StatusComposerFooter>
       </div>
 
       {source?.file ? (

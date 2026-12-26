@@ -5,6 +5,7 @@ import { LoadingLogo } from "./LoadingLogo";
 
 import { toneFor } from "@/lib/ui/tone";
 import { initials } from "@/lib/utils";
+import { HouseArt } from "@/components/flamme/HouseArt";
 
 const SIZE = {
   /** Pastille de présence (liste d'édition, fil d'équipe). */
@@ -106,22 +107,23 @@ export function Loading({ label = "Chargement" }: { label?: string }) {
 export function EmptyState({
   title,
   hint,
-  icon,
+  art = "canard-ecoute",
   action,
   surface,
 }: {
   title: string;
   hint?: string;
+  /** Pour mémoire : le personnage a remplacé l'icône encadrée. */
   icon?: React.ReactNode;
+  /** L'habitant de la maison qui tient l'écran (`public/stickers`). */
+  art?: string;
   action?: React.ReactNode;
   /** De quoi cette surface est vide, quand le titre ne le dit pas. */
   surface?: string;
 }) {
   return (
     <div className="dn-empty" role="status">
-      <span className="dn-empty__art" aria-hidden="true">
-        {icon ?? <Icon name="sticker" size={32} />}
-      </span>
+      <HouseArt file={art} />
       <b>{title}</b>
       {(hint ?? surface) && <p>{hint ?? surface}</p>}
       {action && <div className="dn-empty__act">{action}</div>}

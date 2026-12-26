@@ -10,6 +10,7 @@ import { NewEventSheet, type EventPreset } from "@/components/agenda/NewEventShe
 import { LiveSheet } from "@/components/live/LiveSheet";
 import { EVENT_KINDS } from "@/components/agenda/kinds";
 import { FxIcon } from "@/components/flamme/FxIcon";
+import { SlideMark } from "@/components/flamme/SlideMark";
 import { useSession } from "@/hooks/useSession";
 import { cancelEvent, dayKey, fetchAgenda, linkLive, setDone, setGoing } from "@/lib/events";
 import { fetchLives, startLive } from "@/lib/lives";
@@ -190,6 +191,7 @@ export default function AgendaPage() {
     >
       <div className="ev">
         <div className="ev-days" data-overflow-ok role="group" aria-label="Choisir un jour">
+          <SlideMark on={day} />
           {days.map((d) => {
             const key = dayKey(d);
             return (
@@ -219,6 +221,7 @@ export default function AgendaPage() {
             <FxIcon name="chev" size={20} />
           </button>
           <div className="ev-chips" data-overflow-ok role="group" aria-label="Filtrer">
+            <SlideMark on={filter} />
             {chips.map((c) => (
               <button key={c.id} type="button" aria-pressed={filter === c.id} onClick={() => setFilter(c.id)}>
                 {c.icon ? (

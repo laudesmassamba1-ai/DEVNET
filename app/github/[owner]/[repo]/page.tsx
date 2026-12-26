@@ -38,6 +38,7 @@ import type {
   GithubTreeEntry,
 } from "@/lib/types";
 import { timeAgo } from "@/lib/utils";
+import { SlideMark } from "@/components/flamme/SlideMark";
 
 type Tab = "code" | "commits" | "branches";
 
@@ -145,9 +146,8 @@ export default function GithubRepoPage() {
       <AppShell title={repo || "Dépôt"} path={`~/github/${owner}/${repo}`}>
         <div className="px-(--gutter) pt-8">
           <EmptyState
-            title="Dépôt indisponible"
+            title="Dépôt indisponible" art="serveur-ko"
             hint={GITHUB_ERROR_TEXT[error]}
-            icon={<Icon name="lock" size={20} />}
             action={
               <Link
                 href="/github"
@@ -261,6 +261,7 @@ export default function GithubRepoPage() {
         </div>
 
         <div role="tablist" className="mb-3 flex gap-1 border-b border-line-3">
+          <SlideMark on={tab} line={3} />
           {(
             [
               ["code", "Code"],
@@ -381,7 +382,7 @@ export default function GithubRepoPage() {
             {commits === null ? (
               <Loading label="Lecture des commits" />
             ) : commits.length === 0 ? (
-              <EmptyState title="Aucun commit" icon={<Icon name="hash" size={20} />} />
+              <EmptyState title="Aucun commit" art="disquette" />
             ) : (
               <ul className="flex flex-col gap-2">
                 {commits.map((c) => (
@@ -411,7 +412,7 @@ export default function GithubRepoPage() {
             {!branches ? (
               <Loading label="Lecture des branches" />
             ) : branches.length === 0 ? (
-              <EmptyState title="Aucune branche" icon={<Icon name="branch" size={20} />} />
+              <EmptyState title="Aucune branche" art="branche" />
             ) : (
               <ul className="flex flex-col gap-1.5">
                 {branches.map((b) => (

@@ -860,7 +860,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                 créer le premier canal à la place. */}
             {channels !== null && ordered.length === 0 && (
               <EmptyState
-                title="Aucun canal dans ce groupe"
+                title="Aucun canal dans ce groupe" art="canard-coin"
               surface="canal"
                 action={
                   <PrimaryButton icon="plus" onClick={() => setOpenNew(true)}>
@@ -924,7 +924,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                   className={`${mine ? "mo-msg-in" : "mo-msg-in-alt"} group/message flex items-start gap-2.5 ${mine ? "flex-row-reverse" : ""}`}
                 >
                   {!mine && <Avatar name={m.author_name} color={m.author_color} px={36} />}
-                  <div className={`flex max-w-[78%] flex-col gap-0.5 ${mine ? "items-end" : ""}`}>
+                  <div className={`relative flex max-w-[78%] flex-col gap-0.5 ${mine ? "items-end" : ""}`}>
                     {!mine && (
                       <span className="pl-0.5 text-12 font-bold text-chalk-3">
                         {m.author_name}
@@ -1087,10 +1087,10 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                     onGif={(gif) => void send({ kind: "gif", gif })}
                     onSticker={(sticker) => void send({ kind: "sticker", stickerId: sticker.id })}
                     onMedia={attachMedia}
-                    onVoice={attachVoice}
                   />
                 </>
               }
+              onVoice={active && !editingMessage && !uploadingMedia ? attachVoice : undefined}
               onTyping={notifyTyping}
               sending={sending}
               disabled={!active}

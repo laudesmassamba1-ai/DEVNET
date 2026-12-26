@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FxIcon } from "@/components/flamme/FxIcon";
 import { useToast } from "@/components/Toast";
 import { isFollowing, toggleFollow } from "@/lib/social";
 
@@ -64,14 +65,15 @@ export function FxFollow({
       disabled={busy}
       aria-pressed={Boolean(following)}
       aria-label={following ? `Ne plus suivre ${pseudo}` : `Suivre @${pseudo}`}
-      className={`btn ${following ? "soft" : "pri"}`}
+      className={`btn fw ${following ? "soft" : "pri"}`}
       style={
         big
           ? { flex: 1 }
           : { height: 34, padding: "0 14px", fontSize: 13, flex: "none" }
       }
     >
-      {label ?? (following ? "Suivi" : "Suivre")}
+      {following && !label ? <FxIcon name="check" size={15} /> : null}
+      <span key={following ? "on" : "off"}>{label ?? (following ? "Suivi" : "Suivre")}</span>
     </button>
   );
 }

@@ -27,6 +27,7 @@ import {
 } from "@/lib/communities";
 import type { Community, CommunityRole } from "@/lib/types";
 import { MemberRow, SettingsSheet } from "@/components/communities/CommunityAdmin";
+import { SlideMark } from "@/components/flamme/SlideMark";
 
 export default function CommunityPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
@@ -285,8 +286,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
     return (
       <AppShell title="Communauté" path="~/communautés">
         <EmptyState
-          icon={<Icon name="lock" size={20} strokeWidth={1.5} />}
-          title="Communauté introuvable"
+          title="Communauté introuvable" art="canard-detective"
           action={<PrimaryButton icon="grid" onClick={() => router.push("/communities")}>Voir les communautés</PrimaryButton>}
         />
       </AppShell>
@@ -423,6 +423,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
             }}
           >
             <div className="chips" role="group" aria-label="Trier les discussions">
+          <SlideMark on={sortMode} />
               {([
                 ["new", "Récentes"],
                 ["top", "Populaires"],

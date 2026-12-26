@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Icon } from "./Icon";
+import { FxIcon } from "@/components/flamme/FxIcon";
+import { MorphIcon } from "@/components/flamme/MorphIcon";
+import { VoiceBar } from "@/components/voice/VoiceBar";
+import type { RecordedNote } from "@/lib/voice/note";
 
 /**
  * Le composeur de message — privé et groupe.
@@ -37,6 +40,7 @@ export function ChatComposer({
   code,
   onToggleCode,
   attachments,
+  onVoice,
   resetKey,
 }: {
   id: string;
@@ -61,12 +65,15 @@ export function ChatComposer({
    * de confirmation : c'est le geste d'une messagerie, pas d'un e-mail.
    */
   attachments?: React.ReactNode;
+  /** Note vocale : présent, le bouton rond est un micro tant que le champ est vide. */
+  onVoice?: (note: RecordedNote) => void;
   /** Change de valeur pour vider le brouillon local après un envoi ou un
    *  changement de fil, sans re-rendre tout l’écran à chaque touche. */
   resetKey?: string | number;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState(value);
+  const [speaking, setSpeaking] = useState(false);
   const lastValue = useRef(value);
   const valueRef = useRef(value);
 
@@ -106,8 +113,23 @@ export function ChatComposer({
     el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
   }, [draft]);
 
+  const empty = draft.trim().length === 0;
+  const talk = Boolean(onVoice) && empty;
+
+  if (speaking && onVoice) {
+    return (
+      <VoiceBar
+        onClose={() => setSpeaking(false)}
+        onSend={(note) => {
+          setSpeaking(false);
+          onVoice(note);
+        }}
+      />
+    );
+  }
+
   return (
-    <div className="chat-composer-row">
+    <div className="chat-composer-row" data-writing={!empty}>
       {/* Le sélecteur d'emojis a été retiré : aucune icône colorée ne
           correspond — les réactions du projet sont des glyphes du jeu
           d'icônes, pas des émoticônes. Le champ n'a rien perdu : la
@@ -139,7 +161,7 @@ export function ChatComposer({
             placeholder:text-chalk-4 disabled:opacity-50"
         />
 
-        {onToggleCode && (
+        {onToggleCode && (!empty || code) && (
           <button
             type="button"
             onClick={onToggleCode}
@@ -149,23 +171,22 @@ export function ChatComposer({
             className="chat-composer-code mo-press"
             data-active={code ? "true" : "false"}
           >
-            <Icon name="code" size={16} strokeWidth={2} />
+            <FxIcon name="code" size={20} />
           </button>
         )}
       </div>
 
       <button
         type="button"
-        onClick={onSend}
-        disabled={sending || disabled || draft.trim().length === 0}
-        aria-label="Envoyer"
-        className="chat-composer-send mo-press"
+        onClick={() => (talk ? setSpeaking(true) : onSend())}
+        disabled={sending || disabled || (empty && !talk)}
+        aria-label={talk ? "Enregistrer une note vocale" : "Envoyer"}
+        aria-busy={sending || undefined}
+        className="chat-composer-send"
+        data-talk={talk}
       >
-        {/* La flèche décolle quand l'envoi part : le geste du clic a sa
-            réponse dans le glyphe, avant même que la bulle n'arrive. */}
-        <span className={sending ? "mo-launch" : "inline-flex"}>
-          <Icon name="send" size={18} strokeWidth={2} />
-        </span>
+        {/* Un seul bouton : au premier mot, le micro devient la flèche. */}
+        <MorphIcon name={talk ? "mic" : "send"} size={22} />
       </button>
     </div>
   );

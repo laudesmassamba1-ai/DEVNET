@@ -20,6 +20,7 @@ import { SessionProvider } from "@/hooks/useSession";
 import { TelemetryProvider } from "@/components/TelemetryProvider";
 import { ToastProvider } from "@/components/Toast";
 import { TourProvider } from "@/components/TourProvider";
+import { IconMotion } from "@/components/flamme/IconMotion";
 import {
   PWA_ICONS,
   PWA_SHORT_NAME,
@@ -36,6 +37,8 @@ import "./globals.css";
 import "./dn.css";
 import "./dn-site.css";
 import "./dn-plus.css";
+import "./dn-motion.css";
+import "./dn-studio.css";
 // La peau du thème par défaut, `flamme` : formes, flamme et animations.
 import "./flamme.css";
 import "./flamme-ui.css";
@@ -205,6 +208,7 @@ export default function RootLayout({
             <CallProvider>
             <PwaManager>
               <RouteWarmup />
+              <IconMotion />
               <TourProvider>
                 <OfflineBanner />
                 <MaintenanceGate>

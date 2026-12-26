@@ -413,3 +413,30 @@ html.strip-dragging, html.strip-dragging * { cursor: grabbing !important; user-s
 .dn .pfh-acts .dn-btn-group .btn { flex: none; width: auto; }
 .dn .pfh-work { padding: 20px 16px 24px; }
 .dn .xpbar i { background: var(--p); animation: none; }
+
+/* ── Shift180 : 180 jours, un carré chacun ─────────────────────────── */
+.dn .s18 { display: grid; gap: 14px; padding: 4px 16px 40px; }
+.dn .s18-note { padding: 14px 16px; border-radius: 18px; background: var(--raised); color: var(--tx); font-size: 15px; line-height: 1.45; }
+.dn .s18-hero { display: grid; gap: 4px; padding: 22px 20px 20px; border-radius: 28px; background: var(--av-1); color: var(--av-1-fg); }
+.dn .s18-hero h2 { font-size: clamp(30px, 9vw, 46px); font-weight: 800; line-height: 1.02; letter-spacing: -.035em; }
+.dn .s18-hero p { margin-bottom: 18px; font-size: 16px; font-weight: 600; }
+.dn .s18-sk { display: block; width: 46%; height: 44px; margin-bottom: 18px; border-radius: 14px; }
+.dn .s18-grid { display: grid; grid-template-columns: repeat(18, 1fr); gap: clamp(3px, .8vw, 6px); }
+.dn .s18-grid i { aspect-ratio: 1; border-radius: 28%; background: color-mix(in srgb, currentColor 16%, transparent); transition: background .4s ease; }
+.dn .s18-grid i[data-on] { background: currentColor; }
+.dn .s18-grid i[data-now] { background: transparent; box-shadow: inset 0 0 0 2.5px currentColor; }
+.dn .s18-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0; }
+.dn .s18-facts > div { padding: 16px 18px; border-radius: 24px; background: var(--bgc); color: var(--fgc); }
+.dn .s18-facts dt { font-size: 14px; font-weight: 650; }
+.dn .s18-facts dd { margin: 2px 0 0; font-family: var(--font-archivo); font-size: 24px; font-weight: 800; letter-spacing: -.025em; }
+.dn .s18-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; color: var(--tx2); }
+.dn .s18-foot span { flex: 1 0 180px; }
+@media (max-width: 520px) { .dn .s18-foot span { flex-basis: 100%; } .dn .s18-foot .s18-quiet:first-of-type { margin-left: -12px; } }
+.dn .s18-quiet { height: 44px; padding: 0 12px; border-radius: 22px; color: var(--tx2); font-size: 14.5px; font-weight: 700; transition: background .2s ease, color .2s ease; }
+.dn .s18-quiet:hover { background: var(--raised); color: var(--tx); }
+.dn .s18-step { display: grid; justify-items: center; gap: 8px; max-width: 420px; margin: 28px auto 0; text-align: center; }
+.dn .s18-step h2 { margin-top: 8px; font-size: 28px; font-weight: 800; letter-spacing: -.03em; }
+.dn .s18-step p { margin-bottom: 12px; color: var(--tx2); font-size: 16px; line-height: 1.5; }
+.dn .s18-step form { display: flex; gap: 8px; width: 100%; }
+.dn .s18-step input { flex: 1; min-width: 0; height: 50px; padding: 0 18px; border: 0; border-radius: 25px; background: var(--raised); color: var(--tx); font-family: var(--font-mono), monospace; font-size: 16px; }
+.dn .s18-step .btn { height: 50px; padding: 0 20px; border-radius: 25px; }

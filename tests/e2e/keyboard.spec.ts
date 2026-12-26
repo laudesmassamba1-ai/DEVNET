@@ -11,7 +11,10 @@ import { demoSession } from "./session";
 test("fil : chaque arrêt de tabulation porte un focus visible", async ({ page }) => {
   await demoSession(page);
   await page.goto("/feed", { waitUntil: "domcontentloaded" });
-  await page.waitForTimeout(2_500);
+  // La coque, pas un chronomètre : sur une machine lente, la première
+  // tabulation partait avant qu'il y ait un lien à atteindre.
+  await page.getByRole("link", { name: "DevNet, accueil" }).first().waitFor({ timeout: 20_000 });
+  await page.waitForTimeout(500);
 
   const seen: string[] = [];
   for (let i = 0; i < 6; i += 1) {

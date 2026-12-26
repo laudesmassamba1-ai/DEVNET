@@ -20,6 +20,7 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,6 +49,7 @@ jobs:
 
   database:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:18
@@ -71,7 +73,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run db:migrate
+      # Sans `--apply`, la commande ne fait que simuler : la base resterait vide.
+      - run: npm run db:migrate -- --apply
       - run: npm run test:db-migrate
       - run: npm run test:db-rls
       - run: npm run test:stories-postgres

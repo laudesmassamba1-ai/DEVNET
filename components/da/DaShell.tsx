@@ -8,6 +8,10 @@ import { useSession } from "@/hooks/useSession";
 import { fetchUnreadSummary } from "@/lib/notifications";
 import { OPEN_POST_COMPOSER_EVENT } from "@/lib/ui-events";
 
+/** Gardés d'une page à l'autre : la coque est remontée à chaque navigation, et
+ *  les pastilles repassaient par zéro le temps de la relecture. */
+let lastUnread = { total: 0, message: 0 };
+
 export function DaShell({
   title,
   rail,
@@ -43,10 +47,10 @@ export function DaShell({
     }
   }, [router]);
   /** Non-lus réels, une seule requête : la cloche de la barre du haut. */
-  const [unread, setUnread] = useState<{ total: number; message: number }>({
-    total: 0,
-    message: 0,
-  });
+  const [unread, setUnread] = useState(lastUnread);
+  useEffect(() => {
+    lastUnread = unread;
+  }, [unread]);
 
   /* Sur mobile, le clavier logiciel réduit le viewport sans changer la
      mise en page : le dock resterait posé au-dessus des touches. On expose

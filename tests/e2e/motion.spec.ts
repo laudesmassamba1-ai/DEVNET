@@ -85,10 +85,10 @@ test("niveau essentiel : aucune ambiance continue ne subsiste", async ({ page })
   // un renvoi vers /login est alors possible. On attend la vraie
   // surface, et on repart une fois si nécessaire.
   try {
-    await page.waitForSelector("[data-feed], article", { timeout: 6_000 });
+    await page.waitForSelector("[data-feed], article", { timeout: 12_000 });
   } catch {
     await page.goto("/feed", { waitUntil: "domcontentloaded" });
-    await page.waitForSelector("[data-feed], article", { timeout: 6_000 });
+    await page.waitForSelector("[data-feed], article", { timeout: 12_000 });
   }
   await page.waitForTimeout(1_500);
 

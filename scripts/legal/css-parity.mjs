@@ -35,6 +35,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import postcss from "postcss";
+import tailwind from "@tailwindcss/postcss";
 
 const BASELINE = "docs/legal/evidence/css-parity-baseline.json";
 
@@ -233,6 +234,53 @@ function compile() {
   return css;
 }
 
+/**
+ * Ce que la source demande aujourd'hui : la sortie de Tailwind **avant** le
+ * shim, imbrications résolues.
+ *
+ * La référence date d'une feuille plus ancienne. Une règle qu'on a retirée de
+ * `app/*.css` depuis n'est pas une perte du shim : l'accuser faisait échouer
+ * la porte à chaque refonte. On ne lui reproche donc que ce que la source
+ * porte encore.
+ */
+async function sourceTruth() {
+  const { css } = await postcss([tailwind({ optimize: false })]).process(
+    fs.readFileSync("app/globals.css", "utf8"),
+    { from: "app/globals.css" },
+  );
+  const root = postcss.parse(css);
+  const map = new Map();
+  const add = (key, decls) => {
+    if (!map.has(key)) map.set(key, new Set());
+    for (const decl of decls) map.get(key).add(decl);
+  };
+  const properties = (node) =>
+    (node.nodes ?? []).filter((n) => n.type === "decl").map((n) => `${n.prop.toLowerCase()}:${normalizeValue(n.value)}`);
+  const visit = (node, parents) => {
+    for (const child of node.nodes ?? []) {
+      if (child.type === "rule") {
+        const own = child.selectors;
+        const resolved = parents
+          ? parents.flatMap((parent) => own.map((s) => (s.includes("&") ? s.replaceAll("&", parent) : `${parent} ${s}`)))
+          : own;
+        for (const s of resolved) add(normalizeSelector(s), properties(child));
+        visit(child, resolved);
+      } else if (child.type === "atrule") {
+        if (["property", "font-face", "keyframes", "counter-style"].includes(child.name)) {
+          const decls = [];
+          child.walkDecls((d) => decls.push(`${d.prop.toLowerCase()}:${normalizeValue(d.value)}`));
+          add(`@${child.name} ${normalizeValue(child.params)}`, decls);
+        }
+        // Une @media posée dans une règle s'applique à cette règle.
+        if (parents) for (const s of parents) add(normalizeSelector(s), properties(child));
+        visit(child, child.name === "keyframes" ? null : parents);
+      }
+    }
+  };
+  visit(root, null);
+  return map;
+}
+
 /* ── CLI ───────────────────────────────────────────────────────────────── */
 
 const args = process.argv.slice(2);
@@ -271,10 +319,32 @@ if (compareWith !== -1) {
   referenceLabel = `${BASELINE} (${payload.producedWith})`;
 }
 
-const { missingSelectors, lostProperties, valueChanges, addedSelectors } = compare(reference, candidate);
+const compared = compare(reference, candidate);
+const { valueChanges, addedSelectors } = compared;
+const truth = await sourceTruth();
+
+const missingSelectors = compared.missingSelectors.filter((selector) => truth.has(selector));
+const lostProperties = compared.lostProperties
+  .map(({ selector, lost }) => {
+    const asked = new Set([...(truth.get(selector) ?? [])].map((decl) => unprefixed(propertyOf(decl))));
+    return { selector, lost: lost.filter((decl) => asked.has(unprefixed(propertyOf(decl)))) };
+  })
+  .filter(({ lost }) => lost.length > 0);
+
+/*
+ * L'autre sens, plus sévère que la référence : tout ce que la source demande
+ * doit sortir du shim, y compris les règles écrites après la référence.
+ */
+const dropped = [...truth].filter(([selector, decls]) => decls.size > 0 && !candidate.has(selector)).map(([s]) => s);
 
 console.log(`référence : ${referenceLabel}`);
 console.log(`sélecteurs : référence ${reference.size}, production ${candidate.size}`);
+const retired = compared.missingSelectors.length - missingSelectors.length;
+if (retired > 0) console.log(`sélecteurs retirés de la source depuis la référence : ${retired}`);
+if (dropped.length > 0) {
+  console.log(`demandés par la source, introuvables tels quels en sortie : ${dropped.length}`);
+  for (const selector of dropped.slice(0, 30)) console.log(`  ? ${selector}`);
+}
 if (addedSelectors.length > 0) {
   console.log(`sélecteurs ajoutés (acceptés) : ${addedSelectors.length}`);
   for (const selector of addedSelectors.slice(0, 10)) console.log(`  + ${selector}`);

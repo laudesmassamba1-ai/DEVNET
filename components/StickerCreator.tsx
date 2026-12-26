@@ -20,6 +20,7 @@ import { FxIcon } from "@/components/flamme/FxIcon";
 import { Sheet } from "./Sheet";
 import { useToast } from "./Toast";
 import { createImageSticker, type StickerRowView } from "@/lib/stickers";
+import { SlideMark } from "@/components/flamme/SlideMark";
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 16 * 1024 * 1024;
@@ -362,6 +363,7 @@ export function StickerCreator({
     >
       <div className="skc">
         <div className="skc-modes" role="tablist" aria-label="Point de départ">
+          <SlideMark on={mode} tone="var(--s1)" />
           {(["image", "mot"] as const).map((id) => (
             <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => setMode(id)}>
               <FxIcon name={id === "image" ? "image" : "edit"} size={18} />

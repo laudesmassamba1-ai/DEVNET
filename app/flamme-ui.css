@@ -184,10 +184,7 @@
   inset: 0;
   animation: fx-roll 0.28s var(--e-out);
 }
-@keyframes fx-roll {
-  from { transform: translateY(-100%); opacity: 0; }
-  to { transform: none; opacity: 1; }
-}
+@keyframes fx-roll { from { opacity: 0; } }
 .fx-vote--up { background: var(--psoft); }
 .fx-vote--up .fx-vote__sc,
 .fx-vote--up .fx-vote__u { color: var(--ptx); }
@@ -240,7 +237,6 @@
   border-radius: 16px;
   background: var(--raised);
 }
-[data-theme="flamme"] .da-tabs__list > li:not(.fx-tabs__ind) { flex: 1; position: relative; z-index: 1; }
 [data-theme="flamme"] .da-tabs__item {
   display: flex;
   align-items: center;
@@ -264,19 +260,6 @@
   color: var(--tx);
   box-shadow: none;
 }
-.fx-tabs__ind {
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 0;
-  z-index: 0;
-  border-radius: 12px;
-  background: var(--card);
-  box-shadow: 0 1px 0 var(--line), 0 0 0 1px var(--line);
-  list-style: none;
-  transition: transform 0.32s var(--e-spring, var(--e-out));
-}
-@media (prefers-reduced-motion: reduce) { .fx-tabs__ind { transition: none; } }
 
 /* ══════════════════════════════════════════════════════════════════
    APLATS ET RESSORT — la direction validée le 21/12 : des couleurs
@@ -304,7 +287,6 @@
 
 /* Une couleur par bouton. */
 .fx-btn--pri { background: var(--p); color: var(--onp); }
-.fx-tabs__ind { box-shadow: none; border: var(--trait) solid var(--line); }
 .fx-vote--up { background: var(--p); }
 .fx-vote--up .fx-vote__sc,
 .fx-vote--up .fx-vote__u { color: var(--onp); }
@@ -322,18 +304,10 @@
 .fx-btn:active,
 .fx-ib:active,
 .fx-act:active,
-.fx-vote button:active { transform: scale(0.92); }
-.fx-t:active { transform: scale(0.95); }
-@media (hover: hover) and (pointer: fine) {
-  .fx-btn--pri:hover { transform: translateY(-2px) rotate(-2deg); }
-}
+.fx-vote button:active,
+.fx-t:active { opacity: .7; }
 
-@keyframes fx-boing {
-  0% { transform: scale(1); }
-  35% { transform: scale(1.35) rotate(-10deg); }
-  60% { transform: scale(0.9) rotate(4deg); }
-  100% { transform: scale(1) rotate(0); }
-}
+@keyframes fx-boing { from { opacity: .4; } }
 .fx-vote--up .fx-vote__u svg,
 .fx-act--on svg { animation: fx-boing 0.5s var(--e-spring); }
 
@@ -342,8 +316,7 @@
   .fx-ib:active,
   .fx-act:active,
   .fx-vote button:active,
-  .fx-t:active,
-  .fx-btn--pri:hover { transform: none; }
+  .fx-t:active { transform: none; }
   .fx-vote--up .fx-vote__u svg,
   .fx-act--on svg { animation: none; }
 }
@@ -361,10 +334,6 @@
   animation: fx-boing 0.4s var(--e-spring);
 }
 .fx-t[aria-current="page"] { color: var(--tx); }
-@media (hover: hover) and (pointer: fine) {
-  .fx-t:hover svg { transform: translateY(-2px) rotate(-6deg); }
-}
-.fx-t svg { transition: transform 0.32s var(--e-spring); }
 
 /* ══════════════════════════════════════════════════════════════════
    LE JAILLISSEMENT D'XP — façon Duolingo : on vote, un « +1 » saute
@@ -387,15 +356,12 @@
   animation: fx-xp-jump 0.9s var(--e-out) forwards;
 }
 @keyframes fx-xp-jump {
-  0% { transform: translate(-50%, 8px) scale(0.4); opacity: 0; }
-  30% { transform: translate(-50%, -10px) scale(1.15) rotate(-6deg); opacity: 1; }
-  55% { transform: translate(-50%, -16px) scale(1) rotate(3deg); opacity: 1; }
-  100% { transform: translate(-50%, -30px) scale(0.9); opacity: 0; }
+  0%, 100% { transform: translate(-50%, -8px); opacity: 0; }
+  25%, 70% { transform: translate(-50%, -8px); opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .fx-t[aria-current="page"] svg { animation: none; }
-  .fx-t:hover svg { transform: none; }
   .fx-xp { animation-duration: 0.01s; }
 }
 

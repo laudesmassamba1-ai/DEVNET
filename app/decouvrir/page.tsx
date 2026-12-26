@@ -16,6 +16,7 @@ import { useChallenges } from "@/hooks/useChallenges";
 import { useProgress } from "@/hooks/useProgress";
 import { joinCommunity } from "@/lib/communities";
 import type { Community, PostWithAuthor } from "@/lib/types";
+import { SpaceCard } from "@/components/flamme/SpaceCard";
 
 /**
  * Explorer — la copie de l'écran « Explorer » de la maquette validée
@@ -216,45 +217,20 @@ export default function DiscoverPage() {
               Aucune communauté pour l’instant.
             </p>
           ) : (
-            data.cercles.map((c) => (
-              <div className="row" key={c.id}>
-                <Avatar handle={c.slug} name={c.name} px={48} className="sq" />
-                <div className="mid">
-                  <div className="l1">
-                    <b>
-                      <Link href={`/communities/${c.slug}`}>{c.name}</Link>
-                    </b>
-                  </div>
-                  <div className="l2">
-                    <span className="tx">
-                      <span>
-                        {c.member_count} membre{c.member_count > 1 ? "s" : ""} ·{" "}
-                        {VISIBILITY_TEXT[c.visibility] ?? "ouvert"}
-                        {c.description ? ` · ${c.description}` : ""}
-                      </span>
-                    </span>
-                  </div>
-                </div>
-                {joined.has(c.id) ? (
-                  <Link
-                    href={`/communities/${c.slug}`}
-                    className="btn out"
-                   
-                  >
-                    Ouvrir
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn out"
-                   
-                    onClick={() => void join(c)}
-                  >
-                    Rejoindre
-                  </button>
-                )}
-              </div>
-            ))
+            <div className="sp-grid casc">
+              {data.cercles.map((c) => (
+                <SpaceCard
+                  key={c.id}
+                  seed={c.slug}
+                  icon={c.icon}
+                  name={c.name}
+                  description={c.description}
+                  members={c.member_count}
+                  label={VISIBILITY_TEXT[c.visibility] ?? "ouvert"}
+                  {...(joined.has(c.id) ? { href: `/communities/${c.slug}` } : { onJoin: () => join(c) })}
+                />
+              ))}
+            </div>
           )}
         </>
       )}

@@ -7,6 +7,7 @@ import { useToast } from "@/components/Toast";
 import { haptic } from "@/lib/haptics";
 import { houseStickerUrl, STICKER_PACKS } from "@/lib/sticker-catalog";
 import { fetchStickers, saveSticker, type StickerRowView } from "@/lib/stickers";
+import { SlideMark } from "@/components/flamme/SlideMark";
 
 /**
  * La planche de stickers.
@@ -124,6 +125,7 @@ export function StickerGrid({
   return (
     <div className="stkp">
       <div className="stkp-tabs" role="tablist" aria-label="Planches de stickers" data-overflow-ok>
+          <SlideMark on={tab} tone="var(--s2)" />
         {tabs.map((item) => (
           <button
             key={item.id}

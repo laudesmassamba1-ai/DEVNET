@@ -1571,8 +1571,7 @@ function FeedScreen() {
         {posts?.length === 0 && emptyScope && (
           <Motion role="none" delay={200}>
             <EmptyState
-              icon={<Icon name="follow" size={20} strokeWidth={1.5} />}
-              title="Tu ne suis personne"
+              title="Tu ne suis personne" art="canard-coin"
               action={
                 <PrimaryButton icon="search" onClick={() => router.push("/search")}>
                   Trouver des gens
@@ -1585,8 +1584,7 @@ function FeedScreen() {
         {posts?.length === 0 && !emptyScope && (
           <Motion role="none" delay={200}>
             <EmptyState
-              icon={<Icon name="terminal" size={20} strokeWidth={1.5} />}
-              title="Le fil est vide"
+              title="Le fil est vide" art="fusee"
               action={
                 <div className="flex flex-wrap justify-center gap-2">
                   <PrimaryButton icon="send" onClick={() => setOpen(true)}>
@@ -2237,7 +2235,7 @@ function FeedScreen() {
  */
 export default function FeedPage() {
   return (
-    <Suspense fallback={<main className="da-page"><Loading label="Chargement du fil" /></main>}>
+    <Suspense fallback={<main className="flex min-h-[calc(100dvh-var(--h-banner,0px))] items-center justify-center"><Loading label="Chargement du fil" /></main>}>
       <FeedScreen />
     </Suspense>
   );

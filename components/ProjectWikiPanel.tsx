@@ -173,8 +173,7 @@ export function ProjectWikiPanel({ projectId }: Props) {
   if (pages.length === 0) {
     return (
       <EmptyState
-        icon={<Icon name="file" size={20} strokeWidth={1.5} />}
-        title="Aucune page"
+        title="Aucune page" art="ampoule"
         action={
           <button
             type="button"
@@ -372,7 +371,7 @@ export function ProjectWikiPanel({ projectId }: Props) {
             <Document body={open.body} />
           </Motion>
         ) : (
-          <EmptyState title="Choisis une page" />
+          <EmptyState title="Choisis une page" art="ampoule" />
         )}
       </div>
     </div>

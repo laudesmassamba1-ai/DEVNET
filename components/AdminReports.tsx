@@ -8,6 +8,7 @@ import { useToast } from "@/components/Toast";
 import { REASONS, STATUS_LABEL, TARGET_LABEL } from "@/lib/reports";
 import type { ReportReason, ReportStatus, ReportTarget } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
+import { SlideMark } from "@/components/flamme/SlideMark";
 
 type AdminReport = {
   id: string;
@@ -153,6 +154,7 @@ export function AdminReports() {
       </div>
 
       <div role="tablist" aria-label="Filtre des signalements" className="mt-4 flex gap-0 border-b border-line-2">
+          <SlideMark on={filter} line={3} />
         {([
           ["open", "à traiter"],
           ["all", "tous"],

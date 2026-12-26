@@ -1,16 +1,18 @@
 "use client";
 
 /**
- * Contrôles de l'éditeur de statut : une entrée d'outil (icône + mot) et un
- * réglage (nom + valeur). Purement présentationnels : l'état reste dans
- * `StatusComposer`.
+ * Contrôles de l'éditeur de statut : une entrée d'outil (icône + mot), un
+ * réglage (nom + valeur), une encre. Purement présentationnels : l'état reste
+ * dans `StatusComposer`.
  */
+import type { CSSProperties } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 
-/** Une entrée de la ligne d'outils : icône au-dessus, mot en dessous. */
+/** Une entrée d'outil : son icône sur sa couleur, son mot. */
 export function ToolItem({
   label,
   icon,
+  tone,
   onClick,
   active = false,
   disabled = false,
@@ -18,6 +20,8 @@ export function ToolItem({
 }: {
   label: string;
   icon: IconName;
+  /** Une des six teintes de la maison. */
+  tone: number;
   onClick: () => void;
   active?: boolean;
   disabled?: boolean;
@@ -29,22 +33,17 @@ export function ToolItem({
       onClick={onClick}
       disabled={disabled}
       aria-pressed={active}
-      aria-disabled={disabled || undefined}
       title={title}
-      className={`status-tool ${active ? "is-active" : ""}`}
+      className="st-tool"
+      style={{ "--bgc": `var(--av-${tone})`, "--fgc": `var(--av-${tone}-fg)` } as CSSProperties}
     >
-      <span className="status-tool__icon">
-        <Icon name={icon} size={18} />
-      </span>
-      <span className="status-tool__label">{label}</span>
+      <span>{icon === "gif" ? <b aria-hidden="true">GIF</b> : <Icon name={icon} size={22} />}</span>
+      {label}
     </button>
   );
 }
 
-/**
- * Un réglage : le nom reste lisible à côté de sa valeur, pour qu'un cycle
- * ne demande pas de le presser pour savoir ce qu'il règle.
- */
+/** Un réglage : sa valeur se lit sans avoir à le presser. */
 export function Setting({
   label,
   hint,
@@ -52,7 +51,6 @@ export function Setting({
   onClick,
   active = false,
   disabled = false,
-  title,
 }: {
   label: string;
   hint: string;
@@ -60,50 +58,20 @@ export function Setting({
   onClick: () => void;
   active?: boolean;
   disabled?: boolean;
-  title?: string;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-pressed={active}
-      aria-label={`${hint} — ${label}`}
-      title={title}
-      className={`status-setting min-w-0 flex-1 ${active ? "is-active" : ""}`}
-    >
-      <Icon name={icon} size={14} />
-      <span className="status-setting__label truncate capitalize">{label}</span>
+    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={active} aria-label={`${hint} : ${label}`} title={hint} className="st-set">
+      <Icon name={icon} size={17} />
+      <span>{label}</span>
     </button>
   );
 }
 
-/** Pastille de couleur d'encre, sélectionnable. */
-export function Swatch({
-  label,
-  cssVar,
-  selected,
-  onClick,
-}: {
-  label: string;
-  cssVar: string;
-  selected: boolean;
-  onClick: () => void;
-}) {
+/** Pastille d'encre. */
+export function Swatch({ label, cssVar, selected, onClick }: { label: string; cssVar: string; selected: boolean; onClick: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      aria-label={`Couleur ${label}`}
-      title={label}
-      className={`status-swatch ${selected ? "is-active" : ""}`}
-    >
-      <span
-        aria-hidden="true"
-        className="status-swatch__dot"
-        style={{ background: `var(${cssVar})` }}
-      />
+    <button type="button" onClick={onClick} aria-pressed={selected} aria-label={`Couleur ${label}`} title={label} className="st-ink">
+      <span aria-hidden="true" style={{ background: `var(${cssVar})` }} />
     </button>
   );
 }

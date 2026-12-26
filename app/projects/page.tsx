@@ -9,6 +9,7 @@ import { AppShell } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
 import { toneFor } from "@/lib/ui/tone";
 import { FxIcon } from "@/components/flamme/FxIcon";
+import { SlideMark } from "@/components/flamme/SlideMark";
 import { ApplyAction, CompatibilityBadge } from "@/components/projects/ProjectMatchBits";
 import { ProjectsFilterBar as FilterBar } from "@/components/projects/ProjectsFilterBar";
 
@@ -272,6 +273,7 @@ export default function ProjectsPage() {
     >
       <div data-tour="projects-list">
         <div className="chips" style={{ padding: "4px 16px 10px" }}>
+          <SlideMark on={scope} />
           {([["discover", "Découvrir"], ["mine", "Mes projets"]] as const).map(
             ([value, label]) => (
               <button

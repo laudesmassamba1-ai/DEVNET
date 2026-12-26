@@ -15,6 +15,7 @@ import { useMode } from "@/hooks/useMode";
 import { haptic } from "@/lib/haptics";
 import { fetchCommunities, fetchMyCommunityIds } from "@/lib/communities";
 import type { Community, User } from "@/lib/types";
+import { SlideMark } from "@/components/flamme/SlideMark";
 
 /**
  * La coque du thème « flamme » : le balisage de la maquette validée
@@ -32,31 +33,26 @@ import type { Community, User } from "@/lib/types";
  * palette de commandes, le composeur et les raccourcis.
  */
 
-type Dest = { href: string; label: string; icon: FxIconName; match: string[]; count?: "message" | "notification" };
+/** `tone` : la couleur de la section, partagée par la colonne et la barre basse. */
+type Dest = { href: string; label: string; icon: FxIconName; match: string[]; tone: number; count?: "message" | "notification" };
 
 const SIDE: Dest[] = [
-  { href: "/feed", label: "Accueil", icon: "house", match: ["/feed", "/post", "/live"] },
-  { href: "/decouvrir", label: "Explorer", icon: "search", match: ["/decouvrir", "/search"] },
-  { href: "/agenda", label: "Agenda", icon: "cal", match: ["/agenda"] },
-  { href: "/notifications", label: "Notifications", icon: "bell", match: ["/notifications"], count: "notification" },
-  { href: "/messages", label: "Messages", icon: "msg", match: ["/messages"], count: "message" },
-  { href: "/groups", label: "Salons", icon: "hash", match: ["/groups"] },
-  { href: "/communities", label: "Communautés", icon: "users", match: ["/communities"] },
-  { href: "/projects", label: "Projets", icon: "fork", match: ["/projects"] },
-  { href: "/github", label: "Code", icon: "code", match: ["/github", "/ide", "/preview-code"] },
-  { href: "/signets", label: "Signets", icon: "bookmark", match: ["/signets"] },
-  { href: "/profile", label: "Profil", icon: "user", match: ["/profile"] },
-  { href: "/settings", label: "Réglages", icon: "settings", match: ["/settings"] },
+  { href: "/feed", label: "Accueil", icon: "house", match: ["/feed", "/post", "/live"], tone: 3 },
+  { href: "/decouvrir", label: "Explorer", icon: "search", match: ["/decouvrir", "/search"], tone: 2 },
+  { href: "/agenda", label: "Agenda", icon: "cal", match: ["/agenda"], tone: 4 },
+  { href: "/notifications", label: "Notifications", icon: "bell", match: ["/notifications"], tone: 6, count: "notification" },
+  { href: "/messages", label: "Messages", icon: "msg", match: ["/messages"], tone: 5, count: "message" },
+  { href: "/groups", label: "Salons", icon: "hash", match: ["/groups"], tone: 1 },
+  { href: "/communities", label: "Communautés", icon: "users", match: ["/communities"], tone: 2 },
+  { href: "/projects", label: "Projets", icon: "fork", match: ["/projects"], tone: 6 },
+  { href: "/github", label: "Code", icon: "code", match: ["/github", "/ide", "/preview-code"], tone: 1 },
+  { href: "/signets", label: "Signets", icon: "bookmark", match: ["/signets"], tone: 4 },
+  { href: "/profile", label: "Profil", icon: "user", match: ["/profile"], tone: 5 },
+  { href: "/settings", label: "Réglages", icon: "settings", match: ["/settings"], tone: 2 },
 ];
 
 /** La barre basse : cinq portes, chacune sa couleur de sticker. */
-const TABS: (Dest & { tone: number })[] = [
-  { ...SIDE[0], tone: 3 },
-  { ...SIDE[1], tone: 2 },
-  { ...SIDE[2], tone: 4 },
-  { href: "/groups", label: "Salons", icon: "hash", match: ["/groups"], tone: 1 },
-  { href: "/messages", label: "Messages", icon: "msg", match: ["/messages"], count: "message", tone: 5 },
-];
+const TABS: Dest[] = [SIDE[0], SIDE[1], SIDE[2], SIDE[5], SIDE[4]];
 
 /** Là où l'on publie : le bouton flottant s'y pose, au-dessus de la barre. */
 const PUBLISH_ON = ["/feed", "/communities"];
@@ -83,6 +79,7 @@ const TITLES: [string, string][] = [
   ["/profile", "Profil"],
   ["/u", "Profil"],
   ["/signets", "Signets"],
+  ["/shift180", "Shift180"],
   ["/settings", "Réglages"],
   ["/stickers", "Stickers"],
   ["/moderation", "Modération"],
@@ -101,20 +98,36 @@ function isOn(dest: Dest, pathname: string) {
   return dest.match.some((m) => pathname === m || pathname.startsWith(`${m}/`));
 }
 
+function toneOf(dest: Dest) {
+  return { "--bgc": `var(--av-${dest.tone})`, "--fgc": `var(--av-${dest.tone}-fg)` } as React.CSSProperties;
+}
+
 function titleOf(pathname: string) {
   return TITLES.find(([m]) => pathname === m || pathname.startsWith(`${m}/`))?.[1] ?? "DevNet";
 }
 
-function Badge({ n }: { n: number }) {
+/** Dernier compte affiché par pastille : la coque est remontée à chaque page,
+ *  et une pastille ne saute que si son nombre a changé. */
+const shown = new Map<string, number>();
+
+function Badge({ n, of }: { n: number; of: string }) {
+  const [before] = useState(() => shown.get(of));
+  useEffect(() => {
+    shown.set(of, n);
+  }, [of, n]);
   if (n <= 0) return null;
-  return <span className="badge">{n > 99 ? "99+" : n}</span>;
+  return <span key={n} className={`badge${n === before ? "" : " badge--pop"}`}>{n > 99 ? "99+" : n}</span>;
 }
+
+/** Les communautés déjà lues : sans elles, la colonne se vidait puis se
+ *  remplissait à chaque changement de page. */
+let joinedCache: { me: string; list: Community[] } | null = null;
 
 export function Logo({ href = "/feed" }: { href?: string }) {
   return (
     <Link href={href} className="logo" aria-label="DevNet, accueil">
       <BrandMark size={34} />
-      <span>devnet</span>
+      <span className="dn-word">devnet</span>
     </Link>
   );
 }
@@ -147,10 +160,13 @@ export function FlammeShell({
   const dark = mode === "sombre";
   const counts = { message: unread.message, notification: unread.total };
   const home = pathname === "/feed";
+  const here = SIDE.find((dest) => isOn(dest, pathname));
   /* « Tes communautés » — la liste du rail gauche de la maquette. Elle
      n'est là que si l'utilisateur en a rejoint : aucune ligne inventée,
      aucun compteur vide. */
-  const [communities, setCommunities] = useState<Community[] | null>(null);
+  const [communities, setCommunities] = useState<Community[] | null>(() =>
+    joinedCache && joinedCache.me === profile?.id ? joinedCache.list : null,
+  );
   useEffect(() => {
     let alive = true;
     if (!profile?.id) {
@@ -164,7 +180,8 @@ export function FlammeShell({
       ]);
       if (!alive) return;
       const joined = all.filter((c) => mine.has(c.id)).slice(0, 5);
-      setCommunities(joined.length > 0 ? joined : []);
+      joinedCache = { me: profile.id, list: joined };
+      setCommunities(joined);
     })();
     return () => {
       alive = false;
@@ -210,16 +227,18 @@ export function FlammeShell({
           <aside className="side" aria-label="Navigation">
             <Logo />
             <div className="dn-side-in">
+            <SlideMark id="side" on={here?.href} tone={here ? `var(--av-${here.tone})` : undefined} />
             {SIDE.map((dest) => (
               <Link
                 key={dest.href}
                 href={dest.href}
                 className="nav"
-                aria-current={isOn(dest, pathname) ? "page" : undefined}
+                aria-current={dest === here ? "page" : undefined}
+                style={toneOf(dest)}
               >
                 <FxIcon name={dest.icon} size={24} />
                 {dest.label}
-                {dest.count ? <Badge n={counts[dest.count]} /> : null}
+                {dest.count ? <Badge n={counts[dest.count]} of={`side-${dest.count}`} /> : null}
               </Link>
             ))}
             <button type="button" className="btn pri lg dn-side-pub" onClick={onCompose}>
@@ -301,7 +320,7 @@ export function FlammeShell({
                     {home ? (
                       <Link href="/notifications" className="ib m-only" aria-label="Notifications">
                         <FxIcon name="bell" size={24} />
-                        <Badge n={counts.notification} />
+                        <Badge n={counts.notification} of="hdr" />
                       </Link>
                     ) : null}
                     <button
@@ -373,12 +392,12 @@ function Dock({ pathname, messages }: { pathname: string; messages: number }) {
               ? `${dest.label}, ${messages} non lu${messages > 1 ? "s" : ""}`
               : undefined
           }
-          style={{ "--bgc": `var(--av-${dest.tone})`, "--fgc": `var(--av-${dest.tone}-fg)` } as React.CSSProperties}
+          style={toneOf(dest)}
           onPointerDown={() => haptic("light")}
         >
           <span className="dock__ic">
             <FxIcon name={dest.icon} size={24} />
-            {dest.count === "message" ? <Badge n={messages} /> : null}
+            {dest.count === "message" ? <Badge n={messages} of="dock" /> : null}
           </span>
           {dest.label}
         </Link>

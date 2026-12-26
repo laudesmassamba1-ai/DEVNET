@@ -188,8 +188,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
 
       {issues.length === 0 && (
         <EmptyState
-          icon={<Icon name="flag" size={20} strokeWidth={1.5} />}
-          title="Aucune issue"
+          title="Aucune issue" art="bug-dodo"
           action={
             <button
               type="button"

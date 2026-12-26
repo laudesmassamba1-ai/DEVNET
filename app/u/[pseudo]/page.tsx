@@ -218,7 +218,7 @@ export default function PublicProfilePage({
     return (
       <AppShell publicView path={`~/u/${pseudo}`}>
         <EmptyState
-          title="Profil introuvable"
+          title="Profil introuvable" art="canard-detective"
           surface="profil"
           hint={`Aucun compte : « ${pseudo} ».`}
         />
@@ -306,7 +306,7 @@ export default function PublicProfilePage({
       {blockedByMe ? (
         <div style={{ padding: "12px 16px" }}>
           <EmptyState
-            title="Compte bloqué"
+            title="Compte bloqué" art="mot-stop"
             hint={`Débloque @${user.pseudo} depuis « Bloquer » pour revoir ses publications.`}
           />
         </div>
@@ -329,7 +329,7 @@ export default function PublicProfilePage({
               posts={posts}
               onChange={setPosts}
               onReload={load}
-              empty={<EmptyState title="Rien de publié pour l'instant" surface="profil" />}
+              empty={<EmptyState title="Rien de publié pour l'instant" art="cafe-vivant" surface="profil" />}
             />
           )}
 
@@ -346,7 +346,7 @@ export default function PublicProfilePage({
               )}
               {projects?.length === 0 && (
                 <EmptyState
-                  title="Aucun projet"
+                  title="Aucun projet" art="fusee"
                   surface="profil"
                   hint={isMe ? undefined : "Pas de dépôt public."}
                   action={

@@ -14,6 +14,8 @@ import {
   fetchMyCommunityIds, joinCommunity,
 } from "@/lib/communities";
 import type { Community, CommunityVisibility } from "@/lib/types";
+import { SpaceCard, SpaceSkeleton } from "@/components/flamme/SpaceCard";
+import { HouseArt } from "@/components/flamme/HouseArt";
 
 const ICONS = ["globe", "code", "terminal", "bolt", "grid",
   "layers", "lock", "package", "star", "server"] as const;
@@ -143,15 +145,15 @@ export default function CommunitiesPage() {
         </label>
 
         {communities === null && (
-          <p className="meta" style={{ padding: "24px 16px" }}>
-            Chargement…
-          </p>
+          <SpaceSkeleton label="Chargement des communautés" />
         )}
 
         {communities !== null && visible.length === 0 && (
-          <p className="meta" style={{ padding: "24px 16px" }}>
-            Aucune communauté trouvée.
-          </p>
+          <div className="dn-empty" role="status">
+            <HouseArt file="canard-detective" />
+            <b>{q ? "Rien sous ce nom" : "Pas encore de communauté"}</b>
+            <p>{q ? "Essaie un autre mot, ou crée-la." : "Crée la première autour de ton sujet."}</p>
+          </div>
         )}
 
         {mine.length > 0 && (
@@ -160,7 +162,20 @@ export default function CommunitiesPage() {
               <h2 className="disp">Mes communautés</h2>
               <span className="meta">{mine.length}</span>
             </div>
-            {mine.map((c) => <CommunityRow key={c.id} c={c} joined />)}
+            <div className="sp-grid casc">
+              {mine.map((c) => (
+                <SpaceCard
+                  key={c.id}
+                  seed={c.slug}
+                  icon={c.icon}
+                  name={c.name}
+                  description={c.description}
+                  members={c.member_count}
+                  label={VISIBILITY_LABEL[c.visibility]}
+                  href={`/communities/${c.slug}`}
+                />
+              ))}
+            </div>
           </>
         )}
 
@@ -170,9 +185,20 @@ export default function CommunitiesPage() {
               <h2 className="disp">Découvrir</h2>
               <span className="meta">{others.length}</span>
             </div>
-            {others.map((c) => (
-              <CommunityRow key={c.id} c={c} onJoin={() => void join(c)} />
-            ))}
+            <div className="sp-grid casc">
+              {others.map((c) => (
+                <SpaceCard
+                  key={c.id}
+                  seed={c.slug}
+                  icon={c.icon}
+                  name={c.name}
+                  description={c.description}
+                  members={c.member_count}
+                  label={VISIBILITY_LABEL[c.visibility]}
+                  onJoin={() => join(c)}
+                />
+              ))}
+            </div>
           </>
         )}
       </div>
@@ -243,52 +269,5 @@ export default function CommunitiesPage() {
         </div>
       </Sheet>
     </AppShell>
-  );
-}
-
-function CommunityRow({ c, joined, onJoin }: {
-  c: Community;
-  joined?: boolean;
-  onJoin?: () => void;
-}) {
-  const inner = (
-    <>
-      <Avatar handle={c.slug} name={c.name} px={48} className="sq" />
-      <div className="mid">
-        <div className="l1">
-          <b>{c.name}</b>
-        </div>
-        <div className="l2">
-          <span className="tx">
-            <span>
-              {VISIBILITY_LABEL[c.visibility]} · {c.member_count} membre{c.member_count > 1 ? "s" : ""}
-              {c.description ? ` · ${c.description}` : ""}
-            </span>
-          </span>
-        </div>
-      </div>
-      {joined ? (
-        <span className="meta">Membre</span>
-      ) : (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            onJoin?.();
-          }}
-          className="btn out"
-          style={{ height: 36, padding: "0 14px", fontSize: 13 }}
-        >
-          Rejoindre
-        </button>
-      )}
-    </>
-  );
-
-  return joined ? (
-    <Link href={`/communities/${c.slug}`} className="row">{inner}</Link>
-  ) : (
-    <div className="row">{inner}</div>
   );
 }

@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import type { LevelState } from "@/lib/gamification";
 import { normalizeUrl } from "@/lib/link-preview";
 import type { PublicProfile, User } from "@/lib/types";
 import { toneFor } from "@/lib/ui/tone";
+import { SlideMark } from "@/components/flamme/SlideMark";
 
 type Person = Pick<User, "prenom" | "pseudo" | "avatar_color" | "avatar_url" | "bio" | "ville" | "pays" | "filiere" | "niveau" | "langages" | "followers" | "following"> &
   Partial<Pick<PublicProfile, "links">> & { created_at?: string };
@@ -133,20 +134,6 @@ export function ProfileTabs<T extends string>({
   onChange: (key: T) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const [mark, setMark] = useState<{ x: number; w: number } | null>(null);
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const place = () => {
-      const on = el.querySelector<HTMLElement>('[aria-selected="true"]');
-      setMark(on ? { x: on.offsetLeft, w: on.offsetWidth } : null);
-    };
-    place();
-    const watch = new ResizeObserver(place);
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, [value, tabs.length]);
-
   function onKey(event: React.KeyboardEvent) {
     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
     if (!step) return;
@@ -158,7 +145,7 @@ export function ProfileTabs<T extends string>({
 
   return (
     <div className="ptabs pfh-tabs" role="tablist" aria-label="Contenu du profil" data-tour="profile-tabs" ref={box} onKeyDown={onKey}>
-      <span className="pind" aria-hidden="true" style={mark ? { width: mark.w, transform: `translateX(${mark.x}px)` } : { opacity: 0 }} />
+      <SlideMark on={value} line={3} />
       {tabs.map((tab) => (
         <button
           key={tab.key}

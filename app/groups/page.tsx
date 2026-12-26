@@ -12,6 +12,8 @@ import { api } from "@/lib/api/client";
 import { cachedQuery, invalidateCache, peekCachedQuery } from "@/lib/queryCache";
 import { useSession } from "@/hooks/useSession";
 import type { Group } from "@/lib/types";
+import { SpaceCard, SpaceSkeleton } from "@/components/flamme/SpaceCard";
+import { HouseArt } from "@/components/flamme/HouseArt";
 
 const ICONS = ["code", "server", "terminal", "bolt", "grid",
   "layers", "lock", "globe", "package", "star"] as const;
@@ -238,15 +240,15 @@ export default function GroupsPage() {
         </label>
 
         {groups === null && (
-          <p className="meta" style={{ padding: "24px 16px" }}>
-            Chargement des salons…
-          </p>
+          <SpaceSkeleton label="Chargement des salons" />
         )}
 
         {groups !== null && visible.length === 0 && (
-          <p className="meta" style={{ padding: "24px 16px" }}>
-            Aucun salon trouvé.
-          </p>
+          <div className="dn-empty" role="status">
+            <HouseArt file="canard-ecoute" />
+            <b>{q ? "Aucun salon sous ce nom" : "Pas encore de salon"}</b>
+            <p>{q ? "Essaie un autre mot, ou ouvre le tien." : "Ouvre le premier et invite du monde."}</p>
+          </div>
         )}
 
         {mine.length > 0 && (
@@ -254,9 +256,20 @@ export default function GroupsPage() {
             <div className="sec-t">
               <h2 className="disp">Mes salons</h2>
             </div>
-            {mine.map((g) => (
-              <GroupRow key={g.id} g={g} joined />
-            ))}
+            <div className="sp-grid casc">
+              {mine.map((g) => (
+                <SpaceCard
+                  key={g.id}
+                  seed={g.id}
+                  icon={g.emoji}
+                  name={g.name}
+                  description={g.description}
+                  members={Math.max(1, g.member_count || 1)}
+                  label={g.category}
+                  href={`/groups/${g.id}`}
+                />
+              ))}
+            </div>
           </>
         )}
 
@@ -265,9 +278,20 @@ export default function GroupsPage() {
             <div className="sec-t" style={{ paddingTop: 18 }}>
               <h2 className="disp">Découvrir</h2>
             </div>
-            {others.map((g) => (
-              <GroupRow key={g.id} g={g} onJoin={() => join(g)} />
-            ))}
+            <div className="sp-grid casc">
+              {others.map((g) => (
+                <SpaceCard
+                  key={g.id}
+                  seed={g.id}
+                  icon={g.emoji}
+                  name={g.name}
+                  description={g.description}
+                  members={Math.max(1, g.member_count || 1)}
+                  label={g.category}
+                  onJoin={() => join(g)}
+                />
+              ))}
+            </div>
           </>
         )}
       </div>
@@ -339,50 +363,5 @@ export default function GroupsPage() {
         </div>
       </Sheet>
     </AppShell>
-  );
-}
-
-function GroupRow({ g, joined, onJoin }: {
-  g: Group;
-  joined?: boolean;
-  onJoin?: () => void;
-}) {
-  const count = Math.max(1, g.member_count || 1);
-  const inner = (
-    <>
-      <Avatar handle={g.id} name={g.name} px={48} className="sq" />
-      <div className="mid">
-        <div className="l1">
-          <b>{g.name}</b>
-        </div>
-        <div className="l2">
-          <span className="tx">
-            <span>
-              {count} membre{count > 1 ? "s" : ""}
-              {g.category ? ` · ${g.category}` : ""}
-              {g.description ? ` · ${g.description}` : ""}
-            </span>
-          </span>
-        </div>
-      </div>
-      {joined ? (
-        <span className="meta">Membre</span>
-      ) : (
-        <button
-          type="button"
-          onClick={(e) => { e.preventDefault(); e.stopPropagation(); onJoin?.(); }}
-          className="btn out"
-          style={{ height: 36, padding: "0 14px", fontSize: 13 }}
-        >
-          Rejoindre
-        </button>
-      )}
-    </>
-  );
-
-  return joined ? (
-    <Link href={`/groups/${g.id}`} className="row">{inner}</Link>
-  ) : (
-    <div className="row">{inner}</div>
   );
 }

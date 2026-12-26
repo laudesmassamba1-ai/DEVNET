@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import { MessageAttachmentView } from "@/components/MessageAttachments";
@@ -12,6 +12,7 @@ import { MESSAGE_EMOJIS, type ReactionSummary } from "@/lib/messages";
 import type { StickerRowView } from "@/lib/stickers";
 import { splitContent } from "@/lib/text";
 import { clockTime } from "@/lib/utils";
+import { haptic } from "@/lib/haptics";
 
 /** Une bulle de message privé : citation, pièce jointe, texte, accusé, réactions. */
 export function DmMessage({
@@ -24,8 +25,11 @@ export function DmMessage({
   latest,
   pinned,
   reactions,
+  first,
+  last,
   onOpen,
   onReact,
+  onReply,
   onRetry,
 }: {
   message: MessageRow;
@@ -38,17 +42,89 @@ export function DmMessage({
   latest: boolean;
   pinned: boolean;
   reactions: ReactionSummary[];
+  /** Premier et dernier d'une suite du même auteur : la suite se serre, seule
+   *  sa dernière bulle porte la pointe. */
+  first: boolean;
+  last: boolean;
   onOpen: () => void;
   onReact: (emoji: string) => void;
+  onReply: () => void;
   onRetry: () => void;
 }) {
   const router = useRouter();
+  /* Seul un message qui vient d'arriver entre en scène : ouvrir un fil ne
+     fait pas danser tout son historique. */
+  const [fresh] = useState(() => Date.now() - Date.parse(m.created_at) < 4000);
+  const line = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number; dx: number; on: boolean; timer: number } | null>(null);
+  const stored = !m.deliveryStatus;
+
+  /* Au doigt : tirer la bulle vers la droite pour répondre, la tenir pour
+     ouvrir ses actions. Le déplacement s'écrit sur l'élément, sans rendu. */
+  const drop = (reply: boolean) => {
+    const state = drag.current;
+    if (!state) return;
+    window.clearTimeout(state.timer);
+    drag.current = null;
+    const el = line.current;
+    if (!el) return;
+    el.style.transition = "";
+    el.style.transform = "";
+    el.style.removeProperty("--pull");
+    if (reply && state.dx >= 56) onReply();
+  };
+  const swipe = {
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.pointerType === "mouse" || !e.isPrimary) return;
+      drag.current = {
+        x: e.clientX,
+        y: e.clientY,
+        dx: 0,
+        on: false,
+        timer: window.setTimeout(() => {
+          drop(false);
+          haptic("medium");
+          onOpen();
+        }, 420),
+      };
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const state = drag.current;
+      const el = line.current;
+      if (!state || !el) return;
+      const dx = e.clientX - state.x;
+      const dy = Math.abs(e.clientY - state.y);
+      if (!state.on) {
+        if (dy > 10 || dx < -10) return drop(false);
+        if (dx < 10 || dy > dx || !stored) return;
+        state.on = true;
+        window.clearTimeout(state.timer);
+        el.setPointerCapture(e.pointerId);
+        el.style.transition = "none";
+      }
+      const before = state.dx;
+      state.dx = Math.max(0, dx - 10);
+      // Passé le seuil, la bulle résiste : on sent que le geste est pris.
+      const shown = state.dx < 56 ? state.dx : 56 + (state.dx - 56) * 0.25;
+      el.style.transform = `translateX(${shown}px)`;
+      el.style.setProperty("--pull", String(Math.min(1, state.dx / 56)));
+      if (before < 56 && state.dx >= 56) haptic("light");
+    },
+    onPointerUp: () => drop(true),
+    onPointerCancel: () => drop(false),
+  };
   // Un sticker se pose nu : pas de bulle autour.
   const bare = Boolean(sticker) && !m.text && !parent;
 
   return (
-    <div id={`dm-msg-${m.id}`} className={`m ${mine ? "me" : "them"}`}>
-      <div className="dm-line">
+    <div
+      id={`dm-msg-${m.id}`}
+      className={`m ${mine ? "me" : "them"}${first ? " dm-first" : ""}${last ? " dm-last" : ""}${fresh ? " dm-fresh" : ""}`}
+    >
+      <div className="dm-line" ref={line} {...swipe}>
+        <span className="dm-pull" aria-hidden="true">
+          <FxIcon name="reply" size={18} />
+        </span>
         <div
           className={`bub${m.is_code ? " dm-code" : ""}${bare ? " dm-bare" : ""}`}
           style={{ whiteSpace: "pre-wrap" }}
@@ -107,9 +183,16 @@ export function DmMessage({
             {!m.deliveryStatus && receipt ? <Receipt state={receipt} isLatest={latest} /> : null}
           </span>
         </div>
-        <button type="button" className="dm-more" aria-label="Actions du message" aria-haspopup="dialog" onClick={onOpen}>
-          <FxIcon name="more" size={18} />
-        </button>
+        <span className="dm-tools">
+          {stored ? (
+            <button type="button" aria-label="Répondre" title="Répondre" onClick={onReply}>
+              <FxIcon name="reply" size={18} />
+            </button>
+          ) : null}
+          <button type="button" aria-label="Actions du message" title="Réagir et plus" aria-haspopup="dialog" onClick={onOpen}>
+            <FxIcon name="smile" size={18} />
+          </button>
+        </span>
       </div>
       {m.deliveryStatus === "failed" ? (
         <button type="button" className="dm-retry" onClick={onRetry}>
@@ -127,7 +210,7 @@ export function DmMessage({
               aria-label={`Réaction ${r.emoji}, ${r.count}`}
               onClick={() => onReact(r.emoji)}
             >
-              {r.emoji} {r.count > 1 ? r.count : null}
+              {r.emoji} {r.count > 1 ? <span key={r.count}>{r.count}</span> : null}
             </button>
           ))}
         </div>
@@ -195,12 +278,12 @@ export function DmActions({
       <div className="dm-acts">
         {stored ? (
           <button type="button" onClick={run(onReply)}>
-            <FxIcon name="msg" size={20} /> Répondre
+            <FxIcon name="reply" size={20} /> Répondre
           </button>
         ) : null}
         {message.text ? (
           <button type="button" onClick={run(onCopy)}>
-            <FxIcon name="file" size={20} /> Copier le texte
+            <FxIcon name="copy" size={20} /> Copier le texte
           </button>
         ) : null}
         {stored ? (
@@ -221,7 +304,7 @@ export function DmActions({
               </button>
             ) : null}
             <button type="button" className="dm-del" onClick={() => (confirming ? run(onDelete)() : setConfirming(true))}>
-              <FxIcon name="x" size={20} /> {confirming ? "Confirmer la suppression" : "Supprimer"}
+              <FxIcon name="trash" size={20} /> {confirming ? "Confirmer la suppression" : "Supprimer"}
             </button>
           </>
         ) : null}

@@ -10,6 +10,7 @@ import { useSession } from "@/hooks/useSession";
 import { useToast } from "@/components/Toast";
 import { fetchBookmarks, toggleBookmark } from "@/lib/signets";
 import type { PostWithAuthor } from "@/lib/types";
+import { HouseArt } from "@/components/flamme/HouseArt";
 
 /**
  * La liste de lecture — « mes signets ».
@@ -151,18 +152,16 @@ export default function BookmarksPage() {
         )}
 
         {!loadError && rows !== null && rows.length === 0 && (
-          <div className="rcard" style={{ margin: "0 16px", display: "grid", gap: 10, justifyItems: "start" }}>
-            <h3 className="disp">Aucun signet</h3>
-            <p className="meta">Garde une publication pour la relire plus tard.</p>
-            <button
-              type="button"
-              className="btn pri"
-              style={{ height: 38, padding: "0 16px", fontSize: 13 }}
-              onClick={() => router.push("/feed")}
-            >
-              <FxIcon name="house" size={15} />
-              Parcourir le fil
-            </button>
+          <div className="dn-empty">
+            <HouseArt file="disquette" />
+            <b>Aucun signet</b>
+            <p>Garde une publication pour la relire plus tard.</p>
+            <div className="dn-empty__act">
+              <button type="button" className="btn pri" onClick={() => router.push("/feed")}>
+                <FxIcon name="house" size={17} />
+                Parcourir le fil
+              </button>
+            </div>
           </div>
         )}
 

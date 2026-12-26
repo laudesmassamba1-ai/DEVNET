@@ -18,9 +18,11 @@ import { closePostgresPool, getPostgresPool } from "../platform/infrastructure/p
 import { withUser } from "../platform/infrastructure/postgres/with-user";
 import { parseEndpoint } from "./db/guard";
 import { isLocalHost, loadEnvFiles, resolveDatabaseUrl } from "./db/lib";
+import { HOUSE_STICKERS } from "../lib/sticker-catalog";
 
 const users = { author: randomUUID(), reader: randomUUID(), solo: randomUUID() };
 const story = { live: randomUUID(), expired: randomUUID() };
+const HOUSE_STICKER = HOUSE_STICKERS[0];
 const imageSticker = `probe-${randomUUID()}`;
 
 let passed = 0;
@@ -260,14 +262,14 @@ async function main(): Promise<void> {
 
     // 6. Sticker : posé par l'auteur, refusé aux autres, bornes en base.
     const placed = await repository.placeSticker(users.author, story.live, {
-      stickerId: "feu",
+      stickerId: HOUSE_STICKER.id,
       x: 0.5,
       y: 0.5,
       scale: 1,
       rotation: 0,
     });
-    check("sticker : posé", placed.glyph === "🔥", placed.glyph);
-    check("sticker : nom renvoyé", placed.name.length > 0);
+    check("sticker : posé", placed.kind === "image", placed);
+    check("sticker : nom renvoyé", placed.name === HOUSE_STICKER.name, placed.name);
 
     const authorFeed2 = await repository.fetchFeed(users.author);
     check(
@@ -277,7 +279,7 @@ async function main(): Promise<void> {
 
     await repository
       .placeSticker(users.reader, story.live, {
-        stickerId: "feu",
+        stickerId: HOUSE_STICKER.id,
         x: 0.2,
         y: 0.2,
         scale: 1,
@@ -288,7 +290,7 @@ async function main(): Promise<void> {
 
     await repository
       .placeSticker(users.author, story.live, {
-        stickerId: "feu",
+        stickerId: HOUSE_STICKER.id,
         x: 2,
         y: 0.5,
         scale: 1,

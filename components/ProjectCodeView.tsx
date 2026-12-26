@@ -611,8 +611,7 @@ afficherait une promesse permanente pour une action momentanée. */}
 
         {!current && (
           <EmptyState
-            icon={<Icon name="file" size={20} strokeWidth={1.5} />}
-            title="Aucun fichier ouvert"
+            title="Aucun fichier ouvert" art="pc-heureux"
             hint="Sélectionne un fichier dans l'arborescence."
             action={
               <button

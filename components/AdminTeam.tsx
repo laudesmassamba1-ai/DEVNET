@@ -109,7 +109,6 @@ export function AdminTeam() {
       {!error && admins !== null && admins.length === 0 && (
         <div className="py-6">
           <EmptyState
-            icon={<Icon name="groups" size={20} strokeWidth={1.5} />}
             title="Aucun administrateur"
           />
           <p className="mt-3 text-center text-12 text-chalk-4">

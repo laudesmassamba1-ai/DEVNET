@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, usingDemoData } from "@/lib/api/client";
 import { AppShell } from "@/components/AppShell";
+import { Shift180Entry } from "@/components/Shift180Entry";
 import { ApiTokens } from "@/components/settings/ApiTokens";
 import { PwaInstallSection } from "@/components/settings/PwaInstallSection";
 import { AppearanceSettings } from "@/components/settings/AppearanceSettings";
@@ -370,7 +371,7 @@ export default function SettingsPage() {
           Gère ton compte, ta sécurité et tes préférences.
         </p>
 
-        <div style={{ display: "grid", gap: 14 }}>
+        <div className="set-list" style={{ display: "grid", gap: 14 }}>
           <section className="rcard">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
               <Icon name="profile" size={18} strokeWidth={2} />
@@ -447,6 +448,8 @@ export default function SettingsPage() {
               </div>
             </form>
           </section>
+
+          <Shift180Entry />
 
           <AppearanceSettings
             mode={mode}

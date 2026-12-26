@@ -98,6 +98,27 @@ export function clockTime(input: string | Date | null | undefined): string {
   return d.toLocaleTimeString("fr", { hour: "2-digit", minute: "2-digit" });
 }
 
+/**
+ * L'instant d'une ligne de liste : l'heure aujourd'hui, « hier », le jour de
+ * la semaine, puis la date. Une heure seule laissait croire qu'un message
+ * vieux de trois mois datait du jour.
+ */
+export function listTime(input: string | Date | null | undefined, now = new Date()): string {
+  if (!input) return "";
+  const d = typeof input === "string" ? new Date(input) : input;
+  if (Number.isNaN(d.getTime())) return "";
+  const day = (at: Date) => new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
+  const days = Math.round((day(now) - day(d)) / 86_400_000);
+  if (days <= 0) return clockTime(d);
+  if (days === 1) return "hier";
+  if (days < 7) return d.toLocaleDateString("fr", { weekday: "short" });
+  return d.toLocaleDateString("fr", {
+    day: "numeric",
+    month: "short",
+    ...(d.getFullYear() === now.getFullYear() ? null : { year: "numeric" }),
+  });
+}
+
 /** Classes Tailwind par couleur d'avatar. */
 export const AVATAR_CLASS: Record<AvatarColor, string> = {
   "av-lime":   "bg-av-lime-bg text-av-lime-fg border-av-lime-fg",

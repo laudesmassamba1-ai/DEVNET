@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Loading } from "@/components/Avatar";
 import { useToast } from "@/components/Toast";
+import { SlideMark } from "@/components/flamme/SlideMark";
 
 /**
  * Dossiers — la décision humaine, pas la machine.
@@ -285,6 +286,7 @@ export function AdminCases() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-display text-15 font-semibold">File de décision</h3>
           <div className="flex flex-wrap gap-1" role="tablist" aria-label="Filtre des dossiers">
+          <SlideMark on={filter} />
             {(["open", "investigating", "actioned", "all"] as const).map((key) => (
               <button
                 key={key}

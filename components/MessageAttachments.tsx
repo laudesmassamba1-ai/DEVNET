@@ -1,18 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Icon } from "./Icon";
+import { FxIcon } from "./flamme/FxIcon";
 import { StickerGifPicker } from "./StickerGifPicker";
 import { OfflineVideoButton } from "./OfflineVideoButton";
 import { StickerFace } from "./StickerFace";
-import { VoiceNoteButton } from "./VoiceNoteButton";
 import { VoiceNotePlayer } from "./VoiceNotePlayer";
 import type { Gif } from "@/lib/gifs";
 import type { StickerRowView } from "@/lib/stickers";
-import type { RecordedNote } from "@/lib/voice/note";
 
 /**
- * Pièces jointes d'un message : GIF, photo, vidéo et note vocale.
+ * Pièces jointes d'un message : sticker, GIF, photo et vidéo. La note
+ * vocale vit dans la barre elle-même (`components/voice/VoiceBar.tsx`).
  *
  * Le choix **envoie** : on ne passe pas par un brouillon avec pièce
  * jointe, parce qu'un GIF qu'on prépare n'existe pas — c'est un geste,
@@ -29,15 +28,12 @@ export function MessageAttachmentButtons({
   onGif,
   onSticker,
   onMedia,
-  onVoice,
 }: {
   disabled?: boolean;
   onGif: (gif: Gif) => void;
   onSticker?: (sticker: StickerRowView) => void;
   /** Le fichier est téléversé par l'appelant, qui connaît le destinataire. */
   onMedia?: (file: File) => void;
-  /** Note vocale mesurée : l'appelant téléverse le fichier et garde la forme. */
-  onVoice?: (note: RecordedNote) => void;
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
 
@@ -54,7 +50,7 @@ export function MessageAttachmentButtons({
           justify-center rounded-(--radius-pill) border border-line-3 bg-surface
           text-chalk-4 transition-colors hover:text-signal disabled:opacity-40"
       >
-        <Icon name="sticker" size={18} strokeWidth={1.8} />
+        <FxIcon name="sticker" size={21} />
       </button>
 
       {onMedia && (
@@ -78,11 +74,9 @@ export function MessageAttachmentButtons({
             }}
             className="sr-only"
           />
-          <Icon name="image" size={18} strokeWidth={1.8} />
+          <FxIcon name="image" size={21} />
         </label>
       )}
-
-      {onVoice && <VoiceNoteButton disabled={disabled} onRecorded={onVoice} />}
 
       <StickerGifPicker
         open={pickerOpen}
@@ -125,7 +119,7 @@ export function MessageAttachmentView({
           src={mediaUrl}
           waveform={mediaWaveform}
           durationMs={mediaDurationMs}
-          className="mo-burst my-1 max-w-72"
+          className="my-1"
         />
       );
     }

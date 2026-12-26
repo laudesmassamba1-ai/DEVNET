@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useLayoutEffect, useRef, useState } from "react";
+import { SlideMark } from "@/components/flamme/SlideMark";
+import { useState } from "react";
 import { ongletActif, type NavNode } from "@/lib/nav";
 
 /**
@@ -25,53 +26,44 @@ import { ongletActif, type NavNode } from "@/lib/nav";
 export function DaTabs({ node }: { node?: NavNode }) {
   const pathname = usePathname();
   const search = useSearchParams().toString();
-  const listRef = useRef<HTMLUListElement>(null);
-  /* Flamme : une pastille glisse sous l'onglet ouvert, comme sur le
-     prototype. Mesurée après rendu, recalculée au redimensionnement. */
-  const [ind, setInd] = useState<{ x: number; w: number } | null>(null);
-  const actif = node?.tabs ? ongletActif(node, pathname, search) : undefined;
-  const actifHref = actif?.href;
-
-  useLayoutEffect(() => {
-    const list = listRef.current;
-    if (!list) return;
-    const place = () => {
-      const el = list.querySelector<HTMLElement>('[aria-current="page"]');
-      setInd(el ? { x: el.offsetLeft, w: el.offsetWidth } : null);
-    };
-    place();
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
-  }, [actifHref]);
+  const ouvert = node?.tabs ? ongletActif(node, pathname, search)?.href : undefined;
+  /* L'onglet cliqué, tant que l'adresse n'a pas suivi : le fil met un temps
+     à se rendre, la pastille ne l'attend pas. */
+  const [choisi, setChoisi] = useState<{ href: string; depuis?: string } | null>(null);
+  const actif = choisi && choisi.depuis === ouvert ? choisi.href : ouvert;
 
   if (!node?.tabs) return null;
 
+  /* Les tris du fil sont la même page : changer la requête suffit, sans
+     aller-retour au serveur — la pastille part au moment du clic. */
+  const choisir = (event: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (href.split("?")[0] !== pathname) return;
+    event.preventDefault();
+    if (href === actif) return;
+    setChoisi({ href, depuis: ouvert });
+    window.history.pushState(null, "", href);
+  };
+
   return (
     <div className="da-tabs" role="navigation" aria-label={`Sections de ${node.label}`}>
-      <ul ref={listRef} className="da-tabs__list">
-        {ind ? (
-          <li
-            aria-hidden="true"
-            className="fx-tabs__ind"
-            style={{ transform: `translateX(${ind.x}px)`, width: ind.w }}
-          />
-        ) : null}
+      <div className="da-tabs__list">
+        <SlideMark on={actif} />
         {node.tabs.map((tab) => {
-          const on = tab.href === actif?.href;
+          const on = tab.href === actif;
           return (
-            <li key={tab.href}>
               <Link
+                key={tab.href}
                 href={tab.href}
                 className={`da-tabs__item${on ? " da-tabs__item--on" : ""}`}
                 aria-current={on ? "page" : undefined}
+                onClick={(event) => choisir(event, tab.href)}
               >
                 {tab.label}
               </Link>
-            </li>
           );
         })}
-      </ul>
-      
+      </div>
     </div>
   );
 }

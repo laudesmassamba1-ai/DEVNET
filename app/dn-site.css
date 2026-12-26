@@ -169,78 +169,6 @@ html[data-keyboard-open="true"] .dn .screen {
 .dn .dn-welcome p { max-width: 34ch; font-size: 15px; line-height: 1.5; }
 .dn .dn-welcome-cta { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; }
 
-/* Le composeur existant (ChatComposer) prend la forme du champ de la maquette. */
-.dn .msgs .compo .chat-composer-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-.dn .msgs .compo .chat-composer-field {
-  flex: 1;
-  min-height: 46px;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  border-radius: 23px;
-  background: var(--raised);
-  border: 0;
-  box-shadow: none;
-  padding: 0 4px 0 6px;
-  backdrop-filter: none;
-}
-.dn .msgs .compo .chat-composer-field > textarea {
-  flex: 1;
-  min-width: 0;
-  background: none;
-  border: 0;
-  outline: 0;
-  resize: none;
-  font-size: 16px;
-  line-height: 1.45;
-  padding: 11px 6px;
-  color: var(--tx);
-  max-height: 132px;
-}
-.dn .msgs .compo .chat-composer-field > textarea::placeholder { color: var(--tx3); }
-.dn .msgs .compo .chat-composer-field .message-attach,
-.dn .msgs .compo .chat-composer-field .chat-composer-code {
-  width: 38px;
-  height: 38px;
-  flex: none;
-  border-radius: 50%;
-  border: 0;
-  background: transparent;
-  color: var(--tx2);
-  display: grid;
-  place-items: center;
-  box-shadow: none;
-}
-.dn .msgs .compo .chat-composer-field .chat-composer-code[data-active="true"] {
-  background: var(--psoft);
-  color: var(--ptx);
-}
-.dn .msgs .compo .chat-composer-send {
-  width: 46px;
-  height: 46px;
-  flex: none;
-  border-radius: 50%;
-  border: 0;
-  background: var(--p);
-  color: var(--onp);
-  display: grid;
-  place-items: center;
-  box-shadow: none;
-  transition: transform .15s, opacity .2s;
-}
-.dn .msgs .compo .chat-composer-send:active { transform: scale(.94); }
-.dn .msgs .compo .chat-composer-send:disabled { opacity: .45; }
-
 /* Fil ouvert : la barre basse s'efface, comme dans la maquette. */
 .dn .body:has(.msgs .pane.open) ~ .dock { display: none; }
 
@@ -1086,8 +1014,6 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
 
 /* ── La marque ── */
 .da-logo { display: block; flex: none; width: var(--s); height: var(--s); }
-.loading-logo .da-logo { animation: dn-pulse-mark 1.1s ease-in-out infinite; }
-@keyframes dn-pulse-mark { 50% { transform: scale(1.12) rotate(-6deg); } }
 
 @media (prefers-reduced-motion: reduce) {
   .loading-logo .da-logo,
@@ -1548,7 +1474,6 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
 .fl-q { width: 100%; text-align: left; }
 
 /* ── Onglets et puces actives : une couleur pleine, pas un gris sur gris ── */
-[data-theme="flamme"] .da-tabs__list .fx-tabs__ind { background: var(--p); box-shadow: none; }
 [data-theme="flamme"] .da-tabs__item--on { color: var(--onp); }
 .dn .chip.on, .dn .chip[aria-selected="true"], .dn .chip[aria-pressed="true"] { background: var(--p); border-color: var(--p); color: var(--onp); }
 
@@ -1634,12 +1559,6 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
 .dn .dm-line { display: flex; align-items: center; gap: 4px; max-width: 100%; }
 .dn .m.me .dm-line { flex-direction: row-reverse; }
 .dn .dm-line .bub { min-width: 0; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
-.dn .dm-more { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 12px; color: var(--tx3); transition: opacity .15s, background .15s; }
-.dn .dm-more:hover { background: var(--raised); color: var(--tx); }
-@media (hover: hover) and (min-width: 60rem) {
-  .dn .dm-more { opacity: 0; }
-  .dn .m:hover .dm-more, .dn .dm-more:focus-visible { opacity: 1; }
-}
 .dn .bub.dm-code { padding: 10px 14px; font-family: var(--font-mono); font-size: 13px; }
 .dn .bub.dm-bare { padding: 0; border: 0; background: none; color: var(--tx); }
 .dn .bub.dm-bare .tm { color: var(--tx3); }

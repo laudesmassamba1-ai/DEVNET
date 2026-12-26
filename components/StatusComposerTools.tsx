@@ -9,7 +9,9 @@
  * s'ouvre sur les stickers et bascule vers les GIF, au lieu de proposer
  * deux entrées qui font la même chose.
  */
-import { Icon } from "@/components/Icon";
+import type { ReactNode } from "react";
+import { FxIcon } from "@/components/flamme/FxIcon";
+import { SlideMark } from "@/components/flamme/SlideMark";
 import { Setting, Swatch, ToolItem } from "@/components/StatusComposerControls";
 import {
   ALIGN_LABEL,
@@ -64,8 +66,8 @@ export function StatusComposerContext(props: ContextProps) {
 
   if (tool === "draw") {
     return (
-      <div className="status-context flex flex-wrap items-center gap-1.5 border-t border-line-2 bg-surface/95 px-3 py-1.5" role="group" aria-label="Réglages du dessin">
-        <div className="flex items-center gap-1">
+      <div className="st-ctx" role="group" aria-label="Réglages du dessin">
+        <div className="st-inks">
           {PEN_COLORS.map((index) => (
             <Swatch
               key={index}
@@ -76,7 +78,7 @@ export function StatusComposerContext(props: ContextProps) {
             />
           ))}
         </div>
-        <div className="flex flex-1 items-center gap-1.5">
+        <div className="st-inks">
           {STROKE_LABEL.map((label, index) => (
             <Setting
               key={label}
@@ -91,7 +93,7 @@ export function StatusComposerContext(props: ContextProps) {
         <button
           type="button"
           onClick={props.onStopDrawing}
-          className="min-h-(--h-tap) rounded-(--radius-chip) bg-signal/15 px-3 text-12 font-semibold text-signal"
+          className="btn soft"
         >
           Terminer
         </button>
@@ -101,7 +103,7 @@ export function StatusComposerContext(props: ContextProps) {
 
   if (photoOpen) {
     return (
-      <div className="status-context flex flex-wrap items-center gap-1.5 border-t border-line-2 bg-surface/95 px-3 py-1.5" role="group" aria-label="Retouche de la photo">
+      <div className="st-ctx" role="group" aria-label="Retouche de la photo">
         <Setting
           label="Pivoter"
           hint="Rotation à droite"
@@ -153,7 +155,7 @@ export function StatusComposerContext(props: ContextProps) {
           type="button"
           onClick={props.onResetPhoto}
           disabled={!props.hasPhoto}
-          className="min-h-9 rounded-(--radius-chip) border border-line-3 px-3 text-12 font-semibold text-chalk-2 disabled:opacity-40"
+          className="btn soft"
         >
           Réinitialiser
         </button>
@@ -165,7 +167,7 @@ export function StatusComposerContext(props: ContextProps) {
     const scale = props.selectedSticker.scale ?? 1;
     const index = scale <= 0.8 ? 0 : scale >= 1.2 ? 2 : 1;
     return (
-      <div className="status-context flex flex-wrap items-center gap-1.5 border-t border-line-2 bg-surface/95 px-3 py-1.5" role="group" aria-label="Réglages du sticker">
+      <div className="st-ctx" role="group" aria-label="Réglages du sticker">
         <Setting
           label={["Petit", "Moyen", "Grand"][index]}
           hint="Taille du sticker"
@@ -180,21 +182,25 @@ export function StatusComposerContext(props: ContextProps) {
 
   if (selectedText) {
     return (
-      <div className="status-context flex flex-wrap items-center gap-1.5 border-t border-line-2 bg-surface/95 px-3 py-1.5" role="group" aria-label="Réglages du texte">
+      <div className="st-ctx" role="group" aria-label="Réglages du texte">
         <Setting
           label={TEXT_SIZE_LABEL[selectedText.size]}
           hint="Taille"
-          icon="grid"
+          icon="text"
           active={selectedText.size > 0}
           onClick={() => props.onPatchText({ size: (selectedText.size + 1) % TEXT_SIZE_LABEL.length })}
         />
-        <Setting
-          label={INK_LABEL[selectedText.color]}
-          hint="Couleur"
-          icon="sun"
-          active={selectedText.color > 0}
-          onClick={() => props.onPatchText({ color: (selectedText.color + 1) % INK_VARS.length })}
-        />
+        <div className="st-inks">
+          {INK_VARS.map((ink, index) => (
+            <Swatch
+              key={ink}
+              label={INK_LABEL[index]}
+              cssVar={ink}
+              selected={selectedText.color === index}
+              onClick={() => props.onPatchText({ color: index })}
+            />
+          ))}
+        </div>
         <Setting
           label={ALIGN_LABEL[selectedText.align]}
           hint="Alignement"
@@ -203,7 +209,7 @@ export function StatusComposerContext(props: ContextProps) {
           onClick={() => props.onPatchText({ align: ((selectedText.align + 1) % 3) as Align })}
         />
         <Setting
-          label={selectedText.pill ? "Pastille" : "Nu"}
+          label="Fond"
           hint="Fond du texte"
           icon="droplet"
           active={selectedText.pill}
@@ -216,7 +222,7 @@ export function StatusComposerContext(props: ContextProps) {
 
   if (props.hasSelection) {
     return (
-      <div className="status-context flex justify-end border-t border-line-2 bg-surface/95 px-3 py-1.5">
+      <div className="st-ctx">
         <DeleteButton onClick={props.onRemoveSelected} />
       </div>
     );
@@ -231,10 +237,10 @@ function DeleteButton({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       aria-label="Supprimer le calque sélectionné"
-      className="status-delete"
+      title="Supprimer"
+      className="st-ib st-del"
     >
-      <Icon name="trash" size={14} />
-      <span className="status-delete__label">Supprimer</span>
+      <FxIcon name="trash" size={19} />
     </button>
   );
 }
@@ -267,139 +273,78 @@ export type FooterProps = {
   onPhotoTools: () => void;
   /** Ouvre le recadrage d'une photo ou le découpage d'une vidéo. */
   onCrop: () => void;
+  /** Le bouton qui publie. */
+  children?: ReactNode;
 };
 
-/** Pied de page : audience, gestes d'ajout, puis les styles. */
+const AUDIENCES = [
+  ["public", "Public"],
+  ["followers", "Abonnés"],
+  ["private", "Moi"],
+] as const;
+
+/** Ce qu'on pose sur la scène, son fond, qui le verra. */
 export function StatusComposerFooter(props: FooterProps) {
   const layerDisabled = Boolean(props.mediaReason);
   const layerTitle = props.mediaReason;
   const styleLocked = props.hasSource || props.hasGif;
 
   return (
-    <footer className="status-dock">
-      <div className="status-dock__heading">
-        <span className="status-dock__kicker">Atelier</span>
-        <p className="status-dock__heading-title">Compose ton statut</p>
-        <p className="status-dock__heading-text">
-          Une photo ou un fond, un mot, puis les outils.
+    <footer className="st-dock">
+      {/* Un outil n'apparaît que s'il peut servir : la retouche et le cadrage
+          viennent avec le média, au lieu d'attendre éteints. */}
+      <div className="st-tools" role="group" aria-label="Ajouter au statut">
+        <ToolItem label="Photo" tone={2} icon="image" title="Photo ou vidéo" onClick={props.onMedia} />
+        {props.isPhoto ? (
+          <ToolItem label="Retouche" tone={1} icon="filter" active={props.photoOpen} title="Rotation, miroir, filtres" onClick={props.onPhotoTools} />
+        ) : null}
+        {props.hasSource ? (
+          <ToolItem
+            label={props.hasVideo ? "Montage" : "Cadrage"}
+            tone={4}
+            icon={props.hasVideo ? "video" : "crop"}
+            title={props.hasVideo ? "Découper le début, la fin, le son" : "Choisir la partie visible de la photo"}
+            onClick={props.onCrop}
+          />
+        ) : null}
+        <ToolItem label="Texte" tone={4} icon="text" disabled={layerDisabled} title={layerTitle} onClick={props.onText} />
+        <ToolItem label="Dessin" tone={1} icon="pen" active={props.drawing} disabled={layerDisabled} title={layerTitle} onClick={props.onDraw} />
+        <ToolItem label="Stickers" tone={6} icon="sticker" active={props.hasSticker} disabled={layerDisabled} title={layerTitle} onClick={props.onStickers} />
+        <ToolItem label="GIF" tone={5} icon="gif" active={props.hasGif} disabled={props.hasSource} onClick={props.onGif} />
+        <ToolItem label="Lien" tone={3} icon="link" active={props.linkOpen || props.link.trim().length > 0} onClick={props.onLink} />
+      </div>
+
+      {styleLocked ? (
+        <p className="st-note">
+          {layerTitle ?? "Le média remplace le fond."}
+          <button type="button" onClick={props.onRemoveMedia}>Retirer le média</button>
         </p>
-      </div>
-
-      <div className="status-dock__top">
-        <span className="status-dock__caption">Audience</span>
-        <div role="radiogroup" aria-label="Qui peut voir ce statut" className="status-audience">
-          {([
-            ["public", "Public"],
-            ["followers", "Abonnés"],
-            ["private", "Moi"],
-          ] as const).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={props.audience === value}
-              onClick={() => props.onAudience(value)}
-              className={`status-audience__pill ${props.audience === value ? "is-active" : ""}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="status-tools">
-        <ToolItem label="Média" icon="image" onClick={props.onMedia} />
-        <ToolItem label="Texte" icon="text" onClick={props.onText} />
-        <ToolItem
-          label="Dessin"
-          icon="pen"
-          active={props.drawing}
-          disabled={layerDisabled}
-          title={layerTitle ?? "Dessiner sur le statut"}
-          onClick={props.onDraw}
-        />
-        <ToolItem
-          label="GIF"
-          icon="gif"
-          active={props.hasGif}
-          disabled={props.hasSource}
-          title={props.hasSource ? "Un GIF ne se pose pas sur une vidéo" : "Choisir un GIF animé"}
-          onClick={props.onGif}
-        />
-        <ToolItem
-          label="Stickers"
-          icon="sticker"
-          active={props.hasSticker}
-          disabled={layerDisabled}
-          title={layerTitle ?? "Poser un sticker"}
-          onClick={props.onStickers}
-        />
-        <ToolItem
-          label="Lien"
-          icon="link"
-          active={props.linkOpen || props.link.trim().length > 0}
-          title="Ajouter un lien cliquable"
-          onClick={props.onLink}
-        />
-        <ToolItem
-          label="Retouche"
-          icon="crop"
-          active={props.photoOpen}
-          disabled={!props.isPhoto}
-          title={props.isPhoto ? "Rotation, miroir, filtres" : "Ajoute une photo pour la retoucher"}
-          onClick={props.onPhotoTools}
-        />
-        <ToolItem
-          label={props.hasVideo ? "Montage" : "Cadrage"}
-          icon={props.hasVideo ? "video" : "crop"}
-          active={false}
-          disabled={!props.hasSource}
-          title={
-            props.hasVideo
-              ? "Découper le début, la fin, le son"
-              : props.isPhoto
-                ? "Choisir la partie visible de la photo"
-                : "Ajoute une photo ou une vidéo pour la cadrer"
-          }
-          onClick={props.onCrop}
-        />
-      </div>
-
-      <div className="status-backgrounds">
-        <span className="status-backgrounds__caption">Fond</span>
-        <div
-          className="status-backgrounds__list"
-          role="group"
-          aria-label="Fond du statut"
-        >
-          {BACKGROUND_VARS.map(([from, to], index) => (
+      ) : (
+        <div className="st-bgs" role="group" aria-label="Fond du statut">
+          {BACKGROUND_VARS.map(([from], index) => (
             <button
               key={from}
               type="button"
               aria-label={`Fond du statut n°${index + 1}`}
               aria-pressed={props.background === index}
-              disabled={styleLocked}
               onClick={() => props.onBackground(index)}
-              className={`status-bg ${props.background === index ? "is-active" : ""}`}
-            >
-              <span
-                aria-hidden="true"
-                style={{ background: `linear-gradient(145deg, var(${from}), var(${to}))` }}
-              />
+              style={{ background: `var(${from})` }}
+            />
+          ))}
+        </div>
+      )}
+
+      <div className="st-end">
+        <div role="radiogroup" aria-label="Qui peut voir ce statut" className="st-who">
+          <SlideMark on={props.audience} tone="var(--tx)" />
+          {AUDIENCES.map(([value, label]) => (
+            <button key={value} type="button" role="radio" aria-checked={props.audience === value} onClick={() => props.onAudience(value)}>
+              {label}
             </button>
           ))}
         </div>
+        {props.children}
       </div>
-
-      {styleLocked ? (
-        <p className="status-dock__note">
-          Le fond est remplacé par le média.
-          <button type="button" onClick={props.onRemoveMedia}>
-            Retirer le média
-          </button>
-        </p>
-      ) : null}
-      {layerTitle ? <p className="status-dock__note">{layerTitle}</p> : null}
     </footer>
   );
 }

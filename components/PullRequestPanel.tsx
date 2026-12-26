@@ -247,8 +247,7 @@ export function PullRequestPanel({
     return (
       <>
         <EmptyState
-          icon={<Icon name="branch" size={20} strokeWidth={1.5} />}
-          title="Aucune demande"
+          title="Aucune demande" art="branche"
           action={
             <button
               type="button"

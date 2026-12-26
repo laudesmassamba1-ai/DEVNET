@@ -26,6 +26,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { FxIcon } from "@/components/flamme/FxIcon";
 import { Icon } from "@/components/Icon";
 import { CROP_RATIOS, normalizeCrop } from "@/lib/status-crop";
 import { FULL_CROP, type CropRect } from "@/lib/status-editor-model";
@@ -289,30 +290,16 @@ export function MediaCropper({
       role="dialog"
       aria-modal="true"
       aria-label="Recadrage du média"
-      className="fixed inset-0 z-(--z-modal) flex flex-col bg-void"
+      className="status-editor fixed inset-0 z-(--z-modal) flex flex-col"
       style={{ paddingTop: "var(--h-safe-top)", paddingBottom: "var(--h-safe-bottom)" }}
     >
-      <header className="status-bar">
-        <button
-          type="button"
-          onClick={onCancel}
-          aria-label="Fermer le recadrage"
-          className="status-bar__close"
-        >
-          <Icon name="close" size={18} />
-          <span className="hidden sm:inline">Fermer</span>
+      <header className="st-top">
+        <button type="button" onClick={onCancel} aria-label="Fermer le recadrage" className="st-ib">
+          <FxIcon name="x" size={22} />
         </button>
-        <div className="status-bar__title">
-          <span>{kind === "video" ? "Monter la vidéo" : "Recadrer"}</span>
-          <small>{kind === "video" ? "Cadre, début, fin, son" : "Choisis la partie visible"}</small>
-        </div>
-        <button
-          type="button"
-          onClick={() => onConfirm({ crop, trimStart, trimEnd, muted })}
-          className="status-bar__publish is-ready"
-        >
-          <Icon name="check" size={15} />
-          <span>Appliquer</span>
+        <h2 className="disp">{kind === "video" ? "Monter la vidéo" : "Recadrer"}</h2>
+        <button type="button" onClick={() => onConfirm({ crop, trimStart, trimEnd, muted })} className="btn pri">
+          Appliquer
         </button>
       </header>
 

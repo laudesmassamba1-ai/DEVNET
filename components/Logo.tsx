@@ -1,11 +1,20 @@
-import type { CSSProperties } from "react";
+import { useId, type CSSProperties } from "react";
 import mark from "@/lib/brand-mark.json";
+
+/* Le tracé tient en deux morceaux : la silhouette du « D », puis le `>` en
+   creux. Les séparer permet de faire avancer le `>` seul. */
+const cut = mark.body.lastIndexOf("M");
+const SHAPE = mark.body.slice(0, cut);
+const PROMPT = mark.body.slice(cut);
 
 /**
  * La marque DevNet : un « D » plein, taillé en flèche, avec en creux le `>`
  * d'une invite de commande. Pas de cadre, une seule couleur : celle du texte
  * voisin. Le tracé vit dans `lib/brand-mark.json`, partagé avec le générateur
  * d'icônes.
+ *
+ * Le `>` est un masque : il laisse voir le vrai fond, et se referme puis se
+ * rouvre pendant un chargement (`app/dn-motion.css`).
  */
 export function Logo({
   size = 32,
@@ -17,6 +26,7 @@ export function Logo({
   /** Nom accessible quand la marque est le seul intitulé d'un lien. */
   title?: string;
 }) {
+  const id = `dn-gt-${useId()}`;
   return (
     <svg
       className={`da-logo ${className}`}
@@ -26,7 +36,13 @@ export function Logo({
       aria-label={title}
       aria-hidden={title ? undefined : true}
     >
-      <path fill="currentColor" fillRule="evenodd" d={mark.body} />
+      <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="96" height="96">
+        <rect width="96" height="96" fill="white" />
+        <path className="da-logo__gt" d={PROMPT} fill="black" />
+      </mask>
+      <g className="da-logo__d">
+        <path fill="currentColor" d={SHAPE} mask={`url(#${id})`} />
+      </g>
     </svg>
   );
 }

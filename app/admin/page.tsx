@@ -20,6 +20,7 @@ import {
 import { VERIFY_OFFICIAL, verificationErrorMessage } from "@/lib/verification";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { formatDate } from "@/lib/utils";
+import { SlideMark } from "@/components/flamme/SlideMark";
 
 /**
  * L'administration — `/admin`.
@@ -147,6 +148,7 @@ export default function AdminPage() {
           className="da-fade-r -mx-(--gutter) mt-3 flex gap-4 overflow-x-auto px-(--gutter)
             [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0"
         >
+          <SlideMark on={tab} line={3} />
           {([
             ["overview", "Vue d’ensemble", "Vue"],
             ["files", "Vérifications", "Vérifs"],
@@ -190,7 +192,7 @@ export default function AdminPage() {
         <div className="px-(--gutter)">
         {!admin && (
           <div className="py-8">
-            <EmptyState title="Réservé à l'administration" />
+            <EmptyState title="Réservé à l'administration" art="cle" />
             <p className="mt-3 text-center text-12 text-chalk-4">
               Ton compte ne porte pas le rôle{" "}
               <code className="text-chalk-2">is_admin</code>.{" "}

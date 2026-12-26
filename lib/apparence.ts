@@ -18,7 +18,7 @@ export const DEFAULT_MODE: Mode = "sombre";
 export const MODE_KEY = "devnet:apparence";
 export const MODE_EVENT = "devnet:apparence";
 
-export function applyMode(mode: Mode): void {
+function setMode(mode: Mode): void {
   document.documentElement.dataset.mode = mode;
   for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
     meta.setAttribute("content", PWA_MODE_COLORS[mode]);
@@ -29,4 +29,19 @@ export function applyMode(mode: Mode): void {
     /* stockage indisponible : le choix tient pour la session. */
   }
   window.dispatchEvent(new Event(MODE_EVENT));
+}
+
+/** Bascule la lumière ; un thème se fond dans l'autre. */
+export function applyMode(mode: Mode): void {
+  const root = document.documentElement;
+  const calm =
+    root.dataset.reduceMotion === "true" ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (calm || mode === root.dataset.mode || typeof document.startViewTransition !== "function") {
+    setMode(mode);
+    return;
+  }
+  root.dataset.vt = "mode";
+  const run = document.startViewTransition(() => setMode(mode));
+  void run.finished.finally(() => delete root.dataset.vt);
 }

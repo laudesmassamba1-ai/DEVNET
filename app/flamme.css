@@ -217,15 +217,8 @@
    de niveau, la série qui vacille, la barre d'XP qui coule, les trois
    défis du jour et le repère de la semaine.
    ══════════════════════════════════════════════════════════════════ */
-@keyframes flamme-breathe {
-  0%, 100% { transform: scale(1) rotate(-4deg); }
-  50% { transform: scale(1.14) rotate(4deg); }
-}
-@keyframes flamme-pop {
-  0% { transform: scale(0.6); }
-  55% { transform: scale(1.25); }
-  100% { transform: scale(1); }
-}
+@keyframes flamme-breathe { 50% { opacity: .75; } }
+@keyframes flamme-pop { from { opacity: .4; } }
 
 .fl-prog {
   margin: 0 12px 16px;

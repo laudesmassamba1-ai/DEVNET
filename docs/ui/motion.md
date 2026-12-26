@@ -44,7 +44,6 @@ mérité).
 | Utilitaire | But | Notes |
 |---|---|---|
 | `mo-exit` | feedback | Sortie. |
-| `mo-launch` | feedback | Départ de la flèche d'envoi : elle quitte le bouton par le haut et s'efface. Une seule fois, au clic qui envoie. |
 | `mo-pop` | feedback | Valeur qui change. |
 | `mo-press` | feedback | Cible tactile : compression de 1 px. |
 | `mo-lift` | feedback | Survol d'une surface actionnable. |
@@ -61,6 +60,29 @@ mérité).
 | `mo-scan` | feedback | Chargement (balayage). |
 | `mo-pre` | — | Neutralise l'animation avant hydratation. |
 | `mo-tab-mark` | orientation | Repère de l'onglet actif dans la barre du bas : il se dresse une fois, puis reste. |
+
+## `app/dn-motion.css` : calme, par transformation
+
+Une chose ne se déplace pas pour attirer l'œil : elle change de forme, de
+teinte ou d'opacité, là où elle est. Rien ne bouge au survol, rien ne rebondit,
+rien ne penche. Seul le repère d'une barre voyage, parce qu'il dit où l'on est.
+
+| Geste | But | Ce qu'il fait |
+|---|---|---|
+| `SlideMark` | orientation | Le repère d'une barre glisse jusqu'à l'onglet choisi, en 380 ms, sans dépassement. `clip-path`. |
+| `MorphIcon` | feedback | Une icône devient l'autre point par point (`d`) : micro et flèche d'envoi, lecture et pause. 360 ms. |
+| `IconMotion` (`data-live`) | feedback | Une icône dont le dessin change après un clic se fond sur place. 280 ms. |
+| `lg-loading`, `lg-open` | orientation | Le `>` du logo s'efface et revient pendant un chargement ; il se découvre une fois à la connexion. |
+| `data-vt="mode"` | orientation | Clair et sombre se fondent l'un dans l'autre. 400 ms. |
+| `casc`, `badge--pop` | orientation, feedback | Une liste ou un compteur apparaît par opacité seule. |
+| `dm-form` | feedback | Un message neuf se forme depuis son coin, échelle .95 à 1. |
+| `.vw__row--on` | feedback | L'onde d'une note vocale se remplit à mesure qu'on l'écoute, à la position réelle du son. |
+| `.fw` | feedback | « Suivre » se fond dans « Suivi ». |
+
+La section 8 du fichier redéfinit, sous leur nom, les anciennes images clés
+(`dn-pop`, `dn-rise`, `sv-*`, `msgIn*`…) pour qu'elles se fondent elles aussi.
+
+Tous s'effacent sous `prefers-reduced-motion` et `data-reduce-motion`.
 
 ## Règles tenues par `verify:ui`
 

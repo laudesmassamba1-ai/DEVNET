@@ -1059,6 +1059,10 @@ quadrantChart
 | **Logo** : un « D » plein taillé en flèche, `>` en creux, une couleur, sans cadre ; tracé unique `lib/brand-mark.json`, icônes régénérées | ✅ |
 | **Migrations 112, 113 et 114** : à passer en production avant de déployer | ⚠️ non appliquées |
 | **Changer un vote de sens** (▲ ⇄ ▼) : règle de modification ajoutée (**114**), et l'app tient aussi sans elle | ✅ exécuté sur une base jetable, avec et sans la migration |
+| **Supprimer un compte sans perdre ses agendas ni bloquer** (migration **115**) | ✅ exécuté sur une base jetable, ⚠️ non appliquée en production |
+| **Mouvement** : calme, par transformation sur place (`MorphIcon`, fondus), repère qui glisse (`SlideMark`) (`app/dn-motion.css`) | voir `docs/ui/motion.md` |
+| **Messagerie** : bulles groupées, glisser pour répondre, appui long, fond du fil, squelettes | ✅ codé |
+| **Salons, communautés, tags, notifications, signets, états vides** habillés aux couleurs de la maison | ✅ codé |
 | **Rail droit unifié** — `FlammeRail` charge lui-même `tags` / `suggestions` / `lives` quand les props sont absentes | ✅ codé, `tsc --noEmit` propre |
 | `/decouvrir` et `/profile` passent `progress` + `challenge` au rail | ✅ |
 | **Faux positifs d'overflow écartés** (scroll horizontal intentionnel, hors-canvas `translateX`, `da-code-scroll`) | ✅ diagnostiqué |

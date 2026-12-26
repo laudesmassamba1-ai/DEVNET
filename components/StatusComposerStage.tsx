@@ -111,10 +111,9 @@ export function StatusComposerStage(props: StageProps) {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      className={`status-stage relative h-full max-h-full touch-none overflow-hidden rounded-(--radius-card) ${drawing ? "cursor-crosshair" : ""}`}
+      className={`status-stage relative h-full max-h-full touch-none overflow-hidden ${drawing ? "cursor-crosshair" : ""}`}
       style={{ aspectRatio: "9 / 16", background: backgroundCss }}
     >
-      <span className="status-stage__veil" aria-hidden="true" />
       {gifUrl ? (
         /* eslint-disable-next-line @next/next/no-img-element */
         <img src={gifUrl} alt={gifAlt} draggable={false} className="absolute inset-0 h-full w-full object-contain" />
@@ -206,7 +205,7 @@ export function StatusComposerStage(props: StageProps) {
               <span className="status-empty__prompt-caret" aria-hidden="true" />
             </button>
             <p className="status-empty__hint">
-              Ou choisis une photo, un GIF ou un fond dans l&apos;atelier.
+              Touche pour écrire, ou pose une photo, un dessin, un sticker.
             </p>
           </div>
         </div>

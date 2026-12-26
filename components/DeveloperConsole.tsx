@@ -18,6 +18,7 @@ import {
   subscribeFeedback,
   type FeedbackTicket,
 } from "@/lib/feedback";
+import { SlideMark } from "@/components/flamme/SlideMark";
 
 const EMPTY_EVENTS: TelemetryEvent[] = [];
 const EMPTY_TICKETS: FeedbackTicket[] = [];
@@ -214,6 +215,7 @@ export function DeveloperConsole() {
         aria-label="Sections de la console"
         className="mt-6 flex flex-wrap gap-2 border-b border-line-2 pb-2"
       >
+          <SlideMark on={tab} />
         {TABS.map((item) => (
           <button
             key={item.id}

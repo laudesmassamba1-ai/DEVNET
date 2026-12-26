@@ -21,7 +21,7 @@ import { api } from "@/lib/api/client";
 import { uploadMedia } from "@/lib/media";
 import { useSession } from "@/hooks/useSession";
 import { useTyping } from "@/hooks/useTyping";
-import { clockTime } from "@/lib/utils";
+import { listTime } from "@/lib/utils";
 import {
   createForwardedMessage,
   mergeMessage,
@@ -68,6 +68,10 @@ import {
   isRetryableOfflineError,
   OFFLINE_MUTATION_SENT_EVENT,
 } from "@/lib/offline-queue";
+import { SlideMark } from "@/components/flamme/SlideMark";
+import Link from "next/link";
+import { ConversationSkeleton, InboxEmpty, ThreadSkeleton, WelcomeArt } from "@/components/messages/InboxParts";
+import { HOUSE_STICKERS } from "@/lib/sticker-catalog";
 
 /**
  * Pastille non-lue d'une conversation.
@@ -96,6 +100,18 @@ function UnreadBadge({ count }: { count: number }) {
     >
       {count > 9 ? "9+" : count}
     </span>
+  );
+}
+
+/** Le sticker maison qui part avec « Dire bonjour ». */
+const HELLO_STICKER = HOUSE_STICKERS.find((sticker) => sticker.builtin === "bug-coucou")?.id ?? HOUSE_STICKERS[0].id;
+
+/** Deux messages du même auteur, à moins de cinq minutes : une seule suite. */
+function follows(a: MessageRow, b: MessageRow): boolean {
+  return (
+    a.author_id === b.author_id &&
+    dayStamp(a.created_at) === dayStamp(b.created_at) &&
+    Date.parse(b.created_at) - Date.parse(a.created_at) < 300_000
   );
 }
 
@@ -253,6 +269,8 @@ export default function MessagesPage() {
   const [actingOn, setActingOn] = useState<MessageRow | null>(null);
   const [forwardingMessage, setForwardingMessage] = useState<DirectMessage | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const openedRef = useRef<string | null>(null);
+  const openId = active?.conv.id ?? null;
   /** Le fil est-il collé au bas ? Sinon, on propose d'y revenir. */
   const wallRef = useRef<HTMLDivElement>(null);
   const [wallAtBottom, setWallAtBottom] = useState(true);
@@ -584,10 +602,27 @@ export default function MessagesPage() {
     // — la coque remontait sous le bandeau et le composeur se retrouvait
     // hors écran.
     const wall = endRef.current?.parentElement;
-    if (wall && messages?.length) {
-      wall.scrollTo({ top: wall.scrollHeight, behavior: "smooth" });
-    }
-  }, [messages]);
+    if (!wall || !messages?.length) return;
+    // À l'ouverture, on est déjà en bas ; seul un message neuf défile.
+    const known = openedRef.current === openId;
+    openedRef.current = openId;
+    wall.scrollTo({ top: wall.scrollHeight, behavior: known ? "smooth" : "auto" });
+    // Le champ qui grandit ou le clavier qui s'ouvre ne cachent pas la fin.
+    let pinned = true;
+    const follow = () => {
+      pinned = wall.scrollHeight - wall.scrollTop - wall.clientHeight < 80;
+    };
+    const watch = new ResizeObserver(() => {
+      if (pinned) wall.scrollTop = wall.scrollHeight;
+    });
+    watch.observe(wall);
+    for (const child of wall.children) watch.observe(child);
+    wall.addEventListener("scroll", follow, { passive: true });
+    return () => {
+      watch.disconnect();
+      wall.removeEventListener("scroll", follow);
+    };
+  }, [messages, openId]);
 
   useEffect(() => {
     if (!openNew || !profileId) return;
@@ -1307,28 +1342,6 @@ export default function MessagesPage() {
     );
   }, [searchedConvs, inboxFilter, favorites, unreadConvs]);
 
-  const ongletsRef = useRef<(HTMLButtonElement | null)[]>([]);
-  const [indicateur, setIndicateur] = useState<React.CSSProperties>({});
-  const reposeIndicateur = useCallback(() => {
-    const index = ["all", "unread", "favorites"].indexOf(inboxFilter);
-    const el = ongletsRef.current[index];
-    if (!el?.parentElement) return;
-    setIndicateur({
-      transform: `translateX(${el.offsetLeft - 4}px)`,
-      width: `${el.offsetWidth}px`,
-    });
-  }, [inboxFilter]);
-
-  useLayoutEffect(() => {
-    reposeIndicateur();
-  }, [inboxFilter, reposeIndicateur, visibleConvs]);
-
-  /* Un changement de taille d'écran décale l'indicateur : on le repose. */
-  useEffect(() => {
-    window.addEventListener("resize", reposeIndicateur);
-    return () => window.removeEventListener("resize", reposeIndicateur);
-  }, [reposeIndicateur]);
-
   // L'épingle la plus récente du fil : une bannière au-dessus des messages,
   // le geste WhatsApp qu'on attend quand on a épinglé quelque chose.
   const pinnedMessage = useMemo(() => {
@@ -1385,22 +1398,20 @@ export default function MessagesPage() {
             />
           </label>
           {/* Les onglets de la messagerie : la pastille de la maquette
-              (`.tabs`), pas des chips posés à la ligne. L'indicateur
-              blanc glisse sous l'onglet ouvert. */}
+              (`.tabs`) ; l'aplat orange voyage vers l'onglet ouvert. */}
           <div className="tabs" role="tablist" aria-label="Filtrer les discussions">
-            <span className="ind" aria-hidden="true" style={indicateur} />
+            <SlideMark on={inboxFilter} />
             {(
               [
                 ["all", "Discussions"],
                 ["unread", "Non lus"],
                 ["favorites", "Favoris"],
               ] as const
-            ).map(([key, label], i) => (
+            ).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
                 role="tab"
-                ref={(el) => { ongletsRef.current[i] = el; }}
                 aria-selected={inboxFilter === key}
                 onClick={() => setInboxFilter(key)}
               >
@@ -1410,52 +1421,50 @@ export default function MessagesPage() {
             ))}
           </div>
 
-          {visibleConvs === null && (
-            <p className="meta" style={{ padding: "12px 16px" }}>
-              Chargement des conversations…
-            </p>
-          )}
+          {visibleConvs === null && <ConversationSkeleton />}
           {visibleConvs?.length === 0 && (
-            <p className="meta" style={{ padding: "12px 16px" }}>
-              {search.trim()
-                ? "Aucune conversation ne correspond."
-                : "Aucune conversation pour l’instant."}
-            </p>
+            <InboxEmpty
+              reason={search.trim() ? "search" : inboxFilter}
+              onNew={() => setOpenNew(true)}
+              onAll={() => {
+                setSearch("");
+                setInboxFilter("all");
+              }}
+            />
           )}
-          {visibleConvs?.map((item) => {
-            const { conv, other } = item;
-            const unread = unreadConvs[conv.id] ?? 0;
-            const selected = active?.conv.id === conv.id;
-            return (
-              <button
-                key={conv.id}
-                type="button"
-                onClick={() => void openConversation(item)}
-                className={`row${unread > 0 ? " unread" : ""}`}
-                style={selected ? { background: "var(--raised)" } : undefined}
-              >
-                <Avatar
-                  name={other?.prenom}
-                  color={other?.avatar_color}
-                  src={other?.avatar_url}
-                  size="md"
-                />
-                <span className="mid">
-                  <span className="l1">
-                    <b>{other?.prenom ?? "Utilisateur"}</b>
-                    {favorites.has(conv.id) && <FxIcon name="star" size={13} />}
-                    {conv.last_message_at && (
-                      <span className="meta time">{clockTime(conv.last_message_at)}</span>
-                    )}
-                  </span>
-                  <span className="l2">
-                    <span className="tx"><span>{conv.last_message || "Pas encore de message"}</span></span>
-                  </span>
-                </span>
-                {unread > 0 && <span className="cnt">{unread > 99 ? "99+" : unread}</span>}
-              </button>
-            );
-          })}
+          {visibleConvs && visibleConvs.length > 0 ? (
+            <div className="dm-list casc" key={inboxFilter}>
+              <SlideMark on={active?.conv.id} tone="var(--raised)" />
+              {visibleConvs.map((item) => {
+                const { conv, other } = item;
+                const unread = unreadConvs[conv.id] ?? 0;
+                return (
+                  <button
+                    key={conv.id}
+                    type="button"
+                    onClick={() => void openConversation(item)}
+                    className={`row${unread > 0 ? " unread" : ""}`}
+                    aria-current={active?.conv.id === conv.id ? "page" : undefined}
+                  >
+                    <Avatar name={other?.prenom} color={other?.avatar_color} src={other?.avatar_url} px={52} />
+                    <span className="mid">
+                      <span className="l1">
+                        <b>{other?.prenom ?? "Utilisateur"}</b>
+                        {favorites.has(conv.id) && <FxIcon name="star" size={14} className="dm-star" />}
+                        {conv.last_message_at && (
+                          <span className="meta time">{listTime(conv.last_message_at)}</span>
+                        )}
+                      </span>
+                      <span className="l2">
+                        <span className="tx"><span>{conv.last_message || "Pas encore de message"}</span></span>
+                        {unread > 0 && <span className="cnt" key={unread}>{unread > 99 ? "99+" : unread}</span>}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
 
         <div className={`pane${active && peer ? " open" : ""}`}>
@@ -1470,18 +1479,15 @@ export default function MessagesPage() {
                 >
                   <FxIcon name="back" size={24} />
                 </button>
-                <Avatar
-                  name={peer.prenom}
-                  color={peer.avatar_color}
-                  src={peer.avatar_url}
-                  px={42}
-                />
-                <div className="who">
-                  <b>{peer.prenom}</b>
-                  <small className={typingNames.length > 0 ? "typ" : undefined}>
-                    {typingNames.length > 0 ? "écrit…" : `@${peer.pseudo}`}
-                  </small>
-                </div>
+                <Link href={`/u/${peer.pseudo}`} className="th-peer" key={peer.id}>
+                  <Avatar name={peer.prenom} color={peer.avatar_color} src={peer.avatar_url} px={42} />
+                  <span className="who">
+                    <b>{peer.prenom}</b>
+                    <small className={typingNames.length > 0 ? "typ" : undefined}>
+                      {typingNames.length > 0 ? "écrit…" : `@${peer.pseudo}`}
+                    </small>
+                  </span>
+                </Link>
                 <CallButtons
                   scope="direct"
                   contextId={peer.id}
@@ -1524,22 +1530,38 @@ export default function MessagesPage() {
               ) : null}
 
               <div
-                className="feed"
+                className="feed dm-wall"
+                key={active.conv.id}
                 ref={wallRef}
                 onScroll={(e) => {
                   const wall = e.currentTarget;
                   setWallAtBottom(wall.scrollHeight - wall.scrollTop - wall.clientHeight < 90);
                 }}
               >
-                {messages === null && <div className="day">Chargement…</div>}
-                {messages !== null && messages.length === 0 && (
-                  <div className="day">Dis bonjour à {peer.prenom}.</div>
+                {messages === null ? <ThreadSkeleton /> : (
+                  <div className="dm-intro">
+                    <Avatar name={peer.prenom} color={peer.avatar_color} src={peer.avatar_url} px={84} />
+                    <b>{peer.prenom}</b>
+                    <Link href={`/u/${peer.pseudo}`}>@{peer.pseudo}</Link>
+                    {messages.length === 0 && stickerCatalog.has(HELLO_STICKER) ? (
+                      <button
+                        type="button"
+                        className="btn pri"
+                        disabled={sending}
+                        onClick={() => void send({ kind: "sticker", stickerId: HELLO_STICKER })}
+                      >
+                        <FxIcon name="smile" size={18} />
+                        Dire bonjour
+                      </button>
+                    ) : null}
+                  </div>
                 )}
                 {messages?.map((m, i) => {
                   const mine = m.author_id === profile?.id;
                   const previous = messages[i - 1];
                   const newDay =
                     !previous || dayStamp(previous.created_at) !== dayStamp(m.created_at);
+                  const next = messages[i + 1];
                   return (
                     <Fragment key={m.id}>
                       {newDay && <div className="day">{dayHeading(m.created_at)}</div>}
@@ -1553,7 +1575,14 @@ export default function MessagesPage() {
                         latest={i === messages.length - 1}
                         pinned={pins.has(m.id)}
                         reactions={reactions[m.id] ?? []}
+                        first={newDay || !follows(previous, m)}
+                        last={!next || !follows(m, next)}
                         onOpen={() => setActingOn(m)}
+                        onReply={() => {
+                          if (editing) cancelEdit();
+                          setReplyTo(m);
+                          document.getElementById("dm-composer")?.focus();
+                        }}
                         onReact={(emoji) => void toggleReaction(m.id, emoji)}
                         onRetry={() => void retryMessage(m.id)}
                       />
@@ -1601,9 +1630,9 @@ export default function MessagesPage() {
                       onGif={(gif) => void send({ kind: "gif", gif })}
                       onSticker={(sticker) => void send({ kind: "sticker", stickerId: sticker.id })}
                       onMedia={attachMedia}
-                      onVoice={attachVoice}
                     />
                   }
+                  onVoice={editing || uploadingMedia ? undefined : attachVoice}
                   onTyping={notifyTyping}
                   sending={sending}
                   code={asCode}
@@ -1613,10 +1642,8 @@ export default function MessagesPage() {
               </div>
             </>
           ) : (
-            <div className="dn-welcome">
-              <div className="dn-welcome-art" aria-hidden="true">
-                <FxIcon name="msg" size={34} />
-              </div>
+            <div className="dn-welcome dm-wall">
+              <WelcomeArt />
               <h2 className="disp">Choisis une conversation</h2>
               <p className="meta">
                 Tes échanges restent privés. Ouvre un fil à gauche ou commence une nouvelle

@@ -14,6 +14,7 @@ import {
 } from "@/lib/reports";
 import type { ReportStatus, ReportWithReporter } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
+import { SlideMark } from "@/components/flamme/SlideMark";
 
 /**
  * La vue de modération — `/moderation`.
@@ -128,6 +129,7 @@ export default function ModerationPage() {
         className="chips"
         style={{ padding: "0 16px 14px" }}
       >
+          <SlideMark on={status} />
         {([
           ["open", "À traiter", openCount],
           ["all", "Tous", rows?.length],

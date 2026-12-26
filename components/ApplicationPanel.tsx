@@ -95,8 +95,7 @@ export function ApplicationPanel({ projectId, meId, canDecide }: Props) {
     if (!mine) {
       return (
         <EmptyState
-          icon={<Icon name="send" size={20} strokeWidth={1.5} />}
-          title="Tu n'as pas postulé"
+          title="Tu n'as pas postulé" art="fusee"
           hint="Postulez depuis la liste des projets."
         />
       );

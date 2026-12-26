@@ -7,6 +7,7 @@ import { AppShell } from "@/components/AppShell";
 import { CommentsPanel } from "@/components/CommentsPanel";
 import { Avatar } from "@/components/Avatar";
 import { FxIcon } from "@/components/flamme/FxIcon";
+import { SlideMark } from "@/components/flamme/SlideMark";
 import { PostCard } from "@/components/PostCard";
 import { PostOwnerTools } from "@/components/PostOwnerTools";
 import { useSession } from "@/hooks/useSession";
@@ -16,6 +17,8 @@ import { cachedQuery, peekCachedQuery } from "@/lib/queryCache";
 import { movePostScore, usePostGestures } from "@/hooks/usePostGestures";
 import { postsByTag, searchPeople, searchPosts, searchTags } from "@/lib/search";
 import type { PostWithAuthor, UserLite } from "@/lib/types";
+import { HouseArt } from "@/components/flamme/HouseArt";
+import { toneFor } from "@/lib/ui/tone";
 
 /**
  * Découverte.
@@ -323,6 +326,7 @@ function SearchScreen() {
         className="tags" data-overflow-ok
         style={{ paddingTop: 2 }}
       >
+        <SlideMark on={tab} />
         {TABS.map(([value, label]) => {
           const on = tab === value;
           return (
@@ -361,9 +365,11 @@ function SearchScreen() {
       )}
 
       {tab === "people" && !peopleBusy && !peopleError && term !== "" && people.length === 0 && (
-        <p className="meta" style={{ padding: "24px 16px" }}>
-          Personne ne correspond à « {term} ».
-        </p>
+        <div className="dn-empty" role="status">
+          <HouseArt file="canard-detective" />
+          <b>Personne à ce nom</b>
+          <p>Aucun membre ne correspond à « {term} ».</p>
+        </div>
       )}
 
       {tab === "people" && !peopleError && people.map((u) => (
@@ -411,11 +417,11 @@ function SearchScreen() {
       )}
 
       {tab === "posts" && !postsBusy && !postsError && (term !== "" || tag) && posts.length === 0 && (
-        <p role="status" className="meta" style={{ padding: "24px 16px" }}>
-          {tag
-            ? `Aucune publication ne porte encore #${tag}.`
-            : `Aucune publication ne contient « ${term} ».`}
-        </p>
+        <div className="dn-empty" role="status">
+          <HouseArt file="bug-loupe" />
+          <b>Aucune publication</b>
+          <p>{tag ? `Aucune publication ne porte encore #${tag}.` : `Aucune publication ne contient « ${term} ».`}</p>
+        </div>
       )}
 
       {tab === "posts" && !postsError && posts.map((p) => (
@@ -445,21 +451,8 @@ function SearchScreen() {
             </p>
           )}
 
-          <div className="chips" style={{ padding: "4px 16px 16px" }}>
-            {tags?.map((t) => (
-              <button
-                key={t.tag}
-                type="button"
-                onClick={() => openTag(t.tag)}
-                className="chip"
-              >
-                <FxIcon name="hash" size={13} />
-                {t.tag}
-                <span className="mono" style={{ fontSize: 12, color: "var(--tx3)" }}>
-                  {t.count}
-                </span>
-              </button>
-            ))}
+          <div className="tg-grid casc">
+            {tags?.map((t) => <TagTile key={t.tag} tag={t} onTag={openTag} />)}
           </div>
         </>
       )}
@@ -510,23 +503,28 @@ function SearchDefaults({
           Aucun tag publié cette semaine.
         </p>
       ) : (
-        <div className="chips" style={{ padding: "0 16px" }}>
-          {top.map((t) => (
-            <button
-              key={t.tag}
-              type="button"
-              className="chip"
-              onClick={() => onTag(t.tag)}
-            >
-              #{t.tag}
-              <span className="mono" style={{ fontSize: 12, color: "var(--tx3)" }}>
-                {t.count}
-              </span>
-            </button>
-          ))}
+        <div className="tg-grid casc">
+          {top.map((t) => <TagTile key={t.tag} tag={t} onTag={onTag} />)}
         </div>
       )}
     </div>
+  );
+}
+
+/** Un tag en aplat : sa couleur, son nom, et combien de publications le portent. */
+function TagTile({ tag, onTag }: { tag: { tag: string; count: number }; onTag: (tag: string) => void }) {
+  const tone = toneFor(tag.tag);
+  return (
+    <button
+      type="button"
+      className="tg"
+      style={{ "--bgc": tone.bg, "--fgc": tone.fg } as React.CSSProperties}
+      onClick={() => onTag(tag.tag)}
+    >
+      <FxIcon name="hash" size={22} />
+      <b>{tag.tag}</b>
+      <small>{tag.count} publication{tag.count > 1 ? "s" : ""}</small>
+    </button>
   );
 }
 

@@ -600,6 +600,7 @@ export function useCount(target: number, durationMs = 700): number {
 
   useEffect(() => {
     if (reduced) {
+      fromRef.current = target;
     // eslint-disable-next-line react-hooks/set-state-in-effect
       setValue(target);
       return;
@@ -617,12 +618,12 @@ export function useCount(target: number, durationMs = 700): number {
       const eased = 1 - (1 - t) ** 3;
       const current = Math.round(from + delta * eased);
       setValue(current);
+      // Retenu à chaque image : une cible qui change en route repart du
+      // chiffre affiché. Sinon un aller-retour rapide croyait n'avoir rien à
+      // faire, et le compteur restait figé sur une valeur intermédiaire.
+      fromRef.current = current;
 
-      if (t < 1) {
-        rafRef.current = requestAnimationFrame(tick);
-      } else {
-        fromRef.current = target;
-      }
+      if (t < 1) rafRef.current = requestAnimationFrame(tick);
     };
 
     rafRef.current = requestAnimationFrame(tick);

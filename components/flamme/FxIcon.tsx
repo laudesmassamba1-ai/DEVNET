@@ -3,7 +3,7 @@
  * l'identique (tracés Lucide, trait 1,9, bouts arrondis). Générées depuis
  * `.impeccable/mocks/prototype/index.html` (objet `I`).
  */
-export type FxIconName = "house" | "cal" | "search" | "plus" | "users" | "user" | "bell" | "msg" | "send" | "up" | "down" | "repost" | "bookmark" | "share" | "more" | "phone" | "phoneoff" | "video" | "mic" | "micoff" | "smile" | "sticker" | "image" | "camera" | "file" | "code" | "poll" | "pin" | "play" | "pause" | "back" | "chev" | "x" | "hash" | "vol" | "screen" | "checks" | "check" | "inl" | "outr" | "star" | "fork" | "settings" | "link" | "edit" | "heart" | "award" | "git" | "head" | "sun" | "moon" | "flame" | "zap" | "eye" | "timer" | "lock" | "trend" | "help" | "flag" | "shield" | "logout" | "live" | "calplus" | "trash" | "copy" | "volx" | "todo" | "crown";
+export type FxIconName = "house" | "cal" | "search" | "plus" | "users" | "user" | "bell" | "msg" | "send" | "up" | "down" | "repost" | "bookmark" | "share" | "more" | "phone" | "phoneoff" | "video" | "mic" | "micoff" | "smile" | "sticker" | "image" | "camera" | "file" | "code" | "poll" | "pin" | "play" | "pause" | "back" | "chev" | "x" | "hash" | "vol" | "screen" | "checks" | "check" | "inl" | "outr" | "star" | "fork" | "settings" | "link" | "edit" | "heart" | "award" | "git" | "head" | "sun" | "moon" | "flame" | "zap" | "eye" | "timer" | "lock" | "trend" | "help" | "flag" | "shield" | "logout" | "live" | "calplus" | "trash" | "copy" | "volx" | "todo" | "crown" | "reply";
 
 const PATHS: Record<FxIconName, React.ReactNode> = {
   house: (
@@ -204,6 +204,9 @@ const PATHS: Record<FxIconName, React.ReactNode> = {
   todo: (
     <><rect x="3" y="4" width="18" height="17" rx="4"/><path d="m8 12.500 3 3 5.500-6.500"/></>
   ),
+  reply: (
+    <><path d="m9 17-5-5 5-5"/><path d="M4 12h9a7 7 0 0 1 7 7"/></>
+  ),
   crown: (
     <><path d="m3 7 4.500 4L12 4l4.500 7L21 7l-1.800 11H4.800z"/></>
   ),
@@ -224,6 +227,7 @@ export function FxIcon({
   return (
     <svg
       className={className ? `fx-ic ${className}` : "fx-ic"}
+      data-ic={name}
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -234,7 +238,9 @@ export function FxIcon({
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {PATHS[name]}
+      {/* La clé remonte le dessin quand il change : le nouveau peut entrer
+          (`@starting-style`), le `svg` reste le même. */}
+      <g key={name}>{PATHS[name]}</g>
     </svg>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useCallback, useEffect, useState } from "react";
+import { SlideMark } from "@/components/flamme/SlideMark";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { Avatar } from "@/components/Avatar";
@@ -128,6 +129,7 @@ export default function FollowersPage({
     <AppShell title={user ? `~/${user.pseudo}` : label} path={`~/u/${pseudo}/followers`}>
       <div>
         <div className="tags" data-overflow-ok role="tablist" aria-label="Type de liste">
+          <SlideMark on={kind} />
           {(["followers", "following"] as FollowListKind[]).map((k) => (
             <Link
               key={k}

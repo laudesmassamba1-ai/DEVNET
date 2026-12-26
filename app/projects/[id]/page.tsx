@@ -57,6 +57,7 @@ import {
   type RepoFileState,
 } from "@/lib/repo";
 import type { GitRef, Project } from "@/lib/types";
+import { SlideMark } from "@/components/flamme/SlideMark";
 
 /**
  * Le dépôt.
@@ -916,7 +917,7 @@ async function showDiff(sha: string) {
     return (
       <AppShell path="~/projets">
         <EmptyState
-          title="Projet introuvable"
+          title="Projet introuvable" art="canard-detective"
               surface="projet"
           action={
             <button
@@ -1113,6 +1114,7 @@ async function showDiff(sha: string) {
               aria-label="Vue du dépôt"
               className={`${view === "code" ? "mb-2" : "mb-3"} flex gap-0 overflow-x-auto border-b border-line-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
             >
+          <SlideMark on={view} line={3} />
               {([
                 ["code", "Code"],
                 ["issues", `Issues${openIssues > 0 ? ` ${openIssues}` : ""}`],
