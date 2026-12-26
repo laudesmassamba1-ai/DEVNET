@@ -13,11 +13,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { decodeDataUrl, readStickerAction, StickersRepositoryError } from "@/modules/stickers";
 import { currentUserId } from "@/lib/api/server";
 import { getServerStickersRepository } from "@/platform/server-container";
-import { HOUSE_STICKERS, houseStickersEnabled } from "@/lib/sticker-catalog";
+import { mergeCatalogue } from "@/lib/sticker-catalog";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+/** Démonstration forcée : pas de base, la maison est servie telle quelle. */
+const DEMO = process.env.NEXT_PUBLIC_FORCE_DEMO === "true";
 const NO_STORE = { "Cache-Control": "no-store" };
 
 function errorResponse(error: unknown): NextResponse {
@@ -35,24 +37,13 @@ function errorResponse(error: unknown): NextResponse {
 }
 
 export async function GET(): Promise<NextResponse> {
+  if (DEMO) {
+    return NextResponse.json({ stickers: mergeCatalogue([], true) }, { headers: NO_STORE });
+  }
   try {
-    const stickers = await getServerStickersRepository().list(await currentUserId());
-    // Les illustrations de la maison n'ont pas de ligne en base : en
-    // démonstration, on les ajoute au catalogue pour qu'un message qui les
-    // référence retrouve son image (sinon la bulle serait vide).
-    const house = houseStickersEnabled() ? HOUSE_STICKERS : [];
-    const known = new Set(stickers.map((sticker) => sticker.id));
-    return NextResponse.json(
-      { stickers: [...house.filter((sticker) => !known.has(sticker.id)), ...stickers] },
-      { headers: NO_STORE },
-    );
+    const rows = await getServerStickersRepository().list(await currentUserId());
+    return NextResponse.json({ stickers: mergeCatalogue(rows, false) }, { headers: NO_STORE });
   } catch (error) {
-    // Démonstration forcée : pas de base, donc pas de catalogue. On sert
-    // celui de la maison plutôt qu'une grille vide — sinon le sélecteur
-    // de sticker a l'air cassé alors qu'il n'y a rien à interroger.
-    if (houseStickersEnabled()) {
-      return NextResponse.json({ stickers: HOUSE_STICKERS }, { headers: NO_STORE });
-    }
     return errorResponse(error);
   }
 }

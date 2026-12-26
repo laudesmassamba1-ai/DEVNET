@@ -180,8 +180,8 @@ export function ConnectBridge() {
               ["Serveur MCP", mcpUrl, "mcp"],
             ].map(([label, value, key]) => (
               <div key={key} className="rounded-(--radius-input) border border-line-2 bg-surface-2 p-3">
-                <p className="font-mono text-11r text-chalk-4">{label}</p>
-                <p className="mt-1 break-all font-mono text-12 text-chalk-2">{value || "…"}</p>
+                <p className="text-11r text-chalk-4">{label}</p>
+                <p className="mt-1 break-all text-12 text-chalk-2">{value || "…"}</p>
                 <button
                   type="button"
                   onClick={() => void copy(key, value)}
@@ -205,7 +205,7 @@ export function ConnectBridge() {
           hint="Un jeton par usage : révoquer l'un ne coupe pas les autres."
         >
           <label className="block">
-            <span className="font-mono text-11r text-chalk-4">Nom</span>
+            <span className="text-11r text-chalk-4">Nom</span>
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
@@ -340,7 +340,7 @@ export function ConnectBridge() {
               <li key={token.id} className="flex flex-wrap items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-13 font-semibold text-chalk">{token.name}</p>
-                  <p className="mt-0.5 font-mono text-11 text-chalk-4">
+                  <p className="mt-0.5 text-11 text-chalk-4">
                     {token.prefix}… · créé le {readableDate(token.created_at)} · utilisé{" "}
                     {readableDate(token.last_used_at)}
                   </p>

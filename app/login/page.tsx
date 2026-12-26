@@ -203,8 +203,8 @@ function LoginForm() {
 
   return (
     <AuthMasthead
-      title={isDemo ? ["Démonstration.", "Le fil, sans compte."] : ["Connecte-toi.", "Le fil t'attend."]}
-      lede="Fil, projets et échanges de développeurs."
+      title={isDemo ? ["Entre,", "regarde autour"] : ["Content de", "te revoir"]}
+      lede={isDemo ? "Choisis un profil pour visiter DevNet." : "Du code, des salons et des gens qui répondent."}
       aside={
         isDemo ? null : (
           <p>
@@ -285,7 +285,7 @@ function LoginForm() {
             <Motion role="none" className="mb-4">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <Avatar name={demoPick.prenom} color={demoPick.avatar_color} size="md" />
+                  <Avatar handle={demoPick.pseudo} name={demoPick.prenom} color={demoPick.avatar_color} px={48} />
                   <div>
                     <p className="font-display text-15 font-bold text-chalk">
                       @{demoPick.pseudo}
@@ -324,12 +324,10 @@ function LoginForm() {
                        un demi-cran de retard, la lecture suit le rang.
                        Plafonnée à 400 ms — au-delà, la page serait déjà
                        comprise et le mouvement ne dirait plus rien. */
-                    className=" group flex items-start gap-2.5 rounded-(--radius-card) border
-                      border-line-2 bg-surface/60 p-2 text-left transition-colors
-                      hover:border-signal hover:bg-surface"
+                    className="acces__who"
                     style={{ animationDelay: `${cascade(i, 40, 400)}ms` }}
                   >
-                    <Avatar name={u.prenom} color={u.avatar_color} size="sm" />
+                    <Avatar handle={u.pseudo} name={u.prenom} color={u.avatar_color} px={44} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-display text-sm font-bold text-chalk">
                         @{u.pseudo}
@@ -362,12 +360,10 @@ function LoginForm() {
                         key={u.id}
                         type="button"
                         onClick={() => chooseDemo(u)}
-                        className=" group flex items-start gap-2.5 rounded-(--radius-card) border
-                          border-line-2 bg-surface/60 p-2 text-left transition-colors
-                          hover:border-signal hover:bg-surface"
+                        className="acces__who"
                         style={{ animationDelay: `${cascade(i + 6, 40, 400)}ms` }}
                       >
-                        <Avatar name={u.prenom} color={u.avatar_color} size="sm" />
+                        <Avatar handle={u.pseudo} name={u.prenom} color={u.avatar_color} px={44} />
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-display text-sm font-bold text-chalk">
                             @{u.pseudo}
@@ -430,7 +426,7 @@ function LoginForm() {
           <form onSubmit={submit} noValidate>
           <div className="mb-4">
             <label htmlFor="email" className="prompt-label mb-1.5 block text-chalk-2">
-              adresse email
+              Adresse email
             </label>
             <Motion role="none" delay={780} as="div">
               <input
@@ -439,7 +435,7 @@ function LoginForm() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="votre@email.com"
+                placeholder="toi@email.com"
                 aria-invalid={message ? true : undefined}
                 aria-describedby={message ? "login-error" : undefined}
                 className="h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5
@@ -453,7 +449,7 @@ function LoginForm() {
 
           <div className="mb-5">
             <label htmlFor="pw" className="prompt-label mb-1.5 block text-chalk-2">
-              mot de passe
+              Mot de passe
             </label>
             <div className="relative">
               <Motion role="none" delay={840} as="div">

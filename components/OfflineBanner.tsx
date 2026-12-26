@@ -140,7 +140,7 @@ export function OfflineBanner() {
       <span aria-hidden="true" className="inline-block size-1.5 rounded-[var(--radius-pill)] bg-danger" />
       <span>{message}</span>
       {writes > 0 && (
-        <span className="font-mono text-chalk-4">({writes})</span>
+        <span className="text-chalk-4">({writes})</span>
       )}
       {queue.failed > 0 && (
         <button

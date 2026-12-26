@@ -92,7 +92,7 @@ export class PostgresStickersRepository implements StickersRepository {
             `select ${LIST_COLUMNS}, false as saved from public.stickers
               where status = 'actif' and owner_id is null
               order by pack, name
-              limit 200`,
+              limit 400`,
           ),
       );
       return rows.map((row) => toEntry(row, null));
@@ -112,7 +112,7 @@ export class PostgresStickersRepository implements StickersRepository {
             left join public.sticker_collections c
               on c.sticker_id = s.id and c.owner_id = $1
             order by (s.owner_id = $1) desc, s.created_at desc
-            limit 200`,
+            limit 400`,
           [readerId],
         ),
       );

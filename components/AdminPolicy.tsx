@@ -185,7 +185,7 @@ export function AdminPolicy() {
   if (error) {
     return (
       <section className="px-4 py-6">
-        <p className="font-mono text-13 text-danger">{error}</p>
+        <p className="text-13 text-danger">{error}</p>
       </section>
     );
   }
@@ -227,7 +227,7 @@ export function AdminPolicy() {
             />
           </label>
           <label className="block">
-            <span className="font-mono text-12 text-chalk-4">Seuil de retenue (0..1)</span>
+            <span className="text-12 text-chalk-4">Seuil de retenue (0..1)</span>
             <input
               type="number"
               min={0}
@@ -239,7 +239,7 @@ export function AdminPolicy() {
             />
           </label>
           <label className="block">
-            <span className="font-mono text-12 text-chalk-4">Seuil de revue (0..1)</span>
+            <span className="text-12 text-chalk-4">Seuil de revue (0..1)</span>
             <input
               type="number"
               min={0}
@@ -251,7 +251,7 @@ export function AdminPolicy() {
             />
           </label>
           <label className="block">
-            <span className="font-mono text-12 text-chalk-4">Signalements avant retenue</span>
+            <span className="text-12 text-chalk-4">Signalements avant retenue</span>
             <input
               type="number"
               min={1}
@@ -274,7 +274,7 @@ export function AdminPolicy() {
         </div>
 
         {draft.thresholds.reviewAt >= draft.thresholds.holdAt && (
-          <p role="alert" className="mt-3 font-mono text-12 text-danger">
+          <p role="alert" className="mt-3 text-12 text-danger">
             Le seuil de revue doit rester strictement inférieur au seuil de retenue.
           </p>
         )}
@@ -337,12 +337,12 @@ export function AdminPolicy() {
             onClick={() => void publish()}
             disabled={!canPublish || busy}
             className="min-h-11 rounded-md border border-signal bg-signal/10 px-4
-              font-mono text-12 font-bold text-signal
+ text-12 font-bold text-signal
               disabled:cursor-not-allowed disabled:opacity-40"
           >
             {busy ? "Publication…" : "Publier cette version"}
           </button>
-          <p className="font-mono text-12 text-chalk-4">
+          <p className="text-12 text-chalk-4">
             Les autres rôles lisent sans publier. Chaque publication est journalisée.
           </p>
         </div>
@@ -356,19 +356,19 @@ export function AdminPolicy() {
           {versions.map((row) => (
             <li key={row.version} className="flex flex-wrap items-baseline justify-between gap-2 py-3">
               <div>
-                <p className="font-mono text-13 text-chalk">
+                <p className="text-13 text-chalk">
                   {row.version}
                   {row.active && <span className="ml-2 text-signal">active</span>}
                 </p>
                 {row.notes && <p className="mt-1 text-13 leading-relaxed text-chalk-2">{row.notes}</p>}
               </div>
-              <p className="font-mono text-12 text-chalk-4">
+              <p className="text-12 text-chalk-4">
                 {formatDate(row.activated_at ?? row.created_at)}
               </p>
             </li>
           ))}
           {versions.length === 0 && (
-            <li className="py-3 font-mono text-13 text-chalk-4">Aucune version enregistrée.</li>
+            <li className="py-3 text-13 text-chalk-4">Aucune version enregistrée.</li>
           )}
         </ul>
       </section>

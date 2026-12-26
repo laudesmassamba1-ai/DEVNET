@@ -5,9 +5,14 @@ import { Avatar } from "@/components/Avatar";
 import { PostShareButton } from "@/components/PostShareButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { FxIcon } from "@/components/flamme/FxIcon";
+import { Sticker, type StickerTone } from "@/components/flamme/Sticker";
 import { badgeFor } from "@/lib/verification";
 import { timeAgo } from "@/lib/utils";
 import type { PostWithAuthor } from "@/lib/types";
+
+/** Une couleur et une inclinaison par nature de publication. */
+const KIND_TONE: Record<string, StickerTone> = { Code: 2, Projet: 1, Trouvaille: 5, Texte: 4 };
+const KIND_TILT: Record<string, number> = { Code: 4, Projet: -4, Trouvaille: 3, Texte: -3 };
 
 /**
  * L'en-tête et la rangée d'actions d'une publication sous le thème
@@ -47,7 +52,7 @@ export function FxPostHead({
               <button
                 type="button"
                 onClick={() => onOpenProfile?.(pseudo)}
-                className="fx-ph__name relative z-10"
+                className="fx-ph__name relative z-1"
               >
                 {name}
                 {author?.verified && (
@@ -61,15 +66,15 @@ export function FxPostHead({
               {pseudo ? `@${pseudo} · ` : ""}
               {timeAgo(post.created_at)}
             </span>
-            <span className="fx-ph__where">
-              <span className={`fx-flair fx-flair--${post.has_code ? "tip" : "proj"}`}>{kindLabel}</span>
-            </span>
           </div>
+          <Sticker tone={KIND_TONE[kindLabel] ?? 4} tilt={KIND_TILT[kindLabel] ?? 3}>
+            {kindLabel}
+          </Sticker>
           <button
             type="button"
             onClick={onMenu}
             aria-label="Plus d'actions"
-            className="fx-ib relative z-10"
+            className="fx-ib relative z-1"
           >
             <FxIcon name="more" size={20} />
           </button>
@@ -119,7 +124,7 @@ export function FxPostActs({
   const down = voteDirection === -1;
   const up = liked && !down;
   return (
-        <div className="fx-acts relative z-10">
+        <div className="fx-acts relative">
           <div className={`fx-vote${up ? " fx-vote--up" : ""}${down ? " fx-vote--down" : ""}`}>
             <button
               type="button"
@@ -175,6 +180,7 @@ export function FxPostActs({
             onClick={() => onRepost?.(post.id)}
             aria-pressed={reposted}
             aria-label={reposted ? "Retirer de mon fil" : "Republier"}
+            title={reposted ? "Retirer de mon fil" : "Republier dans mon fil"}
           >
             <FxIcon name="repost" size={19} />
           </button>

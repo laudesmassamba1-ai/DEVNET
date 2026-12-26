@@ -159,7 +159,7 @@ export function AdminPlatform() {
           <h2 className="font-display text-display-m font-semibold">Tâches planifiées</h2>
           <div className="flex items-baseline gap-3">
             {late > 0 && (
-              <p className="font-mono text-12 font-semibold text-danger tnum">
+              <p className="text-12 font-semibold text-danger tnum">
                 {late} en retard
               </p>
             )}
@@ -187,7 +187,7 @@ export function AdminPlatform() {
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="font-display text-base font-semibold">{job.name}</span>
                 <span
-                  className={`border-l-2 pl-2 font-mono text-12 font-semibold ${VERDICT_TONE[job.verdict]}`}
+                  className={`border-l-2 pl-2 text-12 font-semibold ${VERDICT_TONE[job.verdict]}`}
                 >
                   {VERDICT_LABEL[job.verdict]}
                 </span>
@@ -195,7 +195,7 @@ export function AdminPlatform() {
               <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
                 {job.purpose}
               </p>
-              <p className="mt-1 font-mono text-12 text-chalk-4">
+              <p className="mt-1 text-12 text-chalk-4">
                 {job.schedule} · {job.trigger}
               </p>
               {job.evidence && (
@@ -213,13 +213,13 @@ export function AdminPlatform() {
           <h2 className="font-display text-display-m font-semibold">Boîte d’envoi</h2>
           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
             <div>
-              <dt className="font-mono text-12 text-chalk-4">Traités</dt>
+              <dt className="text-12 text-chalk-4">Traités</dt>
               <dd className="font-display text-display-m font-semibold tnum">
                 {data.outbox.dispatched}
               </dd>
             </div>
             <div>
-              <dt className="font-mono text-12 text-chalk-4">En attente</dt>
+              <dt className="text-12 text-chalk-4">En attente</dt>
               <dd
                 className={`font-display text-display-m font-semibold tnum ${data.outbox.pending > 0 ? "text-danger" : ""}`}
               >
@@ -227,7 +227,7 @@ export function AdminPlatform() {
               </dd>
             </div>
             <div>
-              <dt className="font-mono text-12 text-chalk-4">Échoués</dt>
+              <dt className="text-12 text-chalk-4">Échoués</dt>
               <dd
                 className={`font-display text-display-m font-semibold tnum ${data.outbox.failed > 0 ? "text-danger" : ""}`}
               >
@@ -235,13 +235,13 @@ export function AdminPlatform() {
               </dd>
             </div>
             <div>
-              <dt className="font-mono text-12 text-chalk-4">Total</dt>
+              <dt className="text-12 text-chalk-4">Total</dt>
               <dd className="font-display text-display-m font-semibold tnum">
                 {data.outbox.total}
               </dd>
             </div>
           </dl>
-          <p className="mt-3 font-mono text-12 text-chalk-4">
+          <p className="mt-3 text-12 text-chalk-4">
             dernier événement : {formatDate(data.outbox.lastEventAt)}
             {data.outbox.pending > 0
               ? ` · le plus ancien en attente date du ${formatDate(data.outbox.oldestPendingAt)}`
@@ -255,13 +255,13 @@ export function AdminPlatform() {
           <h2 className="font-display text-display-m font-semibold">Stories</h2>
           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
             <div>
-              <dt className="font-mono text-12 text-chalk-4">Vivantes</dt>
+              <dt className="text-12 text-chalk-4">Vivantes</dt>
               <dd className="font-display text-display-m font-semibold tnum">
                 {data.stories.live}
               </dd>
             </div>
             <div>
-              <dt className="font-mono text-12 text-chalk-4">Expirées</dt>
+              <dt className="text-12 text-chalk-4">Expirées</dt>
               <dd
                 className={`font-display text-display-m font-semibold tnum ${data.stories.expired > 0 ? "text-signal" : ""}`}
               >
@@ -322,7 +322,7 @@ export function AdminPlatform() {
           <li className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
             <span className="text-13 text-chalk-2">CRON_SECRET (purge)</span>
             <span
-              className={`font-mono text-12 font-semibold ${data.secrets.cronSecret ? "text-ok" : "text-danger"}`}
+              className={`text-12 font-semibold ${data.secrets.cronSecret ? "text-ok" : "text-danger"}`}
             >
               {data.secrets.cronSecret ? "configuré" : "absent — la purge répond 503"}
             </span>
@@ -330,7 +330,7 @@ export function AdminPlatform() {
           <li className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
             <span className="text-13 text-chalk-2">EVENTS_DRAIN_SECRET (drainage)</span>
             <span
-              className={`font-mono text-12 font-semibold ${data.secrets.drainSecret ? "text-ok" : "text-chalk-4"}`}
+              className={`text-12 font-semibold ${data.secrets.drainSecret ? "text-ok" : "text-chalk-4"}`}
             >
               {data.secrets.drainSecret
                 ? "configuré"
@@ -340,7 +340,7 @@ export function AdminPlatform() {
         </ul>
       </section>
 
-      <p className="px-(--gutter) py-4 font-mono text-12 text-chalk-4">
+      <p className="px-(--gutter) py-4 text-12 text-chalk-4">
         Mesuré le {formatDate(data.checkedAt)} · base{" "}
         {data.database.active === "primary" ? "primaire" : "secours"}
         {data.database.latencyMs !== null ? ` · ${data.database.latencyMs} ms` : ""}

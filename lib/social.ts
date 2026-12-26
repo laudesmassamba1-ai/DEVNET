@@ -318,6 +318,40 @@ export async function fetchReactionCounts(
   return out;
 }
 
+type ReactionRow = { post_id: string; user_id: string; emoji: string };
+type ReactionQueue = Map<string, ((rows: ReactionRow[]) => void)[]>;
+let reactionQueue: ReactionQueue | null = null;
+
+/**
+ * Les réactions d'une publication, qui les a posées comprises.
+ *
+ * Chaque carte du fil demande les siennes ; les demandes d'un même rendu
+ * partent ensemble, en une seule requête `in`.
+ */
+export function fetchReactionsOf(postId: string): Promise<ReactionRow[]> {
+  return new Promise((resolve) => {
+    let queue = reactionQueue;
+    if (!queue) {
+      const batch: ReactionQueue = new Map();
+      queue = batch;
+      reactionQueue = batch;
+      setTimeout(async () => {
+        reactionQueue = null;
+        const { data } = await api
+          .from("reactions")
+          .select("post_id, user_id, emoji")
+          .in("post_id", [...batch.keys()]);
+        const rows = (data as ReactionRow[] | null) ?? [];
+        for (const [id, waiting] of batch) {
+          const mine = rows.filter((row) => String(row.post_id) === id);
+          for (const done of waiting) done(mine);
+        }
+      }, 20);
+    }
+    queue.set(postId, [...(queue.get(postId) ?? []), resolve]);
+  });
+}
+
 /* ── Citations ────────────────────────────────────────────────────── */
 
 /**
@@ -572,12 +606,25 @@ export async function fetchLikedPostIds(me: string, postIds: string[]): Promise<
 
   const { data, error } = await api
     .from("post_likes")
-    .select("post_id")
+    .select("post_id,vote")
     .eq("user_id", me)
     .in("post_id", postIds);
 
-  if (error) return [];
-  return ((data as { post_id: string }[]) ?? []).map((r) => String(r.post_id));
+  // Une base sans la migration 111 n'a pas la colonne `vote` : chaque ligne
+  // y est un like.
+  if (error) {
+    const legacy = await api
+      .from("post_likes")
+      .select("post_id")
+      .eq("user_id", me)
+      .in("post_id", postIds);
+    if (legacy.error) return [];
+    return ((legacy.data as { post_id: string }[]) ?? []).map((r) => String(r.post_id));
+  }
+  // Une ligne à −1 est un vote négatif, pas un like.
+  return ((data as { post_id: string; vote?: number }[]) ?? [])
+    .filter((r) => r.vote !== -1)
+    .map((r) => String(r.post_id));
 }
 
 /**

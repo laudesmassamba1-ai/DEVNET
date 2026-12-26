@@ -299,7 +299,7 @@ export function useMentionSuggest({
                 <span className="block truncate text-13 font-semibold text-chalk">
                   {person.prenom}
                 </span>
-                <span className="block truncate font-mono text-12 text-chalk-3">
+                <span className="block truncate text-12 text-chalk-3">
                   @{person.pseudo}
                 </span>
               </span>
@@ -308,7 +308,7 @@ export function useMentionSuggest({
         ))}
       </ul>
       {loading ? (
-        <p className="px-3 pt-1 font-mono text-11 text-chalk-4" aria-live="polite">
+        <p className="px-3 pt-1 text-11 text-chalk-4" aria-live="polite">
           recherche…
         </p>
       ) : null}

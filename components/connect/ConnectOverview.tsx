@@ -260,14 +260,14 @@ export function ConnectOverview({ system }: { system: SystemPayload | null }) {
               {telemetry ? (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <h3 className="font-mono text-11r text-chalk-4">
+                    <h3 className="text-11r text-chalk-4">
                       Écrans
                     </h3>
                     <ul className="mt-2 space-y-2">
                       {telemetry.screens.slice(0, 6).map((screen) => (
                         <li key={screen.name} className="flex items-baseline justify-between gap-2 text-13">
-                          <span className="truncate font-mono text-12 text-chalk-2">{screen.name}</span>
-                          <span className="shrink-0 font-mono text-12 text-chalk-4 tnum">
+                          <span className="truncate text-12 text-chalk-2">{screen.name}</span>
+                          <span className="shrink-0 text-12 text-chalk-4 tnum">
                             {count(screen.sessions)}
                           </span>
                         </li>
@@ -275,14 +275,14 @@ export function ConnectOverview({ system }: { system: SystemPayload | null }) {
                     </ul>
                   </div>
                   <div>
-                    <h3 className="font-mono text-11r text-chalk-4">
+                    <h3 className="text-11r text-chalk-4">
                       Gestes
                     </h3>
                     <ul className="mt-2 space-y-2">
                       {telemetry.gestures.slice(0, 6).map((gesture) => (
                         <li key={gesture.name} className="flex items-baseline justify-between gap-2 text-13">
-                          <span className="truncate font-mono text-12 text-chalk-2">{gesture.name}</span>
-                          <span className="shrink-0 font-mono text-12 text-chalk-4 tnum">
+                          <span className="truncate text-12 text-chalk-2">{gesture.name}</span>
+                          <span className="shrink-0 text-12 text-chalk-4 tnum">
                             {count(gesture.sessions)}
                           </span>
                         </li>

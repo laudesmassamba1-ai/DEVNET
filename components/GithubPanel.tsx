@@ -326,7 +326,7 @@ export function GithubPanel({
         {connection === null ? (
           <>
             <p className="mb-3 max-w-[62ch] text-sm leading-relaxed text-chalk-2">
-              Copie vers GitHub ; DevNet reste la source. Jeton propre à votre compte.
+              Copie vers GitHub ; DevNet reste la source. Jeton propre à ton compte.
             </p>
             <div className="flex flex-wrap items-end gap-2">
               <label className="flex-1">
@@ -339,8 +339,7 @@ export function GithubPanel({
                   placeholder="koffi-devnet"
                   className="h-(--h-input) w-full rounded-(--radius-input)
                     border border-line-3 bg-surface px-3 font-mono text-13
-                    shadow-sh-1 placeholder:text-chalk-4
-                    focus:shadow-[3px_3px_0_var(--color-signal)]"
+                    shadow-sh-1 placeholder:text-chalk-4"
                 />
               </label>
               <button
@@ -348,7 +347,7 @@ export function GithubPanel({
                 onClick={() => void doConnect()}
                 disabled={busy || !login.trim()}
                 className="h-(--h-input) rounded-(--radius-chip) border
-                  border-signal bg-signal px-4 font-mono text-12 font-bold
+                  border-signal bg-signal px-4 text-12 font-bold
                   btn-action text-void shadow-sh-1
                   disabled:opacity-40"
               >
@@ -360,7 +359,7 @@ export function GithubPanel({
           <div className="flex items-center gap-3">
             <Avatar name={connection.login} color="av-sage" />
             <div className="min-w-0 flex-1">
-              <div className="font-mono text-13 font-bold text-chalk">
+              <div className="text-13 font-bold text-chalk">
                 @{connection.login}
               </div>
               <div className="text-sm text-chalk-4">
@@ -377,7 +376,7 @@ export function GithubPanel({
                 setLink(null);
                 toast("GitHub déconnecté");
               }}
-              className="font-mono text-sm font-bold tracking-[0.08em]
+              className="text-sm font-bold tracking-[0.08em]
                 btn-action text-chalk-3 transition-colors hover:text-danger"
             >
               Déconnecter
@@ -412,8 +411,7 @@ export function GithubPanel({
                   placeholder="https://github.com/koffi-devnet/cooperative"
                   className="h-(--h-input) w-full rounded-(--radius-input)
                     border border-line-3 bg-surface px-3 font-mono text-13
-                    shadow-sh-1 placeholder:text-chalk-4
-                    focus:shadow-[3px_3px_0_var(--color-signal)]"
+                    shadow-sh-1 placeholder:text-chalk-4"
                 />
                 {parsed && !parsed.ok && (
                   <p className="text-sm text-danger">{LINK_ERROR_TEXT[parsed.reason]}</p>
@@ -425,7 +423,7 @@ export function GithubPanel({
                     onClick={() => void doLink()}
                     disabled={busy || !parsed?.ok}
                     className="h-(--h-input) rounded-(--radius-chip) border
-                      border-signal bg-signal px-4 font-mono text-12 font-bold
+                      border-signal bg-signal px-4 text-12 font-bold
                       btn-action text-void shadow-sh-1
                       disabled:opacity-40"
                   >
@@ -527,7 +525,7 @@ function LinkedView({
       </div>
 
       {link.last_synced_at && (
-        <p className="font-mono text-sm text-chalk-4">
+        <p className="text-sm text-chalk-4">
           dernière synchro {timeAgo(link.last_synced_at)}
           {link.last_push_sha ? ` · ${link.last_push_sha.slice(0, 7)}` : ""}
         </p>
@@ -543,12 +541,12 @@ function LinkedView({
       {/* Le plan, dit avant toute action — c'est tout l'intérêt. */}
       {plan && (
         <div className="border-l-2 border-signal bg-surface-2 px-3 py-2">
-          <div className="font-mono text-sm font-bold text-signal">
+          <div className="text-sm font-bold text-signal">
             {ACTION_TEXT[plan.action] ?? plan.action}
           </div>
           <div className="mt-0.5 text-sm leading-snug text-chalk-2">{plan.reason}</div>
           {headSha && (
-            <div className="tnum mt-1 font-mono text-sm text-chalk-4">
+            <div className="tnum mt-1 text-sm text-chalk-4">
               tête locale · {headSha.slice(0, 7)}
             </div>
           )}
@@ -566,14 +564,14 @@ function LinkedView({
         <div className="border border-line-2 bg-surface-2 px-3 py-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className={`size-1.5 rounded-[var(--radius-pill)] ${liveTone(live?.status)}`} />
-            <span className="font-mono text-sm font-bold text-chalk">
+            <span className="text-sm font-bold text-chalk">
               Synchro live
             </span>
             <span className="text-sm text-chalk-4">
               {live ? LIVE_STATUS_TEXT[live.status] : "en veille"}
             </span>
             {live?.lastCheck && (
-              <span className="tnum ml-auto font-mono text-sm text-chalk-4">
+              <span className="tnum ml-auto text-sm text-chalk-4">
                 {timeAgo(live.lastCheck)}
               </span>
             )}
@@ -601,7 +599,7 @@ function LinkedView({
                     disabled={busy}
                     onClick={() => onChangeInterval(seconds)}
                     className={`h-(--h-action) rounded-(--radius-chip) border px-2
-                      font-mono text-sm disabled:opacity-40
+ text-sm disabled:opacity-40
                       ${selected
                         ? "border-signal bg-signal/10 text-signal"
                         : "border-line-3 text-chalk-3 hover:border-chalk-3"}`}
@@ -616,7 +614,7 @@ function LinkedView({
               onClick={() => live?.checkNow()}
               disabled={busy}
               className="ml-auto h-(--h-action) rounded-(--radius-chip)
-                border border-line-3 px-3 font-mono text-sm font-bold text-chalk-3
+                border border-line-3 px-3 text-sm font-bold text-chalk-3
                 hover:border-chalk-3 disabled:opacity-40"
             >
               Vérifier maintenant
@@ -739,7 +737,7 @@ function RepoPicker({
           placeholder="Filtrer…"
           className="h-(--h-input) w-full rounded-(--radius-input) border
             border-line-3 bg-surface px-3 font-mono text-13 shadow-sh-1
-            placeholder:text-chalk-4 focus:shadow-[3px_3px_0_var(--color-signal)]"
+            placeholder:text-chalk-4"
         />
       </label>
       <ul className="max-h-60 overflow-auto p-1">
@@ -757,7 +755,7 @@ function RepoPicker({
                 <span className={`shrink-0 ${selected ? "text-signal" : "text-chalk-4"}`}>
                   <Icon name={selected ? "check" : r.private ? "lock" : "globe"} size={12} />
                 </span>
-                <span className="min-w-0 flex-1 truncate font-mono text-12 font-bold text-chalk">
+                <span className="min-w-0 flex-1 truncate text-12 font-bold text-chalk">
                   {r.full_name}
                 </span>
                 {r.language && (

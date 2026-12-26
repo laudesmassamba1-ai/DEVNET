@@ -22,18 +22,13 @@ export const PWA_DESCRIPTION =
  * (flamme, noir) ; le fond de lancement garde le papier des icônes générées
  * (`scripts/pwa/generate-assets.mjs`) tant qu'elles ne sont pas refaites.
  */
-export const PWA_THEME_COLOR = "#F6F5F3";
-export const PWA_BACKGROUND_COLOR = "#EFEAE0";
+export const PWA_THEME_COLOR = "#0D0E10";
+export const PWA_BACKGROUND_COLOR = "#0D0E10";
 
-/**
- * La couleur de barre d'état de chaque thème, lue avant la première peinture
- * par le script de `app/layout.tsx` — un utilisateur du classique ne doit pas
- * voir une barre de papier sur un écran noir.
- */
-export const PWA_THEME_COLORS = {
-  flamme: "#F6F5F3",
-  charte: "#EFEAE0",
-  classique: "#0C0C0B",
+/** La couleur de barre d'état de chaque apparence (`lib/apparence.ts`). */
+export const PWA_MODE_COLORS = {
+  sombre: "#0D0E10",
+  clair: "#F6F5F3",
 } as const;
 export const PWA_START_URL = "/feed";
 export const PWA_SCOPE = "/";

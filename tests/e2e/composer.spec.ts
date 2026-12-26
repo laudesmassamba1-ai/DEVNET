@@ -15,15 +15,10 @@ test.describe("publication", () => {
     await demoSession(page);
 
     await page.goto("/feed", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: /Ateliers qui recrutent/ })).toBeVisible({
-      timeout: 30_000,
-    });
-
-    const atelier = page.getByRole("link", { name: /Carnet de quartier/ });
-    await expect(atelier).toHaveAttribute("href", /^\/projects\/p-\d+$/);
-
-    const cercle = page.getByRole("link", { name: /Cybersécurité/ }).first();
-    await expect(cercle).toHaveAttribute("href", /^\/communities\/[a-z0-9-]+$/);
+    // Le défi se relève là où il s'accomplit, pas sur le profil.
+    await expect(page.getByRole("heading", { name: "Défi du jour" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: "Relever", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: /#debogage/ }).first()).toHaveAttribute("href", /debogage/);
 
     const suivre = page.getByRole("heading", { name: /À suivre/ });
     await suivre.scrollIntoViewIfNeeded();
@@ -41,6 +36,20 @@ test.describe("publication", () => {
     await expect(repost).toBeVisible({ timeout: 30_000 });
     await expect(repost).toHaveAttribute("aria-pressed", "false");
     await expect(repost).toHaveAttribute("title", "Republier dans mon fil");
+  });
+
+  test("coller un sticker tient après rechargement", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await demoSession(page);
+    await page.goto("/feed", { waitUntil: "domcontentloaded" });
+
+    const card = page.locator("article").first();
+    await card.getByRole("button", { name: "Coller un sticker" }).click({ timeout: 30_000 });
+    await card.getByRole("button", { name: "J'adore", exact: true }).click();
+    const mine = card.getByRole("button", { name: /^J'adore, .*décoller/ });
+    await expect(mine).toHaveAttribute("aria-pressed", "true");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(mine).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
   });
 
   test("publie un titre et rend les adresses du texte cliquables", async ({ page }) => {

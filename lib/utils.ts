@@ -117,7 +117,10 @@ export function accountLabel(type: string | null | undefined): string {
 }
 
 export function initials(name: string | null | undefined): string {
-  return (name?.trim()?.[0] ?? "?").toUpperCase();
+  const words = (name ?? "").trim().replace(/^@/, "").split(/[\s_.-]+/).filter((w) => /^[\p{L}\p{N}]/u.test(w));
+  if (words.length === 0) return "?";
+  const letters = words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2);
+  return letters.toLocaleUpperCase("fr");
 }
 
 /** `Koffi ship · L3` */

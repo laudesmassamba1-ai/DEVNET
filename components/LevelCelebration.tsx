@@ -85,7 +85,7 @@ export function LevelCelebration({ xp }: { xp?: number }) {
       <div className="flex flex-col gap-4 px-2 pb-2">
         {/* Ni pluie de glyphes ni éclat : un bloc blanc, une mesure.
             Le palier est une information, pas une récompense à fêter. */}
-        <div className="flex size-16 items-center justify-center rounded-(--radius-pill) bg-chalk font-mono text-display-l font-bold text-void">
+        <div className="flex size-16 items-center justify-center rounded-(--radius-pill) bg-chalk text-display-l font-bold text-void">
           {celebration.level}
         </div>
 

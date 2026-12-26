@@ -398,7 +398,7 @@ export function TourOverlay({
             <h2 className="font-display text-15 font-bold tracking-[-0.01em] text-chalk">
               {stop.title}
             </h2>
-            <span className="tnum ml-auto font-mono text-12 text-chalk-4">
+            <span className="tnum ml-auto text-12 text-chalk-4">
               {stopIndex + 1}/{total}
             </span>
           </div>

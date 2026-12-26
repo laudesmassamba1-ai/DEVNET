@@ -152,8 +152,8 @@ export default function GithubRepoPage() {
               <Link
                 href="/github"
                 className="h-(--h-input) rounded-(--radius-chip) border
-                  border-line-3 bg-surface px-4 font-mono text-12 font-bold
-                  tracking-[0.12em] text-chalk shadow-sh-1"
+                  border-line-3 bg-surface px-4 text-12 font-bold
+                  text-chalk shadow-sh-1"
               >
                 Retour
               </Link>
@@ -169,16 +169,19 @@ export default function GithubRepoPage() {
       title={detail ? detail.full_name : `${owner}/${repo}`}
       path={`~/github/${owner}/${repo}`}
       action={
+        <>
+        <Link href={`/agenda?nouveau=tache&depot=${encodeURIComponent(`${owner}/${repo}`)}`} className="btn soft dn-btn-sm">
+          Planifier
+        </Link>
         <button
           type="button"
           onClick={() => void importRepo()}
           disabled={busy || !profile || !detail}
-          className="h-(--h-input) rounded-(--radius-chip) border
-            border-signal bg-signal px-3.5 font-mono text-12 font-bold
-            tracking-[0.12em] text-void shadow-sh-1 disabled:opacity-40"
+          className="btn pri dn-btn-sm"
         >
           {busy ? "Import…" : "Importer"}
         </button>
+        </>
       }
     >
       <div className="px-(--gutter) pt-3 pb-6">
@@ -193,7 +196,7 @@ export default function GithubRepoPage() {
                 size={12}
                 className="text-chalk-4"
               />
-              <h2 className="truncate font-mono text-15 font-bold text-chalk">
+              <h2 className="truncate text-15 font-bold text-chalk">
                 {detail.full_name}
               </h2>
             </div>
@@ -203,7 +206,7 @@ export default function GithubRepoPage() {
               </p>
             )}
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2
-              font-mono text-12 tracking-[0.06em] text-chalk-4">
+ text-12 tracking-[0.06em] text-chalk-4">
               {detail.language && (
                 <span className="flex items-center gap-1">
                   <Icon name="code" size={11} /> {detail.language}
@@ -223,7 +226,7 @@ export default function GithubRepoPage() {
                 href={detail.homepage.startsWith("http") ? detail.homepage : `https://${detail.homepage}`}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="mt-2 inline-flex items-center gap-1 font-mono text-12 text-signal hover:underline"
+                className="mt-2 inline-flex items-center gap-1 text-12 text-signal hover:underline"
               >
                 <Icon name="link" size={11} /> {detail.homepage}
               </a>
@@ -245,7 +248,7 @@ export default function GithubRepoPage() {
                 onChange={(e) => setRef(e.target.value)}
                 className="h-(--h-input) w-full appearance-none rounded-(--radius-input)
                   border border-line-3 bg-surface pr-3 pl-8 font-mono text-sm
-                  text-chalk shadow-sh-1 focus:shadow-[3px_3px_0_var(--color-signal)]"
+                  text-chalk shadow-sh-1"
               >
                 {branches.map((b) => (
                   <option key={b.name} value={b.name}>
@@ -271,7 +274,7 @@ export default function GithubRepoPage() {
               role="tab"
               aria-selected={tab === value}
               onClick={() => setTab(value)}
-              className={`-mb-px border-b-2 px-3 py-2 font-mono text-12 font-bold
+              className={`-mb-px border-b-2 px-3 py-2 text-12 font-bold
                 transition-colors ${
                   tab === value
                     ? "border-signal text-signal"
@@ -299,8 +302,7 @@ export default function GithubRepoPage() {
                   placeholder="Filtrer les fichiers"
                   className="h-(--h-input) w-full rounded-(--radius-input)
                     border border-line-3 bg-surface pr-3 pl-8 font-mono text-12
-                    shadow-sh-1 placeholder:text-chalk-4
-                    focus:shadow-[3px_3px_0_var(--color-signal)]"
+                    shadow-sh-1 placeholder:text-chalk-4"
                 />
               </label>
               {tree === null ? (
@@ -321,7 +323,7 @@ export default function GithubRepoPage() {
                           type="button"
                           onClick={() => void openFile(entry)}
                           className={`flex w-full items-center gap-2 px-3 py-2 text-left
-                            font-mono text-12 transition-colors ${
+ text-12 transition-colors ${
                               active
                                 ? "bg-surface-2 text-signal"
                                 : "text-chalk-2 hover:bg-surface-2/60 hover:text-chalk"
@@ -345,7 +347,7 @@ export default function GithubRepoPage() {
                 <Loading label="Lecture du fichier" />
               ) : !file ? (
                 <p className="px-4 py-8 text-center text-12 text-chalk-3">
-                  Choisissez un fichier pour le lire.
+                  Choisis un fichier pour le lire.
                 </p>
               ) : (
                 <>
@@ -353,7 +355,7 @@ export default function GithubRepoPage() {
                     <span className="truncate font-mono text-12 text-chalk">
                       {file.path}
                     </span>
-                    <span className="shrink-0 font-mono text-12 text-chalk-4">
+                    <span className="shrink-0 text-12 text-chalk-4">
                       {file.size} o
                     </span>
                   </div>
@@ -391,7 +393,7 @@ export default function GithubRepoPage() {
                       {c.message.split("\n")[0]}
                     </p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1
-                      font-mono text-12 tracking-[0.06em] text-chalk-4">
+ text-12 tracking-[0.06em] text-chalk-4">
                       <span className="text-signal-d">{c.sha.slice(0, 7)}</span>
                       {c.author_name && <span>{c.author_name}</span>}
                       {c.date && <span>{timeAgo(c.date)}</span>}

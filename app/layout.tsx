@@ -1,10 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import {
-  Bricolage_Grotesque as BricolageGrotesque,
-  Inter,
+  Archivo,
   JetBrains_Mono,
-  Plus_Jakarta_Sans as PlusJakartaSans,
-  Space_Grotesk as SpaceGrotesk,
 } from "next/font/google";
 import Script from "next/script";
 import { BackendGate } from "@/components/BackendGate";
@@ -20,7 +17,6 @@ import { OfflineBanner } from "@/components/OfflineBanner";
 import { PwaManager } from "@/components/PwaManager";
 import { RouteWarmup } from "@/components/RouteWarmup";
 import { SessionProvider } from "@/hooks/useSession";
-import { ThemeSync } from "@/components/ThemeSync";
 import { TelemetryProvider } from "@/components/TelemetryProvider";
 import { ToastProvider } from "@/components/Toast";
 import { TourProvider } from "@/components/TourProvider";
@@ -29,67 +25,34 @@ import {
   PWA_SHORT_NAME,
   PWA_SPLASHES,
   PWA_THEME_COLOR,
-  PWA_THEME_COLORS,
+  PWA_MODE_COLORS,
 } from "@/lib/pwa";
 import { MOTION_LEVEL_KEY, REDUCED_MOTION_KEY } from "@/lib/ui-preferences";
-import { DEFAULT_THEME, THEMES, THEME_KEY, THEME_LOCKED } from "@/lib/themes";
+import { DEFAULT_MODE, MODE_KEY } from "@/lib/apparence";
 import "./globals.css";
-// La peau du second thème : elle ne touche qu'aux formes de `classique`.
-import "./classique.css";
 // La maquette validée, recopiée telle quelle : coque et écrans `dn-*`.
 // Avant `flamme.css` : son reset `.dn *` ne doit pas effacer les
 // espacements des composants `fx-*` et `fl-*` du thème.
 import "./dn.css";
 import "./dn-site.css";
+import "./dn-plus.css";
 // La peau du thème par défaut, `flamme` : formes, flamme et animations.
 import "./flamme.css";
 import "./flamme-ui.css";
 
 /**
- * Typographie DevNet — deux familles, deux rôles.
+ * Typographie DevNet — une grotesque, une machine.
  *
- * - **Instrument Sans** — interface et lecture, avec une graisse variable
- *   pour garder une hiérarchie nette sans ajouter une troisième famille.
- * - **IBM Plex Mono** — la donnée : compteurs, pseudos, libellés de
- *   colonne, code. Le mono n'est pas un effet « technique », c'est ce qui
- *   fait qu'un compteur ne saute pas et qu'une colonne s'aligne.
+ * - **Archivo** — tout le texte. Son axe de chasse donne les deux voix :
+ *   large et très grasse pour les titres et les stickers, normale pour la
+ *   lecture (`font-stretch`, réglé dans `app/dn-site.css`).
+ * - **JetBrains Mono** — le code, et rien d'autre.
  */
-
-/* Les deux familles du thème `flamme` : Bricolage Grotesque pour les titres
-   et les chiffres de progression, Plus Jakarta Sans pour l'interface. Elles
-   ne sont lues que par ce thème (`app/flamme.css`), d'où `preload: false`. */
-const bricolage = BricolageGrotesque({
+const archivo = Archivo({
   subsets: ["latin"],
   display: "swap",
-  weight: ["600", "700", "800"],
-  variable: "--font-bricolage",
-  preload: false,
-});
-
-const jakarta = PlusJakartaSans({
-  subsets: ["latin"],
-  display: "swap",
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-jakarta",
-  preload: false,
-});
-
-const spaceGrotesk = SpaceGrotesk({
-  subsets: ["latin"],
-  display: "swap",
-  weight: ["500", "600", "700"],
-  variable: "--font-grotesk",
-  preload: false,
-});
-
-/* Inter pour le texte courant — la charte le prescrit explicitement, et
-   c'est le seul vrai changement de police : Space Grotesk reste aux
-   titres, JetBrains Mono aux données. Un corps en grotesque de titre se
-   lit mal sur trois lignes. */
-const inter = Inter({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-inter",
+  axes: ["wdth"],
+  variable: "--font-archivo",
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -147,10 +110,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: PWA_SHORT_NAME,
-    // La charte est claire : une barre « black-translucent » y poserait
-    // du texte blanc sur du papier. Le thème par défaut décide, le
-    // classique garde sa propre couleur de barre au changement.
-    statusBarStyle: "default",
+    statusBarStyle: "black",
     startupImage: PWA_SPLASHES.map(({ url, media }) => ({ url, media })),
   },
   formatDetection: { telephone: false },
@@ -185,12 +145,6 @@ export const viewport: Viewport = {
 
 const mediaOrigin = process.env.R2_PUBLIC_URL?.trim().replace(/\/+$/, "") ?? "";
 
-/** Les idéaux de thème, pour le script de pré-peinture (source unique). */
-const THEME_IDS = JSON.stringify(
-  THEME_LOCKED ? [DEFAULT_THEME] : THEMES.map((theme) => theme.id),
-);
-const THEME_COLORS = JSON.stringify(PWA_THEME_COLORS);
-
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -205,22 +159,17 @@ export default function RootLayout({
       // dit à Next de ne pas l'appliquer pendant une navigation de route,
       // sinon la page défile visiblement vers le haut à chaque clic.
       data-scroll-behavior="smooth"
-      data-theme={DEFAULT_THEME}
-      className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable} ${bricolage.variable} ${jakarta.variable}`}
+      data-theme="flamme"
+      data-mode={DEFAULT_MODE}
+      className={`${archivo.variable} ${jetbrainsMono.variable} `}
       suppressHydrationWarning
     >
       <body className="antialiased">
         <EquerreSprite />
-        {/*
-          Trois thèmes habitent l'app (`lib/themes.ts`) : la flamme par défaut,
-          la charte papier et le classique orange/noir pour qui les réclame. Le réglage
-          vit dans `localStorage` ; le script ci-dessous le pose sur `<html>`
-          **avant** la première peinture — un thème qui arrive après peinture
-          est un thème qui clignote. Le thème du compte sert ensuite de valeur
-          de départ sur un appareil qui n'a jamais choisi (`ThemeSync`).
-        */}
-        <Script id="devnet-theme" strategy="beforeInteractive">
-          {`try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});if(t&&${THEME_IDS}.indexOf(t)>=0){document.documentElement.dataset.theme=t;var c=${THEME_COLORS}[t];if(c){var m=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<m.length;i++)m[i].setAttribute("content",c);}}try{if(localStorage.getItem("devnet:mode")==="sombre")document.documentElement.dataset.mode="sombre"}catch(e){}}catch(e){}`}
+        {/* L'apparence (noir par défaut, clair au choix) est posée avant la
+            première peinture : `lib/apparence.ts`. */}
+        <Script id="devnet-apparence" strategy="beforeInteractive">
+          {`try{if(localStorage.getItem(${JSON.stringify(MODE_KEY)})==="clair"){document.documentElement.dataset.mode="clair";var m=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<m.length;i++)m[i].setAttribute("content",${JSON.stringify(PWA_MODE_COLORS.clair)});}}catch(e){}`}
         </Script>
         {/*
           Les médias vivent sur R2, pas sur le domaine de l'app : sans
@@ -254,7 +203,6 @@ export default function RootLayout({
         <ToastProvider>
           <SessionProvider>
             <CallProvider>
-            <ThemeSync />
             <PwaManager>
               <RouteWarmup />
               <TourProvider>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { Avatar } from "@/components/Avatar";
 import { Field } from "@/components/Field";
 import { Sheet } from "@/components/Sheet";
 import { useToast } from "@/components/Toast";
@@ -252,13 +253,7 @@ function CommunityRow({ c, joined, onJoin }: {
 }) {
   const inner = (
     <>
-      <span
-        className="av sq"
-        style={{ "--s": "48px", "--bgc": "var(--psoft)", "--fgc": "var(--ptx)" } as React.CSSProperties}
-        aria-hidden="true"
-      >
-        {c.name.slice(0, 2).toLocaleUpperCase("fr")}
-      </span>
+      <Avatar handle={c.slug} name={c.name} px={48} className="sq" />
       <div className="mid">
         <div className="l1">
           <b>{c.name}</b>

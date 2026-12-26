@@ -561,7 +561,7 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
               <li key={step.title} className="flex gap-3">
                 <span
                   className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-pill)]
-                    border border-line-3 bg-surface font-mono text-xs font-bold text-signal"
+                    border border-line-3 bg-surface text-xs font-bold text-signal"
                 >
                   {index + 1}
                 </span>

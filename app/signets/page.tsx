@@ -3,11 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
-import { ContextRail, RailRow, RailSection } from "@/components/ContextRail";
-import { EmptyState, Loading, PrimaryButton } from "@/components/Avatar";
-import { Icon } from "@/components/Icon";
-import { Motion } from "@/components/Motion";
 import { PostCard } from "@/components/PostCard";
+import { FxIcon } from "@/components/flamme/FxIcon";
+import { movePostScore, usePostGestures } from "@/hooks/usePostGestures";
 import { useSession } from "@/hooks/useSession";
 import { useToast } from "@/components/Toast";
 import { fetchBookmarks, toggleBookmark } from "@/lib/signets";
@@ -53,6 +51,12 @@ export default function BookmarksPage() {
     setLoadError(res.error);
   }, [profile]);
 
+  const { propsFor } = usePostGestures({
+    me: profile?.id,
+    posts: rows,
+    onScore: (id, delta) => setRows((prev) => (prev ? movePostScore(prev, id, delta) : prev)),
+  });
+
   useEffect(() => {
     void (async () => {
       await load();
@@ -88,70 +92,78 @@ export default function BookmarksPage() {
     <AppShell
       path="~/signets"
       rail={
-        <ContextRail ariaLabel="Résumé des signets">
-          <RailSection title="Ta collection">
-            <RailRow label="gardées" value={rows?.length ?? "—"} />
-            <RailRow
-              label="auteurs distincts"
-              value={
-                rows
+        <div style={{ display: "grid", gap: 14 }}>
+          <div className="rcard">
+            <h3 className="disp">Ta collection</h3>
+            <div className="rline">
+              <span className="t2">gardées</span>
+              <b className="mono">{rows?.length ?? "—"}</b>
+            </div>
+            <div className="rline">
+              <span className="t2">auteurs distincts</span>
+              <b className="mono">
+                {rows
                   ? new Set(rows.map((r) => r.author?.id ?? r.author_id)).size
-                  : "—"
-              }
-            />
-            <RailRow
-              label="avec du code"
-              value={
-                rows
+                  : "—"}
+              </b>
+            </div>
+            <div className="rline">
+              <span className="t2">avec du code</span>
+              <b className="mono">
+                {rows
                   ? rows.filter((r) => (r as { code?: unknown }).code).length
-                  : "—"
-              }
-            />
-          </RailSection>
-          <RailSection title="Confidentialité">
-            <p className="font-mono text-12 leading-relaxed text-chalk-4">
+                  : "—"}
+              </b>
+            </div>
+          </div>
+          <div className="rcard">
+            <h3 className="disp">Confidentialité</h3>
+            <p className="t2" style={{ fontSize: 14, lineHeight: 1.5 }}>
               Un signet reste privé : il n&apos;apparaît ni sur ton profil, ni
               dans le fil de l&apos;auteur, ni dans ses compteurs.
             </p>
-          </RailSection>
-        </ContextRail>
+          </div>
+        </div>
       }
     >
-      <div className="px-(--gutter) pt-3" data-tour="signets-list">
-        <Motion role="none" delay={0}>
-          <header className="mb-3 border-b-(--bw-heavy) border-line-2 pb-4">
-            <h1 className="font-display text-20 font-bold tracking-[-0.02em]">
-              Signets
-            </h1>
-            <p className="mt-1.5 max-w-[46ch] text-sm leading-relaxed text-chalk-2">
-              Tes publications gardées, privées.
-            </p>
-          </header>
-        </Motion>
+      <div data-tour="signets-list">
+        <p className="meta" style={{ padding: "0 16px 12px" }}>
+          Tes publications gardées, privées.
+        </p>
 
-        {rows === null && !loadError && <Loading label="Lecture de tes signets" />}
+        {rows === null && !loadError && (
+          <p className="meta" style={{ padding: "24px 16px" }}>Lecture de tes signets…</p>
+        )}
 
         {loadError && (
-          <EmptyState
-            icon={<Icon name="flag" size={20} strokeWidth={1.5} className="text-danger" />}
-            title="Signets indisponibles"
-            hint={loadError}
-            action={<PrimaryButton onClick={() => void load()}>Réessayer</PrimaryButton>}
-          />
+          <div className="rcard" style={{ margin: "0 16px", display: "grid", gap: 10, justifyItems: "start" }}>
+            <h3 className="disp">Signets indisponibles</h3>
+            <p className="meta">{loadError}</p>
+            <button
+              type="button"
+              className="btn out"
+              style={{ height: 38, padding: "0 16px", fontSize: 13 }}
+              onClick={() => void load()}
+            >
+              Réessayer
+            </button>
+          </div>
         )}
 
         {!loadError && rows !== null && rows.length === 0 && (
-          <Motion role="none" delay={120}>
-            <EmptyState
-              icon={<Icon name="bookmark" size={20} strokeWidth={1.5} />}
-              title="Aucun signet"
-              action={
-                <PrimaryButton icon="feed" onClick={() => router.push("/feed")}>
-                  Parcourir le fil
-                </PrimaryButton>
-              }
-            />
-          </Motion>
+          <div className="rcard" style={{ margin: "0 16px", display: "grid", gap: 10, justifyItems: "start" }}>
+            <h3 className="disp">Aucun signet</h3>
+            <p className="meta">Garde une publication pour la relire plus tard.</p>
+            <button
+              type="button"
+              className="btn pri"
+              style={{ height: 38, padding: "0 16px", fontSize: 13 }}
+              onClick={() => router.push("/feed")}
+            >
+              <FxIcon name="house" size={15} />
+              Parcourir le fil
+            </button>
+          </div>
         )}
 
         {!loadError && rows?.map((p) => (
@@ -159,7 +171,7 @@ export default function BookmarksPage() {
             key={p.id}
             post={p}
             meId={profile?.id ?? null}
-            liked={false}
+            {...propsFor(p.id)}
             bookmarked
             onBookmark={onBookmark}
             onOpenProfile={(pseudo) => router.push(`/u/${pseudo}`)}

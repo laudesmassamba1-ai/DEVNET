@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, usingDemoData } from "@/lib/api/client";
-import { Logo } from "@/components/Logo";
+import { AuthMasthead } from "@/components/AuthMasthead";
 
 export default function ConfirmEmailPage() {
   const [checking, setChecking] = useState(true);
@@ -83,18 +83,11 @@ export default function ConfirmEmailPage() {
   }, []);
 
   return (
-    <main className=" relative flex min-h-dvh flex-col items-center justify-start overflow-hidden px-6 pt-14 pb-10">
-      <div className="relative z-1 w-full max-w-[400px]">
-        <div className="mb-5 text-center">
-          <Logo size={54} className="mx-auto rounded-(--radius-card) border border-line-3" />
-        </div>
-
-        <h1 className="text-center font-display text-2xl font-bold tracking-tight text-chalk">
-          Confirmation de l’adresse email
-        </h1>
-        <p className="mt-2 text-center text-sm leading-relaxed text-chalk-2">
-          On vérifie ton lien de confirmation…
-        </p>
+    <AuthMasthead
+      title={["Confirme", "ton adresse"]}
+      lede="On vérifie ton lien de confirmation…"
+      aside={null}
+    >
 
         {checking && (
           <div className="mt-7 rounded-(--radius-card) card-flat p-4 text-center">
@@ -145,7 +138,6 @@ export default function ConfirmEmailPage() {
             </div>
           </div>
         )}
-      </div>
-    </main>
+    </AuthMasthead>
   );
 }

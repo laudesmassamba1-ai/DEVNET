@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, usingDemoData } from "@/lib/api/client";
-import { Logo } from "@/components/Logo";
+import { AuthMasthead } from "@/components/AuthMasthead";
 import { PasswordField } from "@/components/PasswordField";
 
 export default function ResetPasswordPage() {
@@ -148,19 +148,11 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main className=" relative flex min-h-dvh flex-col items-center justify-start overflow-hidden px-6 pt-14 pb-10">
-      <div className="relative z-1 w-full max-w-[400px]">
-        <div className="mb-5 text-center">
-          <Logo size={54} className="mx-auto rounded-(--radius-card) border border-line-3" />
-        </div>
-
-        <h1 className="text-center font-display text-2xl font-bold tracking-tight text-chalk">
-          Choisir un nouveau mot de passe
-        </h1>
-        <p className="mt-2 text-center text-sm leading-relaxed text-chalk-2">
-          Saisis et confirme ton nouveau mot de passe. Après validation, tu pourras te
-          connecter avec celui-ci.
-        </p>
+    <AuthMasthead
+      title={["Nouveau", "mot de passe"]}
+      lede="Saisis et confirme ton nouveau mot de passe. Après validation, tu pourras te connecter avec celui-ci."
+      aside={null}
+    >
 
         {checking && (
           <div className="mt-7 rounded-(--radius-card) card-flat p-4 text-center">
@@ -228,7 +220,6 @@ export default function ResetPasswordPage() {
             </p>
           </form>
         )}
-      </div>
-    </main>
+    </AuthMasthead>
   );
 }

@@ -106,6 +106,8 @@ export interface StoriesRepository {
     readerId: string,
     storyId: string,
     body: string,
+    /** Répond par un sticker du catalogue ; le texte peut alors être vide. */
+    stickerId?: string | null,
   ): Promise<{ id: string; conversationId: string; messageId: string }>;
   placeSticker(
     readerId: string,

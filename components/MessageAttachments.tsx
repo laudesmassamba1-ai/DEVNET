@@ -166,7 +166,8 @@ export function MessageAttachmentView({
           assetId={sticker.id}
           builtin={sticker.builtin}
           dataUrl={sticker.dataUrl}
-          size={96}
+          size={148}
+          motion="play"
           alt={`Sticker ${sticker.name}`}
         />
       </div>

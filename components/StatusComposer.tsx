@@ -14,6 +14,7 @@ import { Icon } from "@/components/Icon";
 import { GifPicker } from "@/components/GifPicker";
 import { MediaCropper, type MediaEdit } from "@/components/MediaCropper";
 import { StickerGifPicker } from "@/components/StickerGifPicker";
+import { houseStickerUrl } from "@/lib/sticker-catalog";
 import type { StickerRowView } from "@/lib/stickers";
 import { safeHttpUrl } from "@/lib/links";
 import { readMediaSize, readVideoFrame } from "@/lib/media-size";
@@ -361,7 +362,7 @@ function EditorShell({
       : sticker.dataUrl
         ? sticker.dataUrl
         : sticker.builtin
-          ? `/stickers/${encodeURIComponent(sticker.builtin)}.svg`
+          ? houseStickerUrl(sticker.builtin)
           : `/api/stickers/${encodeURIComponent(sticker.id)}/asset`;
     state.addSticker({
       glyph: image ? "" : sticker.glyph,

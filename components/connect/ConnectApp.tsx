@@ -80,12 +80,12 @@ export function ConnectApp() {
               <span className="block font-display text-base font-bold tracking-[-0.02em]">
                 DEVNET
               </span>
-              <span className="block font-mono text-12st text-signal">
+              <span className="block text-12st text-signal">
                 Connect
               </span>
             </span>
           </Link>
-          <p className="font-mono text-12 text-chalk-4 lg:mt-4">
+          <p className="text-12 text-chalk-4 lg:mt-4">
             <span
               className={`mr-1.5 inline-block size-1.5 rounded-full ${
                 status === "ok" ? "bg-signal" : status === "loading" ? "bg-warn" : "bg-danger"
@@ -138,7 +138,7 @@ export function ConnectApp() {
             <Icon name="arrow-left" size={14} />
             Retour à DevNet
           </Link>
-          <p className="px-3 pt-1 font-mono text-11 text-chalk-4">
+          <p className="px-3 pt-1 text-11 text-chalk-4">
             journal d&apos;audit actif
           </p>
         </div>
@@ -147,7 +147,7 @@ export function ConnectApp() {
       <div className="min-w-0">
         <div className="sticky top-0 z-(--z-sticky) flex h-14 items-center justify-between gap-3 border-b border-line-2 bg-page/90 px-4 backdrop-blur">
           <div className="min-w-0">
-            <p className="truncate font-mono text-12 text-chalk-4">
+            <p className="truncate text-12 text-chalk-4">
               devnet-connect / {current.id}
             </p>
             <p className="truncate text-13 font-semibold text-chalk">{current.hint}</p>
@@ -234,7 +234,7 @@ function LiveClock() {
     return () => window.clearInterval(id);
   }, []);
 
-  return <span className="hidden font-mono text-12 text-chalk-3 sm:inline">{clock}</span>;
+  return <span className="hidden text-12 text-chalk-3 sm:inline">{clock}</span>;
 }
 
 function AccessGate({ message }: { message: string }) {
@@ -278,7 +278,7 @@ function AccessGate({ message }: { message: string }) {
             ["Trace", "journal chaîné, aucune action anonyme"],
           ].map(([label, value]) => (
             <div key={label}>
-              <dt className="font-mono text-11r text-chalk-4">
+              <dt className="text-11r text-chalk-4">
                 {label}
               </dt>
               <dd className="mt-1 text-12 leading-relaxed text-chalk-2">{value}</dd>

@@ -402,6 +402,57 @@ export interface Live {
   state: "en_direct" | "termine";
   started_at: string;
   ended_at: string | null;
+  /** Ce que l'hôte montre (migration 113). */
+  stage: LiveStage;
+  /** La question que l'hôte épingle au-dessus du chat ; vide = aucune. */
+  prompt: string;
+  /** Dernier signe de vie de l'hôte : un direct abandonné cesse d'être listé. */
+  host_seen_at: string;
+}
+
+export type LiveStage = "voix" | "camera" | "ecran";
+
+/** Une étape de la connexion entre l'hôte et un spectateur (migration 113). */
+export interface LiveSignal {
+  id: string;
+  live_id: string;
+  from_id: string;
+  to_id: string;
+  session: string;
+  kind: "demande" | "offre" | "reponse" | "fin";
+  payload: string;
+  created_at: string;
+}
+
+/** Un rendez-vous de l'agenda (migration 112). */
+export type EventKind = "direct" | "atelier" | "rencontre" | "hackathon" | "tache";
+
+export interface EventRow {
+  id: string;
+  host_id: string;
+  title: string;
+  kind: EventKind;
+  starts_at: string;
+  ends_at: string;
+  place: string;
+  url: string | null;
+  description: string;
+  created_at: string;
+  /** Une tâche est privée par défaut (migration 113). */
+  visibility: "prive" | "public";
+  project_id: string | null;
+  /** `proprietaire/depot`, ou vide. */
+  repo: string;
+  /** Une tâche se coche. */
+  done_at: string | null;
+  /** Le salon ouvert pour un direct programmé. */
+  live_id: string | null;
+}
+
+export interface AgendaEvent extends EventRow {
+  host: UserLite | null;
+  attendees: UserLite[];
+  project?: { id: string; name: string } | null;
 }
 
 export interface LiveMessage {
@@ -423,7 +474,11 @@ export interface LiveReaction {
 }
 
 /** Un live avec son hôte résolu, pour le rail et le salon. */
-export type LiveWithHost = Live & { host: UserLite | null };
+export type LiveWithHost = Live & {
+  host: UserLite | null;
+  /** Communauté d'accueil, jointe pour l'afficher dans le rail. */
+  community?: { name: string } | null;
+};
 
 /** Une story avec son auteur résolu, pour le rail et le lecteur. */
 export type StoryWithAuthor = Story & { author: UserLite | null };

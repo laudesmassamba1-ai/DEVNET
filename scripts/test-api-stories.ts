@@ -45,6 +45,11 @@ refused({ action: "reply", storyId: STORY }, "réponse absente");
 const reply = valid({ action: "reply", storyId: STORY, body: "  Bravo  " });
 assert.equal(reply.action, "reply");
 if (reply.action === "reply") assert.equal(reply.body, "Bravo");
+/* Un sticker suffit comme réponse, et son identifiant est un uuid. */
+const UUID_STICKER = "a3a727f7-0000-5000-8000-000000000000";
+const sticky = valid({ action: "reply", storyId: STORY, stickerId: UUID_STICKER });
+if (sticky.action === "reply") assert.equal(sticky.stickerId, UUID_STICKER);
+valid({ action: "sticker", storyId: STORY, stickerId: UUID_STICKER, x: 0.5, y: 0.5 });
 
 // Sticker : identifiant, bornes, valeurs non finies, arrondi.
 refused({ action: "sticker", storyId: STORY, stickerId: "Feu!", x: 0.5, y: 0.5 }, "id invalide");

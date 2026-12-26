@@ -18,6 +18,7 @@ import { demoSession } from "./session";
  */
 const ROUTES = [
   "/feed",
+  "/agenda",
   "/messages",
   "/profile",
   "/settings",

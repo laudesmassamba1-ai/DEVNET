@@ -44,9 +44,7 @@ export function CallButtons({
   const { begin, phase } = useCall();
   const disabled = phase !== "idle";
   const base =
-    "mo-press flex size-(--h-tap) shrink-0 items-center justify-center " +
-    "border-(--bw-thin) border-line-2/40 text-chalk-4 transition-colors " +
-    "hover:bg-signal hover:text-void disabled:cursor-not-allowed disabled:opacity-35";
+    "ib shrink-0 disabled:cursor-not-allowed disabled:opacity-35";
 
   function start(kind: CallKind) {
     begin({ scope, kind, contextId, title, participants });

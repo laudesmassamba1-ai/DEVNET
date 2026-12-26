@@ -2,19 +2,16 @@
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { AppShell, IconButton } from "@/components/AppShell";
 import { CallButtons, participantsFromUsers } from "@/components/calls/CallButtons";
-import { Avatar, EmptyState, Loading } from "@/components/Avatar";
+import { Avatar } from "@/components/Avatar";
 import { Sheet } from "@/components/Sheet";
 import { Icon } from "@/components/Icon";
-import { Receipt } from "@/components/Receipt";
 import { TypingLine } from "@/components/TypingDots";
-import { MessageExtras, ReplyQuote } from "@/components/MessageExtras";
-import { MessageAttachmentButtons, MessageAttachmentView } from "@/components/MessageAttachments";
-import { ReportButton } from "@/components/ReportButton";
-import { DMContext } from "@/components/DMContext";
-import { ChatComposer, ComposerBar } from "@/components/ChatComposer";
+import { DmActions, DmMessage } from "@/components/messages/DmMessage";
+import { MessageAttachmentButtons } from "@/components/MessageAttachments";
+import { ChatComposer } from "@/components/ChatComposer";
+import { messagePreview } from "@/lib/message-preview";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import { useToast } from "@/components/Toast";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
@@ -25,7 +22,6 @@ import { uploadMedia } from "@/lib/media";
 import { useSession } from "@/hooks/useSession";
 import { useTyping } from "@/hooks/useTyping";
 import { clockTime } from "@/lib/utils";
-import { splitContent } from "@/lib/text";
 import {
   createForwardedMessage,
   mergeMessage,
@@ -52,7 +48,6 @@ import {
   type ReactionsByMessage,
   type ReactionSummary,
 } from "@/lib/messages";
-import { cascade } from "@/components/Motion";
 import type { Conversation, DirectMessage, UserLite } from "@/lib/types";
 import { canSendMessage, attachmentColumns, type MessageAttachment } from "@/lib/message-media";
 import { noteFields, type RecordedNote } from "@/lib/voice/note";
@@ -64,7 +59,7 @@ import {
   type IncomingFriendRequest,
 } from "@/lib/friends";
 import { fetchStickers, type StickerRowView } from "@/lib/stickers";
-import { convKey, filterConversations, filterMessagesByText, type Peer } from "@/lib/conversations";
+import { convKey, filterConversations, type Peer } from "@/lib/conversations";
 import { focusOnMount } from "@/lib/focus-on-mount";
 import { OPEN_NEW_MESSAGE_EVENT } from "@/lib/ui-events";
 import { cachedQuery, invalidateCache, peekCachedQuery } from "@/lib/queryCache";
@@ -173,13 +168,6 @@ export default function MessagesPage() {
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   /** Recherche de contacts dans la feuille « nouvelle conversation ». */
   const [userSearch, setUserSearch] = useState("");
-  /** Recherche **dans** la conversation ouverte : filtre d'affichage. */
-  const [find, setFind] = useState("");
-  /** La recherche est repliée par défaut : un champ permanent au-dessus
-   *  de chaque conversation est du bruit pour un geste rare. */
-  const [findOpen, setFindOpen] = useState(false);
-  /** Messages affichés : toute la conversation, ou ceux qui correspondent. */
-  const visible = filterMessagesByText(messages, find);
   const [users, setUsers] = useState<UserLite[]>([]);
   const [friendRequests, setFriendRequests] = useState<IncomingFriendRequest[]>([]);
 
@@ -261,10 +249,8 @@ export default function MessagesPage() {
    */
   const [stickerCatalog, setStickerCatalog] = useState<Map<string, StickerRowView>>(new Map());
 
-  // Message dont la suppression attend confirmation. Une suppression est
-  // irréversible : on ne la déclenche pas sur un clic, surtout que la
-  // poubelle vit à côté de l'épingle et de la réponse.
-  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  /** Le message dont la feuille d'actions est ouverte. */
+  const [actingOn, setActingOn] = useState<MessageRow | null>(null);
   const [forwardingMessage, setForwardingMessage] = useState<DirectMessage | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   /** Le fil est-il collé au bas ? Sinon, on propose d'y revenir. */
@@ -822,11 +808,10 @@ export default function MessagesPage() {
     }
   }
 
-  /** Copier un bloc de code — le geste qui suit immédiatement l'envoi. */
-  async function copyCode(code: string) {
+  async function copyText(code: string) {
     try {
       await navigator.clipboard.writeText(code);
-      toast("Code copié");
+      toast("Message copié");
     } catch {
       toast("Le presse-papiers est indisponible ici", "err");
     }
@@ -856,7 +841,6 @@ export default function MessagesPage() {
   }
 
   async function removeMessage(messageId: string) {
-    setPendingDelete(null);
     const before = messages;
     // Optimiste : le message disparaît tout de suite. La base reste
     // l'arbitre — si elle refuse (message d'un autre, politique changée),
@@ -1060,7 +1044,7 @@ export default function MessagesPage() {
     }
     try {
       const { error } = await api.from("conversations").update({
-        last_message: confirmed.text,
+        last_message: messagePreview(confirmed),
         last_message_at: confirmed.created_at,
       }).eq("id", confirmed.conversation_id);
       if (error) toast("Message envoyé, mais l’aperçu de la conversation n’a pas été actualisé.", "err");
@@ -1344,7 +1328,6 @@ export default function MessagesPage() {
     window.addEventListener("resize", reposeIndicateur);
     return () => window.removeEventListener("resize", reposeIndicateur);
   }, [reposeIndicateur]);
-  const needle = search.trim();
 
   // L'épingle la plus récente du fil : une bannière au-dessus des messages,
   // le geste WhatsApp qu'on attend quand on a épinglé quelque chose.
@@ -1466,7 +1449,7 @@ export default function MessagesPage() {
                     )}
                   </span>
                   <span className="l2">
-                    <span className="tx">{conv.last_message || "Nouveau fil"}</span>
+                    <span className="tx"><span>{conv.last_message || "Pas encore de message"}</span></span>
                   </span>
                 </span>
                 {unread > 0 && <span className="cnt">{unread > 99 ? "99+" : unread}</span>}
@@ -1499,6 +1482,12 @@ export default function MessagesPage() {
                     {typingNames.length > 0 ? "écrit…" : `@${peer.pseudo}`}
                   </small>
                 </div>
+                <CallButtons
+                  scope="direct"
+                  contextId={peer.id}
+                  title={peer.prenom}
+                  participants={participantsFromUsers([peer])}
+                />
                 <button
                   type="button"
                   className="ib"
@@ -1514,43 +1503,90 @@ export default function MessagesPage() {
                 </button>
               </div>
 
-              <div className="feed" ref={wallRef}>
+              {pinnedMessage ? (
+                <div className="dm-pin">
+                  <FxIcon name="pin" size={18} />
+                  <button
+                    type="button"
+                    className="dm-pin__go"
+                    onClick={() =>
+                      document
+                        .getElementById(`dm-msg-${pinnedMessage.id}`)
+                        ?.scrollIntoView({ behavior: "smooth", block: "center" })
+                    }
+                  >
+                    <b>Épinglé</b> {previewOf(pinnedMessage.text) || "Pièce jointe"}
+                  </button>
+                  <button type="button" className="ib" aria-label="Désépingler" onClick={() => void togglePin(pinnedMessage.id)}>
+                    <FxIcon name="x" size={18} />
+                  </button>
+                </div>
+              ) : null}
+
+              <div
+                className="feed"
+                ref={wallRef}
+                onScroll={(e) => {
+                  const wall = e.currentTarget;
+                  setWallAtBottom(wall.scrollHeight - wall.scrollTop - wall.clientHeight < 90);
+                }}
+              >
                 {messages === null && <div className="day">Chargement…</div>}
-                {messages !== null && (visible?.length ?? 0) === 0 && (
+                {messages !== null && messages.length === 0 && (
                   <div className="day">Dis bonjour à {peer.prenom}.</div>
                 )}
-                {visible?.map((m, i) => {
+                {messages?.map((m, i) => {
                   const mine = m.author_id === profile?.id;
-                  const previous = visible[i - 1];
+                  const previous = messages[i - 1];
                   const newDay =
                     !previous || dayStamp(previous.created_at) !== dayStamp(m.created_at);
                   return (
                     <Fragment key={m.id}>
                       {newDay && <div className="day">{dayHeading(m.created_at)}</div>}
-                      <div className={`m ${mine ? "me" : "them"}`}>
-                        <div
-                          className={`bub${m.is_code ? " code-b" : ""}`}
-                          style={
-                            m.is_code
-                              ? {
-                                  fontFamily: "var(--font-jetbrains), monospace",
-                                  fontSize: 12.5,
-                                  whiteSpace: "pre-wrap",
-                                }
-                              : { whiteSpace: "pre-wrap" }
-                          }
-                        >
-                          {m.text}
-                          <span className="tm">{clockTime(m.created_at)}</span>
-                        </div>
-                      </div>
+                      <DmMessage
+                        message={m}
+                        mine={mine}
+                        parent={m.reply_to_id ? messages?.find((x) => x.id === m.reply_to_id) ?? null : null}
+                        sticker={m.sticker_id ? stickerCatalog.get(m.sticker_id) ?? null : null}
+                        story={m.story_id ? storyCards[m.story_id] ?? null : undefined}
+                        receipt={mine ? receiptFor(m.created_at, readMarks, profile?.id ?? "").state : null}
+                        latest={i === messages.length - 1}
+                        pinned={pins.has(m.id)}
+                        reactions={reactions[m.id] ?? []}
+                        onOpen={() => setActingOn(m)}
+                        onReact={(emoji) => void toggleReaction(m.id, emoji)}
+                        onRetry={() => void retryMessage(m.id)}
+                      />
                     </Fragment>
                   );
                 })}
+                <TypingLine names={typingNames} />
                 <div ref={endRef} />
               </div>
 
               <div className="compo">
+                {wallAtBottom ? null : (
+                  <button type="button" className="dm-down" aria-label="Aller aux derniers messages" onClick={scrollToBottom}>
+                    <FxIcon name="down" size={20} />
+                  </button>
+                )}
+                {editing || replyTo ? (
+                  <div className="dm-ctx">
+                    <FxIcon name={editing ? "edit" : "msg"} size={18} />
+                    <span>
+                      <b>{editing ? "Tu modifies" : `Réponse à ${replyTo?.author_name}`}</b>
+                      {previewOf((editing ?? replyTo)?.text ?? "") || "Pièce jointe"}
+                    </span>
+                    <button
+                      type="button"
+                      className="ib"
+                      aria-label={editing ? "Annuler la modification" : "Annuler la réponse"}
+                      onClick={() => (editing ? cancelEdit() : setReplyTo(null))}
+                    >
+                      <FxIcon name="x" size={18} />
+                    </button>
+                  </div>
+                ) : null}
                 <ChatComposer
                   id="dm-composer"
                   value={text}
@@ -1606,10 +1642,30 @@ export default function MessagesPage() {
         </div>
       </div>
 
+      {actingOn && profile ? (
+        <DmActions
+          message={actingOn}
+          me={profile.id}
+          pinned={pins.has(actingOn.id)}
+          mineReaction={new Set((reactions[actingOn.id] ?? []).filter((r) => r.mine).map((r) => r.emoji))}
+          onClose={() => setActingOn(null)}
+          onReact={(emoji) => void toggleReaction(actingOn.id, emoji)}
+          onReply={() => {
+            if (editing) cancelEdit();
+            setReplyTo(actingOn);
+          }}
+          onCopy={() => void copyText(actingOn.text)}
+          onForward={() => setForwardingMessage(actingOn)}
+          onPin={() => void togglePin(actingOn.id)}
+          onEdit={() => startEdit(actingOn)}
+          onDelete={() => void removeMessage(actingOn.id)}
+        />
+      ) : null}
+
       <Sheet open={openNew} onClose={() => setOpenNew(false)} title="Nouvelle conversation">
         {friendRequests.length > 0 && (
           <section className="mb-4 rounded-(--radius-card) border border-line-2 bg-surface-2 p-2.5">
-            <p className="mb-2 font-mono text-12 font-bold text-chalk-3">
+            <p className="mb-2 text-12 font-bold text-chalk-3">
               Demandes d&apos;ami
             </p>
             {friendRequests.map((request) => (
@@ -1624,7 +1680,7 @@ export default function MessagesPage() {
                   <p className="truncate text-13 font-bold">
                     {request.sender?.prenom ?? "Un compte"}
                   </p>
-                  <p className="truncate font-mono text-12 text-chalk-4">
+                  <p className="truncate text-12 text-chalk-4">
                     @{request.sender?.pseudo ?? "inconnu"}
                   </p>
                 </div>
@@ -1669,7 +1725,7 @@ export default function MessagesPage() {
                 <span className="text-13 font-bold">{u.prenom}</span>
                 {u.verified && <VerifiedBadge tier={badgeFor(u, xpOf(u))} size="sm" />}
               </div>
-              <span className="font-mono text-12 text-chalk-3">@{u.pseudo}</span>
+              <span className="text-12 text-chalk-3">@{u.pseudo}</span>
             </div>
             <span className="label-micro text-chalk-4">
               {u.account_type === "professional" ? "Pro" : "Étu"}
@@ -1705,7 +1761,7 @@ export default function MessagesPage() {
                 <span className="block truncate text-13 font-bold text-chalk">
                   {peer.other?.prenom ?? "Utilisateur"}
                 </span>
-                <span className="block truncate font-mono text-12 text-chalk-4">
+                <span className="block truncate text-12 text-chalk-4">
                   @{peer.other?.pseudo ?? "inconnu"}
                 </span>
               </span>

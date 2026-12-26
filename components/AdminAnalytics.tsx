@@ -63,7 +63,7 @@ function Sparkline({ points, label }: { points: Daily[]; label: string }) {
   const max = Math.max(1, ...points.map((point) => point.count));
   return (
     <figure>
-      <figcaption className="font-mono text-12 text-chalk-4">{label}</figcaption>
+      <figcaption className="text-12 text-chalk-4">{label}</figcaption>
       <div className="mt-1.5 flex h-16 items-end gap-1" role="img" aria-label={label}>
         {points.map((point) => (
           <div
@@ -74,7 +74,7 @@ function Sparkline({ points, label }: { points: Daily[]; label: string }) {
           />
         ))}
       </div>
-      <p className="mt-1 flex justify-between font-mono text-12 text-chalk-4 tnum">
+      <p className="mt-1 flex justify-between text-12 text-chalk-4 tnum">
         <span>{points[0]?.jour ?? ""}</span>
         <span>max {max}</span>
         <span>{points[points.length - 1]?.jour ?? ""}</span>
@@ -181,14 +181,14 @@ export function AdminAnalytics() {
       <section className="px-(--gutter) py-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-display-m font-semibold">Volumes</h2>
-          <p className="font-mono text-12 text-chalk-4">
+          <p className="text-12 text-chalk-4">
             calculé le {formatDate(data.window.computedAt)}
           </p>
         </div>
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
           {metrics.map((metric) => (
             <div key={metric.label}>
-              <dt className="font-mono text-12 text-chalk-4">{metric.label}</dt>
+              <dt className="text-12 text-chalk-4">{metric.label}</dt>
               <dd className="font-display text-display-m font-semibold tnum">
                 {metric.value}
               </dd>
@@ -282,7 +282,7 @@ export function AdminAnalytics() {
             {data.topAuthors.map((author) => (
               <li key={author.pseudo} className="flex justify-between gap-2 py-2">
                 <span className="text-13 text-chalk-2">@{author.pseudo}</span>
-                <span className="font-mono text-12 text-chalk-4 tnum">
+                <span className="text-12 text-chalk-4 tnum">
                   {author.posts} publication{author.posts > 1 ? "s" : ""}
                 </span>
               </li>

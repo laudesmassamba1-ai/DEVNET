@@ -91,14 +91,14 @@ export function ReportButton({
            et en sans serif ailleurs. */
         className={`btn-action ${className ?? ""}`}
       >
-        <Icon name="flag" size={compact ? 14 : 12} />
+        <Icon name="flag" size={compact ? 14 : 16} />
         {compact || "Signaler"}
       </button>
 
       <Sheet open={open} onClose={() => setOpen(false)} title="Signaler">
         <div className="px-(--gutter) pb-2">
-          <p className="mb-3 font-mono text-12 leading-relaxed text-chalk-4">
-            Transmis à son auteur — votre identité reste inconnue.
+          <p className="mb-3 text-12 leading-relaxed text-chalk-4">
+            Transmis à son auteur — ton identité reste inconnue.
           </p>
 
           {/* Un groupe de **choix mutuellement exclusifs**.
@@ -169,7 +169,7 @@ export function ReportButton({
                   </span>
                   <span className="min-w-0">
                     <span className="block text-13 font-bold">{r.label}</span>
-                    <span className="block font-mono text-12 text-chalk-4">{r.hint}</span>
+                    <span className="block text-12 text-chalk-4">{r.hint}</span>
                   </span>
                 </button>
               );
@@ -194,7 +194,7 @@ export function ReportButton({
                   text-13 leading-relaxed text-chalk outline
                   duration-(--d-fast) placeholder:text-chalk-4/60 focus:border-signal"
               />
-              <p className="mt-1 text-right font-mono text-12 text-chalk-4 tnum">
+              <p className="mt-1 text-right text-12 text-chalk-4 tnum">
                 {details.length}/1000
               </p>
             </div>

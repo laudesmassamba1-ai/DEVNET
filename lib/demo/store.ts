@@ -25,6 +25,7 @@ import { DEMO_PROJECT_PAGES } from "./pages";
 import {
   DEMO_BOOKMARKS, DEMO_COMMENT_REPLIES, DEMO_MESSAGE_PINS,
   DEMO_MESSAGE_REACTIONS, DEMO_STORIES, DEMO_LIVES, DEMO_LIVE_MESSAGES,
+  DEMO_EVENTS, DEMO_EVENT_ATTENDEES,
   DEMO_LIVE_REACTIONS,
 } from "./profond";
 import { extractTags } from "../tags";
@@ -146,6 +147,11 @@ export interface DemoStore {
   lives: Row[];
   live_messages: Row[];
   live_reactions: Row[];
+  live_viewers: Row[];
+  live_signals: Row[];
+  /** Rendez-vous et inscriptions (migration 112). */
+  events: Row[];
+  event_attendees: Row[];
   /** Réactions sur un message, privé ou de groupe. */
   message_reactions: Row[];
   /** Épingles : comme les signets, elles sont privées. */
@@ -192,13 +198,15 @@ export interface DemoStore {
  * fonctionnalité est cassée.
  *
  * À monter dès que le seed change de contenu, pas seulement de forme.
+ * v21 : tâches, présences et signaux des directs (migration 113).
+ * v20 : l'agenda (`events`, `event_attendees`, migration 112).
  * v15 : les stories de démonstration se datent par rapport à maintenant —
  * un store v14 gardait des stories périmées, donc un rail vide.
  * v13 : un message privé de code et un message corrigé (migration 041).
  * v11 : les tables `communities` et `community_members` (migration 028) et
  * la colonne `posts.community_id`.
  */
-const KEY = "devnet.demo.v19";
+const KEY = "devnet.demo.v21";
 
 const TABLES: (keyof DemoStore)[] = [
   "users", "posts", "groups",
@@ -213,7 +221,7 @@ const TABLES: (keyof DemoStore)[] = [
   "pull_requests",
   "project_pages",
   "reactions", "reposts",
-  "bookmarks", "community_pinned_posts", "community_post_votes", "group_message_pins", "stories", "lives", "live_messages", "live_reactions", "message_reactions", "message_pins",
+  "bookmarks", "community_pinned_posts", "community_post_votes", "group_message_pins", "stories", "lives", "live_messages", "live_reactions", "live_viewers", "live_signals", "events", "event_attendees", "message_reactions", "message_pins",
   "proofs", "snippets", "review_corrections",
   "project_tasks", "project_applications",
   "project_forks", "project_ratings",
@@ -278,6 +286,10 @@ function seed(): DemoStore {
     lives: structuredClone(DEMO_LIVES) as unknown as Row[],
     live_messages: structuredClone(DEMO_LIVE_MESSAGES) as unknown as Row[],
     live_reactions: structuredClone(DEMO_LIVE_REACTIONS) as unknown as Row[],
+    live_viewers: [],
+    live_signals: [],
+    events: structuredClone(DEMO_EVENTS) as unknown as Row[],
+    event_attendees: structuredClone(DEMO_EVENT_ATTENDEES) as unknown as Row[],
     message_reactions: structuredClone(DEMO_MESSAGE_REACTIONS) as unknown as Row[],
     message_pins: structuredClone(DEMO_MESSAGE_PINS) as unknown as Row[],
     // Les réponses en fil vivent dans `comments`, pas dans une table à
@@ -322,7 +334,12 @@ function syncCounters(store: DemoStore): DemoStore {
 
   for (const p of store.posts) {
     const id = p.id;
-    p.likes = count(store.post_likes, (l) => l.post_id === id);
+    // Migration 111 : le score est la somme des sens (+1 / −1), pas le
+    // nombre de lignes — sinon un ▼ se relit comme un ▲.
+    p.likes = store.post_likes.reduce(
+      (sum, l) => (l.post_id === id ? sum + (Number(l.vote ?? 1) < 0 ? -1 : 1) : sum),
+      0,
+    );
     p.comments = count(store.comments, (c) => c.post_id === id);
     p.reactions = count(store.reactions, (r) => r.post_id === id);
     // Migration 086 : anciennes reprises + republications (posts qui pointent ici).
@@ -427,16 +444,24 @@ let cache: DemoStore | null = null;
 const PERSIST_DELAY_MS = 400;
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
 
-function schedulePersist(): void {
-  // Fermer l'onglet avant la rafale ne doit rien coûter : on vide le
-  // tampon à la sortie. Une seule installation, paresseuse.
+/** Écoute la fermeture de l'onglet et les écritures des autres onglets. */
+function hookWindow(): void {
   if (typeof window !== "undefined" && !hideHooked) {
     hideHooked = true;
     window.addEventListener("pagehide", flushStore);
+    /* Un autre onglet a écrit : on relit, sauf si une écriture attend ici.
+       C'est ce qui permet d'essayer un direct à deux onglets. */
+    window.addEventListener("storage", (event) => {
+      if (event.key === KEY && persistTimer === null) cache = null;
+    });
     window.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") flushStore();
     });
   }
+}
+
+function schedulePersist(): void {
+  hookWindow();
   if (persistTimer !== null) return;
   persistTimer = setTimeout(() => {
     persistTimer = null;
@@ -461,6 +486,7 @@ export function isTable(name: string): name is keyof DemoStore {
 
 /** Charge le store depuis localStorage, ou le semence au premier accès. */
 export function getStore(): DemoStore {
+  hookWindow();
   if (cache) return cache;
   if (typeof window === "undefined") return (cache = syncCounters(seed()));
 

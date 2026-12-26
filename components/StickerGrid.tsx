@@ -1,231 +1,225 @@
 "use client";
 
-/**
- * Grille de stickers : le catalogue, et la collection.
- *
- * ## Un clic, deux destinations
- *
- * Un sticker est un média qu'on **envoie** ou qu'on **garde**. Les deux
- * gestes méritent le même point d'entrée : on touche une vignette, et
- * l'action apparaît — envoyer, ou mettre dans la collection. Envoyer
- * directement au premier clic était plus rapide, mais retirait le second
- * geste : celui qui consiste à garder un sticker pour plus tard.
- *
- * ## La collection est personnelle, et elle survit au catalogue
- *
- * Un sticker de la maison n'appartient à personne : on ne peut pas le
- * retirer, mais on peut le garder. La collection est donc une liste
- * d'identifiants, pas une colonne sur le sticker : elle accueille les
- * stickers de la maison comme les siens.
- */
-
-import { useEffect, useState } from "react";
-import { Icon } from "@/components/Icon";
+import { useEffect, useRef, useState } from "react";
+import { FxIcon } from "@/components/flamme/FxIcon";
 import { StickerFace } from "@/components/StickerFace";
-import { fetchStickers, saveSticker, type StickerRowView } from "@/lib/stickers";
 import { useToast } from "@/components/Toast";
+import { haptic } from "@/lib/haptics";
+import { houseStickerUrl, STICKER_PACKS } from "@/lib/sticker-catalog";
+import { fetchStickers, saveSticker, type StickerRowView } from "@/lib/stickers";
 
-type Tab = "catalogue" | "collection";
+/**
+ * La planche de stickers.
+ *
+ * Toucher un sticker l'envoie, tout de suite : c'est un geste, pas un
+ * formulaire. Le garder est l'autre geste, plus rare — un appui long, un
+ * clic droit, ou l'étoile de la vignette au survol et au clavier.
+ *
+ * Les planches vont des plus proches aux plus générales : les récents, les
+ * gardés, les siens, puis la maison.
+ */
+const RECENT_KEY = "devnet:stickers:recents:v1";
+const LONG_PRESS_MS = 420;
+
+type Tab = "recents" | "gardes" | "miens" | (typeof STICKER_PACKS)[number]["id"];
+
+function readRecents(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
 
 export function StickerGrid({
   onPick,
-  /** Le parent veut savoir ce qui a changé, pour rafraîchir sa propre liste. */
   onSavedChange,
-  /** Changer cette valeur recharge la grille — après une création, par exemple. */
+  onCreate,
   reloadKey = 0,
-  /**.Types proposés. Par défaut : tous. */
   kinds,
 }: {
   onPick: (sticker: StickerRowView) => void;
+  /** Le parent veut savoir ce qui a changé, pour rafraîchir sa propre liste. */
   onSavedChange?: (sticker: StickerRowView, saved: boolean) => void;
+  /** Ouvre le créateur, depuis la planche « Les miens ». */
+  onCreate?: () => void;
+  /** Changer cette valeur recharge la planche — après une création. */
   reloadKey?: number;
+  /** Types proposés. Par défaut : tous. */
   kinds?: StickerRowView["kind"][];
 }) {
   const toast = useToast();
   const [rows, setRows] = useState<StickerRowView[] | null>(null);
-  const [tab, setTab] = useState<Tab>("catalogue");
-  const [selected, setSelected] = useState<StickerRowView | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [recents, setRecents] = useState<string[]>([]);
+  const [tab, setTab] = useState<Tab>("okapi");
+  const press = useRef<{ timer: number; long: boolean } | null>(null);
 
   useEffect(() => {
     let alive = true;
     void fetchStickers().then((next) => {
-      if (alive) setRows(next);
+      if (!alive) return;
+      const usable = next.filter((row) => row.status === "actif" && (!kinds || kinds.includes(row.kind)));
+      const last = readRecents().filter((id) => usable.some((row) => row.id === id));
+      setRows(usable);
+      setRecents(last);
+      if (reloadKey > 0) setTab("miens");
+      else if (last.length >= 4) setTab("recents");
     });
     return () => {
       alive = false;
     };
+    // `kinds` est une liste littérale chez l'appelant : elle ne change pas.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reloadKey]);
 
-  /* Le sticker sélectionné suit la collection : si on le retire pendant
-     qu'il est ouvert, la vignette doit dire « pas gardé » sans
-     rechargement. */
-  const current = selected
-    ? rows?.find((row) => row.id === selected.id) ?? null
-    : null;
+  const all = rows ?? [];
+  const shown =
+    tab === "recents"
+      ? recents.flatMap((id) => all.find((row) => row.id === id) ?? [])
+      : tab === "gardes"
+        ? all.filter((row) => row.saved)
+        : tab === "miens"
+          ? all.filter((row) => row.mine || (!row.builtin && row.visibility === "public"))
+          : all.filter((row) => row.builtin && row.pack === tab);
 
-  function allowed(row: StickerRowView): boolean {
-    return !kinds || kinds.includes(row.kind);
+  const tabs: { id: Tab; label: string; icon?: "timer" | "star" | "edit"; cover?: string }[] = [
+    ...(recents.length > 0 ? [{ id: "recents" as const, label: "Récents", icon: "timer" as const }] : []),
+    { id: "gardes", label: "Gardés", icon: "star" },
+    { id: "miens", label: "Créés", icon: "edit" },
+    ...STICKER_PACKS.map((pack) => ({ id: pack.id, label: pack.label, cover: pack.cover })),
+  ];
+
+  function pick(sticker: StickerRowView) {
+    haptic("medium");
+    const next = [sticker.id, ...recents.filter((id) => id !== sticker.id)].slice(0, 20);
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+    } catch {
+      /* stockage plein : les récents ne sont qu'un raccourci. */
+    }
+    onPick(sticker);
   }
 
-  const kept = (rows ?? []).filter((row) => row.saved && allowed(row));
-  const shown = tab === "collection" ? kept : (rows ?? []).filter(allowed);
-
-  async function toggle() {
-    if (!current || busy) return;
-    const next = !current.saved;
-    setBusy(true);
-    const result = await saveSticker(current.id, next);
-    setBusy(false);
+  async function keep(sticker: StickerRowView) {
+    const next = !sticker.saved;
+    const place = (saved: boolean) =>
+      setRows((prev) => prev?.map((row) => (row.id === sticker.id ? { ...row, saved } : row)) ?? prev);
+    place(next);
+    haptic("light");
+    const result = await saveSticker(sticker.id, next);
     if (!result.ok) {
+      place(!next);
       toast(result.error, "err");
       return;
     }
-    setRows((previous) =>
-      (previous ?? []).map((row) =>
-        row.id === current.id ? { ...row, saved: result.value.saved } : row,
-      ),
-    );
-    onSavedChange?.(current, result.value.saved);
+    toast(next ? "Gardé dans tes stickers" : "Retiré de tes stickers gardés");
+    onSavedChange?.(sticker, result.value.saved);
   }
 
+  const endPress = () => {
+    if (press.current) window.clearTimeout(press.current.timer);
+  };
+
   return (
-    <div>
-      <div
-        role="tablist"
-        aria-label="Origine des stickers"
-        className="mb-3 grid grid-cols-2 gap-1 rounded-(--radius-input) border border-line-2 bg-surface-2 p-1"
-      >
-        {([
-          ["catalogue", "Catalogue"],
-          ["collection", `Ma collection${kept.length > 0 ? ` (${kept.length})` : ""}`],
-        ] as const).map(([value, label]) => (
+    <div className="stkp">
+      <div className="stkp-tabs" role="tablist" aria-label="Planches de stickers" data-overflow-ok>
+        {tabs.map((item) => (
           <button
-            key={value}
+            key={item.id}
             type="button"
             role="tab"
-            aria-selected={tab === value}
-            onClick={() => {
-              setTab(value);
-              setSelected(null);
-            }}
-            className={`flex min-h-10 items-center justify-center gap-1.5 rounded-(--radius-chip) text-13 font-semibold transition-colors ${
-              tab === value ? "bg-surface text-chalk shadow-sh-1" : "text-chalk-3 hover:text-chalk"
-            }`}
+            aria-selected={tab === item.id}
+            aria-label={item.label}
+            title={item.label}
+            onClick={() => setTab(item.id)}
           >
-            {value === "collection" ? <Icon name="bookmark" size={13} /> : null}
-            {label}
+            {item.cover ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={houseStickerUrl(item.cover)} alt="" width={30} height={30} />
+            ) : (
+              <FxIcon name={item.icon ?? "star"} size={21} />
+            )}
           </button>
         ))}
       </div>
 
-      {rows === null && (
-        <div className="grid grid-cols-4 gap-2" aria-hidden="true">
-          {Array.from({ length: 8 }).map((_, index) => (
-            <span
-              key={index}
-              className="mo-pulse block aspect-square rounded-(--radius-input) bg-surface-2"
-            />
+      {rows === null ? (
+        <div className="stkp-grid" aria-hidden="true">
+          {Array.from({ length: 12 }, (_, i) => (
+            <span key={i} className="stkp-wait" />
           ))}
         </div>
-      )}
-
-      {rows !== null && shown.length === 0 && (
-        <div className="rounded-(--radius-input) border border-line-2 bg-surface-2 px-3.5 py-3">
-          <p className="text-13 font-semibold text-chalk">
-            {tab === "collection"
-              ? "Ta collection est vide."
-              : "Aucun sticker dans ton catalogue."}
+      ) : shown.length === 0 ? (
+        <div className="stkp-empty">
+          <p>
+            {tab === "gardes"
+              ? "Appuie longtemps sur un sticker pour le garder ici."
+              : tab === "miens"
+                ? "Tu n'as pas encore créé de sticker."
+                : "Cette planche n'est pas disponible."}
           </p>
-          <p className="mt-1 text-sm leading-relaxed text-chalk-2">
-            {tab === "collection"
-              ? "Touche un sticker du catalogue pour le garder ici."
-              : "Crée ton premier sticker à partir d'une image : un sticker est un média, pas un emoji."}
-          </p>
+          {tab === "miens" && onCreate ? (
+            <button type="button" className="btn-flamme" onClick={onCreate}>
+              Créer un sticker
+            </button>
+          ) : null}
         </div>
-      )}
-
-      {rows !== null && shown.length > 0 && (
-        <ul className="dn-stk-grid grid grid-cols-3 gap-2">
-          {shown.map((sticker) => {
-            const isSelected = current?.id === sticker.id;
-            return (
-              <li key={sticker.id}>
-                <button
-                  type="button"
-                  onClick={() => setSelected(sticker)}
-                  aria-pressed={isSelected}
-                  aria-label={`Choisir le sticker ${sticker.name}`}
-                  className={`relative flex aspect-square w-full items-center justify-center
-                    rounded-(--radius-input) border bg-surface-2
-                    transition-[border-color,transform] duration-(--d-fast)
-                    hover:border-signal active:translate-y-px
-                    ${isSelected ? "border-signal" : "border-line-2"}`}
-                >
-                  <StickerFace
-                    kind={sticker.kind}
-                    glyph={sticker.glyph}
-                    fg={sticker.fg}
-                    bg={sticker.bg}
-                    assetId={sticker.id}
-                    builtin={sticker.builtin}
-                    dataUrl={sticker.dataUrl}
-                    size={52}
-                    alt={sticker.name}
-                  />
-                  {sticker.saved ? (
-                    <span
-                      aria-hidden="true"
-                      className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center
-                        rounded-full bg-signal text-void"
-                    >
-                      <Icon name="bookmark" size={11} fill="currentColor" />
-                    </span>
-                  ) : null}
-                </button>
-              </li>
-            );
-          })}
+      ) : (
+        <ul className="stkp-grid" key={tab}>
+          {shown.map((sticker, i) => (
+            <li key={sticker.id} style={{ "--i": Math.min(i, 15) } as React.CSSProperties}>
+              <button
+                type="button"
+                className="stkp-one"
+                aria-label={sticker.name}
+                title={sticker.name}
+                onPointerDown={() => {
+                  endPress();
+                  const state = { long: false, timer: 0 };
+                  state.timer = window.setTimeout(() => {
+                    state.long = true;
+                    void keep(sticker);
+                  }, LONG_PRESS_MS);
+                  press.current = state;
+                }}
+                onPointerUp={endPress}
+                onPointerLeave={endPress}
+                onPointerCancel={endPress}
+                onContextMenu={(event) => event.preventDefault()}
+                onClick={() => {
+                  if (press.current?.long) {
+                    press.current = null;
+                    return;
+                  }
+                  pick(sticker);
+                }}
+              >
+                <StickerFace
+                  kind={sticker.kind}
+                  glyph={sticker.glyph}
+                  fg={sticker.fg}
+                  bg={sticker.bg}
+                  assetId={sticker.id}
+                  builtin={sticker.builtin}
+                  dataUrl={sticker.dataUrl}
+                  size={84}
+                  motion="hover"
+                />
+              </button>
+              <button
+                type="button"
+                className="stkp-keep"
+                aria-pressed={sticker.saved}
+                aria-label={sticker.saved ? `Ne plus garder ${sticker.name}` : `Garder ${sticker.name}`}
+                onClick={() => void keep(sticker)}
+              >
+                <FxIcon name="star" size={15} />
+              </button>
+            </li>
+          ))}
         </ul>
       )}
-
-      {current ? (
-        <div
-          role="group"
-          aria-label={`Actions sur le sticker ${current.name}`}
-          className="mt-3 rounded-(--radius-input) border border-line-2 bg-surface-2 p-2"
-        >
-          <p className="truncate px-1 text-12 text-chalk-3">{current.name}</p>
-          <div className="mt-1.5 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => onPick(current)}
-              className="mo-press inline-flex min-h-11 flex-1 items-center justify-center gap-2
-                rounded-(--radius-chip) bg-signal px-3 text-13 font-bold text-void"
-            >
-              <Icon name="send" size={14} />
-              Envoyer
-            </button>
-            <button
-              type="button"
-              onClick={() => void toggle()}
-              disabled={busy}
-              aria-pressed={current.saved}
-              className="mo-press inline-flex min-h-11 flex-1 items-center justify-center gap-2
-                rounded-(--radius-chip) border border-line-3 bg-surface px-3
-                text-13 font-semibold text-chalk-2 hover:border-signal hover:text-signal
-                disabled:opacity-50"
-            >
-              <Icon
-                name={current.saved ? "bookmark" : "plus"}
-                size={14}
-                fill={current.saved ? "currentColor" : "none"}
-              />
-              {current.saved ? "Retirer de la collection" : "Ajouter à la collection"}
-            </button>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

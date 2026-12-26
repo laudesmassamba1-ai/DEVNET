@@ -70,14 +70,14 @@ export function TeamChat({
       <header className="flex shrink-0 items-center gap-2 border-b border-line-2 px-3 py-2">
         <Icon name="messages" size={14} className="text-chalk-3" />
         <span className="label-micro text-chalk-4">{title}</span>
-        <span className="ml-auto font-mono text-12 tnum text-chalk-4">
+        <span className="ml-auto text-12 tnum text-chalk-4">
           {messages.length}
         </span>
       </header>
 
       <div ref={listRef} className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 py-2.5">
         {empty ? (
-          <p className="py-6 text-center font-mono text-12 text-chalk-4">
+          <p className="py-6 text-center text-12 text-chalk-4">
             personne n&apos;a encore écrit — le fil vit le temps de la session
           </p>
         ) : (
@@ -97,9 +97,9 @@ export function TeamChat({
 
                 <div className="min-w-0 flex-1">
                   <p className="flex items-baseline gap-1.5">
-                    <span className="truncate font-mono text-12 text-chalk-2">{name}</span>
-                    {mine && <span className="font-mono text-12 text-signal-d">vous</span>}
-                    <span className="ml-auto shrink-0 font-mono text-12 tnum text-chalk-4">
+                    <span className="truncate text-12 text-chalk-2">{name}</span>
+                    {mine && <span className="text-12 text-signal-d">toi</span>}
+                    <span className="ml-auto shrink-0 text-12 tnum text-chalk-4">
                       {clockTime(message.at)}
                     </span>
                   </p>
@@ -124,7 +124,7 @@ export function TeamChat({
           sending={false}
         />
         {profile && (
-          <p className="mt-1 px-0.5 font-mono text-12 text-chalk-4">
+          <p className="mt-1 px-0.5 text-12 text-chalk-4">
             {profile.pseudo} — fil volatil, non conservé
           </p>
         )}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { PublicFooter } from "@/components/PublicFooter";
+import { PublicShell } from "@/components/flamme/PublicShell";
 
 export const metadata: Metadata = {
   title: "Aide — DevNet",
@@ -13,7 +13,7 @@ const FAQ: { theme: string; items: { q: string; a: string }[] }[] = [
     items: [
       {
         q: "Comment créer un compte ?",
-        a: "Depuis « Créer un compte », remplis tes informations puis ton profil technique.",
+        a: "Depuis « S’inscrire », remplis tes informations puis ton profil technique.",
       },
       {
         q: "J’ai oublié mon mot de passe.",
@@ -67,7 +67,7 @@ const FAQ: { theme: string; items: { q: string; a: string }[] }[] = [
     theme: "Projets et exécution",
     items: [
       {
-        q: "Le code s’exécute-t-il sur vos serveurs ?",
+        q: "Le code s’exécute-t-il sur les serveurs de DevNet ?",
         a: "Non. L’exécution se fait dans ton navigateur : Python, JavaScript, TypeScript, C, C++, Ruby, PHP et SQL. Aucun code d’un membre ne tourne chez DevNet.",
       },
       {
@@ -101,19 +101,9 @@ const FAQ: { theme: string; items: { q: string; a: string }[] }[] = [
 
 export default function HelpPage() {
   return (
-    <main className=" min-h-dvh px-5">
-      <header className="mx-auto flex h-(--h-topbar) max-w-[900px] items-center border-b border-line-2 safe-top">
-        <Link href="/" className="font-display text-lg font-bold text-chalk">
-          DevNet<span className="text-signal">.</span>
-        </Link>
-        <Link href="/a-propos" className="ml-auto text-13 font-bold text-chalk-3 hover:text-chalk">
-          À propos
-        </Link>
-      </header>
-
-      <article className="mx-auto max-w-[760px] py-12 sm:py-16">
-        <p className="label prompt-label text-signal">Support</p>
-        <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-chalk">
+    <PublicShell>
+      <article className="dn-prose">
+        <h1>
           Aide
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-chalk-2">
@@ -124,11 +114,11 @@ export default function HelpPage() {
         <div className="mt-9 space-y-9">
           {FAQ.map((group) => (
             <section key={group.theme}>
-              <h2 className="font-display text-xl font-bold text-chalk">{group.theme}</h2>
+              <h2>{group.theme}</h2>
               <div className="mt-3 space-y-4">
                 {group.items.map((item) => (
-                  <div key={item.q} className="rounded-(--radius-card) card-flat p-3">
-                    <h3 className="font-display text-15 font-bold text-chalk">{item.q}</h3>
+                  <div key={item.q} className="dn-prose__card">
+                    <h3>{item.q}</h3>
                     <p className="mt-1.5 text-sm leading-relaxed text-chalk-2">{item.a}</p>
                   </div>
                 ))}
@@ -137,20 +127,19 @@ export default function HelpPage() {
           ))}
         </div>
 
-        <section className="mt-10 border-t border-line-2 pt-6">
-          <h2 className="font-display text-xl font-bold text-chalk">Nous contacter</h2>
+        <section className="mt-10">
+          <h2>Nous contacter</h2>
           <p className="mt-2 text-sm leading-relaxed text-chalk-2">
             Pour toute question, un bug ou une demande sur tes données :{" "}
-            <a href="mailto:kichub404@gmail.com" className="text-signal underline">kichub404@gmail.com</a>.
+            <a href="mailto:kichub404@gmail.com" className="lk">kichub404@gmail.com</a>.
           </p>
           <p className="mt-3 text-sm text-chalk-3">
-            Voir aussi l’<Link href="/a-propos" className="text-signal underline">à propos</Link>, les{" "}
-            <Link href="/cgu" className="text-signal underline">conditions générales d’utilisation</Link>{" "}
-            et la <Link href="/confidentialite" className="text-signal underline">politique de confidentialité</Link>.
+            Voir aussi l’<Link href="/a-propos" className="lk">à propos</Link>, les{" "}
+            <Link href="/cgu" className="lk">conditions générales d’utilisation</Link>{" "}
+            et la <Link href="/confidentialite" className="lk">politique de confidentialité</Link>.
           </p>
         </section>
       </article>
-      <PublicFooter />
-    </main>
+    </PublicShell>
   );
 }

@@ -3,8 +3,9 @@
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { GroupRail } from "@/components/groups/GroupRail";
+import { toneFor } from "@/lib/ui/tone";
 import { AppShell, IconButton } from "@/components/AppShell";
-import { useTheme } from "@/hooks/useTheme";
 import { CallButtons, participantsFromUsers } from "@/components/calls/CallButtons";
 import { Icon, asIconName } from "@/components/Icon";
 import { Avatar, EmptyState, Loading, PrimaryButton } from "@/components/Avatar";
@@ -61,12 +62,11 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
   const toast = useToast();
 
   const [group, setGroup] = useState<Group | null>(null);
-  const [theme] = useTheme();
-  const flamme = theme === "flamme";
   /** Les dépôts du groupe — la fusion groupe ↔ dépôt. */
   const [repos, setRepos] = useState<Project[]>([]);
   const [channels, setChannels] = useState<ChannelLite[] | null>(null);
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
+  const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const [unreadByChannel, setUnreadByChannel] = useState<Record<string, number>>({});
   const activeChannelRef = useRef<string | null>(null);
   const [loaded, setLoaded] = useState<{ channelId: string; rows: GroupMessage[] } | null>(null);
@@ -166,6 +166,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
       // client sur une page dynamique.
       const wanted = new URLSearchParams(window.location.search).get(CHANNEL_KEY);
       setActiveSlug(findBySlug(list, wanted)?.slug ?? null);
+      if (wanted) setMobileChatOpen(true);
     })();
 
     return () => {
@@ -794,36 +795,31 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
     toast(`#${slug} ouvert`);
   }
 
-  /* La colonne de discussion, partagee par les deux coques (flamme
-  `comm` et classique) : un seul arbre, deux dispositions. */
+  /* La colonne de discussion : à côté des canaux sur ordinateur, par-dessus sur téléphone. */
   const chatColumn = (
         <div className="relative flex min-w-0 min-h-0 flex-1 flex-col">
-          <header className="shrink-0 border-b border-edge glass-strong">
+          <header className="shrink-0 border-b border-line bg-void">
             <div className="flex h-(--h-topbar) items-center gap-2.5 px-3 safe-top">
               <button type="button" aria-label="Retour aux groupes"
-                onClick={() => router.push("/groups")}
-                className="mo-press flex size-(--h-tap) shrink-0 items-center
-                  justify-center border-(--bw-thin) border-line-2/40 text-chalk
-                  transition-colors hover:border-signal hover:bg-signal hover:text-void
-                  shell:hidden">
-                <Icon name="chevron-left" size={16} />
+                onClick={() => {
+                  if (mobileChatOpen) setMobileChatOpen(false);
+                  else router.push("/groups");
+                }}
+                className="ib shell:hidden">
+                <Icon name="chevron-left" size={22} />
               </button>
 
               {/* Identité : le groupe sur téléphone (l'en-tête de
                   l'application est masqué derrière cette coque), le canal
                   ouvert sur grand écran. */}
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                <span className="flex size-8.5 shrink-0 items-center justify-center
-                  rounded-(--radius-input) border border-line-3 bg-surface-2
-                  text-signal-d shell:hidden">
-                  <Icon name={asIconName(group?.emoji, "groups")} size={16} strokeWidth={1.7} />
-                </span>
-                <div className="min-w-0">
-                  <div className="truncate text-13 font-bold text-chalk shell:hidden">
-                    {group?.name ?? "Groupe"}
+                <Avatar handle={id} name={group?.name ?? "Salon"} px={38} className="sq shell:hidden" />
+                <div className="flex min-w-0 flex-col-reverse shell:flex-col">
+                  <div className="truncate text-12 text-chalk-4 shell:hidden">
+                    {group?.name ?? "Salon"}
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="font-mono text-13 font-bold text-chalk">
+                    <span className="disp truncate text-17 font-extrabold text-chalk">
                       {active ? channelLabel(active) : "#"}
                     </span>
                     {active?.topic && (
@@ -855,35 +851,6 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
               </div>
             </div>
 
-            {/* Bande de canaux — téléphone seulement. */}
-            <nav aria-label="Canaux — accès rapide"
-              className="flex gap-1 overflow-x-auto px-2 pb-2 shell:hidden">
-              {ordered.map((c) => {
-                const on = c.slug === active?.slug;
-                return (
-                  <button key={c.id} type="button" onClick={() => setActiveSlug(c.slug)}
-                    aria-current={on ? "true" : undefined}
-                    className={`relative flex shrink-0 items-center gap-1.5
-                      rounded-(--radius-chip) px-2.5 py-1.5 text-sm transition-colors
-                      ${on ? "bg-surface-2 font-semibold text-signal"
-                           : "text-chalk-3 hover:bg-surface-2/60 hover:text-chalk"}`}>
-                    <Icon name={c.is_private ? "lock" : "hash"} size={11} strokeWidth={2}
-                      className={on ? "text-signal" : "text-chalk-4"} />
-                    <span className="truncate">{c.name || c.slug}</span>
-                    {(unreadByChannel[c.id] ?? 0) > 0 && (
-                      <span className="size-1.5 shrink-0 rounded-full bg-signal" aria-label="Messages non lus" />
-                    )}
-                  </button>
-                );
-              })}
-              <button type="button" onClick={() => setOpenNew(true)}
-                className="flex shrink-0 items-center gap-1.5 rounded-(--radius-chip)
-                  px-2.5 py-1.5 text-sm text-chalk-4 transition-colors
-                  hover:bg-surface-2/60 hover:text-chalk">
-                <Icon name="plus" size={11} strokeWidth={2} />
-                Nouveau
-              </button>
-            </nav>
           </header>
 
           <div className="chat-wall flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto
@@ -906,7 +873,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
             {messages === null && (channels === null || ordered.length > 0) && <Loading />}
 
             {messages && sharedPins.size > 0 && (
-              <div className="mb-1 flex flex-wrap items-center gap-2 border border-signal/40 bg-surface px-3 py-2">
+              <div className="mb-1 flex flex-wrap items-center gap-2 rounded-2xl bg-surface-2 px-3.5 py-2.5">
                 <Icon name="pin" size={13} className="shrink-0 text-signal" />
                 <span className="min-w-0 flex-1 text-12 font-semibold text-chalk">
                   {sharedPins.size} message{sharedPins.size > 1 ? "s" : ""} épinglé{sharedPins.size > 1 ? "s" : ""} pour le salon
@@ -929,7 +896,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
             {messages?.length === 0 && (
               <EmptyState
                 title={`Aucun message dans ${active ? channelLabel(active) : "ce canal"}`}
-                hint={active?.topic ? active.topic : "Ajoutez un sujet."}
+                hint={active?.topic ? active.topic : "Lance la conversation."}
                 action={<PrimaryButton icon="send" onClick={() => {
                   document.getElementById("composer-channel")?.focus();
                 }}>Écrire le premier message</PrimaryButton>}
@@ -954,9 +921,9 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                 <div
                   key={m.id}
                   id={`gm-msg-${m.id}`}
-                  className={`${mine ? "mo-msg-in" : "mo-msg-in-alt"} group/message flex items-end gap-2.5 ${mine ? "flex-row-reverse" : ""}`}
+                  className={`${mine ? "mo-msg-in" : "mo-msg-in-alt"} group/message flex items-start gap-2.5 ${mine ? "flex-row-reverse" : ""}`}
                 >
-                  {!mine && <Avatar name={m.author_name} color={m.author_color} />}
+                  {!mine && <Avatar name={m.author_name} color={m.author_color} px={36} />}
                   <div className={`flex max-w-[78%] flex-col gap-0.5 ${mine ? "items-end" : ""}`}>
                     {!mine && (
                       <span className="pl-0.5 text-12 font-bold text-chalk-3">
@@ -976,13 +943,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                       />
                     )}
                     <div
-                      className={`rounded-(--radius-input) border px-3.5 py-2.5 text-13
-                        leading-[1.55] break-words whitespace-pre-wrap
-                        ${m.is_code && !mine
-                          ? "border-l-[5px] border-signal glass-flat font-mono text-12"
-                          : mine
-                            ? "border-signal/60 glass-flat text-chalk"
-                            : "border-line-2 glass-flat text-chalk-2"}`}
+                      className={`dn-bub${mine ? " me" : ""}${m.is_code ? " code" : ""}`}
                     >
                       <MessageAttachmentView
                         gifUrl={m.gif_url}
@@ -997,7 +958,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                       />
                       {m.text}
                     </div>
-                    <span className="px-0.5 text-12 tracking-wider text-chalk-4">
+                    <span className="px-1.5 text-12 text-chalk-4">
                       {clockTime(m.created_at)}
                       {m.edited_at && <span className="text-chalk-4"> · modifié</span>}
                       {sharedPins.has(m.id) && <span className="text-signal"> · épinglé pour le salon</span>}
@@ -1059,7 +1020,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                           type="button"
                           onClick={() => setPendingDelete(null)}
                           className="rounded-(--radius-chip) border border-line-3 px-2 py-1
-                            font-mono text-12 font-bold
+ text-12 font-bold
                             text-chalk-3 transition-colors hover:text-chalk"
                         >
                           annuler
@@ -1068,7 +1029,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                           type="button"
                           onClick={() => void removeMessage(m.id)}
                           className="rounded-(--radius-chip) border border-danger bg-danger px-2 py-1
-                            font-mono text-12 font-bold text-void
+ text-12 font-bold text-void
                             transition-transform active:translate-y-px"
                         >
                           supprimer
@@ -1076,7 +1037,6 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                       </div>
                     )}
                   </div>
-                  {mine && <Avatar name={m.author_name} color={m.author_color} />}
                 </div>
               );
             })}
@@ -1091,7 +1051,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
               <div className="mb-1.5 flex items-center gap-2 rounded-(--radius-input)
                 border border-signal/50 bg-surface px-2.5 py-1.5 text-12 text-chalk-3">
                 <Icon name="edit" size={12} className="shrink-0 text-signal" />                <span className="min-w-0 flex-1 truncate">
-                  Correction de votre message
+                  Correction de ton message
                 </span>
                 <button type="button" onClick={cancelEdit}
                   aria-label="Annuler la correction"
@@ -1134,7 +1094,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
               onTyping={notifyTyping}
               sending={sending}
               disabled={!active}
-              placeholder={editingMessage ? "Corriger le message…" : active ? `Message dans ${channelLabel(active)}` : "Aucun canal"}
+              placeholder={editingMessage ? "Corriger le message…" : active ? "Message…" : "Aucun canal"}
               code={asCode}
               onToggleCode={() => setAsCode((v) => !v)}
             />
@@ -1142,40 +1102,45 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
         </div>
   );
 
+  const tone = toneFor(id);
+
   return (
     <AppShell
-      title={group ? group.name : "Groupe"}
+      title={group ? group.name : "Salon"}
       path={active ? `~/groupes/${id}/${active.slug}` : `~/groupes/${id}`}
       wide
       immersive
     >
       {/* ── Coque du tchat ──
-          En thème flamme, la composition multi-panneaux de la maquette :
+          La composition multi-panneaux de la maquette :
           `comm` = liste des canaux (280 px) + fil ; sur téléphone la liste
-          occupe l'écran et le fil s'ouvre par-dessus (`translateX`).
-          Le thème classique garde la coque d'origine, intacte. */}
-      {flamme ? (
+          occupe l'écran et le fil s'ouvre par-dessus (`translateX`). */}
         <div className="comm dn-comm">
-          <div className="chans" aria-label="Canaux du groupe">
-            <div className="banner" style={{ background: "var(--psoft)", color: "var(--tx)" }}>
-              <h2 className="disp">{group?.name ?? "Groupe"}</h2>
+          <GroupRail me={profile?.id ?? null} current={id} />
+          <div className="chans" aria-label="Canaux du salon">
+            <div className="banner" style={{ "--bgc": tone.bg, "--fgc": tone.fg } as React.CSSProperties}>
+              <h2 className="disp">{group?.name ?? "Salon"}</h2>
               {group?.description && <p>{group.description}</p>}
             </div>
-            <div className="cat">Salons</div>
+            <div className="cat">Canaux</div>
             {ordered.map((c) => {
               const lu = unreadByChannel[c.id] ?? 0;
               return (
                 <button key={c.id} type="button"
                   className={`chan${lu > 0 ? " unr" : ""}`}
                   aria-current={c.slug === active?.slug ? "true" : undefined}
-                  onClick={() => setActiveSlug(c.slug)}>
+                  onClick={() => { setActiveSlug(c.slug); setMobileChatOpen(true); }}>
                   <Icon name={c.is_private ? "lock" : "hash"} size={20} />
                   <span className="nm">{c.name || c.slug}</span>
                   {lu > 0 && <span className="cnt">{lu > 99 ? "99+" : lu}</span>}
                 </button>
               );
             })}
-            <div className="cat">Dépôts</div>
+            <button type="button" onClick={() => setOpenNew(true)} className="chan">
+              <Icon name="plus" size={20} />
+              <span className="nm">Nouveau canal</span>
+            </button>
+            {repos.length > 0 && <div className="cat">Projets</div>}
             {repos.map((r) => (
               <Link key={r.id} href={`/projects/${r.id}`} className="chan">
                 <span aria-hidden="true" className="shrink-0 leading-none">
@@ -1184,88 +1149,9 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                 <span className="nm">{r.name}</span>
               </Link>
             ))}
-            <button type="button" onClick={() => setOpenNew(true)} className="chan">
-              <Icon name="plus" size={20} />
-              <span className="nm">Nouveau salon</span>
-            </button>
           </div>
-          <div className="pane dn-chan-pane">{chatColumn}</div>
+          <div className={`pane dn-chan-pane${mobileChatOpen ? " open" : ""}`}>{chatColumn}</div>
         </div>
-      ) : (
-      <div className="fixed inset-0 z-(--z-sheet) flex flex-col overlay-frost
-        shell:static shell:bg-page shell:z-auto shell:h-[calc(100dvh-var(--h-topbar)-var(--h-banner,0px))] shell:flex-row">
-
-        {/* Rail de canaux — colonne à gauche sur grand écran seulement :
-            un rail de 164 px volerait un tiers d'un écran de 390 px. */}
-        <nav aria-label="Canaux" className="hidden shrink-0 flex-col overflow-y-auto
-          border-r border-edge glass-flat shell:flex shell:w-44">
-          <p className="label-micro px-3 pt-3 pb-1.5 text-chalk-4">Canaux</p>
-
-          <div className="flex flex-col gap-0.5 px-1.5">
-            {ordered.map((c) => {
-              const on = c.slug === active?.slug;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setActiveSlug(c.slug)}
-                  aria-current={on ? "true" : undefined}
-                  className={`relative flex w-full items-center gap-1.5
-                    rounded-(--radius-chip) px-2.5 py-2 text-left text-13
-                    transition-colors
-                    ${on
-                      ? "bg-surface-2 font-semibold text-signal"
-                      : "text-chalk-3 hover:bg-surface-2/60 hover:text-chalk"}`}
-                >
-                  {on && <span className="absolute inset-y-0 left-0 w-[3px] bg-signal" />}
-                  <Icon name={c.is_private ? "lock" : "hash"} size={12} strokeWidth={2}
-                    className={on ? "text-signal" : "text-chalk-4"} />
-                  <span className="min-w-0 flex-1 truncate">{c.name || c.slug}</span>
-                  {(unreadByChannel[c.id] ?? 0) > 0 && (
-                    <span className="tnum flex min-w-5 shrink-0 items-center justify-center rounded-[var(--radius-pill)]
-                      bg-signal px-1 font-mono text-11 font-bold leading-4 text-void">
-                      {(unreadByChannel[c.id] ?? 0) > 99 ? "99+" : unreadByChannel[c.id]}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-
-            <button type="button" onClick={() => setOpenNew(true)}
-              className="flex w-full items-center gap-1.5 rounded-(--radius-chip)
-                px-2.5 py-2 text-left text-13 text-chalk-4 transition-colors
-                hover:bg-surface-2/60 hover:text-chalk">
-              <Icon name="plus" size={12} strokeWidth={2} />
-              <span className="truncate">Nouveau canal</span>
-            </button>
-          </div>
-
-          {/* Dépôts du groupe : le code se lit dans la même pièce que la
-              discussion. Discret — n'apparaît que si le groupe en a. */}
-          {repos.length > 0 && (
-            <>
-              <p className="label-micro px-3 pt-4 pb-1.5 text-chalk-4">Dépôts</p>
-              <div className="flex flex-col gap-0.5 px-1.5 pb-3">
-                {repos.map((r) => (
-                  <Link key={r.id} href={`/projects/${r.id}`} title={`Ouvrir ${r.name}`}
-                    className="flex w-full items-center gap-1.5 rounded-(--radius-chip)
-                      px-2.5 py-2 text-left text-sm text-chalk-3 transition-colors
-                      hover:bg-surface-2/60 hover:text-signal">
-                    <span aria-hidden="true" className="shrink-0 leading-none text-signal-d">
-                      <Icon name={asIconName(r.emoji, "layers")} size={12} strokeWidth={1.8} />
-                    </span>
-                    <span className="truncate">{r.name}</span>
-                  </Link>
-                ))}
-              </div>
-            </>
-          )}
-        </nav>
-
-        {/* ── Discussion ── */}
-        {chatColumn}
-      </div>
-      )}
 
       {/* ── Création de canal ── */}
       <Sheet open={openNew} onClose={() => setOpenNew(false)} title="Nouveau canal">
@@ -1278,7 +1164,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
             placeholder="développement"
             className="h-(--h-input) w-full rounded-(--radius-input) border
               border-line-3 bg-surface px-3.5 text-15 shadow-sh-1
-              placeholder:text-chalk-4 focus:shadow-[3px_3px_0_var(--color-signal)]"
+              placeholder:text-chalk-4"
           />
           {/* Aperçu du slug : le nom affiché et le nom tapé diffèrent, et
               c'est le second qui finit dans l'URL. Better vaut le montrer
@@ -1303,7 +1189,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
             placeholder="À quoi sert ce canal ?"
             className="h-(--h-input) w-full rounded-(--radius-input) border
               border-line-3 bg-surface px-3.5 text-15 shadow-sh-1
-              placeholder:text-chalk-4 focus:shadow-[3px_3px_0_var(--color-signal)]"
+              placeholder:text-chalk-4"
           />
         </div>
 
@@ -1358,13 +1244,13 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                         />
                       )}
                     </p>
-                    <p className="truncate font-mono text-12 text-chalk-4">
+                    <p className="truncate text-12 text-chalk-4">
                       @{m.user?.pseudo ?? "—"}
                     </p>
                   </div>
 
                   <span
-                    className={`shrink-0 font-mono text-12 font-bold
+                    className={`shrink-0 text-12 font-bold
                       ${
                         m.role === "owner"
                           ? "text-warn"
@@ -1389,7 +1275,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                         )
                       }
                       className="mo-press shrink-0 rounded-(--radius-chip) border border-line-3
-                        px-2 py-1 font-mono text-12 font-bold
+                        px-2 py-1 text-12 font-bold
                         text-chalk-2 transition-colors hover:border-signal hover:text-signal
                         disabled:opacity-40"
                     >

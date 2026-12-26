@@ -17,6 +17,7 @@
  * bases de données enregistrent des noms, pas des composants.
  */
 import { PHOSPHOR } from "./icons/phosphor-map";
+import { FxIcon, type FxIconName } from "@/components/flamme/FxIcon";
 import type { GlyphName } from "./icons/equerre";
 import type { IconWeight } from "@phosphor-icons/react";
 import { SectionIcon } from "./SectionIcon";
@@ -37,7 +38,7 @@ export const ICON_NAMES = [
   "expand", "compress", "pip",
   "mic", "mic-off", "screen", "pause", "volume", "volume-off",
   "studio", "execute", "sticker",
-  "undo", "redo", "text", "pen", "crop", "filter",
+  "undo", "redo", "text", "pen", "crop", "filter", "calendar",
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -54,38 +55,27 @@ export function asIconName(
   return isIconName(value) ? value : fallback;
 }
 
-/** Épaisseur demandée -> graisse Phosphor. */
-function weightOf(strokeWidth: number, fill: string, size: number, name: string): IconWeight {
-  /* La charte retient la famille **pleine** — « formes remplies, aucun
-     contour » — pour les icônes de **15 à 19 px** (§4). C'est à cette
-     taille que le remplissage se tient : une forme pleine garde son
-     intérieur lisible.
+/**
+ * Les noms historiques qui ont leur dessin dans la maquette. Les deux
+ * familles se croisaient sur un même écran, l'une pleine et l'autre au
+ * trait : le tracé de la maquette passe d'abord.
+ */
+const MAQUETTE: Partial<Record<string, FxIconName>> = {
+  home: "house", feed: "house", search: "search", plus: "plus", groups: "users",
+  profile: "user", follow: "user", notifications: "bell", messages: "msg",
+  comment: "msg", send: "send", repost: "repost", bookmark: "bookmark", share: "share",
+  phone: "phone", video: "video", mic: "mic", sticker: "sticker", image: "image",
+  camera: "camera", file: "file", code: "code", play: "play", pause: "pause",
+  "arrow-left": "back", "chevron-left": "back", close: "x", x: "x", hash: "hash",
+  check: "check", star: "star", fork: "fork", settings: "settings", link: "link",
+  edit: "edit", heart: "heart", like: "heart", award: "award", sun: "sun", moon: "moon",
+  flame: "flame", bolt: "zap", eye: "eye", lock: "lock", activity: "timer", chart: "trend", calendar: "cal",
+};
 
-     En dessous, le remplissage **se bouche** : une icône « copier » de
-     11 px, deux rectangles qui se chevauchent, devient un bloc plein —
-     la bouillie de pixels que la charte refuse. Sous 14 px, on garde donc
-     un trait **gras** : la forme reste découpée, donc lisible, sans
-     devenir un carré d'encre.
-
-     Ce n'est pas un compromis sur la règle : la règle vise les icônes de
-     la barre et des actions (15-19 px), pas les micro-glyphes en ligne.
-     La taille fait partie du dessin, pas seulement de l'échelle. */
+/** Le reste vient de Phosphor, à l'épaisseur du trait de la maquette. */
+function weightOf(strokeWidth: number, fill: string): IconWeight {
   if (fill !== "none" && fill !== "") return "fill";
-  /* `strokeWidth` est l'API historique des écrans. Un appel qui demande
-     explicitement un trait épais (≥ 2) ou fin (≤ 1,2) doit se voir dans
-     la graisse Phosphor : sinon le paramètre est un mensonge et deux
-     états visuels rendent le même dessin. La valeur par défaut (1,7)
-     garde la famille pleine de la charte. */
-  if (strokeWidth >= 2) return "bold";
-  if (strokeWidth > 0 && strokeWidth <= 1.2) return "light";
-  /* Un `+` n'est pas une forme à remplir : c'est un symbole. En famille
-     pleine, le Plus de Phosphor devient un **carré arrondi évidé** d'un
-     `+` — un carreau d'encre, pas une croix. Il se lit en trait **gras** :
-     deux barres franches. Même exception pour le `-` et le `×`, ses frères
-     de symbole. */
-  if (name === "plus" || name === "minus" || name === "x" || name === "close") return "bold";
-  if (size < 14) return "bold";
-  return "fill";
+  return strokeWidth > 0 && strokeWidth <= 1.2 ? "light" : "bold";
 }
 
 export function Icon({
@@ -101,12 +91,16 @@ export function Icon({
   strokeWidth?: number;
   fill?: string;
 }) {
+  const drawn = MAQUETTE[name];
+  if (drawn && (fill === "none" || fill === "")) {
+    return <FxIcon name={drawn} size={size} className={`shrink-0 ${className}`} />;
+  }
   const Glyph = PHOSPHOR[name];
   if (Glyph) {
     return (
       <Glyph
         size={size}
-        weight={weightOf(strokeWidth, fill, typeof size === "number" ? size : 16, name)}
+        weight={weightOf(strokeWidth, fill)}
         className={`shrink-0 ${className}`}
         aria-hidden="true"
       />

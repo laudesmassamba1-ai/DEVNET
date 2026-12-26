@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ongletActif, type NavNode } from "@/lib/nav";
-import { useTheme } from "@/hooks/useTheme";
 
 /**
  * Les onglets de page — niveau 2 de la navigation.
@@ -26,7 +25,6 @@ import { useTheme } from "@/hooks/useTheme";
 export function DaTabs({ node }: { node?: NavNode }) {
   const pathname = usePathname();
   const search = useSearchParams().toString();
-  const [theme] = useTheme();
   const listRef = useRef<HTMLUListElement>(null);
   /* Flamme : une pastille glisse sous l'onglet ouvert, comme sur le
      prototype. Mesurée après rendu, recalculée au redimensionnement. */
@@ -36,7 +34,7 @@ export function DaTabs({ node }: { node?: NavNode }) {
 
   useLayoutEffect(() => {
     const list = listRef.current;
-    if (!list || theme !== "flamme") return;
+    if (!list) return;
     const place = () => {
       const el = list.querySelector<HTMLElement>('[aria-current="page"]');
       setInd(el ? { x: el.offsetLeft, w: el.offsetWidth } : null);
@@ -44,14 +42,14 @@ export function DaTabs({ node }: { node?: NavNode }) {
     place();
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
-  }, [theme, actifHref]);
+  }, [actifHref]);
 
   if (!node?.tabs) return null;
 
   return (
     <div className="da-tabs" role="navigation" aria-label={`Sections de ${node.label}`}>
       <ul ref={listRef} className="da-tabs__list">
-        {theme === "flamme" && ind ? (
+        {ind ? (
           <li
             aria-hidden="true"
             className="fx-tabs__ind"

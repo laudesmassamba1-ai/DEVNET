@@ -199,7 +199,7 @@ function BigScore({
           {score}
         </span>
         <span className="label-micro pb-1 text-chalk-4">/ {SCORE_MAX}</span>
-        <span className={`mb-1 ml-auto border px-2 py-0.5 font-mono text-12 font-bold ${toneText(grade.tone)}`}
+        <span className={`mb-1 ml-auto border px-2 py-0.5 text-12 font-bold ${toneText(grade.tone)}`}
           style={{ borderColor: "currentColor" }}>
           {grade.letter}
         </span>
@@ -235,7 +235,7 @@ function GradeBandNote({ score }: { score: number }) {
   const fragile = check.marginLow <= BAND_TIGHT;
 
   return (
-    <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-12 leading-snug">
+    <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-12 leading-snug">
       <span className="text-chalk-4">
         bande {grade.letter} {band.min}–{band.max}
       </span>
@@ -411,7 +411,7 @@ function CoverageWarning({ coverage }: { coverage: HistoryCoverage }) {
       <Icon name="info" size={12} strokeWidth={1.8} className="mt-0.5 shrink-0 text-warn" />
 
       <div className="min-w-0 space-y-1">
-        <p className="font-mono text-12 font-bold text-warn">
+        <p className="text-12 font-bold text-warn">
           la courbe ne trace pas tout
         </p>
 
@@ -530,10 +530,10 @@ function HistorySummary({
         {recent.map(({ point, step }) => {
           return (
             <li key={point.sha} className="flex items-baseline gap-2">
-              <span className="tnum w-[4ch] shrink-0 text-right font-mono text-12 font-bold text-chalk-2">
+              <span className="tnum w-[4ch] shrink-0 text-right text-12 font-bold text-chalk-2">
                 {point.score}
               </span>
-              <span className={`tnum w-[4ch] shrink-0 font-mono text-12 ${step > 0 ? "text-ok" : step < 0 ? "text-danger" : "text-chalk-4"}`}>
+              <span className={`tnum w-[4ch] shrink-0 text-12 ${step > 0 ? "text-ok" : step < 0 ? "text-danger" : "text-chalk-4"}`}>
                 {step === 0 ? "—" : step > 0 ? `+${step}` : String(step)}
               </span>
               <span className="shrink-0 font-mono text-12 text-chalk-4">{point.sha.slice(0, 7)}</span>
@@ -583,7 +583,7 @@ function DimensionsCard({ repo }: { repo: RepoScore }) {
           if (value === null || value === undefined) {
             return (
               <li key={key} className="flex items-baseline justify-between gap-2">
-                <span className="font-mono text-12 text-chalk-2">{label}</span>
+                <span className="text-12 text-chalk-2">{label}</span>
                 <span className="label-micro text-chalk-4">non mesurée</span>
               </li>
             );
@@ -593,7 +593,7 @@ function DimensionsCard({ repo }: { repo: RepoScore }) {
           return (
             <li key={key}>
               <div className="mb-1 flex items-baseline justify-between gap-2">
-                <span className="font-mono text-12 text-chalk-2">{label}</span>
+                <span className="text-12 text-chalk-2">{label}</span>
                 <span className="tnum label-micro text-chalk-4">{pct}%</span>
               </div>
               <div className="h-1.5 w-full border border-line-2/25 bg-void/10">
@@ -646,7 +646,7 @@ function HygieneCard({ repo }: { repo: RepoScore }) {
               className={`mt-0.5 shrink-0 ${item.present ? "text-ok" : "text-chalk-4"}`}
             />
             <div className="min-w-0">
-              <p className={`font-mono text-12 ${item.present ? "text-chalk-2" : "text-chalk-3"}`}>
+              <p className={`text-12 ${item.present ? "text-chalk-2" : "text-chalk-3"}`}>
                 {item.label}
               </p>
               {/* Ce qui a été vérifié : un critère se juge par son contenu,
@@ -691,14 +691,14 @@ function ActionsCard({ repo }: { repo: RepoScore }) {
           <li key={action.id}>
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-12 leading-snug text-chalk-2">{action.label}</span>
-              <span className="tnum shrink-0 font-mono text-12 font-bold text-ok">
+              <span className="tnum shrink-0 text-12 font-bold text-ok">
                 +{action.gain}
               </span>
             </div>
             {action.where.length > 0 && (
               <ul className="mt-1 space-y-0.5 border-l border-line-2/40 pl-2">
                 {action.where.map((where) => (
-                  <li key={where} className="truncate font-mono text-12 text-chalk-4">
+                  <li key={where} className="truncate text-12 text-chalk-4">
                     {where}
                   </li>
                 ))}
@@ -733,7 +733,7 @@ function HotspotsCard({ repo, onOpenFile }: { repo: RepoScore; onOpenFile?: (pat
               disabled={!onOpenFile}
               className="flex w-full items-center gap-2 text-left disabled:cursor-default"
             >
-              <span className={`tnum w-[4ch] shrink-0 text-right font-mono text-12 font-bold ${toneText(f.grade.tone)}`}>
+              <span className={`tnum w-[4ch] shrink-0 text-right text-12 font-bold ${toneText(f.grade.tone)}`}>
                 {f.score}
               </span>
               <span className="min-w-0 flex-1 truncate font-mono text-12 text-chalk-2">
@@ -852,7 +852,7 @@ function DistributionCard({ repo }: { repo: RepoScore }) {
         )}
       </svg>
 
-      <div className="mt-1 flex items-baseline justify-between font-mono text-12 text-chalk-4">
+      <div className="mt-1 flex items-baseline justify-between text-12 text-chalk-4">
         <span className="tnum">{geo.min}</span>
         <span>
           {flat
@@ -908,9 +908,9 @@ function CurrentFileCard({
         </span>
       </h3>
 
-      <p className="mb-2 truncate font-mono text-12 text-chalk-4">{path}</p>
+      <p className="mb-2 truncate text-12 text-chalk-4">{path}</p>
 
-      <p className="mb-3 font-mono text-12 leading-snug text-chalk-2">
+      <p className="mb-3 text-12 leading-snug text-chalk-2">
         {file.metrics.sloc} lignes de code · {file.metrics.functions.length} fonction
         {file.metrics.functions.length > 1 ? "s" : ""} · complexité {file.metrics.cyclomatic}
         {file.metrics.maintainability !== null && (
@@ -923,7 +923,7 @@ function CurrentFileCard({
       </p>
 
       {worst.length === 0 ? (
-        <p className="flex items-center gap-1.5 font-mono text-12 text-ok">
+        <p className="flex items-center gap-1.5 text-12 text-ok">
           <Icon name="check" size={12} strokeWidth={2} />
           aucune ligne ne coûte de points.
         </p>
@@ -931,10 +931,10 @@ function CurrentFileCard({
         <ul className="space-y-1">
           {worst.map((l) => (
             <li key={l.number} className="flex items-baseline gap-2">
-              <span className="tnum w-8 shrink-0 text-right font-mono text-12 text-chalk-4">
+              <span className="tnum w-8 shrink-0 text-right text-12 text-chalk-4">
                 {l.number}
               </span>
-              <span className="tnum shrink-0 font-mono text-12 text-warn">{l.score}</span>
+              <span className="tnum shrink-0 text-12 text-warn">{l.score}</span>
               <span className="min-w-0 truncate text-12 text-chalk-3">
                 {l.reasons.join(" · ") || "ligne signalée"}
               </span>

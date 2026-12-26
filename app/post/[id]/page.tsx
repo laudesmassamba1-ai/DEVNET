@@ -1,21 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { AppShell, IconButton } from "@/components/AppShell";
-import { EmptyState, Loading } from "@/components/Avatar";
+import { AppShell } from "@/components/AppShell";
+
 import { CommentsPanel } from "@/components/CommentsPanel";
-import { Icon } from "@/components/Icon";
-import { Motion } from "@/components/Motion";
+import { FxIcon } from "@/components/flamme/FxIcon";
+
 import { PostCard } from "@/components/PostCard";
 import { PostOwnerTools } from "@/components/PostOwnerTools";
-import { useToast } from "@/components/Toast";
 import { useSession } from "@/hooks/useSession";
 import { usePostActions } from "@/hooks/usePostActions";
-import {
-  fetchLikedPostIds, fetchMyReaction, fetchPostById, fetchRepostIds,
-  setReaction, toggleLike, toggleRepost,
-} from "@/lib/social";
+import { usePostGestures } from "@/hooks/usePostGestures";
+import { fetchPostById } from "@/lib/social";
 import { fetchProjectForPost } from "@/lib/repo";
 import type { PostWithAuthor, Project } from "@/lib/types";
 
@@ -40,14 +37,10 @@ import type { PostWithAuthor, Project } from "@/lib/types";
 export default function PostPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const toast = useToast();
   const { profile } = useSession();
 
   const [post, setPost] = useState<PostWithAuthor | null>(null);
   const [missing, setMissing] = useState(false);
-  const [liked, setLiked] = useState(false);
-  const [reaction, setReactionState] = useState<string | null>(null);
-  const [reposted, setReposted] = useState(false);
   const [project, setProject] = useState<Project | null>(null);
 
   const id = params.id;
@@ -74,169 +67,76 @@ export default function PostPage() {
   }, [id]);
 
   useEffect(() => {
-    let alive = true;
-
     // `setPost(null)` et `setMissing(false)` au corps de l'effet	sont des
     // cascades : la lecture asynchrone ci-dessous remplace naturellement
     // l'ancien état, et l'écran en attente le masque déjà par son
     // état null — pas d'état intermédiaire à poser en plus.
     (async () => {
       await load();
-      if (!alive || !profile) return;
-
-      // Le like du lecteur se lit à part : c'est la seule information
-      // de la carte qui dépend de **qui** regarde. La réaction et le
-      // repost suivent la même règle — c'est « qu'est-ce que j'ai fait
-      // sur cette carte », pas une propriété de la carte.
-      const [likedIds, repostIds, myReaction] = await Promise.all([
-        fetchLikedPostIds(profile.id, [id]),
-        fetchRepostIds(profile.id, [id]),
-        fetchMyReaction(id, profile.id),
-      ]);
-      if (!alive) return;
-      setLiked(likedIds.includes(id));
-      setReposted(repostIds.includes(id));
-      setReactionState(myReaction);
     })();
+  }, [load]);
 
-    return () => {
-      alive = false;
-    };
-  }, [load, id, profile]);
-
-  /**
-   * Like, avec la même écriture optimiste que le fil : le compteur bouge
-   * tout de suite, et revient en arrière si l'écriture échoue. Copier
-   * la logique ici plutôt que la factoriser laisserait deux endroits
-   * à corriger — et le second serait celui qu'on oublierait.
-   */
-  async function onToggleLike(postId: string) {
-    if (!profile || !post) return;
-
-    const wasLiked = liked;
-    setLiked(!wasLiked);
-    setPost((prev) =>
-      prev ? { ...prev, likes: Math.max(0, (prev.likes ?? 0) + (wasLiked ? -1 : 1)) } : prev,
-    );
-
-    const { liked: now, error } = await toggleLike(postId, profile.id, wasLiked);
-    if (error) {
-      setLiked(wasLiked);
-      setPost((prev) =>
-        prev ? { ...prev, likes: Math.max(0, (prev.likes ?? 0) + (wasLiked ? 1 : -1)) } : prev,
-      );
-      toast("Action impossible", "err");
-      return;
-    }
-
-    setLiked(now);
-    const reread = await fetchPostById(postId);
-    if (reread) setPost(reread);
-  }
-
-  async function onReact(postId: string, emoji: string | null) {
-    if (!profile) return;
-
-    const before = reaction;
-    setReactionState(emoji);
-    const { error } = await setReaction(postId, profile.id, emoji);
-    if (error) {
-      setReactionState(before);
-      toast("Réaction impossible", "err");
-      return;
-    }
-    const reread = await fetchPostById(postId);
-    if (reread) setPost(reread);
-  }
-
-  async function onRepost(postId: string) {
-    if (!profile) return;
-
-    const was = reposted;
-    setReposted(!was);
-    const { reposted: now, error, repostId } = await toggleRepost(postId, profile.id);
-    if (error) {
-      setReposted(was);
-      toast("Repub impossible", "err");
-      return;
-    }
-
-    // Retirer la reprise qui est elle-même la publication affichée la
-    // supprime : rester sur une carte morte serait une impasse.
-    if (!now && repostId === postId) {
-      router.push("/feed");
-      return;
-    }
-
-    setReposted(now);
-    const reread = await fetchPostById(postId);
-    if (reread) setPost(reread);
-  }
-
-
+  const shown = useMemo(() => (post ? [post] : null), [post]);
+  /* Les gestes de la carte — vote, réaction, reprise, signet — sont ceux
+     de tous les écrans : un seul hook les tient. */
+  const { propsFor } = usePostGestures({
+    me: profile?.id,
+    posts: shown,
+    onScore: (postId, delta) =>
+      setPost((prev) => (prev && prev.id === postId ? { ...prev, likes: (prev.likes ?? 0) + delta } : prev)),
+    onReposted: (postId, now, repostId) => {
+      // Retirer la reprise qui est elle-même la publication affichée la
+      // supprime : rester sur une carte morte serait une impasse.
+      if (!now && repostId === postId) router.push("/feed");
+    },
+  });
 
   return (
     <AppShell
       title="Publication"
       path={`~/post/${id}`}
-      action={<IconButton label="Retour" name="arrow-left" onClick={() => router.back()} />}
     >
-      <div className="px-(--gutter) pt-3">
-        {post === null && !missing && <Loading label="Ouverture de la publication" />}
+      <div>
+        {post === null && !missing && (
+          <p className="meta" style={{ padding: "24px 16px" }}>Ouverture de la publication…</p>
+        )}
 
         {missing && (
-          <EmptyState
-            icon={<Icon name="file" size={20} strokeWidth={1.5} />}
-            title="Publication introuvable"
-            hint="Supprimée, ou lien invalide."
-            action={
-              <button
-                type="button"
-                onClick={() => router.push("/feed")}
-                className="inline-flex h-(--h-tap) items-center gap-2
-                  rounded-(--radius-input) border border-line-2 px-4
-                  font-mono text-12 font-bold tracking-[0.12em]
-                  text-chalk-3 transition-colors
-                  duration-(--d-fast) hover:border-signal hover:text-signal"
-              >
-                Retour au fil
-              </button>
-            }
-          />
+          <div className="rcard" style={{ margin: "8px 16px", display: "grid", gap: 10, justifyItems: "start" }}>
+            <h3 className="disp">Publication introuvable</h3>
+            <p className="meta">Supprimée, ou lien invalide.</p>
+            <button
+              type="button"
+              onClick={() => router.push("/feed")}
+              className="btn out"
+              style={{ height: 38, padding: "0 16px", fontSize: 13 }}
+            >
+              Retour au fil
+            </button>
+          </div>
         )}
 
         {post && (
           <>
-            <Motion role="none" delay={40}>
-              <PostCard
-                post={post}
-                meId={profile?.id ?? null}
-                liked={liked}
-                reaction={reaction}
-                onReact={onReact}
-                reposted={reposted}
-                onRepost={onRepost}
-                onQuoted={() => void load()}
-                onToggleLike={onToggleLike}
-                onOpenComments={() =>
-                  document
-                    .getElementById(threadId)
-                    ?.scrollIntoView({ behavior: "smooth", block: "start" })
-                }
-                onOpenProfile={(pseudo) => router.push(`/u/${pseudo}`)}
-                project={project ? { id: project.id, name: project.name, emoji: project.emoji, default_branch: project.default_branch } : null}
-                onOpenProject={(projectId) => router.push(`/projects/${projectId}`)}
-                isMine={postActions.isMine(post)}
-                {...postActions.cardProps}
-              />
-            </Motion>
+            <PostCard
+              post={post}
+              meId={profile?.id ?? null}
+              {...propsFor(post.id)}
+              onQuoted={() => void load()}
+              onOpenComments={() =>
+                document
+                  .getElementById(threadId)
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" })
+              }
+              onOpenProfile={(pseudo) => router.push(`/u/${pseudo}`)}
+              project={project ? { id: project.id, name: project.name, emoji: project.emoji, default_branch: project.default_branch } : null}
+              onOpenProject={(projectId) => router.push(`/projects/${projectId}`)}
+              isMine={postActions.isMine(post)}
+              {...postActions.cardProps}
+            />
 
             <PostOwnerTools actions={postActions} />
 
-            {/* Le fil est rendu en flux : sur l'écran de détail d'une
-                publication, les commentaires sont le contenu, pas une
-                surcouche. `postId` reste piloté par le bouton « commenter »
-                de la carte pour remonter au bon message. */}
             <CommentsPanel
               postId={post.id}
               open

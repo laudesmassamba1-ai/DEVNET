@@ -34,7 +34,7 @@ export function PresenceRail({
       </span>
 
       {entries.length === 0 && (
-        <span className="font-mono text-12 text-chalk-4">
+        <span className="text-12 text-chalk-4">
           personne d&apos;autre sur ce dépôt
         </span>
       )}
@@ -47,7 +47,7 @@ export function PresenceRail({
           return (
             <li
               key={entry.user_id}
-              className="inline-flex items-center gap-1.5 font-mono text-12"
+              className="inline-flex items-center gap-1.5 text-12"
             >
               <Avatar
                 handle={entry.user?.pseudo}

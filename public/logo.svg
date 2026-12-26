@@ -1,11 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  
-  <g transform="translate(46.080 46.080) scale(8.7467)">
-    
-  <rect x="7.5" y="7.5" width="33" height="33" rx="8"
-    fill="none" stroke="#0B0B0B" stroke-width="6" />
-  <rect x="27.5" y="3.5" width="13" height="13" rx="3.5"
-    fill="#B3120F" />
-
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="DevNet">
+  <rect width="48" height="48" rx="12.5" fill="#FF7A45" />
+  <g transform="translate(24 24) scale(0.47) translate(-46.25 -47.25)">
+    <path fill="#241007" d="M46 12c5.500 0 8.500 4 8.500 9.500V30H60c13.500 0 23 9.500 23 23v25.500a4 4 0 0 1-4 4h-6.500a4 4 0 0 1-4-4V58a7 7 0 0 0-14 0v20.500a4 4 0 0 1-4 4H44a4 4 0 0 1-4-4v-7.900A21.500 21.500 0 1 1 38.500 30V20.500C38.500 15 41 12 46 12Z" />
+    <g fill="#FFF6EA"><circle cx="31" cy="49.5" r="6.5" /><path d="M68.500 60h14.500v4h-14.500zM68.500 68.500h14.500v4h-14.500z" /></g>
   </g>
 </svg>

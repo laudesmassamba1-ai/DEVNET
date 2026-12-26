@@ -255,7 +255,7 @@ export function ProjectWikiPanel({ projectId }: Props) {
       <div className="min-w-0">
         {open && editing ? (
           <Motion role="none" key={`edit-${open.id}`}>
-            <label className="mb-1 block font-mono text-12 text-chalk-3">titre</label>
+            <label className="mb-1 block text-12 text-chalk-3">titre</label>
             <input
               value={draftTitle}
               onChange={(e) => setDraftTitle(e.target.value)}
@@ -266,7 +266,7 @@ export function ProjectWikiPanel({ projectId }: Props) {
                 outline focus:border-signal"
             />
 
-            <label className="mb-1 block font-mono text-12 text-chalk-3">
+            <label className="mb-1 block text-12 text-chalk-3">
               contenu · # titre, - liste, &gt; citation, ``` code
             </label>
             <textarea
@@ -312,7 +312,7 @@ export function ProjectWikiPanel({ projectId }: Props) {
                 <h3 className="truncate font-display text-17 font-bold text-chalk">
                   {open.title}
                 </h3>
-                <p className="mt-0.5 font-mono text-12 text-chalk-4">
+                <p className="mt-0.5 text-12 text-chalk-4">
                   @{open.author?.pseudo ?? "inconnu"} · modifiée {timeAgo(open.updated_at)}
                 </p>
               </div>
@@ -372,7 +372,7 @@ export function ProjectWikiPanel({ projectId }: Props) {
             <Document body={open.body} />
           </Motion>
         ) : (
-          <EmptyState title="Choisissez une page" />
+          <EmptyState title="Choisis une page" />
         )}
       </div>
     </div>
@@ -393,7 +393,7 @@ function Document({ body }: { body: string }) {
   if (blocks.length === 0) {
     return (
       <p className="border border-line-2 px-3 py-6 text-center
-        font-mono text-12 text-chalk-4">
+ text-12 text-chalk-4">
         Page vide — passez en édition.
       </p>
     );

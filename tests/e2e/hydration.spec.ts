@@ -3,8 +3,8 @@ import { expect, test } from "@playwright/test";
 /**
  * HY-01 — le serveur et la première passe client rendent la même chose.
  *
- * `/login` lit l'état de la sonde avant de choisir entre « Connexion » et
- * « Démonstration ». Si la sonde a déjà répondu quand React hydrate, le
+ * `/login` lit l'état de la sonde avant de choisir entre l'accueil
+ * d'un compte et celui de la démonstration. Si la sonde a déjà répondu quand React hydrate, le
  * texte diverge et l'arbre entier est régénéré côté client. La porte écoute
  * donc les erreurs de console : un écart d'hydratation échoue ici même si
  * le rendu final semble correct.
@@ -26,7 +26,7 @@ test("HY-01 : /login s'hydrate sans écart serveur/client", async ({ page }) => 
 
   await page.goto("/login", { waitUntil: "domcontentloaded" });
   await expect(
-    page.getByRole("heading", { name: /^(Connexion|Démonstration)$/ }),
+    page.getByRole("heading", { name: /te revoir|regarde autour/ }),
   ).toBeVisible();
   await page.waitForTimeout(1_500);
 

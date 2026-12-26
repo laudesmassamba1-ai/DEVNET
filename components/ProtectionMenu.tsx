@@ -86,13 +86,10 @@ export function ProtectionMenu({
       <button
         type="button"
         onClick={show}
-        className="inline-flex items-center gap-1.5 rounded-(--radius-chip)
-          border-(--bw-thin) border-line px-2 py-1 btn-action text-chalk-4
-          transition-[color,border-color] duration-(--d-fast)
-          hover:border-signal hover:text-signal"
+        className="btn"
       >
-        <Icon name="shield" size={12} />
-        protéger
+        <Icon name="shield" size={16} />
+        Bloquer
       </button>
 
       <Sheet
@@ -103,7 +100,7 @@ export function ProtectionMenu({
           <div className="flex items-center justify-between gap-3">
             <Link
               href="/settings/protection"
-              className="font-mono text-12 text-signal underline-sweep"
+              className="text-12 text-signal underline-sweep"
             >
               Toutes mes protections
             </Link>
@@ -111,7 +108,7 @@ export function ProtectionMenu({
               type="button"
               onClick={() => setOpen(false)}
               className="inline-flex h-(--h-tap) items-center justify-center rounded-(--radius-input)
-                border border-line-3 px-4 font-mono text-12 text-chalk-2 hover:border-signal"
+                border border-line-3 px-4 text-12 text-chalk-2 hover:border-signal"
             >
               Fermer
             </button>
@@ -124,7 +121,7 @@ export function ProtectionMenu({
         </p>
 
         {!loaded ? (
-          <p className="mt-4 font-mono text-12 text-chalk-4" aria-live="polite">
+          <p className="mt-4 text-12 text-chalk-4" aria-live="polite">
             Lecture de tes protections…
           </p>
         ) : (
@@ -143,7 +140,7 @@ export function ProtectionMenu({
                   disabled={pending !== null}
                   onClick={() => void apply(blocked ? "unblock" : "block")}
                   className={`inline-flex min-h-11 shrink-0 items-center justify-center rounded-(--radius-input)
-                    px-3 font-mono text-12 font-bold transition-colors disabled:opacity-50
+                    px-3 text-12 font-bold transition-colors disabled:opacity-50
                     ${blocked
                       ? "border border-line-3 text-chalk-2 hover:border-signal"
                       : "border border-danger text-danger hover:bg-danger/10"}`}
@@ -173,7 +170,7 @@ export function ProtectionMenu({
                   disabled={pending !== null}
                   onClick={() => void apply(muted ? "unmute" : "mute")}
                   className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-(--radius-input)
-                    border border-line-3 px-3 font-mono text-12 font-bold text-chalk-2
+                    border border-line-3 px-3 text-12 font-bold text-chalk-2
                     transition-colors hover:border-signal hover:text-signal disabled:opacity-50"
                 >
                   {pending === "mute" || pending === "unmute"
@@ -185,7 +182,7 @@ export function ProtectionMenu({
               </div>
             </section>
 
-            <p className="font-mono text-12 text-chalk-4" aria-live="polite">
+            <p className="text-12 text-chalk-4" aria-live="polite">
               {blocked
                 ? "Ce compte est bloqué."
                 : muted

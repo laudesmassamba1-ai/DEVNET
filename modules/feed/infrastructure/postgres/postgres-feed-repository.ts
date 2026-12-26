@@ -519,15 +519,16 @@ export class PostgresFeedRepository implements FeedRepository {
           return "flipped" as const;
         }
         await query(
-          "insert into public.post_likes (post_id, user_id, vote) values ($1, $2, $3)",
+          // Un vote posé entre-temps depuis un autre appareil prend le sens
+          // demandé : sans cela l'écran annonçait un changement perdu.
+          `insert into public.post_likes (post_id, user_id, vote) values ($1, $2, $3)
+           on conflict (post_id, user_id) do update set vote = excluded.vote`,
           [postId, userId, direction],
         );
         return "created" as const;
       });
     } catch (error) {
-      const code = pgCode(error);
-      if (code === "23505") return "flipped";
-      throw new FeedRepositoryError("add-like", code, { cause: error });
+      throw new FeedRepositoryError("add-like", pgCode(error), { cause: error });
     }
   }
 

@@ -501,7 +501,7 @@ export function VoiceNoteButton({
                     className={`voice-dot ${stage === "recording" ? "voice-dot--live" : ""}`}
                     aria-hidden="true"
                   />
-                  <p aria-live="polite" className="font-mono text-lg text-chalk tnum">
+                  <p aria-live="polite" className="text-lg text-chalk tnum">
                     {voiceClock(stage === "recording" ? seconds : recorded ? recorded.note.durationMs / 1000 : seconds)}
                     <span className="ml-1 text-12 text-chalk-4">/ {voiceClock(MAX_SECONDS)}</span>
                   </p>
@@ -542,7 +542,7 @@ export function VoiceNoteButton({
                 <div className="mt-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="label-micro text-chalk-4">niveau</span>
-                    <span className="font-mono text-11 text-chalk-3">
+                    <span className="text-11 text-chalk-3">
                       {noiseLabel(noise)}
                     </span>
                   </div>
@@ -588,7 +588,7 @@ export function VoiceNoteButton({
               <div className="voice-verdict mt-3" data-verdict={measured.verdict}>
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-13 font-semibold text-chalk">{measured.label}</p>
-                  <span className="font-mono text-11 text-chalk-4">{measured.score}/100</span>
+                  <span className="text-11 text-chalk-4">{measured.score}/100</span>
                 </div>
                 <p className="mt-1 text-12 leading-relaxed text-chalk-3">{measured.advice}</p>
                 <div className="mt-2 flex items-center gap-2">

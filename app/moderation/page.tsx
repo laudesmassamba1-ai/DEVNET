@@ -117,27 +117,20 @@ export default function ModerationPage() {
   const visible = (rows ?? []).filter((r) => status === "all" || r.status === status);
 
   return (
-    <AppShell title="Modération" path="~/moderation">
-      <Motion
-        role="none"
-        className="border-b-(--bw-heavy) border-line-2 px-(--gutter) py-4"
-      >
-        <h2 className="font-display text-20 font-bold tracking-[-0.02em] text-chalk">
-          Signalements
-        </h2>
-        <p className="mt-1 font-mono text-12 leading-relaxed text-chalk-4">
+    <AppShell title="Modération" path="~/modération">
+      <p className="meta" style={{ padding: "0 16px 12px" }}>
           Tes contenus signalés. Tu es seul à voir cette page.
         </p>
-      </Motion>
 
       <div
         role="tablist"
         aria-label="État des signalements"
-        className="flex gap-0 border-b border-line-2 px-(--gutter)"
+        className="chips"
+        style={{ padding: "0 16px 14px" }}
       >
         {([
-          ["open", "à traiter", openCount],
-          ["all", "tous", rows?.length],
+          ["open", "À traiter", openCount],
+          ["all", "Tous", rows?.length],
         ] as [ReportStatus | "all", string, number | undefined][]).map(
           ([value, label, n]) => (
             <button
@@ -146,114 +139,99 @@ export default function ModerationPage() {
               type="button"
               aria-selected={status === value}
               onClick={() => setStatus(value)}
-              className={`tab-underline px-3.5 py-2 font-mono text-12 font-bold
-                transition-colors duration-(--d-fast)
-                ${status === value ? "text-signal" : "text-chalk-4 hover:text-chalk-2"}`}
+              className={`chip${status === value ? " on" : ""}`}
+              style={{ height: 34, fontSize: 13 }}
             >
               {label}
-              {n !== undefined && <span className="tnum ml-1.5 text-chalk-3">{n}</span>}
+              {n !== undefined && (
+                <span className="mono" style={{ marginLeft: 6, fontSize: 12, opacity: 0.75 }}>{n}</span>
+              )}
             </button>
           ),
         )}
       </div>
 
-      <div className="px-(--gutter)">
-        {rows === null && <Loading label="Lecture des signalements" />}
+      <div style={{ padding: "0 12px" }}>
+        {rows === null && (
+          <p className="meta" style={{ padding: "16px 4px" }}>Lecture des signalements…</p>
+        )}
 
         {rows !== null && rows.length === 0 && (
-          <EmptyState
-            title="Aucun signalement reçu"
-              surface="signalements"
-          />
+          <div className="rcard" style={{ textAlign: "center", padding: "26px 16px" }}>
+            <p className="disp" style={{ fontSize: 17, fontWeight: 800 }}>Aucun signalement reçu</p>
+            <p className="meta" style={{ marginTop: 4 }}>Rien à examiner pour le moment.</p>
+          </div>
         )}
 
         {rows !== null && rows.length > 0 && visible.length === 0 && (
-          <EmptyState
-            title="Rien dans cette catégorie"
-              surface="signalements"
-          />
+          <div className="rcard" style={{ textAlign: "center", padding: "26px 16px" }}>
+            <p className="disp" style={{ fontSize: 17, fontWeight: 800 }}>Rien dans cette catégorie</p>
+            <p className="meta" style={{ marginTop: 4 }}>Change de filtre pour voir les autres signalements.</p>
+          </div>
         )}
 
-        {visible.map((r, i) => {
+        {visible.map((r) => {
           const reason = REASONS.find((x) => x.value === r.reason);
           const done = r.status !== "open";
 
           return (
-            <Stagger
-              key={r.id}
-              index={i}
-              className="border-b border-line-1 py-3.5 last:border-b-0"
-            >
-              <div className="flex items-start gap-2.5">
-                <Icon
-                  name="flag"
-                  size={14}
-                  className={done ? "mt-0.5 text-chalk-4" : "mt-0.5 text-danger"}
-                />
-
-                <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-baseline gap-1.5">
-                    <span className="text-13 font-bold text-chalk">
-                      {reason?.label ?? r.reason}
-                    </span>
-                    <span className="font-mono text-12 text-chalk-4">
-                      sur {TARGET_LABEL[r.target_type]}
-                    </span>
+            <article key={r.id} className="rcard" style={{ marginBottom: 10, padding: "12px 14px" }}>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                <span style={{ marginTop: 2, flex: "none", display: "inline-flex" }}>
+                  <Icon
+                    name="flag"
+                    size={15}
+                    className={done ? "text-chalk-4" : "text-danger"}
+                  />
+                </span>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <p style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 8px" }}>
+                    <b style={{ fontSize: 14 }}>{reason?.label ?? r.reason}</b>
+                    <span className="meta">sur {TARGET_LABEL[r.target_type]}</span>
                     {done && (
-                      <span className="label-micro text-chalk-4">
-                        {STATUS_LABEL[r.status]}
-                      </span>
+                      <span className="chip" style={{ height: 22, fontSize: 11 }}>{STATUS_LABEL[r.status]}</span>
                     )}
                   </p>
-
                   {r.details && (
-                    <p className="mt-1 border-l border-line-2 pl-2.5 text-sm
-                      leading-relaxed text-chalk-2">
+                    <p style={{
+                      marginTop: 6, paddingLeft: 10, borderLeft: "2px solid var(--line2)",
+                      fontSize: 14, lineHeight: 1.5, color: "var(--tx2)",
+                    }}>
                       {r.details}
                     </p>
                   )}
-
-                  {/* Qui a signalé n'est pas affiché : le signalant est
-                      anonyme par construction, et afficher un nom
-                      inviterait à le déduire du motif. */}
-                  <p className="mt-1.5 font-mono text-12 text-chalk-4">
+                  <p className="meta" style={{ marginTop: 6, fontSize: 12 }}>
                     signalé {formatDate(r.created_at)}
-                    {r.resolved_at &&
-                      ` · classé le ${formatDate(r.resolved_at)}`}
+                    {r.resolved_at && ` · classé le ${formatDate(r.resolved_at)}`}
                   </p>
                 </div>
               </div>
 
               {!done && (
-                <div className="mt-2.5 flex gap-2 pl-[26px]">
+                <div style={{ display: "flex", gap: 8, marginTop: 10, paddingLeft: 24 }}>
                   <button
                     type="button"
                     onClick={() => classify(r, "resolved")}
                     disabled={busyId === r.id}
-                    className="mo-press inline-flex h-8 flex-1 items-center justify-center
-                      gap-1.5 rounded-(--radius-chip) border border-ok bg-ok/10
-                      btn-action
-                      text-ok disabled:opacity-40"
+                    className="btn soft"
+                    style={{ height: 36, flex: 1, fontSize: 13, color: "var(--gtx)" }}
                   >
-                    <Icon name="check" size={12} strokeWidth={2.4} />
+                    <Icon name="check" size={13} strokeWidth={2.4} />
                     Traiter
                   </button>
-
                   <button
                     type="button"
                     onClick={() => classify(r, "dismissed")}
                     disabled={busyId === r.id}
-                    className="mo-press inline-flex h-8 flex-1 items-center justify-center
-                      gap-1.5 rounded-(--radius-chip) border border-line-3
-                      btn-action
-                      text-chalk-3 disabled:opacity-40"
+                    className="btn soft"
+                    style={{ height: 36, flex: 1, fontSize: 13 }}
                   >
-                    <Icon name="close" size={12} strokeWidth={2.4} />
+                    <Icon name="close" size={13} strokeWidth={2.4} />
                     Écarter
                   </button>
                 </div>
               )}
-            </Stagger>
+            </article>
           );
         })}
       </div>

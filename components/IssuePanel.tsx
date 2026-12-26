@@ -177,7 +177,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
           onClick={() => setComposing(true)}
           className="mo-press inline-flex h-11 shrink-0 items-center gap-1.5
             rounded-(--radius-chip) border border-signal px-2.5
-            font-mono text-12 font-bold
+ text-12 font-bold
             text-signal transition-[background-color,color]
             duration-(--d-fast) hover:bg-signal hover:text-void"
         >
@@ -227,7 +227,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
                       « #3 » seul ne dit pas ce qu'il représente. */}
                   <span
                     aria-label={`Issue numéro ${issue.number}`}
-                    className={`tnum mt-0.5 shrink-0 font-mono text-12
+                    className={`tnum mt-0.5 shrink-0 text-12
                       ${issue.status === "open" ? "text-signal" : "text-chalk-4"}`}
                   >
                     #{issue.number}
@@ -240,7 +240,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
                     >
                       {issue.title}
                     </span>
-                    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 font-mono text-12 text-chalk-4">
+                    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-12 text-chalk-4">
                       <span>@{issue.author?.pseudo ?? "inconnu"}</span>
                       <span>·</span>
                       <span>{timeAgo(issue.created_at)}</span>
@@ -270,7 +270,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
 
                     {/* ── Discussion ── */}
                     {comments.length === 0 && (
-                      <p className="mb-3 font-mono text-12 text-chalk-4">
+                      <p className="mb-3 text-12 text-chalk-4">
                         aucune réponse.
                       </p>
                     )}
@@ -285,7 +285,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
                             className="mt-0.5 !text-12"
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="font-mono text-12 text-chalk-4">
+                            <p className="text-12 text-chalk-4">
                               @{c.author?.pseudo ?? "inconnu"} · {timeAgo(c.created_at)}
                             </p>
                             <p className="mt-0.5 whitespace-pre-wrap text-sm leading-relaxed text-chalk-2">
@@ -317,7 +317,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
                         disabled={busy || !reply.trim()}
                         aria-label="Envoyer la réponse"
                         className="mo-press h-(--h-input) shrink-0 rounded-(--radius-input)
-                          border border-line-3 px-3 font-mono text-12 font-bold
+                          border border-line-3 px-3 text-12 font-bold
                           text-chalk-3
                           transition-[border-color,color] duration-(--d-fast)
                           hover:border-signal hover:text-signal disabled:opacity-40"
@@ -337,7 +337,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
                         disabled={busy}
                         className="mo-press inline-flex h-7.5 items-center gap-1.5
                           rounded-(--radius-chip) border border-line-3 px-2.5
-                          font-mono text-12 font-bold
+ text-12 font-bold
                           text-chalk-3 transition-[border-color,color]
                           duration-(--d-fast) hover:border-signal hover:text-signal
                           disabled:opacity-40"
@@ -362,7 +362,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
                           disabled={busy}
                           className="mo-press inline-flex h-7.5 items-center gap-1.5
                             rounded-(--radius-chip) border border-line-3 px-2.5
-                            font-mono text-12 font-bold
+ text-12 font-bold
                             text-chalk-4 transition-[border-color,color]
                             duration-(--d-fast) hover:border-danger hover:text-danger
                             disabled:opacity-40"
@@ -401,8 +401,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
           ref={focusOnMount}
           className="mb-4 h-(--h-input) w-full rounded-(--radius-input)
             border border-line-3 bg-surface px-3.5 text-13 shadow-sh-1
-            transition-[transform,box-shadow] placeholder:text-chalk-4
-            focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
+            transition-[transform,box-shadow] placeholder:text-chalk-4"
         />
 
         <label htmlFor="issue-body" className="prompt-label mb-1.5 block text-chalk-2">
@@ -417,8 +416,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
           className="mb-5 w-full resize-y rounded-(--radius-input) border
             border-line-3 bg-surface px-3.5 py-2.5 text-13 leading-relaxed
             shadow-sh-1 transition-[transform,box-shadow]
-            placeholder:text-chalk-4 focus:-translate-x-px focus:-translate-y-px
-            focus:shadow-[3px_3px_0_var(--color-signal)]"
+            placeholder:text-chalk-4"
         />
 
         <div className="flex gap-2">

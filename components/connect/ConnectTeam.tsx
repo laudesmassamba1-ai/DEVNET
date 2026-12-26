@@ -123,9 +123,9 @@ export function ConnectTeam() {
                     <div className="min-w-0">
                       <p className="truncate text-13 font-semibold text-chalk">
                         {admin.prenom}
-                        <span className="ml-2 font-mono text-12 text-chalk-4">@{admin.pseudo}</span>
+                        <span className="ml-2 text-12 text-chalk-4">@{admin.pseudo}</span>
                       </p>
-                      <p className="font-mono text-11 text-chalk-4">
+                      <p className="text-11 text-chalk-4">
                         depuis {dateTime(admin.created_at)} · {admin.active_sessions} session(s) active(s)
                         · {admin.posts} publication(s)
                       </p>
@@ -172,7 +172,7 @@ export function ConnectTeam() {
                   <li key={account.id} className="flex items-center justify-between gap-2 py-2.5">
                     <div className="min-w-0">
                       <p className="truncate text-13 text-chalk">{account.prenom}</p>
-                      <p className="truncate font-mono text-11 text-chalk-4">@{account.pseudo}</p>
+                      <p className="truncate text-11 text-chalk-4">@{account.pseudo}</p>
                     </div>
                     <button
                       type="button"

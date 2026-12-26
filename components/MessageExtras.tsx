@@ -132,7 +132,7 @@ export function MessageExtras({
               <span aria-hidden="true" className="text-15 leading-none">
                 {r.emoji}
               </span>
-              <span className="tnum font-mono text-12">{r.count}</span>
+              <span className="tnum text-12">{r.count}</span>
             </button>
           ))}
         </div>

@@ -262,7 +262,7 @@ export function ConnectAccounts() {
               className="min-h-(--h-tap) w-full min-w-0 bg-transparent text-13 text-chalk placeholder:text-chalk-4"
             />
           </label>
-          <p className="font-mono text-12 text-chalk-4">
+          <p className="text-12 text-chalk-4">
             {accounts.length} affiché(s) · {admins} admin(s)
             {page?.capped ? " · liste plafonnée" : ""}
           </p>
@@ -292,8 +292,8 @@ export function ConnectAccounts() {
                     <tr key={account.id} className="border-b border-line-1 align-middle">
                       <td className="py-2.5 pr-3">
                         <p className="font-semibold text-chalk">{account.prenom}</p>
-                        <p className="font-mono text-12 text-chalk-4">@{account.pseudo}</p>
-                        <p className="truncate font-mono text-11 text-chalk-4">{account.email}</p>
+                        <p className="text-12 text-chalk-4">@{account.pseudo}</p>
+                        <p className="truncate text-11 text-chalk-4">{account.email}</p>
                       </td>
                       <td className="px-3 py-2.5 text-12 text-chalk-3">
                         {account.account_type === "professional" ? "Pro" : "Étudiant"}
@@ -303,7 +303,7 @@ export function ConnectAccounts() {
                       </td>
                       <td className="px-3 py-2.5">
                         <span
-                          className={`rounded-full border px-2 py-0.5 font-mono text-11 ${
+                          className={`rounded-full border px-2 py-0.5 text-11 ${
                             account.is_admin
                               ? "border-signal/50 bg-signal/10 text-signal"
                               : "border-line-3 text-chalk-3"

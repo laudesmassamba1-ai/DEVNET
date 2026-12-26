@@ -17,6 +17,10 @@ let turnLoad: Promise<void> | null = null;
 
 /** Récupère des identifiants TURN courts ; silencieux si la route est absente. */
 export async function loadTurnServers(): Promise<void> {
+  /* En démo, il n'y a pas de session serveur : la route TURN répondrait
+     401 à chaque ouverture de l'application. Les appels de démo passent
+     par le transport local, TURN n'y sert à rien. */
+  if (process.env.NEXT_PUBLIC_FORCE_DEMO === "true") return;
   if (turnCache && turnCache.expiresAt > Date.now() + 60_000) return;
   if (turnLoad) return turnLoad;
   turnLoad = (async () => {

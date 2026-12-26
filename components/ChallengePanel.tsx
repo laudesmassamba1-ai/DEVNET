@@ -35,7 +35,7 @@ export function ChallengePanel({ challenges }: { challenges: Challenge[] }) {
           Défis du jour
         </span>
         {gain > 0 && (
-          <span className="tnum font-mono text-12 text-signal">+{gain} XP</span>
+          <span className="tnum text-12 text-signal">+{gain} XP</span>
         )}
       </h3>
 
@@ -67,11 +67,11 @@ export function ChallengePanel({ challenges }: { challenges: Challenge[] }) {
                       {c.label}
                     </span>
                     {c.difficulty > 1 && (
-                      <span className="font-mono text-12r text-signal/70">
+                      <span className="text-12r text-signal/70">
                         ×{c.difficulty}
                       </span>
                     )}
-                    <span className="tnum ml-auto font-mono text-12 text-chalk-4">
+                    <span className="tnum ml-auto text-12 text-chalk-4">
                       {c.progress}/{c.target} · {c.xp} XP
                     </span>
                   </span>

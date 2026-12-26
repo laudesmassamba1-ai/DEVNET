@@ -84,7 +84,7 @@ export default function SetupPage() {
           <p className="mt-2 text-sm leading-[1.5]">{backend.reason}</p>
         )}
         {backend.url && (
-          <p className="mt-2 font-mono text-12 opacity-80">{backend.url}</p>
+          <p className="mt-2 text-12 opacity-80">{backend.url}</p>
         )}
       </div>
 
@@ -143,7 +143,7 @@ export default function SetupPage() {
         <h3 className="mb-1.5 text-sm font-bold">Compte de démonstration</h3>
         <p className="text-12 leading-[1.6] text-chalk-2">
           Pour ouvrir le fil sans backend :{" "}
-          <span className="font-mono text-chalk">koffi@devnet.africa</span>, n&apos;importe
+          <span className="text-chalk">koffi@devnet.africa</span>, n&apos;importe
           quel mot de passe.
         </p>
       </div>

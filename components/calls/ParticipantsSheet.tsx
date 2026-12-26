@@ -130,7 +130,7 @@ export function ParticipantsSheet({ onClose }: { onClose: () => void }) {
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-lg font-bold">Participants</h2>
-            <p className="call-muted mt-0.5 font-mono text-11">
+            <p className="call-muted mt-0.5 text-11">
               {present.filter((participant) => participant.state === "joined").length} en ligne
               {present.some((participant) => participant.state === "invited")
                 ? ` · ${present.filter((participant) => participant.state === "invited").length} invitée(s)`
@@ -155,7 +155,7 @@ export function ParticipantsSheet({ onClose }: { onClose: () => void }) {
                   {participant.name}
                   {participant.userId === me?.userId ? " (toi)" : ""}
                 </p>
-                <p className="call-muted truncate font-mono text-11">
+                <p className="call-muted truncate text-11">
                   {participant.pseudo ? `@${participant.pseudo}` : "invité"}
                 </p>
               </div>
@@ -182,7 +182,7 @@ export function ParticipantsSheet({ onClose }: { onClose: () => void }) {
           <div className="call-sheet__group">
             <div className="call-sheet__heading">
               <p className="label-micro call-muted">Ajouter un membre</p>
-              <span className="call-muted font-mono text-11">
+              <span className="call-muted text-11">
                 {candidates.length}
               </span>
             </div>
@@ -225,7 +225,7 @@ export function ParticipantsSheet({ onClose }: { onClose: () => void }) {
                       <p className="truncate text-13 font-semibold">
                         {user.prenom || user.pseudo}
                       </p>
-                      <p className="call-muted truncate font-mono text-11">
+                      <p className="call-muted truncate text-11">
                         @{user.pseudo} · {ROLE_LABEL[member.role]}
                       </p>
                     </div>

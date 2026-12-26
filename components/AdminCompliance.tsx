@@ -105,7 +105,7 @@ export function AdminCompliance() {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-display-m font-semibold">Demandes reçues</h2>
           {rows !== null && (
-            <p className="font-mono text-12 text-chalk-4 tnum">
+            <p className="text-12 text-chalk-4 tnum">
               {pending} à traiter · {rows.length} au total
             </p>
           )}
@@ -138,7 +138,7 @@ export function AdminCompliance() {
             {rows.map((row) => (
               <li key={row.id} className="py-3">
                 <div className="flex flex-wrap items-baseline gap-2">
-                  <span className="font-mono text-12 text-chalk-4">
+                  <span className="text-12 text-chalk-4">
                     {KIND_LABEL[row.kind]} · {STATUS_LABEL[row.status]}
                   </span>
                   <span className="text-12 text-chalk-4">

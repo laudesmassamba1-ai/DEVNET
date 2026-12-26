@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { CookieSettingsButton } from "@/components/CookieConsent";
-import { PublicFooter } from "@/components/PublicFooter";
+import { PublicShell } from "@/components/flamme/PublicShell";
 
 export const metadata: Metadata = {
   title: "Politique de confidentialité — DevNet",
@@ -62,30 +62,20 @@ const SECTIONS = [
 
 export default function PrivacyPage() {
   return (
-    <main className=" min-h-dvh px-5">
-      <header className="mx-auto flex h-(--h-topbar) max-w-[900px] items-center border-b border-line-2 safe-top">
-        <Link href="/" className="font-display text-lg font-bold text-chalk">
-          DevNet<span className="text-signal">.</span>
-        </Link>
-        <Link href="/a-propos" className="ml-auto text-13 font-bold text-chalk-3 hover:text-chalk">
-          À propos
-        </Link>
-      </header>
-
-      <article className="mx-auto max-w-[760px] py-12 sm:py-16">
-        <p className="label prompt-label text-signal">Vos données</p>
-        <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-chalk">
+    <PublicShell>
+      <article className="dn-prose">
+        <h1>
           Politique de confidentialité
         </h1>
         <p className="mt-3 text-sm text-chalk-4">Version du 16 octobre 2026</p>
         <div className="mt-8 space-y-7">
           {SECTIONS.map((section) => (
             <section key={section.title} id={"id" in section ? section.id : undefined}>
-              <h2 className="font-display text-lg font-bold text-chalk">{section.title}</h2>
+              <h2>{section.title}</h2>
               <p className="mt-2 text-sm leading-relaxed text-chalk-2">{section.text}</p>
               {"id" in section && section.id === "cookies" && (
-                <p className="mt-3 font-mono text-12 text-chalk-4">
-                  <CookieSettingsButton className="text-signal" /> — rouvrir le panneau de choix.
+                <p className="mt-3 text-12 text-chalk-4">
+                  <CookieSettingsButton className="text-signal" />
                 </p>
               )}
             </section>
@@ -93,7 +83,7 @@ export default function PrivacyPage() {
         </div>
         <p className="mt-10 border-t border-line-2 pt-5 text-sm text-chalk-3">
           Les règles d’usage de la plateforme sont décrites dans les{" "}
-          <Link href="/cgu" className="text-signal underline">conditions générales d’utilisation</Link>.
+          <Link href="/cgu" className="lk">conditions générales d’utilisation</Link>.
         </p>
         <p className="mt-5 border-t border-warn/50 pt-5 text-xs leading-relaxed text-chalk-4">
           DevNet est un prototype de hackathon. Cette politique est provisoire et ne
@@ -101,7 +91,6 @@ export default function PrivacyPage() {
           avant toute exploitation durable du service.
         </p>
       </article>
-      <PublicFooter />
-    </main>
+    </PublicShell>
   );
 }

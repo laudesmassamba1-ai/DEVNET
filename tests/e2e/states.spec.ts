@@ -56,7 +56,7 @@ test("FT-02 : navigation vers les messages → contenu, sans écran blanc", asyn
   });
 
   await page.goto("/feed", { waitUntil: "domcontentloaded" });
-  await expect(page.getByRole("button", { name: /publier une publication/i })).toBeVisible({
+  await expect(page.getByRole("button", { name: "Publier", exact: true })).toBeVisible({
     timeout: 25_000,
   });
 

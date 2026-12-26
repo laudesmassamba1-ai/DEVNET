@@ -45,7 +45,7 @@ export function TreeNode({
     return (
       <li>
         <span
-          className="flex items-center gap-1.5 py-1 font-mono text-12 text-chalk-4"
+          className="flex items-center gap-1.5 py-1 text-12 text-chalk-4"
           style={pad}
         >
           <Icon name="layers" size={11} className="shrink-0" />
@@ -74,7 +74,7 @@ export function TreeNode({
         onClick={() => onOpen(node.path)}
         aria-current={open === node.path ? "true" : undefined}
         style={pad}
-        className={`group relative flex w-full items-center gap-1.5 rounded-(--radius-chip) py-1.5 pr-1.5 text-left font-mono text-12
+        className={`group relative flex w-full items-center gap-1.5 rounded-(--radius-chip) py-1.5 pr-1.5 text-left text-12
           transition-colors duration-(--d-fast)
           ${open === node.path
             ? "bg-signal/10 text-signal"

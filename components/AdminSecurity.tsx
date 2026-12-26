@@ -221,15 +221,15 @@ export function AdminSecurity() {
                 {data.alerts.slice(0, 20).map((alert) => (
                   <li key={alert.id} className="py-2.5">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="font-mono text-12 text-chalk-2">{alert.kind}</span>
+                      <span className="text-12 text-chalk-2">{alert.kind}</span>
                       <span
-                        className={`border-l-2 pl-2 font-mono text-12 font-semibold ${TONE[alert.severity]}`}
+                        className={`border-l-2 pl-2 text-12 font-semibold ${TONE[alert.severity]}`}
                       >
                         {alert.severity}
                       </span>
                     </div>
                     {alert.subject && <p className="mt-0.5 text-13 text-chalk-3">{alert.subject}</p>}
-                    <p className="mt-0.5 font-mono text-12 text-chalk-4">
+                    <p className="mt-0.5 text-12 text-chalk-4">
                       {new Date(alert.created_at).toLocaleString("fr-FR")}
                     </p>
                   </li>
@@ -254,9 +254,9 @@ export function AdminSecurity() {
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-13 font-semibold text-chalk">
-                      {session.prenom} <span className="font-mono text-12 text-chalk-4">@{session.pseudo}</span>
+                      {session.prenom} <span className="text-12 text-chalk-4">@{session.pseudo}</span>
                     </p>
-                    <p className="truncate font-mono text-12 text-chalk-4">
+                    <p className="truncate text-12 text-chalk-4">
                       {session.user_agent || "agent inconnu"} · créée le{" "}
                       {new Date(session.created_at).toLocaleString("fr-FR")}
                       {session.active ? " · active" : " · expirée"}
@@ -267,7 +267,7 @@ export function AdminSecurity() {
                     disabled={busyId === session.id || !session.active}
                     onClick={() => void revoke(session)}
                     className="min-h-11 rounded-md border border-line-3
-                      px-3 font-mono text-12 font-bold
+                      px-3 text-12 font-bold
                       text-chalk-3 hover:border-danger hover:text-danger disabled:opacity-30"
                   >
                     {busyId === session.id ? "…" : "révoquer"}
@@ -330,7 +330,7 @@ export function AdminSecurity() {
               {data.alerts.map((alert) => (
                 <li key={alert.id} className="flex flex-wrap items-baseline gap-2 py-2.5">
                   <span
-                    className={`border-l-2 pl-2 font-mono text-12 font-semibold ${
+                    className={`border-l-2 pl-2 text-12 font-semibold ${
                       alert.severity === "critical"
                         ? "border-danger text-danger"
                         : alert.severity === "warning"
@@ -343,7 +343,7 @@ export function AdminSecurity() {
                   <span className="min-w-0 flex-1 truncate text-13 text-chalk-2">
                     {alert.subject || alert.kind}
                   </span>
-                  <span className="font-mono text-12 text-chalk-4">
+                  <span className="text-12 text-chalk-4">
                     {new Date(alert.created_at).toLocaleString("fr-FR")}
                   </span>
                 </li>

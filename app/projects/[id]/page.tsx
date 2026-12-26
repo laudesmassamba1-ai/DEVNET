@@ -21,6 +21,7 @@ import { Icon, asIconName } from "@/components/Icon";
 import { Motion } from "@/components/Motion";
 import { Sheet } from "@/components/Sheet";
 import { StdinBubble } from "@/components/StdinBubble";
+import { toneFor } from "@/lib/ui/tone";
 import { useToast } from "@/components/Toast";
 import { useSession } from "@/hooks/useSession";
 import { useGithubLiveSync } from "@/hooks/useGithubLiveSync";
@@ -938,6 +939,8 @@ async function showDiff(sha: string) {
   // (projet ancien, import) — sinon il ne pourrait plus jamais le régler.
   const canAdmin = canDecide || (project !== null && profileId !== null && project.created_by === profileId);
 
+  const tone = toneFor(id);
+
   return (
     <AppShell
       title={project?.name ?? "Projet"}
@@ -946,6 +949,13 @@ async function showDiff(sha: string) {
       immersive={view === "code"}
       action={
         <div className="flex items-center gap-1">
+          {project && (
+            <IconButton
+              label="Planifier une tâche"
+              name="calendar"
+              onClick={() => router.push(`/agenda?nouveau=tache&projet=${project.id}`)}
+            />
+          )}
           {project && (
             <IconButton
               label="Ouvrir dans l’IDE"
@@ -997,56 +1007,35 @@ async function showDiff(sha: string) {
 
             <Motion role="none" delay={0}>
               <header className={`border-b border-line-2 ${view === "code" ? "mb-2 pb-2" : "mb-3 pb-3"}`}>
-                <div className="flex items-start gap-3">
-                  {view !== "code" ? (
-                    <>
-                      <span
-                        aria-hidden="true"
-                        className="flex size-11 shrink-0 items-center justify-center
-                          border border-line-2 bg-surface-2 text-signal-d"
-                      >
-                        <Icon name={asIconName(project.emoji, "layers")} size={20} strokeWidth={1.7} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <h1 className="font-display text-20 font-bold tracking-[-0.02em] text-chalk">
-                          {project.name}
-                        </h1>
-                        {project.description && (
-                          <p className="mt-0.5 text-sm leading-snug text-chalk-2">
-                            {project.description}
-                          </p>
-                        )}
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <span
-                        aria-hidden="true"
-                        className="flex size-9 shrink-0 items-center justify-center
-                          rounded-(--radius-chip) border border-signal/30 bg-signal/8 text-signal"
-                      >
-                        <Icon name={asIconName(project.emoji, "layers")} size={16} strokeWidth={1.7} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <h1 className="truncate font-display text-15 font-bold tracking-[-0.02em] text-chalk">
-                            {project.name}
-                          </h1>
-                          <span className="label-micro shrink-0 rounded-(--radius-chip) border border-signal/35 px-1.5 py-0.5 text-signal">
-                            dépôt
-                          </span>
-                        </div>
-                        {project.description && (
-                          <p className="mt-0.5 truncate text-12 leading-snug text-chalk-3">
-                            {project.description}
-                          </p>
-                        )}
-                      </div>
-                    </>
-                  )}
-                </div>
+                {view !== "code" ? (
+                  <div
+                    className="dn-proj-hero"
+                    style={{ "--bgc": tone.bg, "--fgc": tone.fg } as React.CSSProperties}
+                  >
+                    <Icon name={asIconName(project.emoji, "layers")} size={30} strokeWidth={1.8} />
+                    <h1>{project.name}</h1>
+                    {project.description && <p>{project.description}</p>}
+                  </div>
+                ) : (
+                  /* La barre du haut porte déjà le nom : l'éditeur garde la place. */
+                  <div className="flex items-center gap-3">
+                    <h1 className="sr-only">{project.name}</h1>
+                    <span
+                      aria-hidden="true"
+                      className="dn-proj-tile"
+                      style={{ "--bgc": tone.bg, "--fgc": tone.fg } as React.CSSProperties}
+                    >
+                      <Icon name={asIconName(project.emoji, "layers")} size={20} strokeWidth={1.9} />
+                    </span>
+                    {project.description && (
+                      <p className="line-clamp-2 min-w-0 flex-1 text-14 leading-snug text-chalk-2">
+                        {project.description}
+                      </p>
+                    )}
+                  </div>
+                )}
 
-                <div className={`${view === "code" ? "mt-0" : "mt-3"} flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-12 text-chalk-4`}>
+                <div className={`${view === "code" ? "mt-0" : "mt-3"} flex flex-wrap items-center gap-x-4 gap-y-1.5 text-12 text-chalk-4`}>
                   <div className="inline-flex min-w-0 max-w-full items-center gap-1">
                     <label className="inline-flex h-(--h-tap) min-w-0 max-w-[190px] items-center gap-1.5">
                       <Icon name="branch" size={11} className="text-signal" />
@@ -1141,8 +1130,8 @@ async function showDiff(sha: string) {
                   type="button"
                   aria-selected={view === value}
                   onClick={() => setView(value)}
-                  className={`-mb-0.5 flex min-h-(--h-tap) shrink-0 items-center tab-underline px-3 py-2 font-mono text-12
-                    font-bold tracking-[0.12em] transition-colors
+                  className={`-mb-0.5 flex min-h-(--h-tap) shrink-0 items-center tab-underline px-3 py-2 text-12
+                    font-bold transition-colors
                     duration-(--d-fast)
                     ${view === value ? "text-signal" : "text-chalk-4 hover:text-chalk-2"}`}
                 >
@@ -1310,24 +1299,23 @@ async function showDiff(sha: string) {
           }}
           className="mb-2 h-(--h-input) w-full rounded-(--radius-input)
             border border-line-3 bg-surface px-3.5 font-mono text-13 shadow-sh-1
-             transition-[transform,box-shadow] placeholder:text-chalk-4
-            focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
+             transition-[transform,box-shadow] placeholder:text-chalk-4"
         />
 
         {branchCheck && (
           branchCheck.ok ? (
-            <p className="mb-5 font-mono text-12 text-ok">
+            <p className="mb-5 text-12 text-ok">
               part de <span className="text-chalk-3">{branch}</span>
             </p>
           ) : (
-            <p className="mb-5 font-mono text-12 text-danger">
+            <p className="mb-5 text-12 text-danger">
               {branchErrorText(branchCheck.reason)}
             </p>
           )
         )}
 
         {branchCheck === null && (
-          <p className="mb-5 font-mono text-12 text-chalk-4">
+          <p className="mb-5 text-12 text-chalk-4">
             Les accents et « / » sont acceptés ; les espaces ne le sont pas.
           </p>
         )}
@@ -1367,7 +1355,7 @@ async function showDiff(sha: string) {
       >
         <p className="mb-4 text-13 leading-relaxed text-chalk-2">
           La branche{" "}
-          <span className="font-mono text-signal">{dropping}</span> et ses
+          <span className="text-signal">{dropping}</span> et ses
           fichiers seront supprimés. Les révisions restent dans
           l&apos;historique.
         </p>
@@ -1414,10 +1402,9 @@ async function showDiff(sha: string) {
           }}
           className="mb-2 h-(--h-input) w-full rounded-(--radius-input)
             border border-line-3 bg-surface px-3.5 font-mono text-13 shadow-sh-1
-             transition-[transform,box-shadow] placeholder:text-chalk-4
-            focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
+             transition-[transform,box-shadow] placeholder:text-chalk-4"
         />
-        <p className="mb-5 font-mono text-12 text-chalk-4">
+        <p className="mb-5 text-12 text-chalk-4">
           langage détecté : {newPath.trim() ? guessLanguage(newPath.trim()) || "aucun" : "—"}
         </p>
 

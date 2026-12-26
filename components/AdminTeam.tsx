@@ -71,7 +71,7 @@ export function AdminTeam() {
           Équipe d’administration
         </h2>
         {admins !== null && (
-          <p className="font-mono text-12 text-chalk-4 tnum">
+          <p className="text-12 text-chalk-4 tnum">
             {admins.length} compte{admins.length > 1 ? "s" : ""} avec le rôle
           </p>
         )}
@@ -85,7 +85,7 @@ export function AdminTeam() {
       </p>
 
       {capped && (
-        <p className="mt-2 font-mono text-12 text-chalk-4">
+        <p className="mt-2 text-12 text-chalk-4">
           Liste plafonnée à 300 comptes lus : le total peut être plus élevé.
         </p>
       )}
@@ -112,7 +112,7 @@ export function AdminTeam() {
             icon={<Icon name="groups" size={20} strokeWidth={1.5} />}
             title="Aucun administrateur"
           />
-          <p className="mt-3 text-center font-mono text-12 text-chalk-4">
+          <p className="mt-3 text-center text-12 text-chalk-4">
             Le rôle s’attribue depuis{" "}
             <Link href="/admin" className="font-bold text-signal">
               l’onglet Comptes
@@ -143,11 +143,11 @@ export function AdminTeam() {
                 {account.verified && (
                   <VerifiedBadge tier={VERIFY_OFFICIAL} size="inline" />
                 )}
-                <span className="font-mono text-12 text-chalk-4">
+                <span className="text-12 text-chalk-4">
                   @{account.pseudo}
                 </span>
               </p>
-              <p className="mt-0.5 font-mono text-12 text-chalk-4">
+              <p className="mt-0.5 text-12 text-chalk-4">
                 {account.account_type === "professional" ? "professionnel" : "étudiant"}
                 {" · membre depuis "}
                 {formatDate(account.created_at)}

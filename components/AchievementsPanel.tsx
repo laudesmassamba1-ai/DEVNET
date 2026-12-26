@@ -41,7 +41,7 @@ export function AchievementsPanel({ counters }: { counters: AchievementCounters 
             Clique sur un succès pour voir comment on l&apos;obtient.
           </p>
         </div>
-        <span className="tnum shrink-0 text-right font-mono text-12 leading-tight text-signal">
+        <span className="tnum shrink-0 text-right text-12 leading-tight text-signal">
           {score} pts
           <span className="mt-0.5 block text-12 text-chalk-4">
             {earnedCount}/{list.length} commencés
@@ -99,7 +99,7 @@ export function AchievementsPanel({ counters }: { counters: AchievementCounters 
               return (
                 <li
                   key={tier}
-                  className={`rounded-(--radius-chip) border px-1.5 py-0.5 font-mono
+                  className={`rounded-(--radius-chip) border px-1.5 py-0.5
                     text-12
                     ${reached
                       ? "border-signal/60 bg-signal/12 text-signal"
@@ -173,11 +173,11 @@ function AchievementRow({
         />
         <span className={`text-sm font-bold ${tone}`}>{a.label}</span>
         {a.tier && (
-          <span className="font-mono text-12r text-signal/70">
+          <span className="text-12r text-signal/70">
             {a.tier}
           </span>
         )}
-        <span className="tnum ml-auto font-mono text-12 text-chalk-4">
+        <span className="tnum ml-auto text-12 text-chalk-4">
           {pct}%
         </span>
       </div>

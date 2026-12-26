@@ -3,10 +3,10 @@
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
-import { Avatar, EmptyState, Loading } from "@/components/Avatar";
+import { Avatar } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
-import { Icon } from "@/components/Icon";
-import { Motion } from "@/components/Motion";
+import { FxIcon } from "@/components/flamme/FxIcon";
+
 import { useSession } from "@/hooks/useSession";
 import {
   fetchFollowList,
@@ -110,10 +110,10 @@ export default function FollowersPage({
   if (missing) {
     return (
       <AppShell path={`~/u/${pseudo}/followers`}>
-        <EmptyState
-          title="Profil introuvable"
-          hint={`Aucun compte : « ${pseudo} ».`}
-        />
+        <div className="rcard" style={{ margin: "8px 16px", display: "grid", gap: 8, justifyItems: "start" }}>
+          <h3 className="disp">Profil introuvable</h3>
+          <p className="meta">Aucun compte : « {pseudo} ».</p>
+        </div>
       </AppShell>
     );
   }
@@ -125,89 +125,75 @@ export default function FollowersPage({
       : "Ce compte ne suit personne.";
 
   return (
-    <AppShell title={user ? `~/${user.pseudo} / ${label}` : label}>
-      {user && (
-        <Link
-          href={`/u/${user.pseudo}`}
-          className="mx-auto flex max-w-[1200px] items-center gap-3 px-5 py-4 text-chalk-3 hover:text-chalk"
-        >
-          <Icon name="arrow-left" size={16} />
-          <span className="font-mono text-12 font-bold">
-            retour au profil
-          </span>
-        </Link>
-      )}
-
-      <div className="mx-auto max-w-[1200px] px-5 pb-8">
-        <div className="mb-4 border-b border-line-2">
+    <AppShell title={user ? `~/${user.pseudo}` : label} path={`~/u/${pseudo}/followers`}>
+      <div>
+        <div className="tags" data-overflow-ok role="tablist" aria-label="Type de liste">
           {(["followers", "following"] as FollowListKind[]).map((k) => (
             <Link
               key={k}
               href={`/u/${user?.pseudo ?? pseudo}/followers${k === "following" ? "?which=following" : ""}`}
-              className={`tab-underline px-3.5 py-2 font-mono text-12
-                font-bold transition-colors
-                duration-(--d-fast)
-                ${kind === k ? "text-signal" : "text-chalk-4 hover:text-chalk-2"}`}
+              role="tab"
+              aria-selected={kind === k}
+              className={`chip${kind === k ? " on" : ""}`}
             >
               {k === "followers" ? "Abonnés" : "Suivis"}
               {user && (
-                <span className="tnum ml-1.5 text-chalk-3">
-                  {kind === "followers" ? user.followers : user.following}
+                <span className="mono" style={{ fontSize: 12, opacity: 0.8 }}>
+                  {k === "followers" ? user.followers : user.following}
                 </span>
               )}
             </Link>
           ))}
         </div>
 
-        {list === null && <Loading label={`Lecture des ${label.toLowerCase()}`} />}
-
-        {list?.length === 0 && (
-          <EmptyState title={label} hint={emptyHint} />
+        {list === null && (
+          <p className="meta" style={{ padding: "24px 16px" }}>
+            Lecture des {label.toLowerCase()}…
+          </p>
         )}
 
-        {list?.map((u, i) => (
-          <Link
-            key={u.id}
-            href={`/u/${u.pseudo}`}
-            className=" block"
-            style={{ animationDelay: `${Math.min(i * 35, 280)}ms` }}
-          >
-            <Motion role="none" className="flex items-center gap-3.5 py-3 border-b border-line last:border-b-0">
-              <Avatar name={u.prenom} color={u.avatar_color} size="md" />
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-baseline gap-1.5">
-                  <span className="font-bold text-13 text-chalk truncate">
-                    {u.prenom}
-                  </span>
+        {list?.length === 0 && (
+          <p className="meta" style={{ padding: "24px 16px" }}>{emptyHint}</p>
+        )}
+
+        {list?.map((u) => (
+          <div key={u.id} className="row">
+            <Link href={`/u/${u.pseudo}`} style={{ display: "flex", alignItems: "center", gap: 12, flex: 1, minWidth: 0 }}>
+              <Avatar name={u.prenom} color={u.avatar_color} handle={u.pseudo} px={44} />
+              <div className="mid">
+                <div className="l1">
+                  <b>{u.prenom}</b>
                   {u.verified && (
-                    <span className="label-micro inline-flex items-center gap-1 text-signal">
-                      <Icon name="verified" size={11} />
+                    <span className="meta" style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--ptx)" }}>
+                      <FxIcon name="check" size={12} />
                       vérifié
                     </span>
                   )}
-                </p>
-                <p className="mt-0.5 font-mono text-12 text-chalk-4 truncate">
-                  @{u.pseudo}
-                </p>
-                {(u.filiere || u.niveau) && (
-                  <p className="mt-1 font-mono text-12 text-chalk-3">
-                    {[u.filiere, u.niveau].filter(Boolean).join(" · ")}
-                  </p>
-                )}
+                </div>
+                <div className="l2">
+                  <span className="tx">
+                    <span>
+                      @{u.pseudo}
+                      {(u.filiere || u.niveau)
+                        ? ` · ${[u.filiere, u.niveau].filter(Boolean).join(" · ")}`
+                        : ""}
+                    </span>
+                  </span>
+                </div>
               </div>
+            </Link>
 
-              {!profile || profile.id === u.id ? null : (
-                <FollowButton
-                  me={profile?.id ?? null}
-                  targetId={u.id}
-                  targetPseudo={u.pseudo}
-                  defaultFollowing={followingMap[u.id]}
-                  variant="compact"
-                  onChanged={(next, prev) => handleFollowChanged(u.id, next, prev)}
-                />
-              )}
-            </Motion>
-          </Link>
+            {!profile || profile.id === u.id ? null : (
+              <FollowButton
+                me={profile?.id ?? null}
+                targetId={u.id}
+                targetPseudo={u.pseudo}
+                defaultFollowing={followingMap[u.id]}
+                variant="compact"
+                onChanged={(next, prev) => handleFollowChanged(u.id, next, prev)}
+              />
+            )}
+          </div>
         ))}
       </div>
     </AppShell>

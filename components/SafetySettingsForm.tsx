@@ -162,7 +162,7 @@ export function SafetySettingsForm() {
         }}
       >
         <label className="min-w-56 flex-1">
-          <span className="font-mono text-12 text-chalk-4">
+          <span className="text-12 text-chalk-4">
             mots masqués (séparés par des virgules, 100 max)
           </span>
           <input

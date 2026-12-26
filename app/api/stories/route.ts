@@ -94,7 +94,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
             { status: 422, headers: NO_STORE },
           );
         }
-        const result = await repository.reply(readerId, action.value.storyId, action.value.body);
+        const result = await repository.reply(
+          readerId,
+          action.value.storyId,
+          action.value.body,
+          action.value.stickerId,
+        );
         if (moderation.verdict !== "allow") {
           await recordModerationFlag({
             targetType: "message",
@@ -112,7 +117,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         await dispatchStoryReplyPush({
           actorId: readerId,
           conversationId: result.conversationId,
-          body: action.value.body,
+          body: action.value.body || "un sticker",
         });
         return NextResponse.json(
           {

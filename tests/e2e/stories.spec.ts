@@ -26,18 +26,15 @@ test.describe("statuts", () => {
     await quietTour(page);
     await page.goto("/feed");
 
-    // Le rail se remplit après le chargement des séries : « vous » n'existe
+    // Le rail se remplit après le chargement des séries : « Ta story » ne s'ouvre en lecture
     // qu'une fois la story personnelle connue. Cliquer « Votre story »
     // avant ouvrirait le studio, pas le lecteur.
-    const mine = page.getByRole("button", { name: /^vous/ });
+    const mine = page.getByRole("button", { name: "Ta story", exact: true });
     await expect(mine).toBeVisible();
     await mine.click();
 
     const reader = page.getByRole("dialog", { name: /^Story de / });
     await expect(reader).toBeVisible();
-    // L'état des interactions arrive après le premier rendu : la capture
-    // attend qu'il soit posé, sinon elle photographie un chargement.
-    await expect(reader.getByText("Chargement des interactions…")).toHaveCount(0);
     await page.screenshot({ path: "test-results/stories-mobile.png" });
 
     // La porte des vues n'apparaît que sur sa propre story.
@@ -72,7 +69,7 @@ test.describe("statuts", () => {
     await quietTour(page);
     await page.goto("/feed");
 
-    await page.getByLabel("Publier une nouvelle story").click();
+    await page.getByLabel("Ajouter une story").click();
     const composer = page.getByRole("dialog", { name: "Éditeur de statut" });
     await expect(composer).toBeVisible();
 
@@ -109,7 +106,7 @@ test.describe("statuts", () => {
     await quietTour(page);
     await page.goto("/feed");
 
-    await page.getByLabel("Publier une nouvelle story").click();
+    await page.getByLabel("Ajouter une story").click();
     const composer = page.getByRole("dialog", { name: "Éditeur de statut" });
     await expect(composer).toBeVisible();
 
@@ -127,14 +124,15 @@ test.describe("statuts", () => {
     await composer.getByRole("button", { name: "Publier", exact: true }).click();
     await expect(composer).toHaveCount(0);
 
-    const audience = await page.evaluate((text) => {
+    // Le magasin de démonstration écrit avec un léger différé.
+    const audience = () => page.evaluate((text) => {
       const key = Object.keys(localStorage).find((k) => /^devnet\.demo\.v\d+$/.test(k));
       const data = key ? JSON.parse(localStorage.getItem(key) ?? "null") : null;
       return (data?.stories ?? []).find(
         (story: { caption?: string }) => story.caption === text,
       )?.audience;
     }, caption);
-    expect(audience).toBe("followers");
+    await expect.poll(audience).toBe("followers");
   });
 
   test("le lecteur suit le clavier et ouvre la liste des vues", async ({ page }) => {
@@ -142,27 +140,29 @@ test.describe("statuts", () => {
     await quietTour(page);
     await page.goto("/feed");
 
-    const mine = page.getByRole("button", { name: "vous", exact: true });
+    const mine = page.getByRole("button", { name: "Ta story", exact: true });
     await expect(mine).toBeVisible();
     await mine.click();
 
     const reader = page.getByRole("dialog", { name: /^Story de / });
     await expect(reader).toBeVisible();
-    await expect(reader).toContainText("Koffi");
-    // Le panneau des vues se photographie une fois l’état posé.
-    await expect(reader.getByText("Chargement des interactions…")).toHaveCount(0);
+    await expect(reader).toHaveAccessibleName("Story de Koffi");
 
     const views = reader.getByRole("button", { name: "Voir qui a regardé ce statut" });
     await views.click();
-    const sheet = page.getByRole("dialog", { name: "Personnes ayant vu ce statut" });
+    const sheet = page.getByRole("dialog", { name: "Vu par" });
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByText("Chargement…")).toHaveCount(0);
     await page.screenshot({ path: "test-results/stories-vues-desktop.png" });
-    await sheet.getByRole("button", { name: "Fermer la liste des vues" }).click();
+    await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
 
-    await page.keyboard.press("ArrowRight");
-    await page.keyboard.press("ArrowLeft");
+    // Fermer la feuille ne ferme pas la story.
+    await expect(reader).toBeVisible();
+
+    await reader.getByRole("button", { name: "Lancer ou programmer un direct" }).click();
+    await expect(page.getByRole("dialog").getByText(/programmer|planifier/i).first()).toBeVisible();
+    await page.keyboard.press("Escape");
+
     await page.keyboard.press("Escape");
     await expect(reader).toHaveCount(0);
   });

@@ -47,6 +47,7 @@ function Control({
   pressed,
   off,
   danger,
+  good,
 }: {
   label: string;
   icon: Parameters<typeof Icon>[0]["name"];
@@ -54,6 +55,7 @@ function Control({
   pressed?: boolean;
   off?: boolean;
   danger?: boolean;
+  good?: boolean;
 }) {
   return (
     <button
@@ -62,9 +64,9 @@ function Control({
       aria-label={label}
       title={label}
       aria-pressed={pressed}
-      className={`call-control ${danger ? "call-control--danger" : ""} ${off ? "call-control--off" : ""}`}
+      className={`call-control ${danger ? "call-control--danger" : ""} ${good ? "call-control--good" : ""} ${off ? "call-control--off" : ""}`}
     >
-      <Icon name={icon} size={18} strokeWidth={1.9} />
+      <span className="call-control__rond"><Icon name={icon} size={24} strokeWidth={1.9} /></span>
       <span className="call-control__label">{label}</span>
     </button>
   );
@@ -219,7 +221,7 @@ function Incoming({ call, kind }: { call: CallSession; kind: "audio" | "video" }
   const group = call.scope === "group";
   return (
     <div className="call-screen flex min-h-0 flex-1 flex-col items-center justify-center gap-6">
-      <p className="call-eyebrow call-muted font-mono text-11">
+      <p className="call-eyebrow call-muted text-11">
         {group ? "Appel de groupe entrant" : kind === "video" ? "Appel vidéo entrant" : "Appel audio entrant"}
       </p>
       <div className="call-ringing">
@@ -227,7 +229,7 @@ function Incoming({ call, kind }: { call: CallSession; kind: "audio" | "video" }
           name={group ? call.title : peer?.name ?? call.title}
           color={peer?.avatarColor}
           src={peer?.avatarUrl}
-          size="xl"
+          px={128}
         />
       </div>
       <div className="text-center">
@@ -244,15 +246,9 @@ function Incoming({ call, kind }: { call: CallSession; kind: "audio" | "video" }
         Ton micro {kind === "video" ? "et ta caméra seront demandés" : "sera demandé"} après
         avoir répondu. Rien n’est enregistré.
       </p>
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        <button type="button" onClick={declineIncoming} className="call-secondary">
-          <Icon name="phone-off" size={17} />
-          Refuser
-        </button>
-        <button type="button" onClick={acceptIncoming} className="call-primary">
-          <Icon name={kind === "video" ? "video" : "phone"} size={17} />
-          Répondre
-        </button>
+      <div className="flex items-start justify-center gap-20">
+        <Control label="Refuser" icon="phone-off" onClick={declineIncoming} danger />
+        <Control label="Répondre" icon={kind === "video" ? "video" : "phone"} onClick={acceptIncoming} good />
       </div>
     </div>
   );
@@ -280,7 +276,7 @@ function PermissionRow({
       </span>
       <div className="min-w-0">
         <p className="text-13 font-semibold">
-          {title} <span className="call-muted font-mono text-11">· {label}</span>
+          {title} <span className="call-muted text-11">· {label}</span>
         </p>
         <p className="call-muted mt-0.5 text-12 leading-relaxed">
           {state === "granted"
@@ -305,7 +301,7 @@ function Lobby() {
       <div className="call-card">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="call-eyebrow call-muted font-mono text-11">
+            <p className="call-eyebrow call-muted text-11">
               {kind === "video" ? "Appel vidéo" : "Appel audio"}
             </p>
             <h1 className="call-card__title mt-2">{title}</h1>
@@ -316,7 +312,7 @@ function Lobby() {
         </div>
 
         {kind === "video" ? (
-          <div className="call-panel-2 call-line mt-4 overflow-hidden border">
+          <div className="call-panel-2 mt-4 overflow-hidden rounded-[20px]">
             {localStream ? (
               <video
                 ref={videoRef}
@@ -412,7 +408,7 @@ function DevicesSheet({ onClose }: { onClose: () => void }) {
             <Icon name="close" size={15} />
           </button>
         </div>
-        <label className="call-muted mt-4 block font-mono text-11">
+        <label className="call-muted mt-4 block text-11">
           Microphone
           <select
             className="call-select mt-2"
@@ -428,7 +424,7 @@ function DevicesSheet({ onClose }: { onClose: () => void }) {
           </select>
         </label>
         {kind === "video" ? (
-          <label className="call-muted mt-4 block font-mono text-11">
+          <label className="call-muted mt-4 block text-11">
             Caméra
             <select
               className="call-select mt-2"
@@ -487,13 +483,13 @@ function ActiveCall() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="call-stage__head call-line border-b">
+      <header className="call-stage__head">
         <button type="button" onClick={minimize} className="call-iconbtn" aria-label="Réduire l’appel">
           <Icon name="chevron-down" size={16} />
         </button>
         <div className="min-w-0 flex-1">
           <p className="truncate text-14 font-semibold">{call?.title ?? "Appel"}</p>
-          <p className="call-stage__meta call-muted flex items-center gap-2 font-mono text-11">
+          <p className="call-stage__meta call-muted flex items-center gap-2 text-11">
             <span>{elapsed}</span>
             <span className="call-meta-optional" aria-hidden="true">·</span>
             <span className="call-meta-optional inline-flex items-center gap-1">
@@ -583,7 +579,7 @@ function MiniCall() {
       <span className="call-mini__dot" aria-hidden="true" />
       <button type="button" onClick={restore} className="min-w-0 flex-1 text-left">
         <span className="block truncate text-13 font-semibold">{call?.title ?? "Appel"}</span>
-        <span className="call-muted block font-mono text-11">{elapsed}</span>
+        <span className="call-muted block text-11">{elapsed}</span>
       </button>
       <button type="button" onClick={hangUp} className="call-iconbtn" aria-label="Quitter l’appel">
         <Icon name="phone-off" size={15} />

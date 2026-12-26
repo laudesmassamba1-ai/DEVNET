@@ -48,11 +48,13 @@ function draw(
 export function AvatarEditor({
   currentUrl,
   name,
+  color,
   onApply,
   onCancel,
 }: {
   currentUrl?: string;
   name?: string;
+  color?: string | null;
   onApply: (url: string) => void;
   onCancel: () => void;
 }) {
@@ -188,7 +190,7 @@ export function AvatarEditor({
         </div>
 
         <div className="mb-3 flex items-center gap-3 rounded-(--radius-input) card-raised p-3">
-          <Avatar name={name} size="md" src={image ? undefined : currentUrl} />
+          <Avatar name={name} color={color ?? undefined} size="md" src={image ? undefined : currentUrl} />
           <label className="inline-flex min-h-(--h-tap) cursor-pointer items-center gap-2 rounded-(--radius-input) border border-line-3 px-3 text-12 font-semibold text-chalk-2 hover:border-signal hover:text-signal">
             <Icon name="image" size={14} />
             Choisir une image

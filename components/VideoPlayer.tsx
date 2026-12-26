@@ -527,7 +527,7 @@ export function VideoPlayer({
         rel="noreferrer"
         data-open-external
         className="mb-3 flex min-h-(--h-tap) items-center justify-center rounded-(--radius-input)
-          border border-line-2 bg-surface-2 px-4 text-center font-mono text-12 text-chalk-3"
+          border border-line-2 bg-surface-2 px-4 text-center text-12 text-chalk-3"
       >
         Vidéo non lisible ici (format ou codec non pris en charge) — l’ouvrir
       </a>
@@ -680,7 +680,7 @@ export function VideoPlayer({
             <Icon name={playing ? "pause" : "play"} size={fullscreen ? 22 : 18} strokeWidth={1.8} fill="currentColor" />
           </button>
 
-          <span className={`font-mono text-chalk-2 tabular-nums ${fullscreen ? "text-13" : "text-11"}`}>{timeLabel}</span>
+          <span className={`text-chalk-2 tabular-nums ${fullscreen ? "text-13" : "text-11"}`}>{timeLabel}</span>
 
           <div className="group/vol ml-auto flex items-center">
             <button
@@ -728,7 +728,7 @@ export function VideoPlayer({
             onClick={cycleRate}
             aria-label={`Vitesse de lecture : ${rate}×`}
             className="mo-press flex h-10 items-center justify-center rounded-(--radius-chip) px-2
-              font-mono text-12 text-chalk transition-colors hover:text-signal"
+ text-12 text-chalk transition-colors hover:text-signal"
           >
             {String(rate).replace(".", ",")}×
           </button>

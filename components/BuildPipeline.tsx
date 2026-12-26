@@ -41,7 +41,7 @@ export function BuildPipeline() {
         <span className="label-micro text-chalk-4">devnet — publication</span>
       </div>
 
-      <div className="px-3 py-2 font-mono text-12 leading-(--lh-code)">
+      <div className="px-3 py-2 text-12 leading-(--lh-code)">
         {STEPS.map((step, i) => (
           <Motion
             key={step.cmd}

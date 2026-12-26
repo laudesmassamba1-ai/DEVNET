@@ -111,8 +111,8 @@ profils et les posts partagés.
 | Famille | Composants | Constat |
 |---|---|---|
 | Coque / navigation | `AppShell`, `BottomNav`, `StatusBar`, `PublicFooter`, `AdminConsoleNav`, `NotificationBell`, `PresenceRail` | Solides ; navigation mobile livrée ; pas de palette de commandes. |
-| Identité / thème | `ThemeApplier`, `SplashScreen`, `LoadingLogo`, `AnimatedLogo`, `Logo`, `Motion` | Logos en couleurs directes (exception de marque). |
-| Social | `PostCard`, `PostOwnerTools`, `PostShareButton`, `CommentsPanel`, `ReactionPicker`, `StoryRail`, `StatusComposer`, `StoryViewerLive`, `FollowButton`, `ReportButton`, `VerifiedBadge`, `BadgeGallery` | Le cœur du produit ; `ReportButton` est complet, le blocage n'existe pas. Le composeur et le lecteur de statuts sont désormais des surfaces plein écran dédiées. |
+| Identité / thème | `ThemeApplier`, `SplashScreen`, `LoadingLogo`, `Logo`, `Motion` | Logos en couleurs directes (exception de marque). |
+| Social | `PostCard`, `PostOwnerTools`, `PostShareButton`, `CommentsPanel`, `ReactionPicker`, `StoryRail`, `StatusComposer`, `story/StoryViewer`, `FollowButton`, `ReportButton`, `VerifiedBadge`, `BadgeGallery` | Le cœur du produit ; `ReportButton` est complet, le blocage n'existe pas. Le composeur et le lecteur de statuts sont désormais des surfaces plein écran dédiées. |
 | Atelier visuel | `StudioEditor`, `StudioInspector`, `StudioLayerView` | Calques texte/image/vidéo/forme/courbe/sticker, export PNG/JPEG, préchargement du média du composeur. Pas encore de suppression, réordonnancement ni modération des médias. |
 | Messagerie | `ChatComposer`, `DMContext`, `MessageExtras`, `TypingDots`, `StdinBubble`, `Receipt` | 1:1 avancé ; pas de pièces jointes. |
 | Projets / code | `ProjectCard`, `ProjectCodeView`, `ProjectSettingsPanel`, `ProjectWikiPanel`, `ProjectRatingPanel`, `PullRequestPanel`, `IssuePanel`, `ForkTreePanel`, `TaskBoard`, `ApplicationPanel`, `CodeEditor`, `MonacoCodeEditor`, `CodeBlock`, `RunOutput`, `ScorePanel`, `ScoreCurve`, `ScoreTrajectory`, `ProfileWorkPanel`, `ProofPanel`, `GithubPanel`, `TrendNote` | La zone la plus complète ; Monaco hors bundle initial. |

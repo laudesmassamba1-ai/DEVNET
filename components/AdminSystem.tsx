@@ -163,7 +163,7 @@ export function AdminSystem() {
             {Object.entries(data.services).map(([key, enabled]) => (
               <li key={key} className="flex items-center justify-between gap-3 py-3">
                 <span className="text-13 text-chalk-3">{SERVICE_LABELS[key] ?? key}</span>
-                <span className={`inline-flex items-center gap-1.5 font-mono text-12 font-semibold ${enabled ? "text-ok" : "text-chalk-4"}`}>
+                <span className={`inline-flex items-center gap-1.5 text-12 font-semibold ${enabled ? "text-ok" : "text-chalk-4"}`}>
                   <Icon name={enabled ? "check" : "close"} size={12} strokeWidth={2.2} />
                   {enabled ? "configuré" : "absent"}
                 </span>
@@ -171,7 +171,7 @@ export function AdminSystem() {
             ))}
           </ul>
 
-          <p className="mt-4 font-mono text-12 text-chalk-4">
+          <p className="mt-4 text-12 text-chalk-4">
             Vérifié le {new Date(data.checkedAt).toLocaleString("fr-FR")}
             {data.environment ? ` · ${data.environment}` : ""}
           </p>

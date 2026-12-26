@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Avatar } from "./Avatar";
 import { Icon } from "./Icon";
+import { FxIcon } from "./flamme/FxIcon";
 import { cascade } from "./Motion";
 import { readSeenStoryIds, SEEN_EVENT } from "@/lib/stories";
-import type { StoryWithAuthor } from "@/lib/types";
+import type { LiveWithHost, StoryWithAuthor, User } from "@/lib/types";
 
 /**
  * Stories DevNet — ce que le réseau a écrit dans les dernières 24 h.
@@ -56,13 +58,22 @@ export function groupStoriesByAuthor(
 export function StoryRail({
   stories,
   me,
+  viewer,
+  lives = [],
   onOpen,
   onPublish,
+  onLive,
 }: {
   stories: StoryWithAuthor[];
   /** Le lecteur — pour marquer sa propre story d'un signe distinct. */
   me: string | null;
+  /** Son visage, pour « Ta story » tant que rien n'est en ligne. */
+  viewer?: User | null;
   onOpen: (authorId: string) => void;
+  /** Les directs en cours : ils passent devant les statuts. */
+  lives?: LiveWithHost[];
+  /** Ouvre la feuille « Lancer un direct ». */
+  onLive?: () => void;
   /** Ouvre la feuille de publication ; absent = on ne propose pas d'écrire. */
   onPublish?: () => void;
 }) {
@@ -94,173 +105,98 @@ export function StoryRail({
 
   const mine = groups.find((g) => g.authorId === me);
 
+  const self = mine?.author ?? viewer ?? null;
+
   return (
-    <div className="mb-3">
-      <div className="mb-2 flex items-baseline justify-between">
-        <h2 className="prompt-label text-chalk-2">Dernières contributions</h2>
-        <span className="label-micro text-chalk-3">24 h</span>
-      </div>
-
-      <div className="dn-stories -mx-(--gutter) flex gap-3 overflow-x-auto px-(--gutter) pb-2">
-        {/* Le cercle d'écriture passe en tête quand on peut publier : c'est
-            l'action, et une action se place là où l'œil arrive.
-
-            S'il y a déjà une story à soi, le cercle **ouvre cette story**
-            — c'est là qu'on la regarde et qu'on la supprime. Publier reste
-            possible par la pastille « + » posée dessus : un cercle qui ne
-            ferait qu'ajouter une story rendrait les siennes inaccessibles
-            depuis le rail. */}
+    <section aria-label="Stories">
+      <h2 className="sr-only">Stories des dernières 24 heures</h2>
+      <div className="stories" data-overflow-ok>
+        {/* Ta story passe en tête : c'est l'action. Si une story est déjà en
+            ligne, le cercle l'ouvre et la pastille « + » en ajoute une. */}
         {onPublish && (
-          <div className="relative flex w-20 shrink-0 flex-col items-center gap-1.5">
+          <div className="story dn-story-me">
             <button
               type="button"
+              className="story"
               onClick={() => (mine && me ? onOpen(me) : onPublish())}
-              className="group flex w-20 flex-col items-center gap-1.5"
             >
-              <span
-                className={`relative flex size-13.5 items-center justify-center
-                  rounded-[var(--radius-pill)] p-[2px] transition-transform
-                  ${mine ? "" : "border-2 border-line-3 bg-surface"}`}
-              >
-                {mine && (
-                  <span
-                    aria-hidden
-                    className="absolute inset-0 rounded-[var(--radius-pill)] border-2"
-                    style={{ borderColor: "var(--story-ring-gradient)" }}
-                  />
+              <span className={`ring${mine ? "" : " me"}`}>
+                <Avatar
+                  handle={self?.pseudo}
+                  name={self?.prenom}
+                  color={self?.avatar_color}
+                  src={self?.avatar_url}
+                  px={59}
+                />
+                {mine ? null : (
+                  <span className="plus" aria-hidden="true">
+                    <Icon name="plus" size={13} />
+                  </span>
                 )}
-                {/* L'initiale est décorative : le nom est juste en dessous.
-                    Lue deux fois, elle s'entendrait « K vous ». */}
-                <span
-                  aria-hidden="true"
-                  className="flex size-full items-center justify-center overflow-hidden rounded-[var(--radius-pill)] bg-page"
-                >
-                  <Avatar
-                    name={mine?.author?.prenom ?? "moi"}
-                    color={mine?.author?.avatar_color ?? "av-lime"}
-                    src={mine?.author?.avatar_url}
-                    className="size-9.5 border-0 text-15"
-                  />
-                </span>
               </span>
-              {/* Pas de troncature ici : le libellé tient dans la largeur du
-                  cercle, et « Votre st… » ne dit plus ce qu'on peut faire. */}
-              <span className="label-micro w-full whitespace-nowrap text-center leading-tight text-chalk-2">
-                {mine ? "vous" : "Votre story"}
-              </span>
-              {mine && mine.items.length > 1 && (
-                <span className="label-micro flex w-full items-center justify-center text-chalk-4">
-                  {mine.items.length}
-                </span>
-              )}
+              <small>Ta story</small>
             </button>
-
-            {/* La pastille garde sa taille visuelle, mais la cible tactile
-                fait 44 px : sur un 320 px, 22 px se rate une fois sur
-                trois au pouce. Elle est centrée sur le coin bas-droit du
-                cercle, comme avant. */}
             {mine && (
               <button
                 type="button"
+                className="dn-story-add"
                 onClick={onPublish}
-                aria-label="Publier une nouvelle story"
-                title="Publier une nouvelle story"
-                className="absolute top-[25px] -right-[13px] flex size-11 items-center
-                  justify-center rounded-[var(--radius-pill)]"
+                aria-label="Ajouter une story"
               >
-                <span
-                  className="flex size-5.5 items-center justify-center rounded-[var(--radius-pill)]
-                    border-[1.5px] border-void bg-signal text-void
-                    transition-transform active:scale-95"
-                  style={{ boxShadow: "var(--shadow-sh-1)" }}
-                >
-                  <Icon name="plus" size={12} strokeWidth={2.6} />
+                <span className="plus" aria-hidden="true">
+                  <Icon name="plus" size={13} />
                 </span>
               </button>
             )}
           </div>
         )}
 
+        {onLive ? (
+          <button type="button" className="story" onClick={onLive}>
+            <span className="ring dn-story-live"><FxIcon name="live" size={28} /></span>
+            <small>Direct</small>
+          </button>
+        ) : null}
+
+        {lives.map((live) => (
+          <Link key={live.id} href={`/live/${live.id}`} className="story" aria-label={`${live.host?.prenom ?? "Quelqu'un"} est en direct : ${live.title}`}>
+            <span className="ring dn-story-on">
+              <Avatar handle={live.host?.pseudo} name={live.host?.prenom} color={live.host?.avatar_color} src={live.host?.avatar_url} px={59} />
+              <em aria-hidden="true">Direct</em>
+            </span>
+            <small>{live.host?.pseudo ?? "?"}</small>
+          </Link>
+        ))}
+
         {groups
           .filter((g) => !(onPublish && g.authorId === me))
           .map((g, i) => {
             const unseen = g.items.some((story) => !seenIds.has(story.id));
-            const storyLabel = `Story de ${g.author?.prenom ?? "quelqu'un"}`;
+            const n = g.items.length;
             return (
               <button
                 key={g.authorId}
                 type="button"
                 onClick={() => onOpen(g.authorId)}
-                aria-label={`${storyLabel}, ${unseen ? "statut non vu" : "statut déjà vu"}`}
-                className="dn-story group flex w-14 shrink-0 flex-col items-center gap-1.5"
+                aria-label={`Story de ${g.author?.prenom ?? "quelqu'un"}, ${n} statut${n > 1 ? "s" : ""}, ${unseen ? "statut non vu" : "statut déjà vu"}`}
+                className={`story${unseen ? "" : " seen"}`}
                 style={{ animationDelay: `${cascade(i, 40, 400)}ms` }}
               >
-                {/* Deux états, deux matières : l'anneau de marque pour ce
-                    qui n'a pas été vu, un filet discret pour le reste. Le
-                    dégradé ne clignote pas : c'est une information, pas un
-                    appel à l'action. */}
-                <span
-                  className={`ring${unseen ? "" : " seen"} relative flex size-12.5 items-center justify-center
-                    rounded-[var(--radius-pill)] p-[2px] transition-transform
-                    duration-(--d-fast) ease-(--ease-spring)
-                    ${
-                      unseen ? "" : "border-[1.5px] border-line-3"
-                    }`}
-                >
-                  {/* L'anneau est un calque **frère** de l'avatar, jamais
-                      son parent : un masque s'applique aussi aux enfants, et
-                      posé sur le conteneur il effaçait le visage au centre
-                      du cercle. */}
-                  {unseen && (
-                    <span
-                      aria-hidden
-                      className="absolute inset-0 rounded-[var(--radius-pill)] border-2"
-                      style={{ borderColor: "var(--story-ring-gradient)" }}
-                    />
-                  )}
-                  <span
-                    aria-hidden="true"
-                    className="flex size-full items-center justify-center rounded-[var(--radius-pill)] bg-page"
-                  >
-                    <Avatar
-                      name={g.author?.prenom}
-                      color={g.author?.avatar_color}
-                      src={g.author?.avatar_url}
-                      className="size-9.5 border-0 text-15"
-                    />
-                  </span>
+                <span className={`ring${unseen ? "" : " seen"}`}>
+                  <Avatar
+                    handle={g.author?.pseudo}
+                    name={g.author?.prenom}
+                    color={g.author?.avatar_color}
+                    src={g.author?.avatar_url}
+                    px={59}
+                  />
                 </span>
-
-                <span
-                  className={`label-micro w-full truncate text-center ${
-                    unseen ? "text-chalk-2" : "text-chalk-3"
-                  }`}
-                >
-                  {g.authorId === me ? "vous" : (g.author?.pseudo ?? "?")}
-                </span>
-
-                {/* Un compteur n'apparaît que s'il y a plusieurs statuts :
-                    « 1 » à côté de chaque nom serait du bruit. */}
-                {g.items.length > 1 && (
-                  <span className="label-micro flex w-full items-center justify-center text-chalk-4">
-                    {g.items.length}
-                  </span>
-                )}
-
-                {/* L'état se dit à voix haute sans remplacer le nom visible :
-                    un `aria-label` qui réécrit le contenu casse le lien entre
-                    ce qu'on lit et ce qu'on entend. */}
-                <span className="sr-only">
-                  {` — ${g.items.length} statut${g.items.length > 1 ? "s" : ""}, `}
-                  {unseen ? "non vu" : "déjà vu"}
-                </span>
+                <small>{g.author?.pseudo ?? "?"}</small>
               </button>
             );
           })}
       </div>
-    </div>
+    </section>
   );
 }
 
-/** Le lecteur vit dans son propre fichier : il porte les interactions. */
-export { StoryViewer } from "./StoryViewerLive";

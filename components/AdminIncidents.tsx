@@ -133,7 +133,7 @@ export function AdminIncidents() {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-display-m font-semibold">Déclarer un incident</h2>
           {rows !== null && (
-            <p className="font-mono text-12 text-chalk-4 tnum">
+            <p className="text-12 text-chalk-4 tnum">
               {openCount} en cours · {rows.length} au total
             </p>
           )}
@@ -141,7 +141,7 @@ export function AdminIncidents() {
 
         <div className="mt-4 grid gap-3">
           <label className="block">
-            <span className="font-mono text-12 text-chalk-4">Titre</span>
+            <span className="text-12 text-chalk-4">Titre</span>
             <input
               value={title}
               onChange={(event) => setTitle(event.target.value)}
@@ -153,7 +153,7 @@ export function AdminIncidents() {
           </label>
 
           <label className="block">
-            <span className="font-mono text-12 text-chalk-4">Détail (facultatif)</span>
+            <span className="text-12 text-chalk-4">Détail (facultatif)</span>
             <textarea
               value={body}
               onChange={(event) => setBody(event.target.value)}
@@ -166,7 +166,7 @@ export function AdminIncidents() {
           </label>
 
           <fieldset>
-            <legend className="font-mono text-12 text-chalk-4">Gravité</legend>
+            <legend className="text-12 text-chalk-4">Gravité</legend>
             <div className="mt-1.5 flex flex-wrap gap-2">
               {(["minor", "major", "critical"] as const).map((value) => (
                 <button
@@ -220,7 +220,7 @@ export function AdminIncidents() {
             {rows.map((row) => (
               <li key={row.id} className="py-3">
                 <div className="flex flex-wrap items-baseline gap-2">
-                  <span className="font-mono text-12 text-chalk-4">
+                  <span className="text-12 text-chalk-4">
                     {SEVERITY_LABEL[row.severity]} · {STATUS_LABEL[row.status]}
                   </span>
                   <span className="text-12 text-chalk-4">

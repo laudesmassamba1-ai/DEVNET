@@ -71,7 +71,7 @@ export function LinkPreviewCard({
           <Icon name="link" size={16} strokeWidth={1.8} className="text-chalk-3" />
         </span>
         <span className="min-w-0 flex-1 px-3 py-2.5">
-          <span className="block truncate font-mono text-12 text-chalk-4">
+          <span className="block truncate text-12 text-chalk-4">
             {siteLabel || "Lien partagé"}
           </span>
           <span className="mt-0.5 line-clamp-2 block text-14 font-medium leading-snug text-chalk">
@@ -129,7 +129,7 @@ export function LinkPreviewCard({
           </span>
         ) : null}
         <span className="mt-3 inline-flex items-center gap-1.5 rounded-(--radius-pill)
-          border border-line-3 px-3 py-1.5 font-mono text-12 font-bold text-chalk
+          border border-line-3 px-3 py-1.5 text-12 font-bold text-chalk
           transition-colors group-hover/link:border-signal group-hover/link:text-signal"
         >
           Lire l’article

@@ -162,27 +162,42 @@ async function main() {
   check("service worker : version de cache à jour", /devnet-pwa-v\d+/.test(sw));
 
   checkSource("scripts/pwa/generate-assets.mjs", [
-    'bg: "#EFEAE0"',
-    'ink: "#0B0B0B"',
-    'signal: "#B3120F"',
-    'stroke="#FFFFFF" stroke-width="6"',
-    'fill="#FFFFFF"',
-    'width="33"',
+    'bg: "#0D0E10"',
+    '"brand-mark.json"',
+    "MARK_MONO",
   ]);
+  const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
+  /* Un seul tracé pour l'application et ses icônes : le fichier produit doit
+     contenir celui que `components/Logo.tsx` dessine. */
+  const mark = JSON.parse(read("lib/brand-mark.json")) as { body: string; colors: Record<string, string> };
+  check("logo : l'application lit le tracé partagé", read("components/Logo.tsx").includes("@/lib/brand-mark.json"));
+  check(
+    "logo : les icônes servies portent le même tracé",
+    ["public/favicon.svg", "public/logo.svg", "public/icons/app-icon.svg", "public/icons/app-icon-maskable.svg"].every((file) =>
+      read(file).includes(mark.body) && read(file).includes(mark.colors.tile),
+    ),
+  );
+
+  /* Un jeton absent se peignait `fill="undefined"` : l'icône perdait son fond. */
+  check(
+    "icônes : aucune couleur indéfinie",
+    ["public/favicon.svg", "public/logo.svg", "public/icons/app-icon.svg", "public/icons/app-icon-maskable.svg"]
+      .every((file) => !readFileSync(file, "utf8").includes("undefined")),
+  );
 
   checkSource(PWA_OFFLINE_URL.replace(/^\//, "public/"), [
     'lang="fr"',
-    "Vous êtes hors ligne.",
+    "Tu es hors ligne.",
     "Réessayer",
     'href="/manifest.webmanifest"',
     "safe-area-inset-top",
-    "color-scheme: light",
-    "#EFEAE0",
-    "#B3120F",
+    "color-scheme: dark",
+    "#0D0E10",
+    "#FF7A45",
   ]);
 
   checkSource("app/layout.tsx", [
-    'statusBarStyle: "default"',
+    'statusBarStyle: "black"',
   ]);
 
   checkSource("lib/rest/client.ts", [
@@ -226,10 +241,6 @@ async function main() {
     "OFFLINE_CACHE_PURGED_EVENT",
     "dispatchEvent",
   ]);
-  checkSource("components/BottomNav.tsx", [
-    "prefetch={false}",
-    '"/aide"',
-  ]);
   checkSource("components/OfflineCachePanel.tsx", [
     "navigator.storage",
     "caches.keys",
@@ -255,14 +266,13 @@ async function main() {
   ]);
   checkSource("app/settings/page.tsx", ["PwaInstallSection"]);
   checkSource("components/settings/PwaInstallSection.tsx", ["Installer DevNet"]);
-  checkSource("app/globals.css", [
-    "height: calc(64px + env(safe-area-inset-top, 0px))",
-    "padding-top: max(7px, env(safe-area-inset-top, 0px))",
-    "padding-left: env(safe-area-inset-left, 0px)",
-    "padding-right: env(safe-area-inset-right, 0px)",
-    "min-height: 100svh",
+  checkSource("app/dn-site.css", [
+    "env(safe-area-inset-top, 0px)",
+    "env(safe-area-inset-left, 0px)",
+    "env(safe-area-inset-right, 0px)",
+    "env(safe-area-inset-bottom, 0px)",
     "orientation: landscape",
-    'html[data-keyboard-open="true"] .da-mobile',
+    'html[data-keyboard-open="true"] .dn .dock',
     "scroll-padding-bottom: 16px",
   ]);
 

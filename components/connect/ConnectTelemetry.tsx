@@ -128,8 +128,8 @@ export function ConnectTelemetry() {
                 <ul className="space-y-2">
                   {data.errors.map((item) => (
                     <li key={item.name} className="border-b border-line-1 pb-2 last:border-0">
-                      <p className="truncate font-mono text-12 text-chalk-2">{item.name}</p>
-                      <p className="font-mono text-11 text-chalk-4">
+                      <p className="truncate text-12 text-chalk-2">{item.name}</p>
+                      <p className="text-11 text-chalk-4">
                         {count(item.events)} fois · {count(item.sessions)} session(s)
                         {item.last_at ? ` · ${since(item.last_at)}` : ""}
                       </p>
@@ -143,8 +143,8 @@ export function ConnectTelemetry() {
               <ul className="space-y-2">
                 {data.screens.slice(0, 8).map((screen) => (
                   <li key={screen.name} className="flex items-baseline justify-between gap-2">
-                    <span className="truncate font-mono text-12 text-chalk-2">{screen.name}</span>
-                    <span className="shrink-0 font-mono text-12 text-chalk-4 tnum">{count(screen.sessions)}</span>
+                    <span className="truncate text-12 text-chalk-2">{screen.name}</span>
+                    <span className="shrink-0 text-12 text-chalk-4 tnum">{count(screen.sessions)}</span>
                   </li>
                 ))}
               </ul>
@@ -154,8 +154,8 @@ export function ConnectTelemetry() {
               <ul className="space-y-2">
                 {data.gestures.slice(0, 8).map((gesture) => (
                   <li key={gesture.name} className="flex items-baseline justify-between gap-2">
-                    <span className="truncate font-mono text-12 text-chalk-2">{gesture.name}</span>
-                    <span className="shrink-0 font-mono text-12 text-chalk-4 tnum">{count(gesture.sessions)}</span>
+                    <span className="truncate text-12 text-chalk-2">{gesture.name}</span>
+                    <span className="shrink-0 text-12 text-chalk-4 tnum">{count(gesture.sessions)}</span>
                   </li>
                 ))}
               </ul>
@@ -198,7 +198,7 @@ export function ConnectTelemetry() {
                 </select>
               </div>
 
-              <p className="mt-2 font-mono text-11 text-chalk-4">
+              <p className="mt-2 text-11 text-chalk-4">
                 {events.length} événement(s) affiché(s) · fenêtre {data.windowDays} j ·
                 lu {since(data.generatedAt)}
               </p>
@@ -233,7 +233,7 @@ export function ConnectTelemetry() {
                           </td>
                           <td className="px-2 py-1.5">
                             <span
-                              className={`rounded-full border px-1.5 py-0.5 font-mono text-11 ${
+                              className={`rounded-full border px-1.5 py-0.5 text-11 ${
                                 event.kind === "error"
                                   ? "border-danger/40 text-danger"
                                   : "border-line-3 text-chalk-3"

@@ -4,18 +4,16 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { AppShell } from "@/components/AppShell";
-import { ContextRail, RailRow, RailSection } from "@/components/ContextRail";
-import { Avatar, EmptyState, Loading, PrimaryButton } from "@/components/Avatar";
 import { CommentsPanel } from "@/components/CommentsPanel";
-import { Icon } from "@/components/Icon";
-import { Motion } from "@/components/Motion";
+import { Avatar } from "@/components/Avatar";
+import { FxIcon } from "@/components/flamme/FxIcon";
 import { PostCard } from "@/components/PostCard";
 import { PostOwnerTools } from "@/components/PostOwnerTools";
 import { useSession } from "@/hooks/useSession";
 import { usePostActions } from "@/hooks/usePostActions";
 import { focusOnMount } from "@/lib/focus-on-mount";
 import { cachedQuery, peekCachedQuery } from "@/lib/queryCache";
-import { fetchLikedPostIds } from "@/lib/social";
+import { movePostScore, usePostGestures } from "@/hooks/usePostGestures";
 import { postsByTag, searchPeople, searchPosts, searchTags } from "@/lib/search";
 import type { PostWithAuthor, UserLite } from "@/lib/types";
 
@@ -76,7 +74,6 @@ function SearchScreen() {
     return peekCachedQuery<{ tag: string; count: number }[]>("searchTags");
   });
   const [tagsError, setTagsError] = useState<string | null>(null);
-  const [likedIds, setLikedIds] = useState<string[]>([]);
   const [commentsFor, setCommentsFor] = useState<string | null>(null);
 
   /**
@@ -88,6 +85,12 @@ function SearchScreen() {
    * périmé sous la frappe courante.
    */
   const searchSeq = useRef(0);
+
+  const { propsFor } = usePostGestures({
+    me: profile?.id,
+    posts,
+    onScore: (id, delta) => setPosts((prev) => movePostScore(prev, id, delta)),
+  });
 
   const postActions = usePostActions({
     meId: profile?.id,
@@ -145,12 +148,9 @@ function SearchScreen() {
       setPosts(data);
       setPostsError(error);
       setPostsLoading(false);
-      if (!error && profile && data.length > 0) {
-        setLikedIds(await fetchLikedPostIds(profile.id, data.map((r) => r.id)));
-      }
     }
     // Les tags ne dépendent pas de la saisie : on les compte une fois.
-  }, [tab, term, tag, profile]);
+  }, [tab, term, tag]);
 
   useEffect(() => {
     void search();
@@ -215,280 +215,264 @@ function SearchScreen() {
       title="Recherche"
       path="~/recherche"
       rail={
-        <ContextRail ariaLabel="Aide à la recherche">
-          <RailSection
-            title="Ce que tu trouves ici"
-            onlyIf={query.trim().length > 0 || tag.length > 0}
-          >
-            <RailRow label="développeurs" value={people.length} hideWhenZero />
-            <RailRow label="publications" value={posts?.length ?? 0} hideWhenZero />
-          </RailSection>
-          <RailSection title="Écrire la requête">
-            {/* La recherche n'a qu'un seul champ : le rail explique la
-                syntaxe au lieu de dédoubler la saisie. */}
-            <p className="font-mono text-12 leading-relaxed text-chalk-4">
+        <div style={{ display: "grid", gap: 14 }}>
+          {(query.trim().length > 0 || tag.length > 0) && (
+            <div className="rcard">
+              <h3 className="disp">Ce que tu trouves ici</h3>
+              {people.length > 0 && (
+                <div className="rline">
+                  <span className="t2">développeurs</span>
+                  <b className="mono">{people.length}</b>
+                </div>
+              )}
+              {(posts?.length ?? 0) > 0 && (
+                <div className="rline">
+                  <span className="t2">publications</span>
+                  <b className="mono">{posts?.length ?? 0}</b>
+                </div>
+              )}
+            </div>
+          )}
+          <div className="rcard">
+            <h3 className="disp">Écrire la requête</h3>
+            <p className="t2" style={{ fontSize: 14, lineHeight: 1.5 }}>
               Un nom, un pseudo, ou un mot de la bio. Le dièse seul dans
-              l&apos;onglet Publications filtre sur le tag
-              {' '}
-              <span className="text-chalk-2">#{tag || "…"}</span>.
+              l&apos;onglet Publications filtre sur le tag{" "}
+              <b className="mono" style={{ color: "var(--ptx)" }}>
+                #{tag || "…"}
+              </b>
+              .
             </p>
-          </RailSection>
-        </ContextRail>
+            <ul style={{ display: "grid", gap: 8, marginTop: 12 }}>
+              {[
+                ["aminata", "un pseudo ou un prénom"],
+                ["#python", "toutes les publications d’un tag"],
+                ["from sklearn", "un extrait de code"],
+              ].map(([q, d]) => (
+                <li key={q} style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 8 }} className="meta">
+                  <code
+                    className="mono"
+                    style={{
+                      fontSize: 12,
+                      padding: "2px 7px",
+                      borderRadius: 999,
+                      background: "var(--raised)",
+                      color: "var(--tx)",
+                    }}
+                  >
+                    {q}
+                  </code>
+                  <span>{d}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       }
     >
-      <div className="px-(--gutter) pt-3">
-        {/* ── Champ de saisie ──
-            Le prompt `$` n'est pas décoratif : c'est le même langage que
-            le reste de l'application, et il rappelle qu'on tape une
-            requête. Le champ se vide d'un clic — un champ de recherche
-            qu'on ne peut pas vider oblige à tout effacer à la main,
-            lettre par lettre, entre deux essais. */}
-        <Motion role="none" delay={0}>
-          <div className="relative mb-3">              <span
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-signal"
-            >
-              $
-            </span>
-            <input
-              type="search"
-              value={tag && !query ? tag : query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                if (tag) clearTag();
+      <div data-tour="search-input">
+        <label className="search" style={{ marginTop: 4 }}>
+          <FxIcon name="search" size={20} />
+          <input
+            type="search"
+            value={tag && !query ? tag : query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              if (tag) clearTag();
+            }}
+            placeholder="pseudo, idée, #hashtag…"
+            aria-label="Rechercher"
+            ref={focusOnMount}
+          />
+          {(query || tag) && (
+            <button
+              type="button"
+              aria-label="Effacer"
+              onClick={() => {
+                setQuery("");
+                clearTag();
               }}
-              placeholder="pseudo, idée, #hashtag…"
-              aria-label="Rechercher"
-              data-tour="search-input"
-              ref={focusOnMount}
-              className="h-(--h-tap) w-full rounded-(--radius-input) border
-                border-line-3 bg-surface pr-10 pl-8 text-15 shadow-sh-1
-                transition-[transform,box-shadow] duration-(--d-base)
-                ease-(--ease-spring) placeholder:text-chalk-4
-                focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
-            />
-            {(query || tag) && (
-              <button
-                type="button"
-                aria-label="Effacer"
-                onClick={() => {
-                  setQuery("");
-                  clearTag();
-                }}
-                className="absolute top-1/2 right-1 flex size-11 -translate-y-1/2 items-center
-                  justify-center text-chalk-4 transition-colors hover:text-signal"
-              >
-                <Icon name="close" size={14} strokeWidth={2} />
-              </button>
-            )}
-          </div>
-        </Motion>
+              className="meta"
+              style={{ display: "inline-flex", padding: 6 }}
+            >
+              <FxIcon name="x" size={16} />
+            </button>
+          )}
+        </label>
+      </div>
 
-        {/* Le hashtag consulté, quand on est arrivé par un lien. */}
-        {tag && (
-          <Motion role="none">
-            <p className="mb-3 flex items-center gap-2 font-mono text-12 text-chalk-3">
-              <Icon name="hash" size={12} className="text-signal" />
-              publications étiquetées
-              <span className="text-signal">#{tag}</span>
-              <button
-                type="button"
-                onClick={clearTag}
-                className="ml-auto text-chalk-4 underline-sweep hover:text-chalk"
-              >
-                revenir à la recherche
-              </button>
-            </p>
-          </Motion>
-        )}
+      {tag && (
+        <p className="meta" style={{ display: "flex", alignItems: "center", gap: 8, padding: "0 16px 10px" }}>
+          <FxIcon name="hash" size={14} />
+          publications étiquetées
+          <b style={{ color: "var(--ptx)" }}>#{tag}</b>
+          <button
+            type="button"
+            onClick={clearTag}
+            style={{ marginLeft: "auto", color: "var(--tx3)", fontSize: 13 }}
+          >
+            revenir à la recherche
+          </button>
+        </p>
+      )}
 
-        {/* ── Onglets ──
-            Trois segments égaux. Le nombre de résultats suit l'onglet
-            actif, et il est annoncé : sans lui, un onglet qui ne rend
-            rien ne se distingue pas d'un onglet qui n'a pas été cherché. */}
-        <div
-          role="tablist"
-          aria-label="Type de résultat"
-          data-tour="search-tabs"
-          className="mb-3 flex gap-0 border-b border-line-2"
-        >
-          {TABS.map(([value, label, icon]) => (
+      <div
+        role="tablist"
+        aria-label="Type de résultat"
+        data-tour="search-tabs"
+        className="tags" data-overflow-ok
+        style={{ paddingTop: 2 }}
+      >
+        {TABS.map(([value, label]) => {
+          const on = tab === value;
+          return (
             <button
               key={value}
               role="tab"
               type="button"
-              aria-selected={tab === value}
+              aria-selected={on}
               onClick={() => {
-                // Un tag n'a de sens que dans « Publications » : le garder
-                // en changeant d'onglet laissait le champ afficher « #x »
-                // au-dessus d'une liste de personnes qui l'ignorait.
                 if (value !== "posts" && tag) clearTag();
                 setTab(value);
               }}
-              className={`-mb-0.5 flex min-h-(--h-tap) items-center gap-1.5 tab-underline px-3
-                font-mono text-12 font-bold
-                transition-colors duration-(--d-fast)
-                ${tab === value
-                  ? "text-signal"
-                  : "text-chalk-4 hover:text-chalk-2"}`}
+              className={`chip${on ? " on" : ""}`}
             >
-              <Icon name={icon} size={12} />
               {label}
-              {value === tab && resultCount > 0 && (
-                <span className="tnum text-chalk-3">{resultCount}</span>
+              {on && resultCount > 0 && (
+                <span className="mono" style={{ fontSize: 12, opacity: 0.8 }}>
+                  {resultCount}
+                </span>
               )}
             </button>
-          ))}
-        </div>
+          );
+        })}
+      </div>
 
-        {/* ── Personnes ── */}
-        {tab === "people" && peopleBusy && people.length === 0 && (
-          <Loading label="Recherche" />
-        )}
+      {tab === "people" && peopleBusy && people.length === 0 && (
+        <p role="status" className="meta" style={{ padding: "24px 16px" }}>Recherche…</p>
+      )}
 
-        {tab === "people" && !peopleBusy && peopleError && (
-          <SearchError message={peopleError} onRetry={retry} />
-        )}
+      {tab === "people" && !peopleBusy && peopleError && (
+        <SearchError message={peopleError} onRetry={retry} />
+      )}
 
-        {tab === "people" && !peopleBusy && !peopleError && term === "" && (
-          /* Un écran de recherche qui s'ouvre sur « tape quelque chose »
-             n'est pas un écran de recherche : c'est un champ vide. Ici la
-             page montre ce qu'elle sait déjà — les comptes actifs, les tags
-             de la semaine — et le visiteur clique au lieu de taper. Un état
-             vide doit rester une exception, pas l'écran d'entrée. */
-          <SearchDefaults
-            tags={tags ?? []}
-            onTag={openTag}
-          />
-        )}
+      {tab === "people" && !peopleBusy && !peopleError && term === "" && (
+        <SearchDefaults tags={tags ?? []} onTag={openTag} />
+      )}
 
-        {tab === "people" && !peopleBusy && !peopleError && term !== "" && people.length === 0 && (
-          <EmptyState
-            icon={<Icon name="groups" size={20} strokeWidth={1.5} />}
-            title="Personne ne correspond"
-            hint={`Aucun compte pour « ${term} ».`}
-          />
-        )}
+      {tab === "people" && !peopleBusy && !peopleError && term !== "" && people.length === 0 && (
+        <p className="meta" style={{ padding: "24px 16px" }}>
+          Personne ne correspond à « {term} ».
+        </p>
+      )}
 
-        {tab === "people" && !peopleError && people.map((u, i) => (
-          <Motion key={u.id} role="none" delay={Math.min(i * 40, 320)}>
-            <button
-              type="button"
-              onClick={() => router.push(`/u/${u.pseudo}`)}
-              className="mb-2 flex w-full items-center gap-3 border border-line-2 bg-surface
-                px-3.5 py-3 text-left shadow-sh-1 transition-colors
-                hover:border-signal"
-            >
-              <Avatar name={u.prenom} color={u.avatar_color} />
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5">
-                  <span className="truncate font-display text-15 font-bold text-chalk">
-                    {u.prenom}
-                  </span>
-                  {u.verified && (
-                    <span className="label-micro inline-flex items-center gap-1 text-signal">
-                      <Icon name="verified" size={11} />
-                      vérifié
-                    </span>
-                  )}
+      {tab === "people" && !peopleError && people.map((u) => (
+        <button
+          key={u.id}
+          type="button"
+          onClick={() => router.push(`/u/${u.pseudo}`)}
+          className="row"
+          style={{ border: 0, background: "none", cursor: "pointer" }}
+        >
+          <Avatar name={u.prenom} color={u.avatar_color} handle={u.pseudo} px={44} />
+          <span className="mid">
+            <span className="l1">
+              <b>{u.prenom}</b>
+              {u.verified && (
+                <span className="meta" style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--ptx)" }}>
+                  <FxIcon name="check" size={12} />
+                  vérifié
                 </span>
-                <span className="block truncate font-mono text-12 text-chalk-4">
+              )}
+            </span>
+            <span className="l2">
+              <span className="tx">
+                <span>
                   @{u.pseudo}
                   {u.filiere ? ` · ${u.filiere}` : ""}
                 </span>
               </span>
-              <Icon name="chevron-right" size={14} className="shrink-0 text-chalk-4" />
-            </button>
-          </Motion>
-        ))}
+            </span>
+          </span>
+          <FxIcon name="chev" size={16} />
+        </button>
+      ))}
 
-        {/* ── Publications ── */}
-        {tab === "posts" && postsBusy && posts.length === 0 && (
-          <Loading label="Recherche" />
-        )}
+      {tab === "posts" && postsBusy && posts.length === 0 && (
+        <p className="meta" style={{ padding: "24px 16px" }}>Recherche…</p>
+      )}
 
-        {tab === "posts" && !postsBusy && postsError && (
-          <SearchError message={postsError} onRetry={retry} />
-        )}
+      {tab === "posts" && !postsBusy && postsError && (
+        <SearchError message={postsError} onRetry={retry} />
+      )}
 
-        {tab === "posts" && !postsBusy && !postsError && term === "" && !tag && (
-          <SearchDefaults
-            tags={tags ?? []}
-            onTag={openTag}
-          />
-        )}
+      {tab === "posts" && !postsBusy && !postsError && term === "" && !tag && (
+        <SearchDefaults tags={tags ?? []} onTag={openTag} />
+      )}
 
-        {tab === "posts" && !postsBusy && !postsError && (term !== "" || tag) && posts.length === 0 && (
-          <EmptyState
-            icon={<Icon name="feed" size={20} strokeWidth={1.5} />}
-            title={tag ? `Rien pour #${tag}` : "Aucune publication"}
-            hint={tag
-              ? "Aucune publication ne porte encore ce hashtag."
-              : `Aucune publication ne contient « ${term} ».`}
-          />
-        )}
+      {tab === "posts" && !postsBusy && !postsError && (term !== "" || tag) && posts.length === 0 && (
+        <p role="status" className="meta" style={{ padding: "24px 16px" }}>
+          {tag
+            ? `Aucune publication ne porte encore #${tag}.`
+            : `Aucune publication ne contient « ${term} ».`}
+        </p>
+      )}
 
-        {tab === "posts" && !postsError && posts.map((p) => (
-            <PostCard
-              key={p.id}
-              post={p}
-              meId={profile?.id ?? null}
-              liked={likedIds.includes(p.id)}
-              onOpenComments={setCommentsFor}
-              onOpenProfile={(pseudo) => router.push(`/u/${pseudo}`)}
-              isMine={postActions.isMine(p)}
-              {...postActions.cardProps}
-            />
-          ))}
-
-        {/* ── Hashtags ──
-            C'est le seul onglet qui ait du contenu sans saisie : il
-            répond à « de quoi parle ce réseau ? », ce qu'aucun autre écran
-            ne montre. */}
-        {tab === "tags" && (
-          <>
-            {tagsError && <SearchError message={tagsError} onRetry={retry} />}
-
-            {!tagsError && tags === null && <Loading label="Comptage des tags" />}
-
-            {!tagsError && tags?.length === 0 && (
-              <EmptyState
-                icon={<Icon name="hash" size={20} strokeWidth={1.5} />}
-                title="Aucun hashtag pour l'instant"
-              />
-            )}
-
-            <div className="flex flex-wrap gap-2">
-              {tags?.map((t, i) => (
-                <Motion key={t.tag} role="none" delay={Math.min(i * 30, 300)}>
-                  <button
-                    type="button"
-                    onClick={() => openTag(t.tag)}
-                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-line-2 px-3 py-2 font-mono text-12
-                      text-chalk-2 transition-colors duration-(--d-fast)
-                      hover:border-signal hover:text-signal hover:shadow-(--shadow-sh-1)"
-                      style={{ background: "var(--color-surface)" }}
-                  >
-                    <Icon name="hash" size={11} className="text-signal" />
-                    {t.tag}
-                    <span className="tnum text-chalk-4">{t.count}</span>
-                  </button>
-                </Motion>
-              ))}
-            </div>
-          </>
-        )}
-
-        <PostOwnerTools actions={postActions} />
-
-        <CommentsPanel
-          postId={commentsFor}
-          open={commentsFor !== null}
-          onClose={() => setCommentsFor(null)}
-          me={profile?.id ?? null}
-          canModerate={posts?.find((p) => p.id === commentsFor)?.author_id === profile?.id}
+      {tab === "posts" && !postsError && posts.map((p) => (
+        <PostCard
+          key={p.id}
+          post={p}
+          meId={profile?.id ?? null}
+          {...propsFor(p.id)}
+          onOpenComments={setCommentsFor}
+          onOpenProfile={(pseudo) => router.push(`/u/${pseudo}`)}
+          isMine={postActions.isMine(p)}
+          {...postActions.cardProps}
         />
-      </div>
+      ))}
+
+      {tab === "tags" && (
+        <>
+          {tagsError && <SearchError message={tagsError} onRetry={retry} />}
+
+          {!tagsError && tags === null && (
+            <p className="meta" style={{ padding: "24px 16px" }}>Comptage des tags…</p>
+          )}
+
+          {!tagsError && tags?.length === 0 && (
+            <p className="meta" style={{ padding: "24px 16px" }}>
+              Aucun hashtag pour l&apos;instant.
+            </p>
+          )}
+
+          <div className="chips" style={{ padding: "4px 16px 16px" }}>
+            {tags?.map((t) => (
+              <button
+                key={t.tag}
+                type="button"
+                onClick={() => openTag(t.tag)}
+                className="chip"
+              >
+                <FxIcon name="hash" size={13} />
+                {t.tag}
+                <span className="mono" style={{ fontSize: 12, color: "var(--tx3)" }}>
+                  {t.count}
+                </span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      <PostOwnerTools actions={postActions} />
+
+      <CommentsPanel
+        postId={commentsFor}
+        open={commentsFor !== null}
+        onClose={() => setCommentsFor(null)}
+        me={profile?.id ?? null}
+        canModerate={posts?.find((p) => p.id === commentsFor)?.author_id === profile?.id}
+      />
     </AppShell>
   );
 }
@@ -517,65 +501,44 @@ function SearchDefaults({
   const top = tags.slice(0, 8);
 
   return (
-    <div className="py-4">
-      <section>
-        <h2 className="label-micro mb-2 text-chalk-3">Tags actifs</h2>
-        {top.length === 0 ? (
-          <p className="font-mono text-12 text-chalk-4">
-            Aucun tag publié cette semaine.
-          </p>
-        ) : (
-          <ul className="flex flex-wrap gap-1.5">
-            {top.map((t) => (
-              <li key={t.tag}>
-                <button
-                  type="button"
-                  onClick={() => onTag(t.tag)}
-                  className="inline-flex min-h-(--h-tap) items-center gap-1.5
-                    rounded-(--radius-chip) border border-line-3 bg-surface-2
-                    px-2.5 font-mono text-12 text-chalk-2 transition-colors
-                    duration-(--d-fast) hover:border-signal hover:text-signal"
-                >
-                  #{t.tag}
-                  <span className="tnum text-chalk-4">{t.count}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="mt-6 border-t border-line-2 pt-4">
-        <h2 className="label-micro mb-2 text-chalk-3">
-          Comment écrire la requête
-        </h2>
-        <ul className="grid gap-1.5 font-mono text-12 text-chalk-3">
-          {[
-            ["aminata", "un pseudo ou un prénom"],
-            ["#python", "toutes les publications d’un tag"],
-            ["from sklearn", "un extrait de code"],
-          ].map(([q, d]) => (
-            <li key={q} className="flex flex-wrap items-baseline gap-2">
-              <code className="rounded-(--radius-chip) border border-line-3 bg-surface px-1.5 text-chalk">
-                {q}
-              </code>
-              <span>{d}</span>
-            </li>
+    <div style={{ padding: "8px 0 16px" }}>
+      <div className="sec-t" style={{ paddingTop: 10 }}>
+        <h2 className="disp" style={{ fontSize: 17 }}>Tags actifs</h2>
+      </div>
+      {top.length === 0 ? (
+        <p className="meta" style={{ padding: "0 16px" }}>
+          Aucun tag publié cette semaine.
+        </p>
+      ) : (
+        <div className="chips" style={{ padding: "0 16px" }}>
+          {top.map((t) => (
+            <button
+              key={t.tag}
+              type="button"
+              className="chip"
+              onClick={() => onTag(t.tag)}
+            >
+              #{t.tag}
+              <span className="mono" style={{ fontSize: 12, color: "var(--tx3)" }}>
+                {t.count}
+              </span>
+            </button>
           ))}
-        </ul>
-      </section>
+        </div>
+      )}
     </div>
   );
 }
 
 function SearchError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <EmptyState
-      icon={<Icon name="flag" size={20} strokeWidth={1.5} className="text-danger" />}
-      title="Recherche impossible"
-      hint={message}
-      action={<PrimaryButton onClick={onRetry}>Réessayer</PrimaryButton>}
-    />
+    <div className="rcard" style={{ margin: "16px", display: "grid", gap: 10 }}>
+      <h3 className="disp">Recherche impossible</h3>
+      <p className="meta">{message}</p>
+      <button type="button" className="btn out" onClick={onRetry} style={{ justifySelf: "start" }}>
+        Réessayer
+      </button>
+    </div>
   );
 }
 

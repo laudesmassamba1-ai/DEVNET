@@ -203,7 +203,7 @@ export function AdminOverview() {
     <section className="border-b border-line-2" aria-labelledby="admin-overview-title">
       <div className="flex flex-wrap items-end justify-between gap-3 px-(--gutter) py-5">
         <div>
-          <p className="font-mono text-12 text-chalk-4">TABLEAU DE BORD</p>
+          <p className="text-12 text-chalk-4">TABLEAU DE BORD</p>
           <h2
             id="admin-overview-title"
             className="mt-1 font-display text-20 font-semibold tracking-[-0.03em] text-chalk"
@@ -248,7 +248,7 @@ export function AdminOverview() {
               <h3 className="font-display text-15 font-semibold text-chalk">
                 Publications par semaine
               </h3>
-              <span className="font-mono text-12 text-chalk-4">
+              <span className="text-12 text-chalk-4">
                 8 semaines · vérifié {overview.checkedAt.toLocaleTimeString("fr-FR", {
                   hour: "2-digit",
                   minute: "2-digit",

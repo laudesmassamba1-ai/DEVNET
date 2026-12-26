@@ -87,7 +87,7 @@ export function ProjectRatingPanel({
       stars,
     });
     if (res.reason === "deja") {
-      toast("Vous avez déjà noté ce projet.");
+      toast("Tu as déjà noté ce projet.");
     } else if (res.reason === "erreur") {
       toast("La note n'a pas pu être enregistrée.");
     } else if (res.reason === "invalide") {
@@ -140,7 +140,7 @@ export function ProjectRatingPanel({
                   className={`mo-press flex size-(--h-tap) items-center justify-center rounded-(--radius-chip) transition-colors
                     ${myVote !== null && n <= (myVote ?? 0) ? "text-signal" : "text-chalk-4 hover:text-chalk-2"}`
                   }
-                  title={myVote === n ? `Votre note : ${n}` : `Noter ${n}/5`}
+                  title={myVote === n ? `Ta note : ${n}` : `Noter ${n}/5`}
                 >
                   <Icon name="star" size={14} strokeWidth={myVote === n ? 2.2 : 1.6} />
                 </button>
@@ -154,10 +154,10 @@ export function ProjectRatingPanel({
           onClick={() => void doFork()}
           disabled={forking || !me}
           className="mo-press ml-auto inline-flex items-center gap-1.5 rounded-(--radius-chip)
-            border border-signal bg-signal/10 px-3 py-2 font-mono text-12 font-bold
+            border border-signal bg-signal/10 px-3 py-2 text-12 font-bold
             text-signal transition-colors
             disabled:opacity-40"
-          title={isOwner ? "Forker votre propre projet" : `Forker ${project.name} (branche ${branch})`}
+          title={isOwner ? "Forker ton propre projet" : `Forker ${project.name} (branche ${branch})`}
         >
           {forking ? (
             <span className="flex items-center gap-2">

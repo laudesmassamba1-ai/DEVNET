@@ -1,14 +1,12 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
-import { ThemePicker } from "@/components/ThemePicker";
-import type { ThemeId } from "@/lib/themes";
+import type { Mode } from "@/lib/apparence";
 import type { FeedDensity, MotionLevel } from "@/lib/ui-preferences";
 
 type Props = {
-  theme: ThemeId;
-  onTheme: (value: ThemeId) => void;
-  themeMessage: string;
+  mode: Mode;
+  onMode: (value: Mode) => void;
   feedDensity: FeedDensity;
   onDensity: (value: FeedDensity) => void;
   motionLevel: MotionLevel;
@@ -17,11 +15,10 @@ type Props = {
   motionError: string;
 };
 
-/** Thème et rythme de lecture : deux réglages d'appareil, isolés de la page. */
+/** Apparence et rythme de lecture : deux réglages d'appareil, isolés de la page. */
 export function AppearanceSettings({
-  theme,
-  onTheme,
-  themeMessage,
+  mode,
+  onMode,
   feedDensity,
   onDensity,
   motionLevel,
@@ -34,24 +31,33 @@ export function AppearanceSettings({
           <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
               <Icon name="sun" size={18} strokeWidth={2} />
-              Thème de l’app
+              Apparence
             </h2>
             <p className="mt-2 text-13 leading-relaxed text-chalk-3">
-              Deux habillages, une seule application : la charte papier et le
-              classique orange sur noir. Mêmes écrans, mêmes fonctions — la
-              fenêtre de prévisualisation montre le fil dans chaque thème, et
-              ta sélection s’applique aussitôt.
+              Le noir fait ressortir les couleurs. Le clair se lit mieux en
+              plein soleil. Le choix reste sur cet appareil.
             </p>
-            {themeMessage ? (
-              <p role="status" className="mt-3 text-12 text-ok">
-                {themeMessage}
-              </p>
-            ) : null}
-            <ThemePicker value={theme} onChange={onTheme} className="mt-4" />
-            <p className="mt-3 text-12 text-chalk-4">
-              Le thème est enregistré sur cet appareil : chaque appareil garde
-              son réglage.
-            </p>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              {([
+                ["sombre", "Noir"],
+                ["clair", "Clair"],
+              ] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={mode === value}
+                  onClick={() => onMode(value)}
+                  className="mode-card"
+                  data-swatch={value}
+                >
+                  <span className="mode-card__art" aria-hidden="true">
+                    <i /><i /><i />
+                    <b />
+                  </span>
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
           </section>
 
           <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">

@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { api, usingDemoData } from "@/lib/api/client";
-import { Logo } from "@/components/Logo";
+import { AuthMasthead } from "@/components/AuthMasthead";
 
 const inputCls =
   "h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 text-15 " +
   "shadow-sh-1 transition-[transform,box-shadow] placeholder:text-chalk-4 " +
-  "focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]";
+  "";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -44,19 +44,11 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main className=" relative flex min-h-dvh flex-col items-center justify-start overflow-hidden px-6 pt-14 pb-10">
-      <div className="relative z-1 w-full max-w-[400px]">
-        <div className="mb-5 text-center">
-          <Logo size={54} className="mx-auto rounded-(--radius-card) border border-line-3" />
-        </div>
-
-        <h1 className="text-center font-display text-2xl font-bold tracking-tight text-chalk">
-          Mot de passe oublié
-        </h1>
-        <p className="mt-2 text-center text-sm leading-relaxed text-chalk-2">
-          Indique l’adresse de ton compte. Si elle existe, un lien pour choisir un
-          nouveau mot de passe t’est envoyé.
-        </p>
+    <AuthMasthead
+      title={["Mot de passe", "oublié ?"]}
+      lede="Indique l’adresse de ton compte. Si elle existe, un lien pour choisir un nouveau mot de passe t’est envoyé."
+      aside={null}
+    >
 
         {sent ? (
           <div className="mt-7 rounded-(--radius-card) border border-ok/50 bg-surface p-5 text-center">
@@ -108,7 +100,6 @@ export default function ForgotPasswordPage() {
             </p>
           </form>
         )}
-      </div>
-    </main>
+    </AuthMasthead>
   );
 }

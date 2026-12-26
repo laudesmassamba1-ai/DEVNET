@@ -155,7 +155,7 @@ export function ApiTokens() {
       </div>
 
       <fieldset className="mt-4">
-        <legend className="font-mono text-xs text-chalk-4">
+        <legend className="text-xs text-chalk-4">
           Portées
         </legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -244,7 +244,7 @@ export function ApiTokens() {
       {error ? <p role="alert" className="mt-3 text-sm text-danger">{error}</p> : null}
 
       <div className="mt-5">
-        <h3 className="font-mono text-xs text-chalk-4">
+        <h3 className="text-xs text-chalk-4">
           Jetons actifs
         </h3>
         {tokens === null ? (
@@ -257,7 +257,7 @@ export function ApiTokens() {
               <li key={token.id} className="flex flex-wrap items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-chalk">{token.name}</p>
-                  <p className="mt-0.5 font-mono text-xs text-chalk-4">
+                  <p className="mt-0.5 text-xs text-chalk-4">
                     {token.prefix}… · créé le {readableDate(token.created_at)} · utilisé{" "}
                     {readableDate(token.last_used_at)}
                   </p>

@@ -53,11 +53,11 @@ const KIND_TINT: Record<NotificationKindKey, { bg: string; fg: string }> = {
   challenge: { bg: "var(--asoft)", fg: "var(--atx)" },
   like: { bg: "var(--p)", fg: "var(--onp)" },
   follow: { bg: "var(--p)", fg: "var(--onp)" },
-  mention: { bg: "var(--a)", fg: "#1F1400" },
-  comment: { bg: "var(--a)", fg: "#1F1400" },
-  message: { bg: "var(--a)", fg: "#1F1400" },
-  moderation: { bg: "var(--c)", fg: "#fff" },
-  appeal: { bg: "var(--c)", fg: "#fff" },
+  mention: { bg: "var(--a)", fg: "var(--av-3-fg)" },
+  comment: { bg: "var(--a)", fg: "var(--av-3-fg)" },
+  message: { bg: "var(--a)", fg: "var(--av-3-fg)" },
+  moderation: { bg: "var(--c)", fg: "var(--av-3-fg)" },
+  appeal: { bg: "var(--c)", fg: "var(--av-3-fg)" },
 };
 
 /**
@@ -243,10 +243,11 @@ export default function NotificationsPage() {
             <button
               type="button"
               onClick={readAll}
-              className="btn soft"
-              style={{ height: 36, padding: "0 14px", fontSize: 13 }}
+              className="ib"
+              aria-label="Tout marquer comme lu"
+              title="Tout marquer comme lu"
             >
-              Tout lire
+              <FxIcon name="checks" size={22} />
             </button>
           )}
           {!emptyAll && (
@@ -254,11 +255,12 @@ export default function NotificationsPage() {
               type="button"
               onClick={() => (confirmClear ? void clear() : setConfirmClear(true))}
               onBlur={() => setConfirmClear(false)}
-              className="btn soft"
-              style={{ height: 36, padding: "0 14px", fontSize: 13 }}
+              className={confirmClear ? "btn pri" : "ib"}
+              style={confirmClear ? { height: 36, padding: "0 14px", fontSize: 13.5 } : undefined}
+              title={confirmClear ? undefined : "Vider le centre"}
               aria-label={confirmClear ? "Confirmer : vider le centre de notifications" : "Vider le centre de notifications"}
             >
-              {confirmClear ? "Confirmer" : "Vider"}
+              {confirmClear ? "Tout effacer" : <FxIcon name="trash" size={21} />}
             </button>
           )}
         </div>
@@ -329,7 +331,7 @@ export default function NotificationsPage() {
               className={`nt${unreadGroup ? " unread" : ""}`}
               style={
                 isLeaving
-                  ? { opacity: 0.35, transform: "translateX(8px)", transition: "opacity .2s, transform .2s" }
+                  ? { opacity: 0.35, transform: "translateX(8px)", transition: "opacity var(--d-fast), transform var(--d-fast)" }
                   : undefined
               }
             >
@@ -341,7 +343,7 @@ export default function NotificationsPage() {
                 {group.kind === "challenge" ? (
                   <span
                     className="av"
-                    style={{ "--s": "44px", "--bgc": "var(--psoft)", "--fgc": "var(--ptx)" } as CSSProperties}
+                    style={{ "--s": "44px", "--bgc": "var(--av-3)", "--fgc": "var(--av-3-fg)" } as CSSProperties}
                     aria-hidden="true"
                   >
                     <FxIcon name="zap" size={20} />

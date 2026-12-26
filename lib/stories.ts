@@ -1,4 +1,4 @@
-import { api } from "@/lib/api/client";
+import { api, usingDemoData } from "@/lib/api/client";
 import { isDemoMode } from "@/lib/backend";
 import { uploadMedia } from "@/lib/media";
 import type { StoryAudience, StoryWithAuthor } from "@/lib/types";
@@ -286,6 +286,7 @@ async function insertDemoStory(
 export async function fetchStoryViewers(
   storyId: string,
 ): Promise<StoryViewerEntry[] | null> {
+  if (usingDemoData()) return (await import("@/lib/demo/stories")).demoViewers(storyId);
   try {
     const response = await fetch(`/api/stories/${encodeURIComponent(storyId)}/viewers`, {
       cache: "no-store",
@@ -346,6 +347,10 @@ async function failure(response: Response): Promise<string> {
 export async function fetchStoryFeed(
   cursor?: { createdAt: string; id: string } | null,
 ): Promise<StoryFeedResponse | null> {
+  if (usingDemoData()) {
+    const { demoFeed } = await import("@/lib/demo/stories");
+    return { stories: await demoFeed((await fetchLiveStories()) ?? []), catalog: [], nextCursor: null };
+  }
   try {
     const query = cursor
       ? `?before=${encodeURIComponent(cursor.createdAt)}&beforeId=${encodeURIComponent(cursor.id)}`
@@ -381,9 +386,10 @@ async function postStory<T>(payload: Record<string, unknown>): Promise<StoryActi
 }
 
 /** Aime ou retire le like. Le compteur n'est renseigné que pour l'auteur. */
-export function toggleStoryLike(
+export async function toggleStoryLike(
   storyId: string,
 ): Promise<StoryActionResult<{ liked: boolean; likes: number }>> {
+  if (usingDemoData()) return { ok: true, ...(await (await import("@/lib/demo/stories")).demoLike(storyId)) };
   return postStory<{ liked: boolean; likes: number }>({ action: "like", storyId });
 }
 
@@ -432,8 +438,9 @@ export function rememberSeenStory(storyId: string): void {
 }
 
 /** Marque la story comme vue — silencieux : une vue n'est pas une action. */
-export async function markStorySeen(storyId: string): Promise<void> {
+export async function markStorySeen(storyId: string, authorId: string | null = null): Promise<void> {
   rememberSeenStory(storyId);
+  if (usingDemoData()) return (await import("@/lib/demo/stories")).demoView(storyId, authorId);
   await postStory<Record<string, never>>({ action: "view", storyId }).catch(() => undefined);
 }
 
@@ -443,28 +450,46 @@ export async function markStorySeen(storyId: string): Promise<void> {
  * Elle arrive dans la conversation privée : la route écrit le message et
  * rend l'identifiant du fil, pour qu'un futur écran puisse l'ouvrir.
  */
-export function replyToStory(
-  storyId: string,
+export async function replyToStory(
+  story: { id: string; author_id: string },
+  me: { id: string; prenom: string },
   body: string,
-): Promise<StoryActionResult<{ id: string; conversationId: string; messageId: string }>> {
+): Promise<StoryActionResult<object>> {
   const clean = body.trim();
-  if (!clean) return Promise.resolve({ ok: false, error: "réponse vide" });
+  if (!clean) return { ok: false, error: "réponse vide" };
   if (clean.length > STORY_REPLY_MAX) {
-    return Promise.resolve({ ok: false, error: `${STORY_REPLY_MAX} caractères maximum` });
+    return { ok: false, error: `${STORY_REPLY_MAX} caractères maximum` };
   }
-  return postStory<{ id: string; conversationId: string; messageId: string }>({
-    action: "reply",
-    storyId,
-    body: clean,
-  });
+  if (usingDemoData()) {
+    const { error } = await (await import("@/lib/demo/stories")).demoReply(me, story, { text: clean });
+    return error ? { ok: false, error } : { ok: true };
+  }
+  return postStory<object>({ action: "reply", storyId: story.id, body: clean });
+}
+
+/** Répond par un sticker : il arrive dans la conversation, relié au statut. */
+export async function sendStickerToStory(
+  story: { id: string; author_id: string },
+  me: { id: string; prenom: string },
+  stickerId: string,
+): Promise<StoryActionResult<object>> {
+  if (usingDemoData()) {
+    const { error } = await (await import("@/lib/demo/stories")).demoReply(me, story, { stickerId });
+    return error ? { ok: false, error } : { ok: true };
+  }
+  return postStory<object>({ action: "reply", storyId: story.id, body: "", stickerId });
 }
 
 /** Déplace, tourne et redimensionne un sticker posé — par son auteur seul. */
-export function moveStorySticker(
+export async function moveStorySticker(
   storyId: string,
   placedId: string,
   input: Omit<PlaceStickerInput, "stickerId">,
 ): Promise<StoryActionResult<{ sticker: PlacedSticker }>> {
+  if (usingDemoData()) {
+    const sticker = await (await import("@/lib/demo/stories")).demoMove(storyId, placedId, input);
+    return sticker ? { ok: true, sticker } : { ok: false, error: "sticker introuvable" };
+  }
   return postStory<{ sticker: PlacedSticker }>({
     action: "move-sticker",
     storyId,
@@ -474,17 +499,25 @@ export function moveStorySticker(
 }
 
 /** Retire un sticker posé. La story reste. */
-export function removeStorySticker(
+export async function removeStorySticker(
   storyId: string,
   placedId: string,
-): Promise<StoryActionResult<Record<string, never>>> {
-  return postStory<Record<string, never>>({ action: "remove-sticker", storyId, placedId });
+): Promise<StoryActionResult<object>> {
+  if (usingDemoData()) {
+    await (await import("@/lib/demo/stories")).demoRemove(storyId, placedId);
+    return { ok: true };
+  }
+  return postStory<object>({ action: "remove-sticker", storyId, placedId });
 }
 
 /** Pose un sticker aux coordonnées normalisées (0–1). */
-export function placeStorySticker(
+export async function placeStorySticker(
   storyId: string,
   input: PlaceStickerInput,
 ): Promise<StoryActionResult<{ sticker: PlacedSticker }>> {
+  if (usingDemoData()) {
+    const sticker = await (await import("@/lib/demo/stories")).demoPlace(storyId, input);
+    return sticker ? { ok: true, sticker } : { ok: false, error: "sticker introuvable" };
+  }
   return postStory<{ sticker: PlacedSticker }>({ action: "sticker", storyId, ...input });
 }

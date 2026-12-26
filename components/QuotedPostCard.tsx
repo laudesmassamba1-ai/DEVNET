@@ -40,12 +40,12 @@ export function QuotedPostCard({ post }: { post: QuotedPost }) {
           <p className="truncate text-13 font-semibold text-chalk">
             {name}
             {pseudo ? (
-              <span className="ml-1.5 font-mono text-11 font-normal text-chalk-4">
+              <span className="ml-1.5 text-11 font-normal text-chalk-4">
                 @{pseudo}
               </span>
             ) : null}
           </p>
-          <p className="font-mono text-11 text-chalk-4">
+          <p className="text-11 text-chalk-4">
             {timeAgo(post.created_at)}
           </p>
         </div>
@@ -68,7 +68,7 @@ export function QuotedPostCard({ post }: { post: QuotedPost }) {
       ) : null}
 
       {post.link_url ? (
-        <span className="mt-2 flex items-center gap-1.5 font-mono text-11 text-chalk-4">
+        <span className="mt-2 flex items-center gap-1.5 text-11 text-chalk-4">
           <Icon name="link" size={9} strokeWidth={2} />
           <span className="truncate">
             {post.link_site || domainOf(post.link_url)}

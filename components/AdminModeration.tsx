@@ -206,27 +206,27 @@ export function AdminModeration() {
               {data.flags.map((flag) => (
                 <li key={flag.id} className="py-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="font-mono text-12 text-chalk-4">
+                    <span className="text-12 text-chalk-4">
                       {flag.target_type} · {flag.source}
                     </span>
                     <span
-                      className={`border-l-2 pl-2 font-mono text-12 font-semibold ${TONE[flag.severity]}`}
+                      className={`border-l-2 pl-2 text-12 font-semibold ${TONE[flag.severity]}`}
                     >
                       {flag.severity}
                     </span>
                   </div>
                   <p className="mt-1 text-13 text-chalk-2">{flag.reason}</p>
                   {Array.isArray(flag.details?.terms) && flag.details.terms.length > 0 && (
-                    <p className="mt-1 font-mono text-12 text-chalk-4">
+                    <p className="mt-1 text-12 text-chalk-4">
                       termes : {(flag.details.terms as string[]).join(", ")}
                     </p>
                   )}
                   {typeof flag.details?.phash === "string" && flag.details.phash.length > 0 && (
-                    <p className="mt-1 font-mono text-12 text-chalk-4">
+                    <p className="mt-1 text-12 text-chalk-4">
                       empreinte : {flag.details.phash.slice(0, 16)}…
                     </p>
                   )}
-                  <p className="mt-1 font-mono text-12 text-chalk-4">
+                  <p className="mt-1 text-12 text-chalk-4">
                     {new Date(flag.created_at).toLocaleString("fr-FR")} · cible{" "}
                     {flag.target_id.slice(0, 12)}…
                   </p>
@@ -277,7 +277,7 @@ export function AdminModeration() {
                           )
                         }
                         className="min-h-11 rounded-md border border-line-3
-                          px-3 font-mono text-12 text-chalk-2 disabled:opacity-40"
+                          px-3 text-12 text-chalk-2 disabled:opacity-40"
                       >
                         bloquer l&apos;image
                       </button>
@@ -325,7 +325,7 @@ export function AdminModeration() {
               />
             </label>
             <label className="min-w-40 flex-1">
-              <span className="font-mono text-12 text-chalk-4">motif</span>
+              <span className="text-12 text-chalk-4">motif</span>
               <input
                 name="reason"
                 maxLength={200}
@@ -349,7 +349,7 @@ export function AdminModeration() {
               {data.blocked.map((item) => (
                 <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                   <div className="min-w-0">
-                    <p className="font-mono text-12 text-chalk-2">{item.phash}</p>
+                    <p className="text-12 text-chalk-2">{item.phash}</p>
                     <p className="text-13 text-chalk-4">{item.reason || "sans motif"}</p>
                   </div>
                   <button
@@ -363,7 +363,7 @@ export function AdminModeration() {
                       )
                     }
                     className="min-h-11 rounded-md border border-line-3
-                      px-3 font-mono text-12 text-chalk-3 disabled:opacity-40"
+                      px-3 text-12 text-chalk-3 disabled:opacity-40"
                   >
                     retirer
                   </button>
@@ -405,7 +405,7 @@ export function AdminModeration() {
             }}
           >
             <label className="min-w-40 flex-1">
-              <span className="font-mono text-12 text-chalk-4">domaine</span>
+              <span className="text-12 text-chalk-4">domaine</span>
               <input
                 name="domain"
                 placeholder="exemple.test"
@@ -413,7 +413,7 @@ export function AdminModeration() {
               />
             </label>
             <label>
-              <span className="font-mono text-12 text-chalk-4">catégorie</span>
+              <span className="text-12 text-chalk-4">catégorie</span>
               <select
                 name="category"
                 className="mt-1 min-h-11 rounded-md border border-line-3 bg-surface px-2 text-13 text-chalk"
@@ -425,7 +425,7 @@ export function AdminModeration() {
               </select>
             </label>
             <label className="min-w-40 flex-1">
-              <span className="font-mono text-12 text-chalk-4">motif</span>
+              <span className="text-12 text-chalk-4">motif</span>
               <input
                 name="reason"
                 maxLength={200}
@@ -447,7 +447,7 @@ export function AdminModeration() {
               {data.domains.map((item) => (
                 <li key={item.domain} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                   <div className="min-w-0">
-                    <p className="font-mono text-12 text-chalk-2">{item.domain}</p>
+                    <p className="text-12 text-chalk-2">{item.domain}</p>
                     <p className="text-13 text-chalk-4">
                       {item.category} · {item.reason || "sans motif"}
                     </p>
@@ -462,7 +462,7 @@ export function AdminModeration() {
                         "Domaine retiré",
                       )
                     }
-                    className="min-h-11 rounded-md border border-line-3 px-3 font-mono text-12 text-chalk-3 disabled:opacity-40"
+                    className="min-h-11 rounded-md border border-line-3 px-3 text-12 text-chalk-3 disabled:opacity-40"
                   >
                     retirer
                   </button>
@@ -497,7 +497,7 @@ export function AdminModeration() {
             }}
           >
             <label className="min-w-40 flex-1">
-              <span className="font-mono text-12 text-chalk-4">terme</span>
+              <span className="text-12 text-chalk-4">terme</span>
               <input
                 value={term}
                 onChange={(event) => setTerm(event.target.value)}
@@ -507,7 +507,7 @@ export function AdminModeration() {
               />
             </label>
             <label>
-              <span className="font-mono text-12 text-chalk-4">catégorie</span>
+              <span className="text-12 text-chalk-4">catégorie</span>
               <select
                 value={category}
                 onChange={(event) => setCategory(event.target.value)}
@@ -522,7 +522,7 @@ export function AdminModeration() {
               </select>
             </label>
             <label>
-              <span className="font-mono text-12 text-chalk-4">gravité</span>
+              <span className="text-12 text-chalk-4">gravité</span>
               <select
                 value={severity}
                 onChange={(event) => setSeverity(event.target.value as Severity)}
@@ -555,7 +555,7 @@ export function AdminModeration() {
                       {item.term}
                       {!item.active && <span className="ml-2 text-12 text-chalk-4">inactif</span>}
                     </p>
-                    <p className="font-mono text-12 text-chalk-4">
+                    <p className="text-12 text-chalk-4">
                       {item.category} · {item.severity}
                     </p>
                   </div>
@@ -571,7 +571,7 @@ export function AdminModeration() {
                         )
                       }
                       className="min-h-11 rounded-md border border-line-3
-                        px-3 font-mono text-12 text-chalk-3 disabled:opacity-40"
+                        px-3 text-12 text-chalk-3 disabled:opacity-40"
                     >
                       désactiver
                     </button>

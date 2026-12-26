@@ -144,7 +144,7 @@ export function HeatmapInstrument({
         <h3 id="releve-titre" className="label-micro text-chalk-3">
           Relevé de présence
         </h3>
-        <p className="tnum font-mono text-12r text-chalk-2">
+        <p className="tnum text-12r text-chalk-2">
           {hovered ? (
             <>
               <span className="text-chalk">
@@ -232,7 +232,7 @@ export function HeatmapInstrument({
         {LEVEL_CLASS.map((cls, i) => (
           <span key={i} className={`block size-2.5 border ${cls}`} aria-hidden="true" />
         ))}
-        <span className="font-mono text-9r text-chalk-4">beaucoup</span>
+        <span className="text-9r text-chalk-4">beaucoup</span>
       </footer>
     </section>
   );

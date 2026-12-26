@@ -171,7 +171,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "profile-header",
     icon: "profile",
     title: "Votre profil",
-    body: "Votre identité et votre parcours, réunis. L'œil, en haut, ouvre votre profil public — la version que les autres voient.",
+    body: "Votre identité et votre parcours, réunis. C'est aussi ce que voient les autres.",
   },
   {
     id: "profil-tabs",
@@ -179,7 +179,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "profile-tabs",
     icon: "layers",
     title: "Vos espaces",
-    body: "Posts, Travail, Progrès, Infos, Paramètres : ce que vous publiez, ce que vous construisez, ce que vous gagnez, et vos réglages.",
+    body: "Publications, Projets, Progrès : ce que vous publiez, ce que vous construisez, et le chemin parcouru. La roue, en haut, ouvre votre compte.",
   },
   {
     id: "projets",

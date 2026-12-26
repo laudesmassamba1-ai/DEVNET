@@ -1,26 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppShell, IconButton } from "@/components/AppShell";
 import { FlammeRail } from "@/components/flamme/FlammeRail";
-import { useTheme } from "@/hooks/useTheme";
 import { Avatar, EmptyState, Loading, PrimaryButton } from "@/components/Avatar";
 import { ProfileWorkPanel } from "@/components/ProfileWorkPanel";
 import { AvatarEditor } from "@/components/AvatarEditor";
 import { useToast } from "@/components/Toast";
 import { Icon } from "@/components/Icon";
-import { useTour } from "@/components/TourProvider";
-import { WovenBand } from "@/components/WovenBand";
-import { CountUp } from "@/components/Motion";
+import { ProfileHead, ProfileTabs } from "@/components/profile/ProfileHead";
+import { ProfilePosts } from "@/components/profile/ProfilePosts";
+import { ShareSheet } from "@/components/ShareSheet";
 import { ProgressPanel } from "@/components/ProgressPanel";
 import { LevelCelebration } from "@/components/LevelCelebration";
 import { ChallengePanel } from "@/components/ChallengePanel";
 import { AchievementsPanel } from "@/components/AchievementsPanel";
 import { useChallenges } from "@/hooks/useChallenges";
 import { useAchievementCounters } from "@/hooks/useAchievementCounters";
-import { ContributionStrip } from "@/components/ContributionMap";
+import type { PostWithAuthor } from "@/lib/types";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { BadgeGallery } from "@/components/BadgeGallery";
 import {
@@ -39,24 +38,18 @@ import { normalizeUrl } from "@/lib/link-preview";
 import { useSession } from "@/hooks/useSession";
 import { useProgress } from "@/hooks/useProgress";
 import { loadLeaderboard, type LeaderEntry } from "@/lib/progress";
-import { heatmap, levelFor, todayKey } from "@/lib/gamification";
+import { heatmap, todayKey } from "@/lib/gamification";
 import { FxIcon } from "@/components/flamme/FxIcon";
-import { accountLabel, avatarClass, timeAgo } from "@/lib/utils";
+import { accountLabel, avatarClass } from "@/lib/utils";
 import {
   AVATARS, FILIERES, LANGAGES, NIVEAUX,
   type AccountType, type AvatarColor, type Post, type ProfileLink, type User,
 } from "@/lib/types";
 
-type Tab = "posts" | "work" | "progress" | "infos" | "settings";
+type Tab = "posts" | "work" | "progress" | "settings";
 
 /** Libellés des onglets — un tableau plutôt que des ternaires imbriqués. */
-const TABS: { key: Tab; label: string }[] = [
-  { key: "posts", label: "Posts" },
-  { key: "work", label: "Travail" },
-  { key: "progress", label: "Progrès" },
-  { key: "infos", label: "Infos" },
-  { key: "settings", label: "Réglages" },
-];
+const TABS: Tab[] = ["posts", "work", "progress", "settings"];
 
 /** Objectif de la semaine : combien de posts publier d'ici dimanche.
  *  La réalisation est comptée en base, l'objectif vit dans le navigateur —
@@ -160,10 +153,9 @@ export default function ProfilePage() {
   const { profile, loading: sessionLoading, failed, retry, refresh } = useSession();
   const router = useRouter();
   const toast = useToast();
-  const { start: startTour } = useTour();
-  const [theme] = useTheme();
 
-  const [tab, setTab] = useState<Tab>("work");
+  const [tab, setTab] = useState<Tab>("posts");
+  const [editing, setEditing] = useState(false);
 
   // L'onglet peut être visé par l'adresse (`/profile?tab=progress`) : la
   // notification horaire des défis y renvoie directement, et un lien
@@ -172,12 +164,13 @@ export default function ProfilePage() {
   // pas peindre un onglet qui n'existe pas.
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get("tab");
-    if (wanted && TABS.some((t) => t.key === wanted))
+    if (wanted && TABS.includes(wanted as Tab))
     // eslint-disable-next-line react-hooks/set-state-in-effect
       setTab(wanted as Tab);
+    if (new URLSearchParams(window.location.search).has("modifier")) setEditing(true);
   }, []);
 
-  const [editing, setEditing] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [posts, setPosts] = useState<Post[] | null>(() => {
     if (typeof window === "undefined") return null;
     return peekCachedQuery<Post[]>("profilePosts");
@@ -439,8 +432,6 @@ export default function ProfilePage() {
       done: (profile?.links?.length ?? 0) > 0 || Boolean(profileSummary.githubLogin),
     },
   ];
-  const completionDone = completionItems.filter((item) => item.done).length;
-  const completionPct = Math.round((completionDone / completionItems.length) * 100);
   const completionMissing = completionItems.filter((item) => !item.done).map((item) => item.label);
 
   /* La grille de contributions : les jours réels de publication, sur
@@ -453,26 +444,40 @@ export default function ProfilePage() {
   }, [progress]);
   const activeDayCount = progress?.stats.activeDays.length ?? 0;
 
-  /* La barre des onglets du profil : la pastille glisse sous l'onglet
-     ouvert, mesurée après rendu puis au redimensionnement. */
-  const ptabsRef = useRef<HTMLDivElement>(null);
-  const [pind, setPind] = useState<{ x: number; w: number } | null>(null);
-  useLayoutEffect(() => {
-    const box = ptabsRef.current;
-    if (!box) return;
-    const place = () => {
-      const el = box.querySelector<HTMLElement>('[aria-selected="true"]');
-      setPind(el ? { x: el.offsetLeft, w: el.offsetWidth } : null);
-    };
-    place();
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
-  }, [tab, editing, sessionLoading]);
+  /** Ses propres lignes ne portent pas leur auteur : c'est le profil. */
+  const rows = useMemo(
+    () => (posts && profile ? posts.map((post) => ({ ...post, author: profile }) as unknown as PostWithAuthor) : null),
+    [posts, profile],
+  );
+  const reloadPosts = useCallback(async () => {
+    if (!profileId) return;
+    invalidateCache("profilePosts");
+    const { data } = await api
+      .from("posts").select("*").eq("author_id", profileId).order("created_at", { ascending: false });
+    setPosts((data as Post[] | null) ?? []);
+  }, [profileId]);
 
   return (
     <AppShell
-      title="Profil"
-      rail={theme === "flamme" ? <FlammeRail me={profile?.id ?? null} /> : undefined}
+      /* Le titre porte le **handle**, pas « Profil » : l'en-tête du
+         prototype affiche `koffi`, et un titre qui répète le nom de la
+         route n'apporte rien à qui lit l'écran. `Profil` ne revient
+         qu'avant le chargement, quand le handle n'est pas encore connu. */
+      title={tab === "settings" ? "Mon compte" : "Profil"}
+      action={
+        tab === "settings" ? (
+          <button type="button" className="btn soft" onClick={() => setTab("posts")}>Voir mon profil</button>
+        ) : (
+          <IconButton label="Compte et réglages" name="settings" onClick={() => setTab("settings")} />
+        )
+      }
+      rail={
+          <FlammeRail
+            me={profile?.id ?? null}
+            progress={progress}
+            challenge={challenges[0] ?? null}
+          />
+      }
     >
       {sessionLoading || !profile ? (
         failed ? (
@@ -496,227 +501,88 @@ export default function ProfilePage() {
         />
       ) : (
         <>
-          <div data-tour="profile-header">
-            <section className="prof" aria-label="Ton profil">
-              <div className="top">
-                <span className="ring" style={{ width: 94, height: 94 }}>
-                  <Avatar
-                    name={profile.prenom}
-                    handle={profile.pseudo}
-                    src={profile.avatar_url}
-                    color={profile.avatar_color}
-                    px={84}
-                  />
-                  {progress && <span className="lvpill">{progress.stats.level.level}</span>}
-                </span>
-                <div className="stats">
-                  <div>
-                    <b>{posts?.length ?? 0}</b>
-                    <span>publications</span>
-                  </div>
-                  <div>
-                    <b>{profile.followers ?? 0}</b>
-                    <span>abonnés</span>
-                  </div>
-                  <div>
-                    <b>{profile.following ?? 0}</b>
-                    <span>abonnements</span>
-                  </div>
-                </div>
+          {tab === "settings" ? null : (
+            <>
+              <div data-tour="profile-header">
+                <ProfileHead
+                  person={profile}
+                  role={accountLabel(profile.account_type)}
+                  badge={profile.verified ? <VerifiedBadge size="lg" tier={badgeFor(profile, progress?.stats.xp ?? 0)} /> : null}
+                  github={profileSummary.githubLogin}
+                  level={progress?.stats.level ?? null}
+                  streak={progress?.stats.streak.current ?? 0}
+                  onLevel={() => setTab("progress")}
+                  actions={
+                    <>
+                      <button type="button" className="btn soft" onClick={() => setEditing(true)}>
+                        <FxIcon name="edit" size={18} /> Modifier
+                      </button>
+                      <button type="button" className="btn soft sq" onClick={() => setSharing(true)} aria-label="Partager ton profil">
+                        <FxIcon name="share" size={20} />
+                      </button>
+                    </>
+                  }
+                />
+                {completionMissing.length > 0 ? (
+                  <button type="button" className="pfh-todo" onClick={() => setEditing(true)}>
+                    <FxIcon name="todo" size={22} />
+                    <span><b>Complète ton profil</b>Il manque : {completionMissing.join(", ").toLowerCase()}</span>
+                    <FxIcon name="chev" size={20} />
+                  </button>
+                ) : null}
               </div>
-
-              <div className="nm">{profile.prenom}</div>
-              <p className="bio">{profile.bio || "Aucune bio pour l’instant."}</p>
-              {(profile.ville || profile.pays) && (
-                <span className="lnk">
-                  <FxIcon name="pin" size={16} />
-                  {[profile.ville, profile.pays].filter(Boolean).join(", ")}
-                </span>
-              )}
-              {profileSummary.githubLogin && (
-                <a
-                  className="lnk"
-                  href={`https://github.com/${profileSummary.githubLogin}`}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                >
-                  <FxIcon name="git" size={16} />
-                  github.com/{profileSummary.githubLogin}
-                </a>
-              )}
-
-              <div className="skills">
-                {(profile.langages ?? []).map((l) => (
-                  <span key={l}>{l}</span>
-                ))}
-                {progress && <span>Niveau {progress.stats.level.level}</span>}
-                <span>{accountLabel(profile.account_type)}</span>
-                {profile.verified && <span>Vérifié</span>}
-              </div>
-
-              <div className="bts">
-                <button type="button" className="btn pri" onClick={() => setEditing(true)}>
-                  <FxIcon name="edit" size={16} />
-                  Modifier le profil
-                </button>
-                <button
-                  type="button"
-                  className="btn soft"
-                  onClick={() => profile.pseudo && router.push(`/u/${profile.pseudo}`)}
-                >
-                  Profil public
-                </button>
-              </div>
-            </section>
-
-            <div className="hl" aria-label="Repères">
-              <div>
-                <span className="hc">
-                  <FxIcon name="code" size={24} />
-                </span>
-                Projets
-                <span className="meta">{profileSummary.projects}</span>
-              </div>
-              <div>
-                <span className="hc">
-                  <FxIcon name="award" size={24} />
-                </span>
-                Défis
-                <span className="meta">{challenges.filter((c) => c.done).length}</span>
-              </div>
-              <div>
-                <span className="hc">
-                  <FxIcon name="star" size={24} />
-                </span>
-                Badges
-                <span className="meta">{badgeFor(profile, progress?.stats.xp ?? 0)?.index ?? 0}</span>
-              </div>
-              <div>
-                <span className="hc">
-                  <FxIcon name="flame" size={24} />
-                </span>
-                Série
-                <span className="meta">{progress?.stats.streak.current ?? 0} j</span>
-              </div>
-            </div>
-
-            {contribCells.length > 0 && (
-              <div className="contrib" style={{ margin: "0 16px 4px" }}>
-                <div className="ct">
-                  <span>
-                    {activeDayCount} jour{activeDayCount > 1 ? "s" : ""} actif
-                    {activeDayCount > 1 ? "s" : ""} cette année
-                  </span>
-                  <span className="t3">{new Date().getFullYear()}</span>
-                </div>
-                <div className="cgrid">
-                  {contribCells.map((c) => (
-                    <i
-                      key={c.day}
-                      title={`${c.day} · ${c.count} publication${c.count > 1 ? "s" : ""}`}
-                      style={
-                        c.level
-                          ? {
-                              background: `color-mix(in srgb, var(--p) ${[0, 28, 50, 75, 100][c.level]}%, var(--raised))`,
-                            }
-                          : undefined
-                      }
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div
-              className="ptabs"
-              role="tablist"
-              aria-label="Contenu du profil"
-              data-tour="profile-tabs"
-              ref={ptabsRef}
-            >
-              <span
-                className="pind"
-                aria-hidden="true"
-                style={pind ? { width: pind.w, transform: `translateX(${pind.x}px)` } : { opacity: 0 }}
+              <ProfileTabs
+                value={tab}
+                onChange={setTab}
+                tabs={[
+                  { key: "posts", label: "Publications", count: posts?.length },
+                  { key: "work", label: "Projets", count: profileSummary.projects },
+                  { key: "progress", label: "Progrès" },
+                ]}
               />
-              {TABS.map((t) => (
-                <button
-                  key={t.key}
-                  role="tab"
-                  type="button"
-                  aria-selected={tab === t.key}
-                  onClick={() => setTab(t.key)}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          </div>
+            </>
+          )}
 
             {tab === "work" && (
               <ProfileWorkPanel profileId={profile.id} />
             )}
 
             {tab === "posts" && (
-              <div style={{ paddingTop: 10 }}>
-                {posts === null && (
-                  <p className="meta" style={{ padding: "0 16px 16px" }}>
-                    Chargement des publications…
-                  </p>
-                )}
-                {posts?.length === 0 && (
-                  <p className="meta" style={{ padding: "0 16px 16px" }}>
-                    Aucune publication pour l’instant.
-                  </p>
-                )}
-                {posts?.map((p) => (
-                  <article key={p.id} className="card">
-                    <div className="ph">
-                      <Avatar
-                        name={profile.prenom}
-                        handle={profile.pseudo}
-                        src={profile.avatar_url}
-                        color={profile.avatar_color}
-                        px={42}
-                      />
-                      <div className="who">
-                        <b>{profile.prenom}</b>
-                        <span className="meta">
-                          @{profile.pseudo} · {timeAgo(p.created_at)}
-                        </span>
-                      </div>
-                      {p.has_code && <span className="flair tip">{p.lang || "Code"}</span>}
-                    </div>
-                    <p className="pbody" style={{ whiteSpace: "pre-wrap" }}>
-                      {p.text.slice(0, 280)}
-                    </p>
-                    <div className="acts" style={{ paddingBottom: 8 }}>
-                      <span
-                        className="ib"
-                        style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "0 8px", fontSize: 14 }}
-                      >
-                        <FxIcon name="heart" size={17} />
-                        {p.likes || 0}
-                      </span>
-                      <span
-                        className="ib"
-                        style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "0 8px", fontSize: 14 }}
-                      >
-                        <FxIcon name="msg" size={17} />
-                        {p.comments || 0}
-                      </span>
-                      <span className="grow" />
-                      <Link href={`/post/${p.id}`} className="btn soft" style={{ height: 34, padding: "0 14px", fontSize: 13 }}>
-                        Ouvrir
-                      </Link>
-                    </div>
-                  </article>
-                ))}
-              </div>
+              <ProfilePosts
+                me={profile.id}
+                mine
+                posts={rows}
+                onChange={(edit) => setPosts((prev) => edit(prev as PostWithAuthor[] | null))}
+                onReload={reloadPosts}
+                empty={
+                  <EmptyState
+                    title="Rien de publié pour l'instant"
+                    surface="profil"
+                    action={<Link href="/feed" className="btn pri">Aller au fil</Link>}
+                  />
+                }
+              />
             )}
 
             {tab === "progress" && (
-              <div className=" space-y-3 py-4">
+              <div className="pfh-panel">
+                {contribCells.length > 0 && (
+                  <div className="contrib">
+                    <div className="ct">
+                      <span>{activeDayCount} jour{activeDayCount > 1 ? "s" : ""} actif{activeDayCount > 1 ? "s" : ""}</span>
+                      <span className="t3">6 derniers mois</span>
+                    </div>
+                    <div className="cgrid">
+                      {contribCells.map((c) => (
+                        <i
+                          key={c.day}
+                          title={`${c.day} · ${c.count} publication${c.count > 1 ? "s" : ""}`}
+                          style={c.level ? { background: `color-mix(in srgb, var(--p) ${[0, 40, 60, 80, 100][c.level]}%, var(--raised))` } : undefined}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {profileId && <WeeklyGoalCard profileId={profileId} />}
                 <ChallengePanel challenges={challenges} />
                 <ProgressPanel
@@ -735,103 +601,30 @@ export default function ProfilePage() {
               </div>
             )}
 
-            {tab === "infos" && (
-              <div className=" space-y-2 py-4">
-                <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
-                  <div className="label-micro mb-1.5 text-chalk-3">
-                    Email
-                  </div>
-                  <div className="text-15">{profile.email}</div>
-                </div>
-                {progress && progress.stats.activeDays.length > 0 && (
-                  <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
-                    <div className="label-micro mb-2.5 text-chalk-3">
-                      Activité — 14 derniers jours
-                    </div>
-                    <ContributionStrip activeDays={progress.stats.activeDays} />
-                  </div>
-                )}
-                <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
-                  <div className="label-micro mb-1.5 text-chalk-3">
-                    Formation
-                  </div>
-                  <div className="text-15">
-                    {[profile.filiere, profile.niveau].filter(Boolean).join(" — ") || "—"}
-                  </div>
-                </div>
-                <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
-                  <div className="label-micro mb-2 text-chalk-3">
-                    Type de compte
-                  </div>
-                  <button type="button" title="Gérer le type de compte"
-                    onClick={() => setTab("settings")}
-                    className={`inline-flex cursor-pointer rounded-(--radius-chip) border-(--bw-thin) px-2 py-1
-                    text-12 font-semibold transition-colors
-                    ${profile.account_type === "professional"
-                      ? "border-warn bg-warn text-page hover:border-warn/70"
-                      : "border-ok bg-ok text-page hover:border-ok/70"}`}
-                  >
-                    {accountLabel(profile.account_type)}
-                  </button>
-                  {!profile.verified && profile.account_type === "professional" && (
-                    <p className="mt-2.5 text-12 leading-[1.5] text-chalk-3">
-                      Le type de compte ne suffit pas : le cachet s&apos;obtient après une
-                      demande examinée dans{" "}
-                      <button type="button" onClick={() => setTab("settings")}
-                        className="font-bold text-signal">
-                        Réglages
-                      </button>.
-                    </p>
-                  )}
-                </div>
-                <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
-                  <div className="label-micro mb-1.5 text-chalk-3">Membre depuis</div>
-                  <div className="text-15">
-                    {new Date(profile.created_at).toLocaleDateString("fr",
-                      { year: "numeric", month: "long", day: "numeric" })}
-                  </div>
-                </div>
-                <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
-                  <div className="label-micro mb-2.5 text-chalk-3">Abonnements</div>
-                  <div className="flex gap-6 text-15">
-                    <span>
-                      <strong className="tnum text-chalk"><CountUp value={profile.followers} /></strong>{" "}
-                      abonné{profile.followers > 1 ? "s" : ""}
-                    </span>
-                    <span>
-                      <strong className="tnum text-chalk"><CountUp value={profile.following} /></strong>{" "}
-                      abonnements
-                    </span>
-                  </div>
-                </div>
-                {profile.langages.length > 0 && (
-                  <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
-                    <div className="label-micro mb-2 text-chalk-3">Langages</div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {profile.langages.map((l) => (
-                        <span key={l}
-                          className="rounded-(--radius-chip) border-(--bw-thin)
-                            border-line-3 px-2 py-1 text-12 text-chalk-3">
-                          {l}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
             {tab === "settings" && (
-              <div className=" space-y-3 py-4">
+              <div className="pfh-panel">
+                <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
+                  <div className="mb-1 text-13 font-bold">Application</div>
+                  <p className="mb-3 text-sm leading-[1.5] text-chalk-3">
+                    Apparence, notifications, mot de passe, appareils et confidentialité.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Link href="/settings" className="btn pri" style={{ height: 44 }}>
+                      Tous les réglages
+                    </Link>
+                    <Link href="/signets" className="btn soft" style={{ height: 44 }}>
+                      Mes signets
+                    </Link>
+                    <Link href="/aide" className="btn soft" style={{ height: 44 }}>
+                      Aide
+                    </Link>
+                  </div>
+                </div>
                 <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
                   <div className="mb-1 text-13 font-bold">Compte</div>
                   <div className="mb-4 text-sm text-chalk-3">{profile.email}</div>
-                  <button type="button" onClick={logout}
-                    className="flex h-(--h-tap) w-full items-center justify-center gap-2
-                      rounded-(--radius-input) border border-danger bg-transparent
-                      text-13 font-bold text-danger transition-colors hover:bg-danger
-                      hover:text-chalk">
-                    <Icon name="logout" size={14} strokeWidth={2} />
+                  <button type="button" onClick={logout} className="btn soft pfh-out">
+                    <FxIcon name="logout" size={18} />
                     Se déconnecter
                   </button>
                 </div>
@@ -839,7 +632,7 @@ export default function ProfilePage() {
                 <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
                   <div className="mb-1 text-13 font-bold">Type de compte</div>
                   <p className="mb-3 text-sm leading-[1.5] text-chalk-3">
-                    Le type de compte décrit qui vous êtes ; il ne vérifie rien. Le
+                    Le type de compte décrit qui tu es ; il ne vérifie rien. Le
                     cachet se demande plus bas, et il s&apos;obtient après examen.
                   </p>
                   <div className="flex items-center justify-between">
@@ -850,10 +643,7 @@ export default function ProfilePage() {
                       type="button"
                       disabled={switchingType}
                       onClick={() => void switchAccountType(profile.account_type)}
-                      className="mo-press inline-flex h-(--h-tap) items-center gap-2
-                        rounded-(--radius-input) border border-line-3 px-3.5
-                        text-12 font-bold text-chalk-2 transition-colors
-                        hover:border-signal hover:text-signal disabled:opacity-40"
+                      className="btn soft"
                     >
                       <Icon name="globe" size={12} strokeWidth={2} />
                       {switchingType ? "…" : accountLabel(profile.account_type) === "Étudiant"
@@ -889,7 +679,7 @@ export default function ProfilePage() {
                     {verifyStatus === "refusee" &&
                       "Demande refusée. Tu peux en soumettre une nouvelle en précisant ce qui manque."}
                     {verifyStatus === "acceptee" &&
-                      "Compte vérifié. Le palier affiché suit votre XP ; il ne se retire pas en changeant de type de compte."}
+                      "Compte vérifié. Le palier affiché suit ton XP ; il ne se retire pas en changeant de type de compte."}
                   </p>
 
                   {verifyStatus === "attente" && profile.verification_note && (
@@ -919,11 +709,7 @@ export default function ProfilePage() {
                         type="button"
                         disabled={verifyBusy}
                         onClick={() => void sendVerification()}
-                        className="mo-press inline-flex h-(--h-tap) flex-1
-                          items-center justify-center gap-2 rounded-(--radius-input)
-                          border border-signal bg-signal/10 text-12 font-bold
-                          text-signal transition-colors hover:bg-signal/20
-                          disabled:opacity-40"
+                        className="btn soft flex-1"
                       >
                         <Icon name="verified" size={14} strokeWidth={2.4} />
                         {verifyBusy ? "…" : "Demander la vérification"}
@@ -935,11 +721,7 @@ export default function ProfilePage() {
                         type="button"
                         disabled={verifyBusy}
                         onClick={() => void cancelVerification()}
-                        className="mo-press inline-flex h-(--h-tap) flex-1
-                          items-center justify-center gap-2 rounded-(--radius-input)
-                          border border-line-3 text-12 font-bold text-chalk-3
-                          transition-colors hover:border-danger hover:text-danger
-                          disabled:opacity-40"
+                        className="btn soft flex-1"
                       >
                         <Icon name="close" size={14} strokeWidth={2.4} />
                         {verifyBusy ? "…" : "Annuler la demande"}
@@ -951,14 +733,14 @@ export default function ProfilePage() {
                     <div className="mt-3 flex flex-wrap items-center gap-3">
                       <Link
                         href="/admin"
-                        className="inline-flex items-center gap-1.5 font-mono text-12
+                        className="inline-flex items-center gap-1.5 text-12
                           font-bold text-signal hover:underline"
                       >
                         <Icon name="lock" size={11} strokeWidth={2.4} />
                         Panneau d&apos;administration                      </Link>
                       <Link
                         href="/moderation"
-                        className="inline-flex items-center gap-1.5 font-mono text-12
+                        className="inline-flex items-center gap-1.5 text-12
                           font-bold text-chalk-2 hover:underline"
                       >
                         <Icon name="flag" size={11} strokeWidth={2.4} />
@@ -983,13 +765,10 @@ export default function ProfilePage() {
                 <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
                   <div className="mb-1 text-13 font-bold">Mes données</div>
                   <p className="mb-3 text-sm leading-[1.5] text-chalk-3">
-                    Toutes vos données en un fichier JSON.
+                    Toutes tes données en un fichier JSON.
                   </p>
                   <button type="button" disabled={exporting} onClick={exportData}
-                    className="flex h-(--h-tap) w-full items-center justify-center gap-2
-                      rounded-(--radius-input) border border-line-2 bg-transparent
-                      text-13 font-bold text-chalk-2 transition-colors
-                      hover:border-signal hover:text-signal disabled:opacity-40">
+                    className="btn soft w-full">
                     <Icon name="download" size={14} strokeWidth={2} />
                     {exporting ? "Export en cours…" : "Exporter mes données"}
                   </button>
@@ -998,6 +777,15 @@ export default function ProfilePage() {
             )}
         </>
       )}
+      {profile && sharing ? (
+        <ShareSheet
+          open
+          onClose={() => setSharing(false)}
+          url={`${window.location.origin}/u/${profile.pseudo}`}
+          title={`${profile.prenom} sur DevNet`}
+          text={`${profile.prenom} sur DevNet`}
+        />
+      ) : null}
       {/* La célébration se monte avec la page : le palier franchi entre
           deux visites est annoncé ici, où la progression se lit. */}
       <LevelCelebration xp={progress?.stats.xp} />
@@ -1126,6 +914,7 @@ function EditForm({
         <AvatarEditor
           currentUrl={avatarUrl || undefined}
           name={profile.pseudo}
+          color={profile.avatar_color}
           onCancel={() => setEditingAvatar(false)}
           onApply={(url) => {
             setAvatarUrl(url);

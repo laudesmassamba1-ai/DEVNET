@@ -160,7 +160,7 @@ export default function AdminPage() {
               aria-controls="admin-tabpanel"
               aria-selected={tab === key}
               onClick={() => setTab(key)}
-              className={`tab-underline shrink-0 whitespace-nowrap pb-1.5 font-mono text-12 font-bold
+              className={`tab-underline shrink-0 whitespace-nowrap pb-1.5 text-12 font-bold
                 transition-colors
                 duration-(--d-fast) ${
                   tab === key ? "text-chalk" : "text-chalk-4 hover:text-chalk-2"
@@ -172,7 +172,7 @@ export default function AdminPage() {
           ))}
         </div>
 
-        <p className="mt-2 font-mono text-12 leading-relaxed text-chalk-4">
+        <p className="mt-2 text-12 leading-relaxed text-chalk-4">
           {tab === "overview"
             ? "Indicateurs agrégés du backend. Les modules non instrumentés restent signalés comme indisponibles."
             : tab === "files"
@@ -191,7 +191,7 @@ export default function AdminPage() {
         {!admin && (
           <div className="py-8">
             <EmptyState title="Réservé à l'administration" />
-            <p className="mt-3 text-center font-mono text-12 text-chalk-4">
+            <p className="mt-3 text-center text-12 text-chalk-4">
               Ton compte ne porte pas le rôle{" "}
               <code className="text-chalk-2">is_admin</code>.{" "}
               <Link href="/profile" className="font-bold text-signal">
@@ -224,7 +224,7 @@ export default function AdminPage() {
         {admin && tab === "files" && rows !== null && rows.length === 0 && (
           <div className="py-8">
             <EmptyState title="Aucune demande en attente" />
-            <p className="mt-3 text-center font-mono text-12 text-chalk-4">
+            <p className="mt-3 text-center text-12 text-chalk-4">
               Une demande posée depuis{" "}
               <Link href="/profile" className="font-bold text-signal">
                 le profil
@@ -251,7 +251,7 @@ export default function AdminPage() {
                     <span className="text-13 font-bold text-chalk">
                       {r.prenom}
                     </span>
-                    <span className="font-mono text-12 text-chalk-4">
+                    <span className="text-12 text-chalk-4">
                       @{r.pseudo}
                     </span>
                     <span className="label-micro text-chalk-4">
@@ -266,7 +266,7 @@ export default function AdminPage() {
                     </p>
                   )}
 
-                  <p className="mt-1.5 font-mono text-12 text-chalk-4">
+                  <p className="mt-1.5 text-12 text-chalk-4">
                     membre depuis{" "}
                     {formatDate(r.created_at)}
                   </p>
@@ -280,7 +280,7 @@ export default function AdminPage() {
                   disabled={busyId === r.id}
                   className="mo-press inline-flex min-h-(--h-tap) flex-1 items-center justify-center
                     gap-1.5 rounded-(--radius-chip) border border-ok bg-ok/10
-                    font-mono text-12 font-bold
+ text-12 font-bold
                     text-ok disabled:opacity-40"
                 >
                   <Icon name="check" size={12} strokeWidth={2.4} />
@@ -293,7 +293,7 @@ export default function AdminPage() {
                   disabled={busyId === r.id}
                   className="mo-press inline-flex min-h-(--h-tap) flex-1 items-center justify-center
                     gap-1.5 rounded-(--radius-chip) border border-line-3
-                    font-mono text-12 font-bold
+ text-12 font-bold
                     text-chalk-3 disabled:opacity-40"
                 >
                   <Icon name="close" size={12} strokeWidth={2.4} />
@@ -312,7 +312,7 @@ export default function AdminPage() {
                     disabled={busyId === r.id}
                     className="mo-press inline-flex min-h-(--h-tap) items-center justify-center
                       gap-1.5 rounded-(--radius-chip) border border-danger bg-danger/8
-                      font-mono text-12 font-bold
+ text-12 font-bold
                       text-danger disabled:opacity-40"
                   >
                     <Icon name="lock" size={12} strokeWidth={2.4} />

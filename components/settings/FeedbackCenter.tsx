@@ -188,7 +188,7 @@ export function FeedbackCenter() {
             className="mt-2 w-full rounded-(--radius-input) border border-line-2 bg-surface px-3 py-2.5 text-sm leading-relaxed text-chalk outline-none focus-visible:border-signal"
             placeholder="Ex. : sur /feed, le bouton « Publier » reste grisé après l'ajout d'un titre."
           />
-          <p className="mt-1 text-right font-mono text-12 text-chalk-4 tnum">
+          <p className="mt-1 text-right text-12 text-chalk-4 tnum">
             {message.length} / 4000
           </p>
         </div>
@@ -277,7 +277,7 @@ export function FeedbackCenter() {
           >
             Mes retours sur cet appareil
           </h2>
-          <p className="font-mono text-12 text-chalk-4">
+          <p className="text-12 text-chalk-4">
             {tickets.length} / 20
           </p>
         </div>
@@ -294,12 +294,12 @@ export function FeedbackCenter() {
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="tag">{ticket.kind === "bug" ? "bug" : ticket.kind}</span>
-                    <span className="font-mono text-12 text-chalk-4">
+                    <span className="text-12 text-chalk-4">
                       {ticket.reference}
                     </span>
                   </div>
                   <span
-                    className={`font-mono text-12 ${
+                    className={`text-12 ${
                       ticket.status === "sent" ? "text-ok" : "text-warn"
                     }`}
                   >
@@ -309,7 +309,7 @@ export function FeedbackCenter() {
                 <p className="mt-2 whitespace-pre-wrap break-words text-13 leading-relaxed text-chalk-2">
                   {ticket.message}
                 </p>
-                <p className="mt-2 font-mono text-12 text-chalk-4">
+                <p className="mt-2 text-12 text-chalk-4">
                   {dateFormat.format(new Date(ticket.at))} · {ticket.screen}
                   {ticket.diagnostics ? " · diagnostic joint" : ""}
                 </p>

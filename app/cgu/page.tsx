@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { PublicFooter } from "@/components/PublicFooter";
+import { PublicShell } from "@/components/flamme/PublicShell";
 
 export const metadata: Metadata = {
   title: "Conditions générales d’utilisation — DevNet",
@@ -68,26 +68,16 @@ const TERMS = [
 
 export default function TermsPage() {
   return (
-    <main className=" min-h-dvh px-5">
-      <header className="mx-auto flex h-(--h-topbar) max-w-[900px] items-center border-b border-line-2 safe-top">
-        <Link href="/" className="font-display text-lg font-bold text-chalk">
-          DevNet<span className="text-signal">.</span>
-        </Link>
-        <Link href="/a-propos" className="ml-auto text-13 font-bold text-chalk-3 hover:text-chalk">
-          À propos
-        </Link>
-      </header>
-
-      <article className="mx-auto max-w-[760px] py-12 sm:py-16">
-        <p className="label prompt-label text-signal">Règles du service</p>
-        <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-chalk">
+    <PublicShell>
+      <article className="dn-prose">
+        <h1>
           Conditions générales d’utilisation
         </h1>
         <p className="mt-3 text-sm text-chalk-4">Version du 16 octobre 2026</p>
         <div className="mt-8 space-y-7">
           {TERMS.map((term) => (
             <section key={term.title}>
-              <h2 className="font-display text-lg font-bold text-chalk">{term.title}</h2>
+              <h2>{term.title}</h2>
               <p className="mt-2 text-sm leading-relaxed text-chalk-2">{term.text}</p>
             </section>
           ))}
@@ -100,12 +90,11 @@ export default function TermsPage() {
         </p>
         <p className="mt-5 text-sm text-chalk-3">
           Voir aussi la{" "}
-          <Link href="/confidentialite" className="text-signal underline">politique de confidentialité</Link>
+          <Link href="/confidentialite" className="lk">politique de confidentialité</Link>
           {" "}et la{" "}
-          <Link href="/aide" className="text-signal underline">page d’aide</Link>.
+          <Link href="/aide" className="lk">page d’aide</Link>.
         </p>
       </article>
-      <PublicFooter />
-    </main>
+    </PublicShell>
   );
 }

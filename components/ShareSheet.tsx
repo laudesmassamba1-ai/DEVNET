@@ -19,7 +19,7 @@ const APPS = [
   { id: "copy", label: "Copier le lien", icon: "copy", href: "" },
   { id: "whatsapp", label: "WhatsApp", icon: "send", href: "https://wa.me/?text=" },
   { id: "telegram", label: "Telegram", icon: "send", href: "https://t.me/share/url?url=" },
-  { id: "x", label: "X (anciennement Twitter)", icon: "globe", href: "https://twitter.com/intent/tweet?text=" },
+  { id: "x", label: "X", icon: "globe", href: "https://twitter.com/intent/tweet?text=" },
   { id: "facebook", label: "Facebook", icon: "globe", href: "https://www.facebook.com/sharer/sharer.php?u=" },
   { id: "linkedin", label: "LinkedIn", icon: "globe", href: "https://www.linkedin.com/sharing/share-offsite/?url=" },
   { id: "reddit", label: "Reddit", icon: "link", href: "https://www.reddit.com/submit?url=" },
@@ -151,38 +151,24 @@ export function ShareSheet({ open, onClose, url, title, text }: ShareSheetProps)
             type="button"
             onClick={shareNatively}
             disabled={busy}
-            className="mb-2 flex min-h-(--h-tap) w-full items-center justify-center gap-2
-              rounded-(--radius-input) border border-signal bg-signal px-4
-              font-mono text-12 font-bold text-void transition-opacity
-              hover:opacity-90 disabled:opacity-50"
+            className="btn-flamme mb-3 w-full"
           >
             <Icon name="share" size={14} strokeWidth={2.2} />
-            Partage natif
+            Partager…
           </button>
         ) : null}
 
-        <div className="flex flex-col gap-1.5" role="listbox" aria-label="Applications pour partager">
+        <div className="dn-share" role="group" aria-label="Applications pour partager">
           {APPS.map((app) => (
             <button
               key={app.id}
               type="button"
-              role="option"
-              aria-selected={false}
+              data-app={app.id}
               onClick={() => shareViaApp(app.id)}
               disabled={busy}
-              className={`flex w-full items-center justify-between gap-3 rounded-(--radius-input)
-                border px-3 py-2.5 text-left transition-[background-color,color,border-color]
-                duration-(--d-fast) ${busy ? "opacity-50" : ""}
-                ${app.id === "copy"
-                  ? "border-line-3 hover:border-line-3"
-                  : "border-line-2 hover:border-signal hover:bg-signal/10"
-                  }`}
             >
-              <span className="flex items-center gap-2.5">
-                <Icon name={app.icon} size={14} strokeWidth={2} />
-                <span className="font-mono text-13">{app.label}</span>
-              </span>
-              {app.id === "copy" && <Icon name="check" size={12} strokeWidth={3} className="text-signal" />}
+              <span><Icon name={app.icon} size={22} strokeWidth={2} /></span>
+              {app.label}
             </button>
           ))}
         </div>
@@ -196,10 +182,7 @@ export function ShareSheet({ open, onClose, url, title, text }: ShareSheetProps)
             type="button"
             onClick={() => copy(text, "Texte copié")}
             disabled={busy}
-            className="mt-3 inline-flex h-(--h-tap) w-full items-center justify-center gap-2
-              rounded-(--radius-input) border border-line-2 bg-surface px-4
-              font-mono text-12 font-bold text-chalk-2 transition-colors
-              hover:border-line-3 hover:text-chalk disabled:opacity-40"
+            className="dn-btn-large mt-4"
           >
             <Icon name="copy" size={12} strokeWidth={2} />
             Copier le texte
@@ -208,9 +191,7 @@ export function ShareSheet({ open, onClose, url, title, text }: ShareSheetProps)
 
         <a
           href={url}
-          className="mt-2 inline-flex h-(--h-tap) w-full items-center justify-center gap-2
-            rounded-(--radius-input) border border-line-2 px-4 font-mono text-12
-            font-bold text-chalk-3 transition-colors hover:border-signal hover:text-signal"
+          className="dn-btn-large mt-2"
         >
           <Icon name="file" size={12} strokeWidth={2} />
           Ouvrir la publication

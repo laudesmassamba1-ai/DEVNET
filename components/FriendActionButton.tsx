@@ -74,12 +74,12 @@ export function FriendActionButton({
       } else if (state === "incoming" && friendship?.requestId) {
         const error = await acceptFriendRequest(me, targetId, friendship.requestId);
         if (error) toast(error, "err");
-        else toast(`Vous êtes maintenant ami·e avec @${targetPseudo}`);
+        else toast(`Tu es maintenant ami·e avec @${targetPseudo}`);
       } else if (state === "none") {
         const result = await sendFriendRequest(me, targetId);
         if (result.error) toast(result.error, "err");
         else if (result.friendship.state === "friends") {
-          toast(`Vous êtes maintenant ami·e avec @${targetPseudo}`);
+          toast(`Tu es maintenant ami·e avec @${targetPseudo}`);
         } else toast("Demande d'ami envoyée");
       }
       await refresh();
@@ -111,7 +111,7 @@ export function FriendActionButton({
           : "Demander en ami";
 
   return (
-    <span className={`inline-flex items-center gap-1.5 ${className}`}>
+    <span className={`dn-btn-group ${className}`}>
       <button
         type="button"
         onClick={() => void act()}
@@ -125,10 +125,7 @@ export function FriendActionButton({
                 ? `Accepter la demande de ${targetPseudo}`
                 : `Demander ${targetPseudo} en ami`
         }
-        className="btn-action inline-flex h-(--h-tap) items-center justify-center gap-1.5
-          rounded-(--radius-input) border border-line-3 bg-surface px-3.5
-          transition-[border-color,color] duration-(--d-fast)
-          hover:border-signal hover:text-signal disabled:opacity-55"
+        className="btn soft"
       >
         <Icon
           name={
@@ -140,7 +137,7 @@ export function FriendActionButton({
                   ? "follow"
                   : "follow"
           }
-          size={14}
+          size={16}
         />
         {friendship === null ? "…" : label}
       </button>
@@ -151,12 +148,9 @@ export function FriendActionButton({
           onClick={() => void decline()}
           disabled={busy}
           aria-label={`Refuser la demande de ${targetPseudo}`}
-          className="btn-action inline-flex h-(--h-tap) items-center justify-center
-            rounded-(--radius-input) border border-line-2 px-2.5 text-chalk-3
-            transition-colors duration-(--d-fast) hover:border-danger hover:text-danger
-            disabled:opacity-55"
+          className="btn soft dn-btn-ico"
         >
-          <Icon name="close" size={12} />
+          <Icon name="close" size={16} />
         </button>
       )}
     </span>

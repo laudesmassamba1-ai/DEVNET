@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { AppShell, IconButton } from "@/components/AppShell";
+import { Avatar } from "@/components/Avatar";
+import { AppShell } from "@/components/AppShell";
 import { Icon, asIconName } from "@/components/Icon";
-import { EmptyState, Loading } from "@/components/Avatar";
+import { FxIcon } from "@/components/flamme/FxIcon";
 import { Sheet } from "@/components/Sheet";
 import { useToast } from "@/components/Toast";
 import { api } from "@/lib/api/client";
@@ -188,9 +189,9 @@ export default function GroupsPage() {
     setOpen(false);
     setName(""); setDesc("");
     if (setupError) {
-      toast(`Groupe créé, mais ${setupError}.`, "err");
+      toast(`Salon créé, mais ${setupError}.`, "err");
     } else {
-      toast("Groupe créé");
+      toast("Salon créé");
     }
     load();
   }
@@ -210,34 +211,48 @@ export default function GroupsPage() {
 
   return (
     <AppShell
-      title="Groupes"
+      title="Salons"
       path="~/groupes"
       action={
-        <IconButton label="Créer un groupe" name="plus" dataTour="groups-new" onClick={() => setOpen(true)} />
+        <button
+          type="button"
+          className="btn pri"
+          style={{ height: 36, padding: "0 14px", fontSize: 13 }}
+          data-tour="groups-new"
+          onClick={() => setOpen(true)}
+        >
+          <FxIcon name="plus" size={16} />
+          Créer
+        </button>
       }
     >
-      <div className="px-(--gutter) pt-3" data-tour="groups-list">
-        <input
-          aria-label="Rechercher un groupe"
-          value={query} onChange={(e) => setQuery(e.target.value)}
-          placeholder="Rechercher un groupe…"
-          className="mb-4 h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface
-            px-3.5 text-15 shadow-sh-1 placeholder:text-chalk-4
-            focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
-        />
+      <div data-tour="groups-list">
+        <label className="search" style={{ marginTop: 4 }}>
+          <FxIcon name="search" size={20} />
+          <input
+            aria-label="Rechercher un salon"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Rechercher un salon"
+          />
+        </label>
 
-        {groups === null && <Loading />}
+        {groups === null && (
+          <p className="meta" style={{ padding: "24px 16px" }}>
+            Chargement des salons…
+          </p>
+        )}
 
         {groups !== null && visible.length === 0 && (
-          <EmptyState title="Aucun groupe trouvé" />
+          <p className="meta" style={{ padding: "24px 16px" }}>
+            Aucun salon trouvé.
+          </p>
         )}
 
         {mine.length > 0 && (
           <>
-            <div className="mb-2.5 flex items-center gap-2.5 pt-2 text-12 font-bold
-             ">
-              Mes groupes
-              <span className="h-0.5 flex-1 bg-surface/85" />
+            <div className="sec-t">
+              <h2 className="disp">Mes salons</h2>
             </div>
             {mine.map((g) => (
               <GroupRow key={g.id} g={g} joined />
@@ -247,10 +262,8 @@ export default function GroupsPage() {
 
         {others.length > 0 && (
           <>
-            <div className="mb-2.5 flex items-center gap-2.5 pt-4 text-12 font-bold
-             ">
-              Découvrir
-              <span className="h-0.5 flex-1 bg-surface/85" />
+            <div className="sec-t" style={{ paddingTop: 18 }}>
+              <h2 className="disp">Découvrir</h2>
             </div>
             {others.map((g) => (
               <GroupRow key={g.id} g={g} onJoin={() => join(g)} />
@@ -259,12 +272,12 @@ export default function GroupsPage() {
         )}
       </div>
 
-      <Sheet open={open} onClose={() => setOpen(false)} title="Nouveau groupe">
+      <Sheet open={open} onClose={() => setOpen(false)} title="Nouveau salon">
         <div className="mb-4">
           <label className="label mb-1.5 block text-chalk">
             Nom
           </label>
-          <input value={name} aria-label="Nom du groupe" onChange={(e) => setName(e.target.value)}
+          <input value={name} aria-label="Nom du salon" onChange={(e) => setName(e.target.value)}
             placeholder="ex: Algo & Structures L2"
             className="h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5
               text-15 shadow-sh-1 placeholder:text-chalk-4" />
@@ -274,8 +287,8 @@ export default function GroupsPage() {
           <label className="label mb-1.5 block text-chalk">
             Description
           </label>
-          <textarea value={desc} aria-label="Description du groupe" onChange={(e) => setDesc(e.target.value)} rows={2}
-            placeholder="À quoi sert ce groupe ?"
+          <textarea value={desc} aria-label="Description du salon" onChange={(e) => setDesc(e.target.value)} rows={2}
+            placeholder="À quoi sert ce salon ?"
             className="w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
               text-15 shadow-sh-1 placeholder:text-chalk-4" />
         </div>
@@ -284,7 +297,7 @@ export default function GroupsPage() {
           <label className="label mb-1.5 block text-chalk">
             Catégorie
           </label>
-          <select value={category} aria-label="Catégorie du groupe" onChange={(e) => setCategory(e.target.value)}
+          <select value={category} aria-label="Catégorie du salon" onChange={(e) => setCategory(e.target.value)}
             className="h-(--h-input) w-full cursor-pointer rounded-(--radius-input) border border-line-3
               bg-surface px-3.5 text-15 shadow-sh-1">
             {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
@@ -335,55 +348,41 @@ function GroupRow({ g, joined, onJoin }: {
   onJoin?: () => void;
 }) {
   const count = Math.max(1, g.member_count || 1);
-
   const inner = (
     <>
-      {/* L'identité d'un groupe : son icône dans la tuile, et un compteur
-          en médaillon — la même signature qu'une pièce qui abrite
-          plusieurs personnes, sans avoir à charger leurs avatars. */}
-      <span className="relative size-10.5 shrink-0">
-        <span className="flex size-8.5 items-center justify-center rounded-(--radius-input)
-          border border-line-3 bg-surface-2 text-chalk-2">
-          <Icon name={asIconName(g.emoji, "groups")} size={18} strokeWidth={1.7} />
-        </span>
-        <span className="absolute -right-1 -bottom-1 flex size-4.5 items-center justify-center rounded-[var(--radius-pill)] border border-line-3 bg-surface text-12 font-extrabold text-chalk-2">
-          {count > 9 ? "9+" : count}
-        </span>
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="line-clamp-2 break-words text-15 font-bold sm:line-clamp-1">{g.name}</div>
-        {g.description ? (
-          <div className="mt-0.5 line-clamp-2 text-12 text-chalk-3 sm:line-clamp-1">{g.description}</div>
-        ) : null}
-        <div className="mt-0.5 font-mono text-12 text-chalk-4">
-          {count} membre{count > 1 ? "s" : ""}
-          {g.category ? ` · ${g.category}` : ""}
+      <Avatar handle={g.id} name={g.name} px={48} className="sq" />
+      <div className="mid">
+        <div className="l1">
+          <b>{g.name}</b>
+        </div>
+        <div className="l2">
+          <span className="tx">
+            <span>
+              {count} membre{count > 1 ? "s" : ""}
+              {g.category ? ` · ${g.category}` : ""}
+              {g.description ? ` · ${g.description}` : ""}
+            </span>
+          </span>
         </div>
       </div>
-      {joined
-        ? <span aria-hidden="true" className="shrink-0 pl-1 font-mono text-base text-chalk-4">›</span>
-        : (
-          <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onJoin?.(); }}
-            className="mo-press inline-flex h-(--h-tap) items-center rounded-(--radius-chip) border-(--bw-thin) border-line-3 bg-signal
-              px-3.5 text-12 font-bold text-void shadow-sh-1">
-            Rejoindre
-          </button>
-        )}
+      {joined ? (
+        <span className="meta">Membre</span>
+      ) : (
+        <button
+          type="button"
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); onJoin?.(); }}
+          className="btn out"
+          style={{ height: 36, padding: "0 14px", fontSize: 13 }}
+        >
+          Rejoindre
+        </button>
+      )}
     </>
   );
 
-  // Une seule grammaire de carte pour toute la page : la profondeur est
-  // portée par l'ombre (deux couches), le déplacement reste minuscule. Deux
-  // grammaires de survol sur la même page — une ici, une autre dans la
-  // liste des conversations — feraient que le même geste aurait deux
-  // réponses différentes selon l'écran.
-  const cls =
-    "depth-card mb-[9px] flex items-center gap-3.5 rounded-(--radius-card) " +
-    "border border-edge glass-flat p-3.5";
-
   return joined ? (
-    <Link href={`/groups/${g.id}`} className={cls}>{inner}</Link>
+    <Link href={`/groups/${g.id}`} className="row">{inner}</Link>
   ) : (
-    <div className={cls}>{inner}</div>
+    <div className="row">{inner}</div>
   );
 }

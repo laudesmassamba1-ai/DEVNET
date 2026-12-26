@@ -7,14 +7,15 @@
  * message qui dit quoi corriger.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const STICKER_ID = /^[a-z0-9][a-z0-9_-]{0,31}$/;
+/** Un nom court (anciens stickers) ou un uuid (36 caractères). */
+const STICKER_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 
 export const STORY_REPLY_MAX = 500;
 
 export type StoryAction =
   | { action: "like"; storyId: string }
   | { action: "view"; storyId: string }
-  | { action: "reply"; storyId: string; body: string }
+  | { action: "reply"; storyId: string; body: string; stickerId: string | null }
   | {
       action: "sticker";
       storyId: string;
@@ -59,11 +60,13 @@ export function readStoryAction(raw: unknown): StoryActionRead {
 
   if (raw.action === "reply") {
     const body = typeof raw.body === "string" ? raw.body.trim() : "";
-    if (body.length === 0) return { ok: false, error: "réponse vide" };
+    const stickerId = typeof raw.stickerId === "string" ? raw.stickerId.trim() : null;
+    if (stickerId !== null && !STICKER_ID.test(stickerId)) return { ok: false, error: "sticker inconnu" };
+    if (body.length === 0 && !stickerId) return { ok: false, error: "réponse vide" };
     if (body.length > STORY_REPLY_MAX) {
       return { ok: false, error: `${STORY_REPLY_MAX} caractères maximum` };
     }
-    return { ok: true, value: { action: "reply", storyId, body } };
+    return { ok: true, value: { action: "reply", storyId, body, stickerId } };
   }
 
   if (raw.action === "move-sticker" || raw.action === "remove-sticker") {

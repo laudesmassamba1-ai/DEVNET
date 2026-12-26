@@ -401,7 +401,7 @@ export function ProjectCodeView({
             />
             <div className="min-w-0 flex-1">
               <p className="font-mono text-12 text-danger">
-                {remote.path} a changé pendant que vous l&apos;éditiez.
+                {remote.path} a changé pendant que tu l&apos;éditais.
               </p>
               <p className="mt-0.5 text-12 leading-snug text-chalk-2">
                 Rien n&apos;est écrasé : relisez le fichier avant
@@ -613,7 +613,7 @@ afficherait une promesse permanente pour une action momentanée. */}
           <EmptyState
             icon={<Icon name="file" size={20} strokeWidth={1.5} />}
             title="Aucun fichier ouvert"
-            hint="Sélectionnez un fichier dans l'arborescence."
+            hint="Sélectionne un fichier dans l'arborescence."
             action={
               <button
                 type="button"
@@ -674,8 +674,7 @@ afficherait une promesse permanente pour une action momentanée. */}
                   border border-line-3 bg-surface-2 px-3.5 font-mono text-13
                   outline transition-[transform,box-shadow]
                   duration-(--d-base) ease-(--ease-spring)
-                  placeholder:text-chalk-4 focus:-translate-x-px
-                  focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
+                  placeholder:text-chalk-4"
               />
 
               <button
@@ -706,13 +705,13 @@ afficherait une promesse permanente pour une action momentanée. */}
 
         {/* ── Historique ── */}
         <section className="mt-5">
-          <p className="label prompt-label mb-2 text-chalk-3">historique</p>
+          <p className="disp mb-2 text-17 font-extrabold text-chalk">Historique</p>
 
           {commits === null && <Loading label="Lecture des révisions" />}
 
           {commits?.length === 0 && (
-            <p className="font-mono text-12 text-chalk-4">
-              aucune révision.
+            <p className="text-13 text-chalk-4">
+              Aucune révision pour l’instant.
             </p>
           )}
 
@@ -750,7 +749,7 @@ afficherait une promesse permanente pour une action momentanée. */}
                   <div className="border border-t-0 border-signal bg-surface px-3 py-2">
                     {diff === null && <Loading label="Comparaison" />}
                     {diff?.length === 0 && (
-                      <p className="font-mono text-12 text-chalk-4">
+                      <p className="text-13 text-chalk-4">
                         aucune différence — première révision.
                       </p>
                     )}

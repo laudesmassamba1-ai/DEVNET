@@ -57,8 +57,8 @@
   );
 
   /* Les deux familles du thème (`app/layout.tsx`). */
-  --font-display: var(--font-bricolage), var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 
   /* Les contours : un trait fin et calme. La charte cernait au crayon
      (la couleur du texte discret) ; la flamme pose une arête. */
@@ -71,61 +71,11 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   LA BARRE HAUTE — du verre, la marque, des touches rondes.
-   ══════════════════════════════════════════════════════════════════ */
-[data-theme="flamme"] .da-topbar {
-  border-bottom: 1px solid var(--ln);
-  background: var(--glass-fill);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-}
-[data-theme="flamme"] .da-topbar__vr,
-[data-theme="flamme"] .da-topbar__sn { display: none; }
-[data-theme="flamme"] .da-topbar__search,
-[data-theme="flamme"] .da-topbar__ic,
-[data-theme="flamme"] .da-topbar__searchlink,
-[data-theme="flamme"] .da-topbar__admin {
-  border-color: transparent;
-  border-radius: var(--radius-pill);
-}
-[data-theme="flamme"] .da-topbar__search {
-  border-color: var(--ln);
-  background: var(--s2);
-}
-[data-theme="flamme"] .da-topbar__ic:hover,
-[data-theme="flamme"] .da-topbar__searchlink:hover {
-  background: var(--s2);
-  color: var(--tx);
-}
-[data-theme="flamme"] .da-topbar__count {
-  border-radius: var(--radius-pill);
-  background: var(--flame-2);
-  color: var(--tx);
-}
-[data-theme="flamme"] .da-topbar__me {
-  border-radius: var(--radius-pill);
-  clip-path: none;
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   LE TITRE DE PAGE — présent, mais à la taille d'une application.
-   ══════════════════════════════════════════════════════════════════ */
-[data-theme="flamme"] .da-hero::after { display: none; }
-[data-theme="flamme"] .da-hero__title {
-  font-family: var(--font-display);
-  font-size: clamp(28px, 7vw, 40px);
-  font-weight: 800;
-  line-height: 1.02;
-  letter-spacing: -0.04em;
-}
-
-/* ══════════════════════════════════════════════════════════════════
    LES ONGLETS — une piste en pilule, l'onglet ouvert se pose dessus.
    ══════════════════════════════════════════════════════════════════ */
 [data-theme="flamme"] .da-tabs { border-bottom: 0; }
 [data-theme="flamme"] .da-tabs::after { display: none; }
-[data-theme="flamme"] .da-tabs__list,
-[data-theme="flamme"] .da-center--nu .da-tabs__list {
+[data-theme="flamme"] .da-tabs__list {
   gap: 4px;
   padding: 4px;
   border: 0;
@@ -152,42 +102,6 @@
 [data-theme="flamme"] .da-tabs__item--on::after { display: none; }
 
 /* ══════════════════════════════════════════════════════════════════
-   LES STORIES — l'anneau devient flamme.
-   L'anneau est un `<span>` peint par `--story-ring-gradient` en style
-   en ligne : on le reconnaît à cet attribut, sans toucher au composant.
-   ══════════════════════════════════════════════════════════════════ */
-[data-theme="flamme"] .da-feed-stories span[style*="story-ring-gradient"] {
-  border: 0;
-  padding: 2.5px;
-  background: var(--flamme);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  animation: flamme-spin 5s linear infinite;
-}
-
-/* ══════════════════════════════════════════════════════════════════
-   LE CHAMP DE PUBLICATION — une carte cernée, l'action en orange.
-   ══════════════════════════════════════════════════════════════════ */
-[data-theme="flamme"] .da-compose {
-  border: 1px solid var(--ln);
-  border-radius: var(--radius-card);
-  background: var(--s1);
-  transition: border-color 0.2s, transform 0.15s;
-}
-[data-theme="flamme"] .da-compose:hover { border-color: var(--or); }
-[data-theme="flamme"] .da-compose:active { transform: scale(0.985); }
-[data-theme="flamme"] .da-compose__go {
-  border-radius: var(--radius-pill);
-  background: var(--or);
-  color: var(--ink);
-}
-
-/* ══════════════════════════════════════════════════════════════════
    LA PUBLICATION — une carte posée, cernée, très arrondie.
    ══════════════════════════════════════════════════════════════════ */
 [data-theme="flamme"] .cl-column {
@@ -197,15 +111,9 @@
 /* Une seule marge pour toute la colonne : titre, onglets, champ, stories
    et cartes s'alignent sur le même bord. La gouttière de 74 px de la
    charte (le rang des numéros) n'existe pas ici. */
-[data-theme="flamme"] .cl-column .da-hero,
 [data-theme="flamme"] .cl-column .da-tabs {
   padding-left: 12px;
   padding-right: 12px;
-}
-[data-theme="flamme"] .cl-column .da-compose { margin: 0 12px 16px; }
-[data-theme="flamme"] .cl-column .da-feed-stories {
-  width: auto;
-  margin: 0 12px 12px;
 }
 [data-theme="flamme"] .feed-post {
   display: block;
@@ -224,43 +132,7 @@
   flex: 1 1 auto;
   padding: 0;
 }
-[data-theme="flamme"] .feed-post__l1 {
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 2px 8px;
-  padding: 0 72px 0 0;
-  margin-bottom: 8px;
-}
-[data-theme="flamme"] .feed-post__avatar {
-  display: flex;
-  border-radius: var(--radius-pill);
-  overflow: hidden;
-}
-[data-theme="flamme"] .feed-post__avatar svg,
-[data-theme="flamme"] .feed-post__avatar img { border-radius: var(--radius-pill); }
 [data-theme="flamme"] .feed-post__txt { margin-left: 0; }
-[data-theme="flamme"] .feed-post__who {
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-[data-theme="flamme"] .feed-post__when {
-  font-family: var(--font-sans);
-  font-size: 13px;
-  letter-spacing: normal;
-  color: var(--tx-4);
-}
-[data-theme="flamme"] .feed-post__kind {
-  border: 0;
-  border-radius: 8px;
-  background: var(--flame-soft);
-  color: var(--or-tx);
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: none;
-  letter-spacing: normal;
-}
 [data-theme="flamme"] .feed-post__sujet {
   font-family: var(--font-display);
   font-size: 20px;
@@ -306,32 +178,11 @@
   color: var(--or-tx);
 }
 
-[data-theme="flamme"] .feed-post__acts { gap: 2px; margin: 4px -6px 0; }
-[data-theme="flamme"] .feed-post__acts .feed-post__a,
-[data-theme="flamme"] .feed-post__acts button {
-  min-width: 0;
-  min-height: 36px;
-  padding: 0 10px;
-  border-color: transparent;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  font-family: var(--font-sans);
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--mu);
-  transition: background-color 0.15s, color 0.15s;
-}
-[data-theme="flamme"] .feed-post__acts button:hover {
-  background: var(--s2);
-  color: var(--tx);
-}
-
 /* ══════════════════════════════════════════════════════════════════
    LES CARTES ET LES BLOCS — même arête partout.
    ══════════════════════════════════════════════════════════════════ */
 [data-theme="flamme"] .depth-card,
-[data-theme="flamme"] .card-flat,
-[data-theme="flamme"] .da-tile {
+[data-theme="flamme"] .card-flat {
   border-color: var(--ln);
   border-radius: var(--radius-card);
 }
@@ -342,10 +193,6 @@
   letter-spacing: -0.02em;
   text-transform: none;
 }
-[data-theme="flamme"] .da-chanfrein {
-  clip-path: none;
-  border-radius: var(--radius-pill);
-}
 
 /* La barre de niveau : la flamme coule dedans. */
 [data-theme="flamme"] .bg-level {
@@ -355,156 +202,9 @@
 }
 [data-theme="flamme"] .text-level { color: var(--or-tx); }
 
-/* ══════════════════════════════════════════════════════════════════
-   LA BARRE BASSE — elle flotte, en verre, et Publier brûle.
-   ══════════════════════════════════════════════════════════════════ */
-[data-theme="flamme"] .da-mobile {
-  left: 12px;
-  right: 12px;
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  padding: 6px;
-  border: 1px solid var(--ln);
-  border-radius: 26px;
-  background: var(--glass-fill-strong);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  box-shadow: var(--glass-shadow);
-}
-[data-theme="flamme"] .da-mobile__item {
-  margin: 0;
-  border-radius: 20px;
-  color: var(--tx-4);
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: normal;
-  text-transform: none;
-  transition: color 0.2s, background-color 0.25s;
-}
-[data-theme="flamme"] .da-mobile__item--on {
-  background: var(--s2);
-  color: var(--tx);
-}
-[data-theme="flamme"] .da-mobile__item--on::before { display: none; }
-[data-theme="flamme"] .da-mobile__publish {
-  align-self: center;
-  height: 46px;
-  margin: 0 4px;
-  border-radius: 16px;
-  background: var(--or);
-  color: var(--flame-ink);
-  transition: transform 0.15s;
-}
-[data-theme="flamme"] .da-mobile__publish:active { transform: scale(0.92); }
-
-/* ══════════════════════════════════════════════════════════════════
-   LE BUREAU — la tranche de gauche et la colonne de droite.
-   La tranche passe au noir, les entrées deviennent des touches rondes :
-   l'entrée ouverte se pose sur une pastille, sans filet pendu.
-   ══════════════════════════════════════════════════════════════════ */
-[data-theme="flamme"] .da-spine {
-  background: var(--bg);
-  border-right: 1px solid var(--ln);
-  color: var(--tx);
-}
-[data-theme="flamme"] .da-spine__item {
-  border-radius: 14px;
-  color: var(--tx);
-  opacity: 0.55;
-  transition: opacity 0.2s, background-color 0.2s, transform 0.15s;
-}
-[data-theme="flamme"] .da-spine__item:hover { background: var(--s2); opacity: 1; }
-[data-theme="flamme"] .da-spine__item--on {
-  background: var(--s2);
-  box-shadow: 0 0 0 1px var(--ln);
-  color: var(--or);
-  opacity: 1;
-}
-[data-theme="flamme"] .da-spine__item--on::after { display: none; }
-[data-theme="flamme"] .da-spine__dot { background: var(--flame-2); }
-[data-theme="flamme"] .da-spine__door {
-  border-radius: 14px;
-  background: var(--or);
-  color: var(--flame-ink);
-}
-
 /* Au-delà de 1180 px, la tranche s'ouvre en barre latérale nommée,
    comme sur le prototype : icône + libellé, et Publier en toutes
    lettres. En dessous, elle reste une tranche d'icônes de 72 px. */
-@media (min-width: 1180px) {
-  [data-theme="flamme"] .da-app:not(.da-app--norail):not(.da-app--noside) {
-    grid-template-columns: 248px minmax(0, 1fr) minmax(300px, 360px);
-  }
-  [data-theme="flamme"] .da-spine {
-    width: 248px;
-    align-items: stretch;
-    padding: 18px 12px;
-  }
-  [data-theme="flamme"] .da-spine__list { align-items: stretch; }
-  [data-theme="flamme"] .da-spine__item {
-    width: auto;
-    height: 48px;
-    justify-content: flex-start;
-    gap: 14px;
-    padding: 0 14px;
-    font-size: 16px;
-    font-weight: 700;
-    opacity: 0.72;
-  }
-  [data-theme="flamme"] .da-spine__item--on { opacity: 1; }
-  [data-theme="flamme"] .da-spine__icon svg { width: 22px; height: 22px; }
-  [data-theme="flamme"] .da-spine__label { display: inline; }
-  [data-theme="flamme"] .da-spine__dot {
-    position: static;
-    margin-left: auto;
-    width: 8px;
-    height: 8px;
-  }
-  [data-theme="flamme"] .da-spine__door {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: auto;
-    height: 48px;
-    margin-top: 12px;
-    border-radius: var(--radius-pill);
-    font-size: 16px;
-    font-weight: 800;
-  }
-  [data-theme="flamme"] .da-spine__door .sr-only {
-    position: static;
-    width: auto;
-    height: auto;
-    margin: 0;
-    overflow: visible;
-    clip: auto;
-    clip-path: none;
-    white-space: nowrap;
-  }
-}
-
-[data-theme="flamme"] .da-rail { border-left: 1px solid var(--ln); }
-[data-theme="flamme"] .da-blk__ttl {
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--ln);
-  color: var(--tx);
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  text-transform: none;
-}
-[data-theme="flamme"] .da-blk__ttl strong,
-[data-theme="flamme"] .da-blk__ttl b { color: var(--or-tx); }
-[data-theme="flamme"] .da-tr__ix,
-[data-theme="flamme"] .da-tr__ct { color: var(--tx-4); }
-[data-theme="flamme"] .da-tr__nm {
-  font-family: var(--font-sans);
-  font-weight: 700;
-}
-[data-theme="flamme"] .da-p__nm { font-family: var(--font-sans); font-weight: 700; }
-[data-theme="flamme"] .da-p__m { font-family: var(--font-sans); color: var(--tx-4); }
 [data-theme="flamme"] .glass-strong,
 [data-theme="flamme"] .glass-pill {
   border-color: var(--ln);
@@ -708,18 +408,6 @@
 }
 .fl-prog__peer b { color: var(--tx); }
 
-/* Le titre du rail de stories reste pour les lecteurs d'écran : dans la
-   flamme, les anneaux parlent d'eux-mêmes. */
-[data-theme="flamme"] .da-feed-stories h2 {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-[data-theme="flamme"] .da-feed-stories .label-micro.text-chalk-3 { display: none; }
-
 /* ══════════════════════════════════════════════════════════════════
    L'ENCRE INVERSÉE — la charte inverse en blanc ce qui est choisi ou
    survolé. La flamme ne pose jamais de grand aplat blanc : le choisi se
@@ -732,55 +420,16 @@
 [data-theme="flamme"] .da-rempli:focus-visible { color: var(--tx); }
 [data-theme="flamme"] .da-rempli[aria-pressed="true"] { color: var(--or-tx); }
 
-[data-theme="flamme"] .wa-filter { border-radius: var(--radius-pill); }
-[data-theme="flamme"] .wa-filter[aria-pressed="true"] {
-  background: var(--s2);
-  color: var(--tx);
-  box-shadow: 0 0 0 1px var(--ln);
-}
-
-/* La bulle envoyée : l'orange fondu dans la surface, le texte clair. */
-[data-theme="flamme"] .wa-bubble--out {
-  background: color-mix(in srgb, var(--or) 26%, var(--s1));
-  border-color: transparent;
-  color: var(--tx);
-  --color-chalk: var(--tx);
-  --color-chalk-2: var(--tx);
-  --color-chalk-3: var(--mu);
-  --color-chalk-4: var(--mu);
-}
-
-[data-theme="flamme"] .da-center--nu { border-right: 1px solid var(--ln); }
-[data-theme="flamme"] .da-topbar__me,
-[data-theme="flamme"] .da-topbar__admin,
-[data-theme="flamme"] .da-p__cham { border-color: var(--ln); }
-[data-theme="flamme"] .da-nat__t.is-on {
-  background: var(--s2);
-  border-color: var(--ln);
-}
-[data-theme="flamme"] .da-nat__t.is-on .da-nat__n,
-[data-theme="flamme"] .da-nat__t.is-on .da-nat__c {
-  background: var(--s2);
-  border-color: var(--ln);
-  color: var(--tx);
-}
-
 /* ══════════════════════════════════════════════════════════════════
    MOUVEMENT RÉDUIT — la flamme se fige, ses couleurs restent.
    ══════════════════════════════════════════════════════════════════ */
 @media (prefers-reduced-motion: reduce) {
-  [data-theme="flamme"] .da-feed-stories span[style*="story-ring-gradient"],
-  [data-theme="flamme"] .da-mobile__publish,
-  [data-theme="flamme"] .da-spine__door,
   [data-theme="flamme"] .bg-level,
   .fl-prog,
   .fl-prog__bar i,
   .fl-prog__streak svg,
   .fl-q--done .fl-q__ic svg { animation: none; }
 }
-:root[data-motion-level="essentiel"][data-theme="flamme"] .da-feed-stories span[style*="story-ring-gradient"],
-:root[data-motion-level="essentiel"][data-theme="flamme"] .da-mobile__publish,
-:root[data-motion-level="essentiel"][data-theme="flamme"] .da-spine__door,
 :root[data-motion-level="essentiel"][data-theme="flamme"] .bg-level,
 :root[data-motion-level="essentiel"] .fl-prog,
 :root[data-motion-level="essentiel"] .fl-prog__bar i,

@@ -18,6 +18,8 @@ import {
 import { api } from "@/lib/api/client";
 import type { GithubImportPayload, Project } from "@/lib/types";
 import type { GithubReadError } from "@/lib/github/read";
+import { usingDemoData } from "@/lib/api/client";
+import { demoImportPayload } from "@/lib/github/demo";
 
 /**
  * Le projet DevNet déjà raccordé à ce dépôt, s'il existe.
@@ -49,6 +51,12 @@ export async function fetchImportPayload(
   repo: string,
   branch?: string,
 ): Promise<{ payload: GithubImportPayload | null; error: GithubReadError | null }> {
+  if (usingDemoData()) {
+    const payload = demoImportPayload(owner, repo, branch);
+    return payload
+      ? { payload, error: null }
+      : { payload: null, error: "not-found" };
+  }
   try {
     const res = await fetch("/api/github/import", {
       method: "POST",

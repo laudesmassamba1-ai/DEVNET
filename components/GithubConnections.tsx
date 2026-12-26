@@ -106,7 +106,7 @@ export function ConnectionsSection({ me }: { me: string }) {
               {conn ? (
                 <div className="flex items-center gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="font-mono text-sm font-bold text-chalk">
+                    <div className="text-sm font-bold text-chalk">
                       {conn.login}
                     </div>
                     {conn.endpoint && (
@@ -114,7 +114,7 @@ export function ConnectionsSection({ me }: { me: string }) {
                         href={conn.endpoint}
                         target="_blank"
                         rel="noreferrer"
-                        className="block truncate font-mono text-sm text-chalk-4 hover:text-signal"
+                        className="block truncate text-sm text-chalk-4 hover:text-signal"
                       >
                         {conn.endpoint}
                       </a>
@@ -130,7 +130,7 @@ export function ConnectionsSection({ me }: { me: string }) {
                     disabled={busyId === conn.id}
                     onClick={() => void doTouch(conn.id)}
                     className="h-(--h-action) rounded-(--radius-chip) border
-                      border-line-3 px-3 font-mono text-sm font-bold
+                      border-line-3 px-3 text-sm font-bold
                       text-chalk transition-colors hover:border-signal hover:text-signal
                       disabled:opacity-40"
                   >
@@ -144,7 +144,7 @@ export function ConnectionsSection({ me }: { me: string }) {
                       await load();
                       toast(`${p.label} déconnecté`);
                     }}
-                    className="font-mono text-sm font-bold
+                    className="text-sm font-bold
                       text-chalk-3 transition-colors hover:text-danger"
                   >
                     Déconnecter
@@ -162,8 +162,7 @@ export function ConnectionsSection({ me }: { me: string }) {
                     placeholder={p.identityPlaceholder}
                     className="h-(--h-input) w-full rounded-(--radius-input)
                       border border-line-3 bg-surface px-3 font-mono text-13
-                      shadow-sh-1 placeholder:text-chalk-4
-                      focus:shadow-[3px_3px_0_var(--color-signal)]"
+                      shadow-sh-1 placeholder:text-chalk-4"
                   />
                   {p.needsEndpoint && (
                     <input
@@ -175,8 +174,7 @@ export function ConnectionsSection({ me }: { me: string }) {
                       placeholder={p.endpointPlaceholder}
                       className="h-(--h-input) w-full rounded-(--radius-input)
                         border border-line-3 bg-surface px-3 font-mono text-13
-                        shadow-sh-1 placeholder:text-chalk-4
-                        focus:shadow-[3px_3px_0_var(--color-signal)]"
+                        shadow-sh-1 placeholder:text-chalk-4"
                     />
                   )}
                   <div className="flex items-center justify-between gap-2">
@@ -186,8 +184,8 @@ export function ConnectionsSection({ me }: { me: string }) {
                       onClick={() => void doConnect(p)}
                       disabled={busyId === p.id || !canConnect}
                       className="h-(--h-input) shrink-0 rounded-(--radius-chip) border
-                        border-signal bg-signal px-4 font-mono text-sm font-bold
-                        tracking-[0.12em] text-void shadow-sh-1 disabled:opacity-40"
+                        border-signal bg-signal px-4 text-sm font-bold
+                        text-void shadow-sh-1 disabled:opacity-40"
                     >
                       Connecter
                     </button>
@@ -251,7 +249,7 @@ export function ModeChoice({
                 <Icon name={selected ? "check" : "globe"} size={12} />
               </span>
               <span className="min-w-0">
-                <span className="block font-mono text-12 font-bold text-chalk">
+                <span className="block text-12 font-bold text-chalk">
                   {m.label}
                 </span>
                 <span className="block text-sm leading-snug text-chalk-4">{m.hint}</span>

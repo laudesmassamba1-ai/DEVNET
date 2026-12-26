@@ -321,7 +321,7 @@ export function AdminData() {
               return (
                 <div key={target} className="border border-line-2 p-3">
                   <p className="font-display text-base font-semibold">{DB_LABEL[target]}</p>
-                  <p className="mt-1 font-mono text-12 text-chalk-4">état non mesuré</p>
+                  <p className="mt-1 text-12 text-chalk-4">état non mesuré</p>
                 </div>
               );
             }
@@ -336,12 +336,12 @@ export function AdminData() {
                   <p className="font-display text-base font-semibold">
                     {DB_LABEL[target]}
                     {db.active && (
-                      <span className="ml-2 font-mono text-12 font-boldst text-signal">
+                      <span className="ml-2 text-12 font-boldst text-signal">
                         active
                       </span>
                     )}
                   </p>
-                  <span className={`border-l-2 pl-2 font-mono text-12 font-semibold ${tone}`}>
+                  <span className={`border-l-2 pl-2 text-12 font-semibold ${tone}`}>
                     {!db.configured
                       ? "non configurée"
                       : db.reachable
@@ -374,7 +374,7 @@ export function AdminData() {
           })}
         </div>
 
-        <p className="mt-3 font-mono text-12 text-chalk-4">
+        <p className="mt-3 text-12 text-chalk-4">
           Schémas identiques :{" "}
           <span
             className={
@@ -396,7 +396,7 @@ export function AdminData() {
         </p>
 
         {data.failover.switchedAt && (
-          <p className="mt-1 font-mono text-12 text-chalk-4">
+          <p className="mt-1 text-12 text-chalk-4">
             dernière bascule le {formatDate(data.failover.switchedAt)}
             {data.failover.reason ? ` · ${data.failover.reason}` : ""}
           </p>
@@ -422,13 +422,13 @@ export function AdminData() {
         )}
 
         <div className="mt-4 border border-line-2 p-3">
-          <p className="font-mono text-12 text-chalk-4">Base active</p>
+          <p className="text-12 text-chalk-4">Base active</p>
           <p className="mt-1 text-13 leading-relaxed text-chalk-2">
             {data.failover.active === "primary"
               ? "On tourne sur la base primaire."
               : "On tourne sur la base de secours : les données de la primaire ne sont pas visibles."}
           </p>
-          <p className="mt-1 font-mono text-12 text-chalk-4">
+          <p className="mt-1 text-12 text-chalk-4">
             endpoint {data.database.host ?? "—"} · {formatBytes(data.sizeBytes)} · dernière
             migration {data.migration ?? "inconnue"}
           </p>
@@ -483,7 +483,7 @@ export function AdminData() {
                 <li key={provider.id} className="py-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="font-display text-base font-semibold">{provider.label}</span>
-                    <span className={`border-l-2 pl-2 font-mono text-12 font-semibold ${tone}`}>
+                    <span className={`border-l-2 pl-2 text-12 font-semibold ${tone}`}>
                       {!provider.configured
                         ? "non configuré"
                         : provider.reachable === null
@@ -493,7 +493,7 @@ export function AdminData() {
                             : "injoignable"}
                     </span>
                   </div>
-                  <p className="mt-1 font-mono text-12 text-chalk-4 tnum">
+                  <p className="mt-1 text-12 text-chalk-4 tnum">
                     {provider.objects === null ? "—" : `${provider.objects} objet(s)`}
                     {provider.bytes !== null ? ` · ${formatBytes(provider.bytes)}` : ""}
                     {provider.truncated ? " · minimum" : ""}
@@ -533,7 +533,7 @@ export function AdminData() {
           <h2 id="admin-data-tables" className="font-display text-display-m font-semibold">
             Tables les plus lourdes
           </h2>
-          <p className="font-mono text-12 text-chalk-4 tnum">
+          <p className="text-12 text-chalk-4 tnum">
             {data.tableCount.total} tables · {data.tableCount.empty} vides
           </p>
         </div>
@@ -546,8 +546,8 @@ export function AdminData() {
           <ul className="mt-3 divide-y divide-line-2">
             {data.tables.map((table) => (
               <li key={table.table} className="flex items-baseline justify-between gap-3 py-2">
-                <span className="font-mono text-12 text-chalk-2">{table.table}</span>
-                <span className="flex items-baseline gap-3 font-mono text-12 text-chalk-4 tnum">
+                <span className="text-12 text-chalk-2">{table.table}</span>
+                <span className="flex items-baseline gap-3 text-12 text-chalk-4 tnum">
                   <span>{table.rows.toLocaleString("fr-FR")} lignes</span>
                   <span>{formatBytes(table.bytes)}</span>
                 </span>
@@ -566,7 +566,7 @@ export function AdminData() {
         )}
       </section>
 
-      <p className="px-4 py-4 font-mono text-12 text-chalk-4">
+      <p className="px-4 py-4 text-12 text-chalk-4">
         Mesuré le {formatDate(data.checkedAt)}
         {data.storage ? ` · stockage ${formatDate(data.storage.checkedAt)}` : ""}
       </p>
@@ -635,12 +635,12 @@ function DatabaseSwitchPanel({
       </p>
 
       {!configured && (
-        <p className="mt-2 font-mono text-12 text-danger">
+        <p className="mt-2 text-12 text-danger">
           Aucune URL n&apos;est configurée pour {label} : la bascule ne peut pas aboutir.
         </p>
       )}
       {configured && !reachable && (
-        <p className="mt-2 font-mono text-12 text-danger">
+        <p className="mt-2 text-12 text-danger">
           {label} ne répond pas à la sonde : la bascule sera refusée par le garde-fou.
         </p>
       )}
@@ -652,7 +652,7 @@ function DatabaseSwitchPanel({
             onClick={() => switchDatabase(target)}
             disabled={busy !== null}
             className="mo-press inline-flex min-h-11 items-center gap-1.5 rounded-md
-              border border-danger bg-danger/10 px-3 font-mono text-12 font-bold
+              border border-danger bg-danger/10 px-3 text-12 font-bold
               text-danger disabled:opacity-40"
           >
             <Icon name="check" size={12} strokeWidth={2.4} />
@@ -663,7 +663,7 @@ function DatabaseSwitchPanel({
             onClick={() => setPendingTarget(null)}
             disabled={busy !== null}
             className="min-h-11 rounded-md border border-line-3 px-3
-              font-mono text-12 text-chalk-3 disabled:opacity-40"
+ text-12 text-chalk-3 disabled:opacity-40"
           >
             annuler
           </button>
@@ -674,7 +674,7 @@ function DatabaseSwitchPanel({
           onClick={() => setPendingTarget(target)}
           disabled={busy !== null}
           className="mo-press mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-md
-            border border-line-3 px-3 font-mono text-12 font-boldst
+            border border-line-3 px-3 text-12 font-boldst
             text-chalk-2 disabled:opacity-40"
         >
           <Icon name="server" size={12} strokeWidth={2.2} />

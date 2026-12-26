@@ -233,19 +233,18 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
   }
 
   return (
-    <div className="space-y-6 py-4">
+    <div className="pfh-work space-y-6 py-4">
       {/* Ce que le profil vaut, puis ce qu'il a construit : on pose le
           verdict avant les preuves qui l'expliquent. */}
       <section
         aria-labelledby="profile-score-title"
         className="border-b border-line-2 pb-4"
       >
-        <p className="label-micro text-signal-d">Score</p>
         <h2
           id="profile-score-title"
           className="mt-1 font-display text-17 font-bold"
         >
-          Score &amp; niveau
+          Score du code
         </h2>
         {/* XP, niveau et moyenne vivent déjà dans l'en-tête du profil :
             on ne les répète pas ici. Cette section ne garde que ce qui se
@@ -283,7 +282,6 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
       <section aria-labelledby="profile-projects-title">
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
-            <p className="label-micro text-signal-d">Dépôts</p>
             <h2 id="profile-projects-title" className="mt-1 font-display text-17 font-bold">
               Projets
             </h2>
@@ -291,7 +289,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
           <Link
             href="/projects"
             className="inline-flex h-(--h-action) items-center gap-1.5 rounded-(--radius-input)
-              border border-line-2 px-2.5 font-mono text-12 font-bold text-chalk-2
+              border border-line-2 px-2.5 text-12 font-bold text-chalk-2
               transition-colors hover:border-signal-d hover:text-signal-d"
           >
             <Icon name="plus" size={12} />
@@ -317,7 +315,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
                       href={`https://github.com/${repository.owner}/${repository.repo}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="mb-3 ml-3 inline-flex h-6 items-center gap-1.5 font-mono text-12
+                      className="mb-3 ml-3 inline-flex h-6 items-center gap-1.5 text-12
                         text-signal-d hover:underline"
                     >
                       <Icon name="code" size={11} />
@@ -334,7 +332,6 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
       <section aria-labelledby="profile-groups-title">
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
-            <p className="label-micro text-signal-d">Équipe</p>
             <h2 id="profile-groups-title" className="mt-1 font-display text-17 font-bold">
               Groupes de travail
             </h2>
@@ -342,7 +339,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
           <Link
             href="/groups"
             className="inline-flex h-(--h-action) items-center gap-1.5 border border-line-2
-              px-2.5 font-mono text-12 font-bold text-chalk-2 transition-colors
+              px-2.5 text-12 font-bold text-chalk-2 transition-colors
               hover:border-signal-d hover:text-signal-d"
           >
             Explorer
@@ -370,7 +367,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-13 font-semibold">{group.name}</span>
-                    <span className="mt-0.5 block font-mono text-12 text-chalk-3">
+                    <span className="mt-0.5 block text-12 text-chalk-3">
                       {group.member_count} membres · {ROLE_LABEL[group.role]}
                     </span>
                   </span>
@@ -384,7 +381,6 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
 
       <section aria-labelledby="profile-github-title" className="border-t border-line-2 pt-4">
         <div className="mb-3">
-          <p className="label-micro text-signal-d">Identité de code</p>
           <h2 id="profile-github-title" className="mt-1 font-display text-17 font-bold">
             GitHub
           </h2>
@@ -403,7 +399,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
                 href={`https://github.com/${connection.login}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-(--h-tap) min-w-0 flex-1 items-center font-mono text-12 font-bold text-signal-d hover:underline"
+                className="inline-flex min-h-(--h-tap) min-w-0 flex-1 items-center text-12 font-bold text-signal-d hover:underline"
               >
                 @{connection.login}
               </a>
@@ -411,7 +407,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
                 href={`https://github.com/${connection.login}?tab=repositories`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-(--h-tap) items-center px-1.5 font-mono text-12 font-bold text-chalk-3 hover:text-signal-d"
+                className="inline-flex min-h-(--h-tap) items-center px-1.5 text-12 font-bold text-chalk-3 hover:text-signal-d"
               >
                 {repos ? `${repos.length} dépôts` : "Dépôts"}
               </a>
@@ -419,7 +415,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
                 type="button"
                 disabled={disconnecting}
                 onClick={() => void disconnect()}
-                className="inline-flex min-h-(--h-tap) items-center font-mono text-12 font-bold text-danger disabled:opacity-50"
+                className="inline-flex min-h-(--h-tap) items-center text-12 font-bold text-danger disabled:opacity-50"
               >
                 {disconnecting ? "…" : "Déconnecter"}
               </button>
@@ -433,7 +429,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex h-6 items-center gap-1.5 border border-line-2 bg-surface-2
-                        px-2 font-mono text-12 text-chalk-2 transition-colors
+                        px-2 text-12 text-chalk-2 transition-colors
                         hover:border-signal-d hover:text-signal-d"
                     >
                       <Icon
@@ -446,7 +442,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
                   </li>
                 ))}
                 {repos.length > 8 && (
-                  <li className="inline-flex items-center px-1 font-mono text-12 text-chalk-4">
+                  <li className="inline-flex items-center px-1 text-12 text-chalk-4">
                     +{repos.length - 8}
                   </li>
                 )}
@@ -465,7 +461,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
                     type="button"
                     onClick={startGithubOAuth}
                     className="inline-flex h-(--h-tap) items-center gap-2 border border-signal-d
-                      bg-signal px-3.5 font-mono text-12 font-bold text-void transition-colors
+                      bg-signal px-3.5 text-12 font-bold text-void transition-colors
                       hover:bg-signal-d"
                   >
                     <Icon name="code" size={14} />
@@ -479,7 +475,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
                     setTokenError(null);
                   }}
                   className="inline-flex h-(--h-tap) items-center gap-2 border border-line-2
-                    px-3.5 font-mono text-12 font-bold text-chalk-2 transition-colors
+                    px-3.5 text-12 font-bold text-chalk-2 transition-colors
                     hover:border-signal hover:text-signal"
                 >
                   <Icon name="lock" size={14} />
@@ -541,7 +537,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
                     type="submit"
                     disabled={!token.trim() || tokenBusy}
                     className="inline-flex h-(--h-tap) items-center gap-2 border border-signal-d
-                      bg-signal px-3.5 font-mono text-12 font-bold text-void
+                      bg-signal px-3.5 text-12 font-bold text-void
                       transition-colors hover:bg-signal-d disabled:opacity-40"
                   >
                     <Icon name="check" size={14} />
@@ -554,7 +550,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
                       setTokenError(null);
                     }}
                     className="inline-flex h-(--h-tap) items-center border border-line-2 px-3.5
-                      font-mono text-12 font-bold text-chalk-3 hover:text-chalk"
+ text-12 font-bold text-chalk-3 hover:text-chalk"
                   >
                     Annuler
                   </button>

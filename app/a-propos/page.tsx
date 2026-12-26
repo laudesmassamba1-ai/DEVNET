@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
-import { PublicFooter } from "@/components/PublicFooter";
+import { PublicShell } from "@/components/flamme/PublicShell";
 
 export const metadata: Metadata = {
   title: "À propos — DevNet",
@@ -49,19 +49,9 @@ const FEATURES = [
 
 export default function AboutPage() {
   return (
-    <main className=" min-h-dvh px-5">
-      <header className="mx-auto flex h-(--h-topbar) max-w-[900px] items-center border-b border-line-2 safe-top">
-        <Link href="/" className="font-display text-lg font-bold text-chalk">
-          DevNet<span className="text-signal">.</span>
-        </Link>
-        <Link href="/login" className="ml-auto text-13 font-bold text-chalk-3 hover:text-chalk">
-          Connexion
-        </Link>
-      </header>
-
-      <article className="mx-auto max-w-[760px] py-12 sm:py-16">
-        <p className="label prompt-label text-signal">À propos</p>
-        <h1 className=" mt-3 font-display text-4xl font-bold tracking-tight text-chalk">
+    <PublicShell>
+      <article className="dn-prose">
+        <h1>
           Les développeurs d’Afrique, réunis.
         </h1>
         <p className="mt-4 text-sm leading-relaxed text-chalk-2">
@@ -98,15 +88,15 @@ export default function AboutPage() {
 
         <section className="mt-10 grid gap-3 sm:grid-cols-2" aria-label="Fonctionnalités">
           {FEATURES.map((feature) => (
-            <div key={feature.title} className="rounded-(--radius-card) card-flat p-3">
-              <h2 className="font-display text-lg font-bold text-chalk">{feature.title}</h2>
+            <div key={feature.title} className="dn-prose__card">
+              <h2>{feature.title}</h2>
               <p className="mt-2 text-sm leading-relaxed text-chalk-2">{feature.text}</p>
             </div>
           ))}
         </section>
 
-        <section className="mt-10 border-t border-line-2 pt-6">
-          <h2 className="font-display text-xl font-bold text-chalk">Étudiant ou professionnel</h2>
+        <section className="mt-10">
+          <h2>Étudiant ou professionnel</h2>
           <p className="mt-2 text-sm leading-relaxed text-chalk-2">
             Le type de compte n’est pas une étiquette mais une échelle de
             capacités. Un compte étudiant se crée en quelques secondes et peut
@@ -116,7 +106,7 @@ export default function AboutPage() {
           </p>
         </section>
 
-        <figure className="mt-8 flex flex-col gap-3 border-t border-line-2 pt-6 sm:flex-row sm:items-start">
+        <figure className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-start">
           <Image
             src="/screenshots/mobile.png"
             width={780}
@@ -138,8 +128,8 @@ export default function AboutPage() {
           </figcaption>
         </figure>
 
-        <section className="mt-8 border-t border-line-2 pt-6">
-          <h2 className="font-display text-xl font-bold text-chalk">Le dépôt et l’exécution</h2>
+        <section className="mt-8">
+          <h2>Le dépôt et l’exécution</h2>
           <p className="mt-2 text-sm leading-relaxed text-chalk-2">
             Chaque projet contient un dépôt qui suit le modèle d’objets de git :
             l’identité d’un fichier, d’un arbre ou d’un commit est le hachage de
@@ -159,8 +149,8 @@ export default function AboutPage() {
           </p>
         </section>
 
-        <section className="mt-8 border-t border-line-2 pt-6">
-          <h2 className="font-display text-xl font-bold text-chalk">GitHub</h2>
+        <section className="mt-8">
+          <h2>GitHub</h2>
           <p className="mt-2 text-sm leading-relaxed text-chalk-2">
             Un projet peut être relié à un dépôt GitHub avec ton propre compte :
             importe un dépôt existant, affiche ses fichiers et son historique,
@@ -171,8 +161,8 @@ export default function AboutPage() {
           </p>
         </section>
 
-        <section className="mt-8 border-t border-line-2 pt-6">
-          <h2 className="font-display text-xl font-bold text-chalk">Le score</h2>
+        <section className="mt-8">
+          <h2>Le score</h2>
           <p className="mt-2 text-sm leading-relaxed text-chalk-2">
             Le score analyse le code (Halstead, McCabe, Campbell, Oman-Hagemeister) et ajoute
             15 % d’hygiène (README, licence, tests détectés, CI). Les tests ne sont pas exécutés.
@@ -180,8 +170,8 @@ export default function AboutPage() {
           </p>
         </section>
 
-        <section className="mt-8 border-t border-line-2 pt-6">
-          <h2 className="font-display text-xl font-bold text-chalk">Données et démonstration</h2>
+        <section className="mt-8">
+          <h2>Données et démonstration</h2>
           <p className="mt-2 text-sm leading-relaxed text-chalk-2">
             En démonstration, profils et contenus sont fictifs et stockés dans le navigateur.
             Ne publie jamais de secrets ni de données personnelles.
@@ -190,16 +180,15 @@ export default function AboutPage() {
 
         <p className="mt-8 text-sm text-chalk-3">
           Les règles d’utilisation sont présentées dans les{" "}
-          <Link href="/cgu" className="text-signal underline">conditions générales d’utilisation</Link>.
+          <Link href="/cgu" className="lk">conditions générales d’utilisation</Link>.
         </p>
         <p className="mt-5 text-sm text-chalk-3">
-          Contact : <a href="mailto:kichub404@gmail.com" className="text-signal underline">kichub404@gmail.com</a>
+          Contact : <a href="mailto:kichub404@gmail.com" className="lk">kichub404@gmail.com</a>
         </p>
         <p className="mt-5 text-xs text-chalk-4">
           DevNet est un prototype présenté dans le cadre d’un hackathon.
         </p>
       </article>
-      <PublicFooter />
-    </main>
+    </PublicShell>
   );
 }

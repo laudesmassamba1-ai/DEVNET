@@ -126,7 +126,7 @@ export function AdminAnnouncements() {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-display-m font-semibold">Publier une annonce</h2>
           {rows !== null && (
-            <p className="font-mono text-12 text-chalk-4 tnum">
+            <p className="text-12 text-chalk-4 tnum">
               {live} en ligne · {rows.length} au total
             </p>
           )}
@@ -134,7 +134,7 @@ export function AdminAnnouncements() {
 
         <div className="mt-4 grid gap-3">
           <label className="block">
-            <span className="font-mono text-12 text-chalk-4">Titre</span>
+            <span className="text-12 text-chalk-4">Titre</span>
             <input
               value={title}
               onChange={(event) => setTitle(event.target.value)}
@@ -146,7 +146,7 @@ export function AdminAnnouncements() {
           </label>
 
           <label className="block">
-            <span className="font-mono text-12 text-chalk-4">Message</span>
+            <span className="text-12 text-chalk-4">Message</span>
             <textarea
               value={body}
               onChange={(event) => setBody(event.target.value)}
@@ -156,13 +156,13 @@ export function AdminAnnouncements() {
               className="mt-1.5 w-full rounded-(--radius-input) border border-line-3
                 bg-surface-2 px-3 py-2 text-13 text-chalk-2"
             />
-            <span className="mt-1 block font-mono text-12 text-chalk-4 tnum">
+            <span className="mt-1 block text-12 text-chalk-4 tnum">
               {body.length} / 2000
             </span>
           </label>
 
           <fieldset>
-            <legend className="font-mono text-12 text-chalk-4">Niveau</legend>
+            <legend className="text-12 text-chalk-4">Niveau</legend>
             <div className="mt-1.5 flex flex-wrap gap-2">
               {(["info", "warning", "critical"] as const).map((value) => (
                 <button
@@ -218,7 +218,7 @@ export function AdminAnnouncements() {
               return (
                 <li key={row.id} className="py-3">
                   <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="font-mono text-12 text-chalk-4">
+                    <span className="text-12 text-chalk-4">
                       {LEVEL_LABEL[row.level]} · {isLive ? "en ligne" : "retirée"}
                     </span>
                     <span className="text-12 text-chalk-4">

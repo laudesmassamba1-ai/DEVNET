@@ -37,7 +37,7 @@ export function MemberRow({ m, staff, meId, onChangeRole, onRemove }: {
         <p className="truncate text-13 font-bold text-chalk">
           {m.user?.prenom ?? "Compte supprimé"}
         </p>
-        <p className="truncate font-mono text-12 text-chalk-4">@{m.user?.pseudo ?? "—"}</p>
+        <p className="truncate text-12 text-chalk-4">@{m.user?.pseudo ?? "—"}</p>
       </div>
 
       {staff && !isMe ? (
@@ -49,7 +49,7 @@ export function MemberRow({ m, staff, meId, onChangeRole, onRemove }: {
           <option value="owner">créateur</option>
         </select>
       ) : (
-        <span className={`shrink-0 font-mono text-12 font-bold
+        <span className={`shrink-0 text-12 font-bold
           ${m.role === "owner" ? "text-warn" : isCommunityStaff(m.role) ? "text-signal" : "text-chalk-4"}`}>
           {ROLE_LABEL[m.role]}
         </span>

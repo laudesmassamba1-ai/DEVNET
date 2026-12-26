@@ -10,10 +10,10 @@ import { CodeBlock } from "./CodeBlock";
 import { DiffBlock } from "./DiffBlock";
 import { Icon, asIconName } from "./Icon";
 import { Motion, useCount, useInView } from "./Motion";
-import { ReactionPicker } from "./ReactionPicker";
 import { ReportButton } from "./ReportButton";
 import { MENU_ROW, InlineVideo } from "./feed/PostCardMedia";
 import { FxPostActs, FxPostHead } from "./flamme/FxPost";
+import { StickerReactions } from "@/components/flamme/StickerReactions";
 import { QuoteComposer } from "./QuoteComposer";
 import { QuotedPostCard } from "./QuotedPostCard";
 import { Sheet } from "./Sheet";
@@ -562,6 +562,12 @@ function PostCardInner({
         )}
 
         {/* ── Actions ── */}
+          <StickerReactions
+            postId={post.id}
+            me={meId ?? null}
+            mine={reaction ?? null}
+            onReact={onReact}
+          />
           <FxPostActs
             post={post} origin={origin} liked={liked} likes={likes} comments={comments}
             reposted={!!reposted} bookmarked={!!bookmarked}
@@ -579,17 +585,6 @@ function PostCardInner({
             {/* Le repost est dans la ligne d'actions, au même rang que
                 les autres bascules. Citer et réagir restent ici : deux
                 gestes qui demandent un choix, pas un appui. */}
-            <div className={MENU_ROW}>
-              <span className="mr-1">Réagir</span>
-              <ReactionPicker
-                mine={reaction ?? null}
-                onPick={(emoji) => {
-                  setMenuOpen(false);
-                  onReact?.(post.id, emoji);
-                }}
-              />
-            </div>
-
             {meId ? (
               <button
                 type="button"

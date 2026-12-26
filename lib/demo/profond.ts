@@ -1,5 +1,5 @@
 import type {
-  Bookmark, Comment, Live, LiveMessage, LiveReaction, MessagePin, MessageReaction, Story,
+  Bookmark, Comment, EventRow, Live, LiveMessage, LiveReaction, MessagePin, MessageReaction, Story,
 } from "@/lib/types";
 import { DEMO_POSTS, DEMO_USERS } from "./data";
 import { DEMO_COMMENTS } from "./social";
@@ -171,7 +171,7 @@ export const DEMO_MESSAGE_PINS: MessagePin[] = [
 /**
  * Les stories.
  *
- * Trois, dont une **périmée** : une démo où toutes les stories sont
+ * Six, dont une **périmée** : une démo où toutes les stories sont
  * vivantes ne montre jamais le filtre d'expiration, donc ne prouve
  * rien. La périmée est là pour qu'on voie la liste la retirer.
  *
@@ -186,7 +186,7 @@ export const DEMO_MESSAGE_PINS: MessagePin[] = [
  * Une story vit 24 h, et la démo est datée d'un jour fixe : ancrées sur
  * `t0`, les trois stories étaient périmées dès le lendemain du seed, donc
  * retirées du store au chargement. Le rail de la démonstration ne montrait
- * plus qu'un bouton « Votre story » vide, et publier semblait n'avoir rien
+ * plus qu'un bouton « Ta story » vide, et publier semblait n'avoir rien
  * fait — alors que tout fonctionnait en base. Une démonstration doit rester
  * vivante quel que soit le jour où on l'ouvre.
  */
@@ -215,6 +215,33 @@ export const DEMO_STORIES: Story[] = [
     expires_at: fromNow(23 * HOUR),
   },
   {
+    id: "s-4",
+    author_id: "u-zainab",
+    caption: "Nouveau composant : une date qui se lit au pouce. Vos retours ?",
+    media_url: "",
+    audience: "public" as const,
+    created_at: fromNow(-2 * HOUR),
+    expires_at: fromNow(22 * HOUR),
+  },
+  {
+    id: "s-5",
+    author_id: "u-chioma",
+    caption: "Démo de l'appli de tontine ce soir à Lagos. Entrée libre.",
+    media_url: "",
+    audience: "public" as const,
+    created_at: fromNow(-5 * HOUR),
+    expires_at: fromNow(19 * HOUR),
+  },
+  {
+    id: "s-6",
+    author_id: "u-youssef",
+    caption: "Zéro alerte cette nuit. Je ne touche plus à rien.",
+    media_url: "",
+    audience: "public" as const,
+    created_at: fromNow(-7 * HOUR),
+    expires_at: fromNow(17 * HOUR),
+  },
+  {
     id: "s-3",
     author_id: "u-thabo",
     caption: "Writeup du CTF publié. L'injection était encore dans un ORDER BY concaténé.",
@@ -241,8 +268,50 @@ export const DEMO_LIVES: Live[] = [
     state: "en_direct" as const,
     started_at: fromNow(-12 * MIN),
     ended_at: null,
+    stage: "voix" as const,
+    prompt: "Pourquoi ce test passe-t-il une fois sur deux ?",
+    // Thabo n'est pas une vraie personne : son salon reste listé.
+    host_seen_at: "2999-01-01T00:00:00.000Z",
   },
 ].filter((l) => USER_IDS.has(l.host_id));
+
+/** Un rendez-vous dans `days` jours, à l'heure ronde donnée. */
+const eventAt = (days: number, hour: number, minutes: number) => {
+  const start = new Date(nowMs);
+  start.setDate(start.getDate() + days);
+  start.setHours(hour, 0, 0, 0);
+  return {
+    starts_at: start.toISOString(),
+    ends_at: new Date(start.getTime() + minutes * MIN).toISOString(),
+    created_at: fromNow(-2 * 24 * HOUR),
+  };
+};
+
+export const DEMO_EVENTS: EventRow[] = [
+  { id: "ev-6", host_id: "u-koffi", title: "Corriger la pagination du fil", kind: "tache" as const, ...eventAt(1, 9, 60), place: "", url: null, description: "Le deuxième appel renvoie les mêmes lignes. Vérifier le curseur.", visibility: "prive" as const, repo: "koffi/devnet-cli" },
+  { id: "ev-1", host_id: "u-aminata", title: "Nettoyer un jeu de données en vrai", kind: "atelier" as const, ...eventAt(1, 18, 90), place: "En ligne", url: null, description: "On part d'un CSV sale et on finit avec un tableau exploitable. Viens avec ton éditeur ouvert." },
+  { id: "ev-2", host_id: "u-zainab", title: "Revue d'interfaces, écran partagé", kind: "direct" as const, ...eventAt(1, 20, 60), place: "En ligne", url: null, description: "Tu montres ton écran, on commente ensemble : contraste, hiérarchie, clavier." },
+  { id: "ev-3", host_id: "u-koffi", title: "Café code", kind: "rencontre" as const, ...eventAt(3, 10, 180), place: "Abidjan, Cocody", url: null, description: "Chacun avance sur son projet, on s'entraide. Débutants bienvenus." },
+  { id: "ev-4", host_id: "u-chioma", title: "48 h pour une appli hors ligne", kind: "hackathon" as const, ...eventAt(6, 9, 2880), place: "En ligne", url: null, description: "Par équipe de trois. Une seule contrainte : l'application doit servir sans réseau." },
+  { id: "ev-5", host_id: "u-thabo", title: "Lire du Rust sans avoir peur", kind: "atelier" as const, ...eventAt(8, 19, 60), place: "En ligne", url: null, description: "Propriété, emprunts et durées de vie sur un seul petit programme." },
+].filter((e) => USER_IDS.has(e.host_id)).map((e) => ({
+  visibility: "public" as const,
+  project_id: null,
+  repo: "",
+  done_at: null,
+  live_id: null,
+  ...e,
+}));
+
+export const DEMO_EVENT_ATTENDEES = ([
+  ["ev-1", ["u-aminata", "u-koffi", "u-youssef", "u-marcus"]],
+  ["ev-2", ["u-zainab", "u-chioma", "u-aminata"]],
+  ["ev-3", ["u-koffi", "u-thabo"]],
+  ["ev-4", ["u-chioma", "u-zainab", "u-thabo", "u-youssef", "u-marcus"]],
+  ["ev-5", ["u-thabo"]],
+] as const).flatMap(([event_id, users]) =>
+  users.filter((id) => USER_IDS.has(id)).map((user_id) => ({ event_id, user_id, created_at: fromNow(-24 * HOUR) })),
+);
 
 export const DEMO_LIVE_MESSAGES: LiveMessage[] = [
   { id: "lm-1", live_id: "lv-1", author_id: "u-koffi", body: "le seed est dans la boucle, c'est ça", created_at: fromNow(-8 * MIN) },

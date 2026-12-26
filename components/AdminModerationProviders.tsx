@@ -245,14 +245,14 @@ export function AdminModerationProviders() {
                       {provider.label}
                     </h4>
                     <span
-                      className={`border-l-2 pl-2 font-mono text-11 font-semibold ${
+                      className={`border-l-2 pl-2 text-11 font-semibold ${
                         stateTone(provider)
                       }`}
                     >
                       {stateLabel(provider)}
                     </span>
                   </div>
-                  <p className="mt-1 font-mono text-11 text-chalk-4">{provider.model}</p>
+                  <p className="mt-1 text-11 text-chalk-4">{provider.model}</p>
                   <p className="mt-2 text-12 text-chalk-3">
                     Capacités : {provider.capabilities.join(" · ")}
                   </p>
@@ -275,7 +275,7 @@ export function AdminModerationProviders() {
                     )}
                   </div>
 
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-line-2 pt-2 font-mono text-11 text-chalk-4">
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-line-2 pt-2 text-11 text-chalk-4">
                     <span>
                       24 h : {(usage?.findings24h ?? 0).toLocaleString("fr-FR")}
                     </span>
@@ -314,24 +314,24 @@ export function AdminModerationProviders() {
               {data.findings.map((finding) => (
                 <li key={finding.id} className="py-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="font-mono text-12 text-chalk-4">
+                    <span className="text-12 text-chalk-4">
                       {finding.provider} · {finding.category ?? "sans catégorie"}
                     </span>
                     <span
-                      className={`border-l-2 pl-2 font-mono text-12 font-semibold ${
+                      className={`border-l-2 pl-2 text-12 font-semibold ${
                         SEVERITY_TONE[finding.severity]
                       }`}
                     >
                       {finding.severity}
                     </span>
                   </div>
-                  <p className="mt-1 font-mono text-12 text-chalk-3">
+                  <p className="mt-1 text-12 text-chalk-3">
                     {finding.reason}
                     {finding.score !== null && (
                       <span className="text-chalk-4"> · score {finding.score.toFixed(2)}</span>
                     )}
                   </p>
-                  <p className="mt-1 font-mono text-11 text-chalk-4">
+                  <p className="mt-1 text-11 text-chalk-4">
                     {finding.targetType} · {finding.targetId.slice(0, 12)}… ·{" "}
                     {new Date(finding.createdAt).toLocaleString("fr-FR")} · {finding.status}
                   </p>

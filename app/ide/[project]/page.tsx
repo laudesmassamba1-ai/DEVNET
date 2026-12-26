@@ -103,7 +103,7 @@ function TreeNode({
         onClick={() => onOpen(node.path)}
         aria-current={open === node.path ? "true" : undefined}
         style={pad}
-        className={`flex w-full items-center gap-1.5 py-1 text-left font-mono text-12
+        className={`flex w-full items-center gap-1.5 py-1 text-left text-12
           transition-colors duration-(--d-fast)
           ${
             open === node.path
@@ -656,7 +656,7 @@ export default function IdePage() {
             return (
               <div
                 key={p}
-                className={`flex max-w-[220px] items-center rounded-t-(--radius-chip) border-x border-t px-2.5 py-1 font-mono text-12 transition-colors
+                className={`flex max-w-[220px] items-center rounded-t-(--radius-chip) border-x border-t px-2.5 py-1 text-12 transition-colors
                   ${
                     open === p
                       ? "border-line-3 bg-surface text-chalk"
@@ -779,7 +779,7 @@ export default function IdePage() {
                 <button
                   type="button"
                   onClick={() => setNamingBranch(true)}
-                  className="mo-press inline-flex h-8 items-center gap-1 rounded-(--radius-chip) border border-line-3 px-2 font-mono text-12 text-chalk-2 hover:border-signal hover:text-signal"
+                  className="mo-press inline-flex h-8 items-center gap-1 rounded-(--radius-chip) border border-line-3 px-2 text-12 text-chalk-2 hover:border-signal hover:text-signal"
                 >
                   <Icon name="plus" size={11} />
                   branche
@@ -788,7 +788,7 @@ export default function IdePage() {
                   <button
                     type="button"
                     onClick={() => setDropping(branch)}
-                    className="mo-press inline-flex h-8 items-center gap-1 rounded-(--radius-chip) border border-line-3 px-2 font-mono text-12 text-chalk-2 hover:border-danger hover:text-danger"
+                    className="mo-press inline-flex h-8 items-center gap-1 rounded-(--radius-chip) border border-line-3 px-2 text-12 text-chalk-2 hover:border-danger hover:text-danger"
                   >
                     <Icon name="close" size={11} />
                     supprimer

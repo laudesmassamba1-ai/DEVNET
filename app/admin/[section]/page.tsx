@@ -76,7 +76,7 @@ const demo = isDemoMode();
       <div className="mx-auto w-full max-w-[960px]">
         <AdminConsoleNav active={moduleInfo.key} />
       <header className="border-b border-line-2 px-(--gutter) py-5">
-        <p className="font-mono text-12 text-chalk-4">
+        <p className="text-12 text-chalk-4">
           {moduleInfo.priority} ·{" "}
           {moduleInfo.status === "complet"
             ? "Complet"

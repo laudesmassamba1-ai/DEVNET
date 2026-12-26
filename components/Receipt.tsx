@@ -71,7 +71,7 @@ export function GroupReceipt({ count, total }: { count: number; total: number })
 
   return (
     <span
-      className="ml-1.5 font-mono text-12 text-chalk-4"
+      className="ml-1.5 text-12 text-chalk-4"
       title={`Lu par ${count} sur ${total}`}
     >
       Lu par {count}/{total}

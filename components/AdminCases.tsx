@@ -218,7 +218,7 @@ export function AdminCases() {
               ] as [string, number][]
             ).map(([label, value]) => (
               <div key={label} className="rounded-md border border-line-2 bg-surface-2 px-3 py-2">
-                <dt className="font-mono text-12 text-chalk-4">{label}</dt>
+                <dt className="text-12 text-chalk-4">{label}</dt>
                 <dd className="mt-0.5 font-display text-xl font-semibold text-chalk">{value}</dd>
               </div>
             ))}
@@ -226,7 +226,7 @@ export function AdminCases() {
 
         {overview && Object.keys(overview.policy.categories).length > 0 && (
           <details className="mt-4 border-y border-line-2 py-3">
-            <summary className="cursor-pointer font-mono text-12 text-chalk-3">
+            <summary className="cursor-pointer text-12 text-chalk-3">
               politique {overview.policy.version} · {Object.keys(overview.policy.categories).length} catégories
             </summary>
             <dl className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -242,7 +242,7 @@ export function AdminCases() {
                 );
               })}
             </dl>
-            <p className="mt-3 font-mono text-12 text-chalk-4">
+            <p className="mt-3 text-12 text-chalk-4">
               seuils : {String((overview.policy.thresholds as { hold_at?: unknown }).hold_at ?? "—")}
               {" · "}suppression auto : non
               {" · "}bannissement auto : non
@@ -292,7 +292,7 @@ export function AdminCases() {
                 role="tab"
                 aria-selected={filter === key}
                 onClick={() => setFilter(key)}
-                className={`min-h-11 rounded-md border px-3 font-mono text-12 ${
+                className={`min-h-11 rounded-md border px-3 text-12 ${
                   filter === key
                     ? "border-signal bg-signal/10 text-signal"
                     : "border-line-3 text-chalk-3"
@@ -321,14 +321,14 @@ export function AdminCases() {
                     <span className="text-13 font-semibold text-chalk">
                       {item.target_type} · {item.author_pseudo ?? "auteur inconnu"}
                     </span>
-                    <span className="ml-2 font-mono text-12 text-chalk-4">
+                    <span className="ml-2 text-12 text-chalk-4">
                       {item.findings} constat{item.findings > 1 ? "s" : ""}
                       {item.reports > 0 ? ` · ${item.reports} signalement(s)` : ""}
                     </span>
                   </span>
                   <span className="flex items-center gap-2">
                     <span
-                      className={`font-mono text-12 ${
+                      className={`text-12 ${
                         item.priority === "urgent" || item.priority === "high"
                           ? "text-danger"
                           : "text-chalk-4"
@@ -336,7 +336,7 @@ export function AdminCases() {
                     >
                       {item.priority}
                     </span>
-                    <span className="font-mono text-12 text-chalk-4">{item.status}</span>
+                    <span className="text-12 text-chalk-4">{item.status}</span>
                   </span>
                 </button>
               </li>
@@ -354,7 +354,7 @@ export function AdminCases() {
             <button
               type="button"
               onClick={() => setDetail(null)}
-              className="min-h-11 rounded-md border border-line-3 px-3 font-mono text-12 text-chalk-3"
+              className="min-h-11 rounded-md border border-line-3 px-3 text-12 text-chalk-3"
             >
               fermer
             </button>
@@ -370,7 +370,7 @@ export function AdminCases() {
               type="button"
               disabled={busy !== null}
               onClick={() => void act({ action: "assign", assigneeId: "me" }, "assign", "Dossier assigné")}
-              className="min-h-11 rounded-md border border-line-3 px-3 font-mono text-12 text-chalk-2 disabled:opacity-40"
+              className="min-h-11 rounded-md border border-line-3 px-3 text-12 text-chalk-2 disabled:opacity-40"
             >
               m&apos;assigner
             </button>
@@ -378,7 +378,7 @@ export function AdminCases() {
               type="button"
               disabled={busy !== null}
               onClick={() => void act({ action: "assign", assigneeId: null }, "unassign", "Dossier libéré")}
-              className="min-h-11 rounded-md border border-line-3 px-3 font-mono text-12 text-chalk-3 disabled:opacity-40"
+              className="min-h-11 rounded-md border border-line-3 px-3 text-12 text-chalk-3 disabled:opacity-40"
             >
               libérer
             </button>
@@ -433,7 +433,7 @@ export function AdminCases() {
             }}
           >
             <label>
-              <span className="font-mono text-12 text-chalk-4">décision</span>
+              <span className="text-12 text-chalk-4">décision</span>
               <select
                 name="decision"
                 value={declared}
@@ -459,7 +459,7 @@ export function AdminCases() {
               </select>
             </label>
             <label>
-              <span className="font-mono text-12 text-chalk-4">durée (jours)</span>
+              <span className="text-12 text-chalk-4">durée (jours)</span>
               <input
                 name="days"
                 type="number"
@@ -469,7 +469,7 @@ export function AdminCases() {
               />
             </label>
             <label>
-              <span className="font-mono text-12 text-chalk-4">note interne</span>
+              <span className="text-12 text-chalk-4">note interne</span>
               <input
                 name="note"
                 maxLength={2000}
@@ -479,7 +479,7 @@ export function AdminCases() {
 
             {declared === "restrict" && (
               <fieldset className="sm:col-span-2">
-                <legend className="font-mono text-12 text-chalk-4">capacités retirées</legend>
+                <legend className="text-12 text-chalk-4">capacités retirées</legend>
                 <div className="mt-1 flex flex-wrap gap-3">
                   {CAPABILITIES.map(([value, label]) => (
                     <label key={value} className="flex items-center gap-1 text-13 text-chalk-2">
@@ -521,7 +521,7 @@ export function AdminCases() {
             }}
           >
             <label className="min-w-56 flex-1">
-              <span className="font-mono text-12 text-chalk-4">ajouter une note</span>
+              <span className="text-12 text-chalk-4">ajouter une note</span>
               <input
                 name="note"
                 required
@@ -533,7 +533,7 @@ export function AdminCases() {
             <button
               type="submit"
               disabled={busy !== null}
-              className="min-h-11 rounded-md border border-line-3 px-3 font-mono text-12 text-chalk-2 disabled:opacity-40"
+              className="min-h-11 rounded-md border border-line-3 px-3 text-12 text-chalk-2 disabled:opacity-40"
             >
               noter
             </button>

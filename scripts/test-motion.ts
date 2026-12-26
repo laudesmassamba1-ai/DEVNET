@@ -84,6 +84,9 @@ function main() {
   const defined = new Set<string>();
   for (const m of css.matchAll(/@utility\s+((?:animate|mo|mode)-[a-z0-9-]+)/g)) defined.add(m[1]);
   for (const m of css.matchAll(/\.((?:animate|mo|mode)-[a-z0-9-]+)\s*[,{:[]/g)) defined.add(m[1]);
+  // Les pièces de la maquette ont leur propre feuille.
+  const site = stripComments(readFileSync(join("app", "dn-site.css"), "utf-8"), "css");
+  for (const m of site.matchAll(/\.((?:animate|mo|mode)-[a-z0-9-]+)\s*[,{:[]/g)) defined.add(m[1]);
 
   const orphans: Record<string, string[]> = {};
   const employees = new Set<string>();

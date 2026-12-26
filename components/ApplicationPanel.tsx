@@ -96,7 +96,7 @@ export function ApplicationPanel({ projectId, meId, canDecide }: Props) {
       return (
         <EmptyState
           icon={<Icon name="send" size={20} strokeWidth={1.5} />}
-          title="Vous n'avez pas postulé"
+          title="Tu n'as pas postulé"
           hint="Postulez depuis la liste des projets."
         />
       );
@@ -131,7 +131,7 @@ export function ApplicationPanel({ projectId, meId, canDecide }: Props) {
         </h3>
 
         {pending.length === 0 && (
-          <p className="px-1 font-mono text-12 text-chalk-4">
+          <p className="px-1 text-12 text-chalk-4">
             aucune candidature en attente.
           </p>
         )}
@@ -157,7 +157,7 @@ export function ApplicationPanel({ projectId, meId, canDecide }: Props) {
                         {a.message}
                       </p>
                     )}
-                    <p className="mt-1 font-mono text-12 text-chalk-4">
+                    <p className="mt-1 text-12 text-chalk-4">
                       {timeAgo(a.created_at)}
                     </p>
                   </div>
@@ -207,11 +207,11 @@ export function ApplicationPanel({ projectId, meId, canDecide }: Props) {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-13 font-bold text-chalk-2">
                     {a.prenom || a.pseudo}
-                    <span className="ml-2 font-mono text-12 font-normal text-chalk-4">
+                    <span className="ml-2 text-12 font-normal text-chalk-4">
                       {roleLabel(a.role)}
                     </span>
                   </p>
-                  <p className="font-mono text-12 text-chalk-4">
+                  <p className="text-12 text-chalk-4">
                     {timeAgo(a.created_at)}
                   </p>
                 </div>

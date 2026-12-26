@@ -56,7 +56,8 @@ export class RestFeedRepository implements FeedRepository {
     if (lectureErreur) {
       throw new FeedRepositoryError("add-like", lectureErreur.code ?? "unknown");
     }
-    const existant = (actuel as { vote?: number } | null)?.vote ?? null;
+    // Une ligne sans sens est un « j'aime » d'avant la migration 111 : +1.
+    const existant = actuel ? ((actuel as { vote?: number | null }).vote ?? 1) : null;
 
     if (existant === direction) {
       const { error } = await api
@@ -82,7 +83,16 @@ export class RestFeedRepository implements FeedRepository {
       vote: direction,
     });
     if (!error) return "created";
-    if (error.code === "23505") return "flipped";
+    if (error.code === "23505") {
+      // Vote posé entre-temps depuis un autre appareil : on impose le sens
+      // demandé au lieu d'annoncer un changement qui n'a pas eu lieu.
+      const { error: retourne } = await api
+        .from("post_likes")
+        .update({ vote: direction })
+        .eq("post_id", postId)
+        .eq("user_id", userId);
+      if (!retourne) return "flipped";
+    }
     throw new FeedRepositoryError("add-like", error.code ?? "unknown");
   }
 

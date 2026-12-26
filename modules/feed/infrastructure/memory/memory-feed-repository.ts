@@ -46,7 +46,8 @@ export class MemoryFeedRepository implements FeedRepository {
       .eq("post_id", postId)
       .eq("user_id", userId)
       .maybeSingle();
-    const existant = (actuel as { vote?: number } | null)?.vote ?? null;
+    // Une ligne sans sens est un « j'aime » d'avant les votes : +1.
+    const existant = actuel ? ((actuel as { vote?: number | null }).vote ?? 1) : null;
 
     if (existant === direction) {
       const { error } = await demoFrom("post_likes")

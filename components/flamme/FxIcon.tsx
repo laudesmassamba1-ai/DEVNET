@@ -3,11 +3,14 @@
  * l'identique (tracés Lucide, trait 1,9, bouts arrondis). Générées depuis
  * `.impeccable/mocks/prototype/index.html` (objet `I`).
  */
-export type FxIconName = "house" | "search" | "plus" | "users" | "user" | "bell" | "msg" | "send" | "up" | "down" | "repost" | "bookmark" | "share" | "more" | "phone" | "phoneoff" | "video" | "mic" | "micoff" | "smile" | "sticker" | "image" | "camera" | "file" | "code" | "poll" | "pin" | "play" | "pause" | "back" | "chev" | "x" | "hash" | "vol" | "screen" | "checks" | "check" | "inl" | "outr" | "star" | "fork" | "settings" | "link" | "edit" | "heart" | "award" | "git" | "head" | "sun" | "moon" | "flame" | "zap" | "eye" | "timer" | "lock" | "trend";
+export type FxIconName = "house" | "cal" | "search" | "plus" | "users" | "user" | "bell" | "msg" | "send" | "up" | "down" | "repost" | "bookmark" | "share" | "more" | "phone" | "phoneoff" | "video" | "mic" | "micoff" | "smile" | "sticker" | "image" | "camera" | "file" | "code" | "poll" | "pin" | "play" | "pause" | "back" | "chev" | "x" | "hash" | "vol" | "screen" | "checks" | "check" | "inl" | "outr" | "star" | "fork" | "settings" | "link" | "edit" | "heart" | "award" | "git" | "head" | "sun" | "moon" | "flame" | "zap" | "eye" | "timer" | "lock" | "trend" | "help" | "flag" | "shield" | "logout" | "live" | "calplus" | "trash" | "copy" | "volx" | "todo" | "crown";
 
 const PATHS: Record<FxIconName, React.ReactNode> = {
   house: (
     <><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></>
+  ),
+  cal: (
+    <><path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="4"/><path d="M3 10h18M8 15h3M14 15h2"/></>
   ),
   search: (
     <><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></>
@@ -170,6 +173,39 @@ const PATHS: Record<FxIconName, React.ReactNode> = {
   ),
   lock: (
     <><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>
+  ),
+  help: (
+    <><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></>
+  ),
+  flag: (
+    <><path d="M4 22V4s1-1 4-1 5 2 8 2 4-1 4-1v11s-1 1-4 1-5-2-8-2-4 1-4 1"/></>
+  ),
+  shield: (
+    <><path d="M20 13c0 5-3.500 7.500-7.660 8.950a1 1 0 0 1-.67-.01C7.500 20.500 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.500-1.200 6.240-2.720a1.170 1.170 0 0 1 1.520 0C14.510 3.810 17 5 19 5a1 1 0 0 1 1 1z"/></>
+  ),
+  logout: (
+    <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></>
+  ),
+  live: (
+    <><circle cx="12" cy="12" r="2.500"/><path d="M7.760 16.240a6 6 0 0 1 0-8.480"/><path d="M16.240 7.760a6 6 0 0 1 0 8.480"/><path d="M4.930 19.070a10 10 0 0 1 0-14.140"/><path d="M19.070 4.930a10 10 0 0 1 0 14.140"/></>
+  ),
+  calplus: (
+    <><path d="M8 2v4M16 2v4"/><path d="M21 12V8a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h5"/><path d="M3 10h18M18 15v6M15 18h6"/></>
+  ),
+  trash: (
+    <><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></>
+  ),
+  copy: (
+    <><rect x="9" y="9" width="13" height="13" rx="3"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></>
+  ),
+  volx: (
+    <><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.400 1.400 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.400 1.400 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="m22 9-6 6M16 9l6 6"/></>
+  ),
+  todo: (
+    <><rect x="3" y="4" width="18" height="17" rx="4"/><path d="m8 12.500 3 3 5.500-6.500"/></>
+  ),
+  crown: (
+    <><path d="m3 7 4.500 4L12 4l4.500 7L21 7l-1.800 11H4.800z"/></>
   ),
   trend: (
     <><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></>

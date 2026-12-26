@@ -172,11 +172,11 @@ export function OfflineCachePanel() {
                 className="flex items-center justify-between gap-3 rounded-(--radius-input)
                   bg-surface-2 px-3 py-2 text-12"
               >
-                <span className="min-w-0 truncate font-mono text-chalk-2">{cache.name}</span>
+                <span className="min-w-0 truncate text-chalk-2">{cache.name}</span>
                 <span className="shrink-0 text-right text-chalk-4">
                   {cache.entries} · {cache.kind}
                   {cache.expiresAt && (
-                    <span className="block font-mono text-12">
+                    <span className="block text-12">
                       jusqu&apos;au {formatDate(cache.expiresAt)}
                     </span>
                   )}

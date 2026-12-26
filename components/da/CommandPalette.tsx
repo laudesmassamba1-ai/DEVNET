@@ -7,7 +7,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { Kbd } from "@/components/ui/Kbd";
 import { useSession } from "@/hooks/useSession";
-import { useTheme } from "@/hooks/useTheme";
+import { useMode } from "@/hooks/useMode";
 import {
   OPEN_NEW_MESSAGE_EVENT,
   OPEN_POST_COMPOSER_EVENT,
@@ -58,7 +58,7 @@ export function CommandPalette({
 }) {
   const router = useRouter();
   const { profile } = useSession();
-  const [theme, setTheme] = useTheme();
+  const [mode, setMode] = useMode();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [mounted, setMounted] = useState(false);
@@ -187,7 +187,10 @@ export function CommandPalette({
         icon: "plus",
         hint: "N",
         keywords: "post publier creer nouveau",
-        run: () => window.dispatchEvent(new Event(OPEN_POST_COMPOSER_EVENT)),
+        run: () => {
+          if (window.location.pathname === "/feed") window.dispatchEvent(new Event(OPEN_POST_COMPOSER_EVENT));
+          else router.push("/feed?compose=1");
+        },
       },
       {
         id: "new-message",
@@ -202,11 +205,11 @@ export function CommandPalette({
       },
       {
         id: "theme",
-        label: `Passer au thème ${theme === "charte" ? "classique" : "charte"}`,
+        label: mode === "sombre" ? "Passer au clair" : "Passer au noir",
         group: "Faire",
-        icon: theme === "charte" ? "moon" : "sun",
-        keywords: "apparence theme sombre clair charte classique",
-        run: () => setTheme(theme === "charte" ? "classique" : "charte"),
+        icon: mode === "sombre" ? "sun" : "moon",
+        keywords: "apparence theme sombre noir clair",
+        run: () => setMode(mode === "sombre" ? "clair" : "sombre"),
       },
       ...(profile?.is_admin
         ? [{
@@ -219,7 +222,7 @@ export function CommandPalette({
           }]
         : []),
     ];
-  }, [profile?.is_admin, router, setTheme, theme]);
+  }, [profile?.is_admin, router, setMode, mode]);
 
   const filtered = useMemo(() => {
     const needle = normalise(query);
@@ -353,7 +356,7 @@ export function CommandPalette({
               if (rows.length === 0) return null;
               return (
                 <div key={group} role="presentation" className="mb-1 last:mb-0">
-                  <div className="px-2.5 pb-1 pt-2.5 font-mono text-10 font-semibold
+                  <div className="px-2.5 pb-1 pt-2.5 text-10 font-semibold
                     text-chalk-4">
                     {group}
                   </div>
@@ -395,7 +398,7 @@ export function CommandPalette({
           text-11 text-chalk-4">
           <span className="flex items-center gap-1.5"><Kbd>↑</Kbd><Kbd>↓</Kbd> choisir</span>
           <span className="flex items-center gap-1.5"><Kbd>↵</Kbd> ouvrir</span>
-          <span className="ml-auto hidden font-mono text-10 sm:inline">
+          <span className="ml-auto hidden text-10 sm:inline">
             DevNet
           </span>
         </div>

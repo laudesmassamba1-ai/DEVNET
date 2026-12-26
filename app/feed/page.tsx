@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
@@ -26,22 +26,22 @@ import { useMentionSuggest } from "@/components/MentionSuggest";
 import { PostCard } from "@/components/PostCard";
 import { PostOwnerTools } from "@/components/PostOwnerTools";
 import { Sheet } from "@/components/Sheet";
-import { groupStoriesByAuthor, StoryRail, StoryViewer } from "@/components/StoryRail";
-import { LiveRoom } from "@/components/LiveRoom";
+import { groupStoriesByAuthor, StoryRail } from "@/components/StoryRail";
+import { LiveSheet } from "@/components/live/LiveSheet";
 import { fetchLives } from "@/lib/lives";
 import type { LiveWithHost } from "@/lib/types";
 import { useToast } from "@/components/Toast";
-import { FeedHero } from "@/components/ui/FeedHero";
-import { FeedProgress } from "@/components/flamme/FeedProgress";
+import { StreakChip } from "@/components/flamme/StreakChip";
 import { LevelCelebration } from "@/components/LevelCelebration";
 import { useChallenges } from "@/hooks/useChallenges";
 import { useProgress } from "@/hooks/useProgress";
-import { useTheme } from "@/hooks/useTheme";
 import { FEED_DENSITY_KEY, type FeedDensity } from "@/lib/ui-preferences";
-import { FeedRail } from "@/components/da/FeedRail";
 import { FlammeRail } from "@/components/flamme/FlammeRail";
 import { api, usingDemoData } from "@/lib/api/client";
+import { movePostScore } from "@/hooks/usePostGestures";
 import { useSession } from "@/hooks/useSession";
+import { useVoteQueue } from "@/hooks/useVoteQueue";
+const StoryViewer = dynamic(() => import("@/components/story/StoryViewer").then((mod) => mod.StoryViewer), { ssr: false });
 const StatusComposer = dynamic(() =>
   import("@/components/StatusComposer").then((m) => m.StatusComposer),
 );
@@ -69,7 +69,7 @@ import {
   fetchMyReactions,
   fetchMyVoteDirections,
   fetchRepostIds,
-  setReaction, toggleLike, toggleRepost, toggleVote, type FeedScope,
+  setReaction, toggleLike, toggleRepost, type FeedScope,
   invalidatePostCache,
   fetchFollowSuggestions,
 } from "@/lib/social";
@@ -150,11 +150,7 @@ async function hydrateFeed(
   return { likedPostIds, repostedPostIds, reactions, bookmarkedPostIds, votes };
 }
 
-const COMPOSER_TOOL =
-  "inline-flex min-h-(--h-tap) cursor-pointer items-center gap-1.5 " +
-  "rounded-(--radius-chip) border border-line-3 px-3 text-13 font-medium " +
-  "text-chalk-3 transition-colors duration-(--d-fast) " +
-  "hover:border-signal hover:text-signal";
+const COMPOSER_TOOL = "dn-tool";
 
 /* Un outil enclenché s'inverse : bloc blanc, encre noire. Le fond
    d'accent à 10 % de transparence était la « teinte d'état » typique
@@ -175,13 +171,10 @@ function FeedScreen() {
   // Posts arrivés en temps réel, pas encore affichés (§7.3).
   const [pendingNew, setPendingNew] = useState(0);
   /** Le thème courant : deux interfaces, un seul comportement. */
-  const [theme] = useTheme();
-  const classique = theme === "classique";
   /* Le thème par défaut reprend la structure du prototype validé :
      stories, carte de progression, onglets, puis le fil. */
-  const flamme = theme === "flamme";
-  const { progress } = useProgress(flamme ? profile : null);
-  const challenges = useChallenges(flamme ? profile : null);
+  const { progress } = useProgress(profile);
+  const challenges = useChallenges(profile);
   /** Densité de lecture, comme dans l'ancienne interface. */
   const [density, setDensity] = useState<FeedDensity>("comfortable");
   const [densityReady, setDensityReady] = useState(false);
@@ -245,11 +238,11 @@ function FeedScreen() {
   const [busy, setBusy] = useState(false);
   /** Auteur dont on regarde la série de stories. */
   const [storyOpen, setStoryOpen] = useState<string | null>(null);
+  const [launching, setLaunching] = useState(false);
   /** Les stories vivantes, lues dans la table — pas déduites du fil. */
   const [stories, setStories] = useState<StoryWithAuthor[] | null>(null);
   /** Les salons en direct (migration 110) — le rail « En direct » du feed. */
   const [lives, setLives] = useState<LiveWithHost[] | null>(null);
-  const [liveOpen, setLiveOpen] = useState<string | null>(null);
   /** Feuille de publication d'une story. */
   const [openStoryCompose, setOpenStoryCompose] = useState(false);
   const [seeding, setSeeding] = useState(false);
@@ -358,6 +351,10 @@ function FeedScreen() {
       setOpen(true);
       router.replace("/feed");
     }
+
+    // D'anciens liens partagés : un direct a maintenant sa propre adresse.
+    const live = new URLSearchParams(window.location.search).get("live");
+    if (live) router.replace(`/live/${encodeURIComponent(live)}`);
 
     return () => window.removeEventListener(OPEN_POST_COMPOSER_EVENT, openComposer);
   }, [router]);
@@ -729,47 +726,6 @@ function FeedScreen() {
     setLives(l);
   }, []);
 
-  /* Les strates epinglees du fil (carte de niveau, barre des sections,
-     * barre d'ecriture) s'empilent sous l'en-tete de coque. Leurs
-     * decalages dependent du contenu (la carte de niveau change de
-     * hauteur avec la progression) : on les mesure au lieu de les
-     * deviner, et on les pose en variables que le CSS lit. */
-  useLayoutEffect(() => {
-    if (!flamme) return;
-    const root = document.querySelector<HTMLElement>(".dn");
-    const carte = document.querySelector<HTMLElement>(".dn .fl-prog");
-    const tabs = document.querySelector<HTMLElement>(".dn .da-tabs");
-    if (!root || !carte || !tabs) return;
-
-    /* Le haut épinglé ne doit pas manger l'écran au défilement : dès que
-       le fil bouge, la carte de niveau se replie en une fine barre
-       (niveau, barre XP, série) — les défis et le classement se
-       relisent sur /profile. Le repli se lève au retour en haut. */
-    const scroller = root.querySelector<HTMLElement>(".screen");
-    const poserRepli = () => {
-      const y = scroller?.scrollTop ?? window.scrollY;
-      root.classList.toggle("dn-pin-compact", y > 24);
-    };
-    poserRepli();
-    scroller?.addEventListener("scroll", poserRepli, { passive: true });
-
-    const mesurer = () => {
-      const hautHdr = 56;
-      const hCarte = carte.getBoundingClientRect().height;
-      const hTabs = tabs.getBoundingClientRect().height;
-      root.style.setProperty("--dn-pin-tabs", `${hautHdr + hCarte}px`);
-      root.style.setProperty("--dn-pin-compose", `${hautHdr + hCarte + hTabs}px`);
-    };
-    mesurer();
-    const ro = new ResizeObserver(mesurer);
-    ro.observe(carte);
-    ro.observe(tabs);
-    return () => {
-      ro.disconnect();
-      scroller?.removeEventListener("scroll", poserRepli);
-    };
-  }, [flamme, progress]);
-
   useEffect(() => {
     let alive = true;
     const refresh = async () => {
@@ -810,14 +766,8 @@ function FeedScreen() {
     if (author) setStoryOpen(author);
   }, []);
 
-  /** Les stories de l'auteur ouvert, en ordre chronologique de lecture. */
-  const openStories = useMemo(
-    () =>
-      storyOpen
-        ? (groupStoriesByAuthor(stories ?? []).find((g) => g.authorId === storyOpen)?.items ?? [])
-        : [],
-    [stories, storyOpen],
-  );
+  /** Les séries, une par personne, dans l'ordre du rail. */
+  const storyGroups = useMemo(() => groupStoriesByAuthor(stories ?? []), [stories]);
 
   /**
    * Le compte possède-t-il des exemples ?
@@ -1092,7 +1042,7 @@ function FeedScreen() {
     );
     setPosts((prev) =>
       prev?.map((p) =>
-        p.id === id ? { ...p, likes: Math.max(0, (p.likes ?? 0) + (wasLiked ? -1 : 1)) } : p,
+        p.id === id ? { ...p, likes: (p.likes ?? 0) + (wasLiked ? -1 : 1) } : p,
       ) ?? null,
     );
 
@@ -1106,7 +1056,7 @@ function FeedScreen() {
       setPosts((prev) =>
         prev?.map((p) =>
           p.id === id
-            ? { ...p, likes: Math.max(0, (p.likes ?? 0) + (wasLiked ? 1 : -1)) }
+            ? { ...p, likes: (p.likes ?? 0) + (wasLiked ? 1 : -1) }
             : p,
         ) ?? null,
       );
@@ -1136,66 +1086,26 @@ function FeedScreen() {
    * basculer d'un sens a l'autre déplace de 2. En cas d'erreur on
    * revient en arrière, comme pour le like.
    */
-  const onToggleVote = useCallback(
-    async (id: string, direction: 1 | -1) => {
-      const profile = profileRef.current;
-      if (!profile) return;
-
-      const current = voteDirsRef.current[id] ?? (likedIdsRef.current.includes(id) ? 1 : null);
-      const wanted: 1 | -1 | null = current === direction ? null : direction;
-
-      const delta =
-        wanted === null
-          ? -(current ?? 0)
-          : current === null
-            ? wanted
-            : current === 1
-              ? wanted - 1
-              : wanted + 1;
-
+  const vote = useVoteQueue(profile?.id, {
+    place: (id, value) => {
       setVoteDirs((prev) => {
         const next = { ...prev };
-        if (wanted === null) delete next[id];
-        else next[id] = wanted;
+        if (value === null) delete next[id];
+        else next[id] = value;
         return next;
       });
       setLikedIds((prev) =>
-        wanted === 1 ? [...new Set([...prev, id])] : prev.filter((x) => x !== id),
+        value === 1 ? [...new Set([...prev, id])] : prev.filter((x) => x !== id),
       );
-      setPosts((prev) =>
-        prev?.map((p) => (p.id === id ? { ...p, likes: (p.likes ?? 0) + delta } : p)) ?? null,
-      );
-
-      const { direction: result, error } = await toggleVote(id, profile.id, direction, current);
-      if (error) {
-        setVoteDirs((prev) => {
-          const next = { ...prev };
-          if (current === null) delete next[id];
-          else next[id] = current;
-          return next;
-        });
-        setLikedIds((prev) =>
-          current === 1 ? [...new Set([...prev, id])] : prev.filter((x) => x !== id),
-        );
-        setPosts((prev) =>
-          prev?.map((p) => (p.id === id ? { ...p, likes: (p.likes ?? 0) - delta } : p)) ?? null,
-        );
-        toast(error.includes("hors-ligne") ? error : "Vote impossible", "err");
-        return;
-      }
-
-      setVoteDirs((prev) => {
-        const next = { ...prev };
-        if (result === null) delete next[id];
-        else if (result === 1 || result === -1) next[id] = result;
-        return next;
-      });
-      setLikedIds((prev) =>
-        result === 1 ? [...new Set([...prev, id])] : prev.filter((x) => x !== id),
-      );
-      void refresh();
     },
-    [toast, refresh],
+    move: (id, delta) => setPosts((prev) => (prev ? movePostScore(prev, id, delta) : prev)),
+    onError: (message) => toast(message.includes("hors-ligne") ? message : "Vote impossible", "err"),
+    onSettled: () => void refresh(),
+  });
+  const onToggleVote = useCallback(
+    (id: string, direction: 1 | -1) =>
+      void vote(id, direction, voteDirsRef.current[id] ?? (likedIdsRef.current.includes(id) ? 1 : null)),
+    [vote],
   );
 
   /**
@@ -1513,36 +1423,20 @@ function FeedScreen() {
 
   return (
     <AppShell
-      da
-      daTabs={false}
       path="~/fil"
+      action={<StreakChip profile={profile} progress={progress} challenges={challenges} />}
       rail={
-        flamme ? (
           <FlammeRail
             tags={trendingTags}
             suggestions={rail.suggestions}
             me={profile?.id ?? null}
             progress={progress}
             challenge={challenges[0] ?? null}
+            lives={lives ?? []}
           />
-        ) : (
-        <FeedRail
-          tags={trendingTags}
-          activeDays={activeDays}
-          natures={natures}
-          nature={nature}
-          onNature={setNature}
-          compte={compteNature}
-          suggestions={rail.suggestions}
-          cercles={rail.cercles}
-          ateliers={rail.ateliers}
-          me={profile?.id ?? null}
-          builders={buildersRail}
-        />
-        )
       }
     >
-      <div data-feed-density={classique ? density : undefined}>
+      <div data-feed-density={density}>
         {/*
           Deux volets, et **aucun écrasement**.
 
@@ -1562,156 +1456,47 @@ function FeedScreen() {
         */}
         <div className="flex w-full min-w-0 items-start gap-6 overflow-x-clip">
         <div className="cl-column w-full min-w-0 flex-1">
-        {/* ── Deux têtes, une seule fonction ──
-            Le classique reprend l'en-tête de novembre : le titre du fil,
-            le choix de densité et la plume. La charte garde son cartouche
-            de journal et ses onglets. */}
-        {classique ? (
-          <div className="cl-head">
-            <h1 className="cl-head__title">Fil</h1>
-            <div className="cl-head__tools">
-              <div role="group" aria-label="Densité des publications" className="cl-seg">
-                {([
-                  ["comfortable", "Confortable"],
-                  ["compact", "Compacte"],
-                ] as const).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={density === value}
-                    onClick={() => setDensity(value)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => setOpen(true)}
-                aria-label="Publier une publication"
-                data-tour="composer"
-                className="cl-head__write"
-              >
-                <Icon name="edit" size={16} strokeWidth={1.8} />
-                <span className="cl-head__write-lbl">Publier</span>
-              </button>
-            </div>
-          </div>
-        ) : flamme ? null : (
-          <FeedHero />
-        )}
-
-
-       {/* Le niveau 2 est l'en-tête de la liste, pas une seconde barre de
-           navigation : il se pose sous la tête, sur la mesure. Les deux
-           thèmes portent les mêmes sections — Mixte, Populaire, Suivis,
-           Récents — pour que le fil se lise et se partage pareil. */}
-        {/* La carte de niveau avec les flammes, epinglee en tete du fil
-            (demande du 23/12) : elle precede la barre des sections et la
-            barre d'ecriture, qui restent visibles au defilement. */}
-<FeedProgress profile={profile} progress={progress} challenges={challenges} />
-<LevelCelebration xp={progress?.stats.xp} />
-
-       <DaTabs node={destinationActive(pathname)} />
-
-        {/* L'action d'écriture est une ligne, pas un bouton flottant : on
-            voit à quoi on écrit, et le geste reste à la même place sur
-            téléphone comme sur bureau. L'ancienne interface n'avait pas
-            cette ligne : la plume de l'en-tête suffisait. */}
-        {!classique && <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Écrire une publication"
-          className="da-compose"
-        >
-          <span className="da-compose__avatar" aria-hidden="true">
-            <Avatar
-              handle={profile?.pseudo}
-              name={profile?.prenom}
-              src={profile?.avatar_url}
-              color={profile?.avatar_color}
-              className="size-full border-0"
-            />
-          </span>
-          <span className="da-compose__hint">
-            {flamme ? `Quoi de neuf${profile?.prenom ? `, ${profile.prenom}` : ""} ?` : "Publier une publication…"}
-          </span>
-          {flamme ? (
-            <span className="fx-btn fx-btn--pri fx-compose__go" aria-hidden="true">Publier</span>
-          ) : (
-            <span className="da-compose__go" aria-hidden="true">
-              <Icon name="edit" size={14} strokeWidth={1.8} />
-              <span>Écrire</span>
-            </span>
-          )}
-        </button>}
-
-                {/* Flamme : les stories d'abord, puis la progression — l'ordre du
-            prototype. Le rail plus bas ne s'affiche alors pas une
-            seconde fois. */}
-        {flamme && (
-          <>
-            <div className="da-feed-stories">
-              <StoryRail
-                stories={stories ?? []}
-                me={profile?.id ?? null}
-                onOpen={setStoryOpen}
-                onPublish={() => setOpenStoryCompose(true)}
-              />
-            </div>
-            {/* Les salons en direct, comme la maquette : chaque live est
-                une carte `.show` que le salon en direct ouvre. */}
-            {lives && lives.length > 0 ? (
-              <div className="lives dn-lives">
-                {lives.map((l) => (
-                  <button
-                    key={l.id}
-                    type="button"
-                    className="show"
-                    aria-label={`Ouvrir le direct : ${l.title}`}
-                    onClick={() => setLiveOpen(l.id)}
-                  >
-                    <pre aria-hidden="true">{"def flaky():\n  random.seed()\n  return run_tests()\n\nassert flaky() == 0\n" .repeat(4)}</pre>
-                    <span className="tp">
-                      <span className="livepill">
-                        <i />
-                        EN DIRECT
-                      </span>
-                    </span>
-                    <span className="bt">
-                      <b>{l.title}</b>
-                      <span className="h">
-                        {l.host ? (
-                          <Avatar
-                            handle={l.host.pseudo}
-                            name={l.host.prenom}
-                            src={l.host.avatar_url}
-                            color={l.host.avatar_color}
-                            px={22}
-                          />
-                        ) : null}
-                        {l.host?.prenom ?? "…"}
-                      </span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </>
-        )}
-
-        {/* Le rail des statuts est la seule rangée de personnes du fil :
-            les cercles ouvrent la série de chacun, et le cercle personnel
-            ouvre le studio. Sans lui, la visionneuse restait branchée
-            dans le vide. */}
-        {!flamme && <div className="da-feed-stories">
+        {/* Les stories d'abord : c'est l'ordre de la maquette — la bande
+            de visages porte le fil, la carte de niveau la prolonge. */}
+        <div className="da-feed-stories">
           <StoryRail
             stories={stories ?? []}
             me={profile?.id ?? null}
+            viewer={profile}
             onOpen={setStoryOpen}
             onPublish={() => setOpenStoryCompose(true)}
+            lives={lives ?? []}
+            onLive={profile ? () => setLaunching(true) : undefined}
           />
-        </div>}
+        </div>
+
+       <LevelCelebration xp={progress?.stats.xp} />
+
+       <DaTabs node={destinationActive(pathname)} />
+
+       {/* L'action d'écriture est une ligne, pas un bouton flottant : on
+           voit à quoi on écrit, et le geste reste à la même place sur
+           téléphone comme sur bureau. L'ancienne interface n'avait pas
+           cette ligne : la plume de l'en-tête suffisait. */}
+       <button
+         type="button"
+         onClick={() => setOpen(true)}
+         aria-label="Écrire une publication"
+         className="da-compose"
+       >
+         <Avatar
+           handle={profile?.pseudo}
+           name={profile?.prenom}
+           src={profile?.avatar_url}
+           color={profile?.avatar_color}
+           px={40}
+         />
+         <span className="da-compose__hint">
+           {`Quoi de neuf${profile?.prenom ? `, ${profile.prenom}` : ""} ?`}
+         </span>
+         <span className="btn pri" aria-hidden="true">Publier</span>
+       </button>
+
 
         {/* Une ligne, pas une carte : la notice dit un état du jeu de
             données, ce n'est pas un objet à manier. Elle prend la
@@ -1722,7 +1507,7 @@ function FeedScreen() {
             <p className="da-notice">
               <span>
                 Publications d&apos;exemple, pour découvrir. Elles ne comptent
-                pas dans votre progression.
+                pas dans ta progression.
               </span>
               <button type="button" onClick={unseed} disabled={seeding} className="da-notice__acte">
                 Tout retirer
@@ -1775,7 +1560,7 @@ function FeedScreen() {
           <Motion role="none" delay={200}>
             <EmptyState
               icon={<Icon name="follow" size={20} strokeWidth={1.5} />}
-              title="Vous ne suivez personne"
+              title="Tu ne suis personne"
               action={
                 <PrimaryButton icon="search" onClick={() => router.push("/search")}>
                   Trouver des gens
@@ -1926,7 +1711,7 @@ function FeedScreen() {
               Titre <span className="font-normal text-chalk-4">facultatif</span>
             </label>
             {title.length > 0 && (
-              <span id="post-title-count" className="font-mono text-12 text-chalk-4">
+              <span id="post-title-count" className="text-12 text-chalk-4">
                 {title.length}/120
               </span>
             )}
@@ -2112,7 +1897,7 @@ function FeedScreen() {
                 onClick={() => void previewLink(linkInput)}
                 disabled={linkBusy}
                 className="inline-flex min-h-(--h-tap) shrink-0 items-center gap-1.5
-                  rounded-(--radius-input) border border-line-3 px-3 font-mono
+                  rounded-(--radius-input) border border-line-3 px-3
                   text-12 font-bold text-chalk-2 transition-colors
                   hover:border-signal hover:text-signal disabled:opacity-40"
               >
@@ -2331,7 +2116,7 @@ function FeedScreen() {
               <Link href="/projects" className="text-signal underline-offset-2 hover:underline">
                 Créez un projet
               </Link>{" "}
-              pour pouvoir rattacher vos publications à du code.
+              pour pouvoir rattacher tes publications à du code.
             </p>
           ) : (
             <div className="flex flex-wrap gap-2">
@@ -2391,28 +2176,29 @@ function FeedScreen() {
         }}
       />
 
-      {liveOpen ? (
-        <LiveRoom
-          liveId={liveOpen}
-          me={profile?.id ?? null}
-          onClose={() => setLiveOpen(null)}
-        />
-      ) : null}
-
-      {openStories.length > 0 && (
+      {storyOpen && storyGroups.length > 0 ? (
         <StoryViewer
-          stories={openStories}
-          me={profile?.id ?? null}
+          groups={storyGroups}
+          start={storyOpen}
+          me={profile}
+          lives={lives ?? []}
           onClose={() => setStoryOpen(null)}
           onDelete={async (id) => {
             const { error } = await deleteStory(id);
-            if (error) return toast("Suppression impossible", "err");
-            // La série peut se vider : le lecteur ne s’affiche plus quand
-            // elle n’a plus de story, donc rien à fermer à la main.
+            if (error) return false;
             await refreshStories();
+            return true;
           }}
         />
-      )}
+      ) : null}
+
+      {launching && profile ? (
+        <LiveSheet
+          me={profile.id}
+          onClose={() => setLaunching(false)}
+          onSchedule={() => router.push("/agenda?nouveau=direct")}
+        />
+      ) : null}
 
       {pendingImage && (
         <FeedImageEditor

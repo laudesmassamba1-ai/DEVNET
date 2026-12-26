@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#EFEAE0">
+    <meta name="theme-color" content="#0D0E10">
     <meta name="robots" content="noindex">
     <title>DevNet — hors ligne</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -11,10 +11,10 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <style>
       :root {
-        color-scheme: light;
-        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        background: #EFEAE0;
-        color: #0B0B0B;
+        color-scheme: dark;
+        font-family: "Plus Jakarta Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #0D0E10;
+        color: #F4F4F5;
       }
       * { box-sizing: border-box; }
       html, body {
@@ -34,66 +34,58 @@
           calc(20px + env(safe-area-inset-right, 0px))
           calc(24px + env(safe-area-inset-bottom, 0px))
           calc(20px + env(safe-area-inset-left, 0px));
-        background: #EFEAE0;
+        background: #0D0E10;
         -webkit-tap-highlight-color: transparent;
       }
       main {
         width: 100%;
         max-width: 420px;
         padding: clamp(24px, 7vw, 36px);
-        border: 1px solid #D8D0C2;
-        background: #FFFFFF;
+        border-radius: 28px;
+        background: #15171A;
       }
       img {
         display: block;
-        width: 56px;
-        height: 56px;
+        width: 64px;
+        height: 64px;
         margin: 0 0 28px;
-      }
-      .eyebrow {
-        margin: 0 0 10px;
-        color: #6E6558;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 12px;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
       }
       h1 {
         margin: 0;
         font-size: clamp(25px, 7vw, 32px);
-        font-weight: 700;
+        font-weight: 800;
         line-height: 1.12;
         letter-spacing: -0.04em;
       }
       p {
         margin: 14px 0 0;
-        color: #4A4238;
+        color: #AAAFB7;
         font-size: 15px;
         line-height: 1.6;
       }
       button {
-        min-height: 46px;
+        min-height: 50px;
         margin-top: 26px;
         padding: 0 20px;
-        border: 1px solid #B3120F;
-        border-radius: 0;
-        background: #B3120F;
-        color: #FFFFFF;
+        border: 0;
+        border-radius: 999px;
+        background: #FF7A45;
+        color: #241007;
         font: inherit;
-        font-size: 14px;
+        font-size: 15px;
         font-weight: 700;
         cursor: pointer;
         touch-action: manipulation;
       }
       button:active { opacity: 0.86; }
       button:focus-visible {
-        outline: 2px solid #0B0B0B;
+        outline: 2px solid #F4F4F5;
         outline-offset: 3px;
       }
       .hint {
         margin-top: 18px;
-        color: #6E6558;
-        font-size: 12px;
+        color: #878D96;
+        font-size: 13px;
       }
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { scroll-behavior: auto !important; }
@@ -102,12 +94,11 @@
   </head>
   <body>
     <main>
-      <img src="/icons/icon-192.png" alt="DevNet" width="56" height="56">
-      <p class="eyebrow">DevNet · Connexion</p>
-      <h1>Vous êtes hors ligne.</h1>
+      <img src="/favicon.svg" alt="DevNet" width="64" height="64">
+      <h1>Tu es hors ligne.</h1>
       <p>
         La page demandée n'est pas disponible sans réseau.
-        Vérifiez votre connexion, puis réessayez.
+        Vérifie ta connexion, puis réessaie.
       </p>
       <button type="button" onclick="location.reload()">Réessayer</button>
       <p class="hint">Les pages déjà consultées peuvent rester accessibles.</p>

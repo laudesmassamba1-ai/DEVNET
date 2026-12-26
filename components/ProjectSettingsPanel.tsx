@@ -341,7 +341,7 @@ export function ProjectSettingsPanel({ project, me, canAdmin, onChanged, onDelet
                     onClick={() => setDemandLanguages((cur) => toggle(cur, l))}
                     aria-pressed={demandLanguages.includes(l)}
                     className={`mo-press rounded-(--radius-chip) border px-2.5 py-1
-                      font-mono text-12 transition-colors ${
+ text-12 transition-colors ${
                         demandLanguages.includes(l)
                           ? "border-signal text-signal"
                           : "border-line-3 text-chalk-3 hover:text-chalk"
@@ -417,7 +417,7 @@ export function ProjectSettingsPanel({ project, me, canAdmin, onChanged, onDelet
                     <p className="truncate text-13 font-bold text-chalk">
                       {m.prenom} {isMe && <span className="text-chalk-4">(toi)</span>}
                     </p>
-                    <p className="truncate font-mono text-12 text-chalk-4">@{m.pseudo}</p>
+                    <p className="truncate text-12 text-chalk-4">@{m.pseudo}</p>
                   </div>
 
                   {canAdmin && !locked ? (
@@ -439,7 +439,7 @@ export function ProjectSettingsPanel({ project, me, canAdmin, onChanged, onDelet
                   ) : (
                     <span
                       title={ROLE_HINTS[m.role as ProjectRole] ?? ""}
-                      className="label-micro border border-line-2 px-1.5 py-0.5 font-mono text-chalk-3"
+                      className="label-micro border border-line-2 px-1.5 py-0.5 text-chalk-3"
                     >
                       {ROLE_LABELS[m.role as ProjectRole] ?? m.role}
                     </span>
@@ -464,7 +464,7 @@ export function ProjectSettingsPanel({ project, me, canAdmin, onChanged, onDelet
                       onClick={() => void removeMember(m)}
                       disabled={busy === m.user_id}
                       className="mo-press rounded-(--radius-chip) border border-line-3 px-2.5 py-1
-                        font-mono text-12 font-bold
+ text-12 font-bold
                         text-chalk-3 transition-colors hover:text-danger disabled:opacity-40"
                     >
                       quitter

@@ -78,7 +78,7 @@ export function ProjectCard({
           )}
 
           {project.lastCommitMessage && (
-            <span className="mt-1 block truncate font-mono text-12 text-chalk-4">
+            <span className="mt-1 block truncate text-12 text-chalk-4">
               <span className="block truncate text-signal">{project.lastCommitMessage}</span>
             </span>
           )}
@@ -151,7 +151,7 @@ export function ProjectPostsButton({
       type="button"
       onClick={onClick}
       className="mt-1.5 inline-flex items-center gap-1.5 border border-line-3
-        px-2 py-1 font-mono text-12 text-chalk-3 transition-colors
+        px-2 py-1 text-12 text-chalk-3 transition-colors
         duration-(--d-fast) hover:border-signal hover:text-signal"
     >
       <Icon name="comment" size={11} />

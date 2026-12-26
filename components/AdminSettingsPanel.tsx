@@ -39,7 +39,7 @@ export function AdminSettingsPanel() {
           <h3 id="admin-xp-title" className="font-display text-base font-semibold">
             Barème de progression
           </h3>
-          <span className="font-mono text-12 text-chalk-4">source : lib/gamification.ts</span>
+          <span className="text-12 text-chalk-4">source : lib/gamification.ts</span>
         </div>
         <dl className="mt-4 grid grid-cols-1 divide-y divide-line-2 border-y border-line-2 sm:grid-cols-2 sm:divide-y-0 sm:gap-x-8">
           {XP_RULES.map(([label, points]) => (
@@ -62,7 +62,7 @@ export function AdminSettingsPanel() {
                 <span className="truncate text-12 text-chalk-3">
                   {level.level}. {level.title}
                 </span>
-                <span className="font-mono text-12 tabular-nums text-chalk-4">
+                <span className="text-12 tabular-nums text-chalk-4">
                   {level.min.toLocaleString("fr-FR")}
                 </span>
               </li>

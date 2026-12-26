@@ -147,7 +147,7 @@ export function AdminReports() {
             Toutes les cibles, tous les auteurs. Le signalant reste anonyme.
           </p>
         </div>
-        <span className="font-mono text-12 text-chalk-4 tnum">
+        <span className="text-12 text-chalk-4 tnum">
           {openCount} ouvert{openCount > 1 ? "s" : ""}
         </span>
       </div>
@@ -163,7 +163,7 @@ export function AdminReports() {
             role="tab"
             aria-selected={filter === value}
             onClick={() => setFilter(value)}
-            className={`tab-underline px-3.5 py-2 font-mono text-12 font-bold
+            className={`tab-underline px-3.5 py-2 text-12 font-bold
               transition-colors ${
                 filter === value ? "text-signal" : "text-chalk-4 hover:text-chalk-2"
               }`}
@@ -208,7 +208,7 @@ export function AdminReports() {
                   <span className="text-13 font-bold text-chalk">
                     {reason?.label ?? row.reason}
                   </span>
-                  <span className="font-mono text-12 text-chalk-4">
+                  <span className="text-12 text-chalk-4">
                     sur {TARGET_LABEL[row.target_type] ?? row.target_type}
                   </span>
                   <span className="label-micro text-chalk-4">{STATUS_LABEL[row.status]}</span>
@@ -225,7 +225,7 @@ export function AdminReports() {
                   </p>
                 )}
 
-                <p className="mt-1.5 font-mono text-12 text-chalk-4">
+                <p className="mt-1.5 text-12 text-chalk-4">
                   signalé par @{row.reporter_pseudo} ·{" "}
                   {formatDate(row.created_at)}
                   {row.target_user_pseudo ? ` · cible @${row.target_user_pseudo}` : ""}
@@ -265,7 +265,7 @@ export function AdminReports() {
                         onClick={() => void removeContent(row)}
                         className="mo-press inline-flex min-h-(--h-tap) flex-1 items-center justify-center
                           gap-1.5 rounded-(--radius-chip) border border-danger
-                          font-mono text-12 font-bold text-danger
+ text-12 font-bold text-danger
                           disabled:opacity-40"
                       >
                         <Icon name="trash" size={12} strokeWidth={2.4} />

@@ -190,7 +190,7 @@ export function AdminRadar() {
               onClick={() => void run()}
               disabled={running}
               className="min-h-11 rounded-md border border-signal
-                bg-signal/10 px-3 font-mono text-12 font-bold
+                bg-signal/10 px-3 text-12 font-bold
                 text-signal disabled:opacity-50"
             >
               {running ? "Sentinelles…" : "Lancer les sentinelles"}
@@ -262,12 +262,12 @@ export function AdminRadar() {
                       <p className="font-display text-base font-semibold">
                         {target === "primary" ? "Primaire" : "Secours"}
                         {db?.active && (
-                          <span className="ml-2 font-mono text-12 font-bold text-signal">
+                          <span className="ml-2 text-12 font-bold text-signal">
                             active
                           </span>
                         )}
                       </p>
-                      <span className={`border-l-2 pl-2 font-mono text-12 font-semibold ${tone}`}>
+                      <span className={`border-l-2 pl-2 text-12 font-semibold ${tone}`}>
                         {!db?.configured
                           ? "non configurée"
                           : db.reachable
@@ -275,7 +275,7 @@ export function AdminRadar() {
                             : "injoignable"}
                       </span>
                     </div>
-                    <p className="mt-1 font-mono text-12 text-chalk-4">
+                    <p className="mt-1 text-12 text-chalk-4">
                       {db?.host ?? "—"}
                       {db?.latencyMs !== null && db?.latencyMs !== undefined
                         ? ` · ${db.latencyMs} ms`
@@ -285,7 +285,7 @@ export function AdminRadar() {
                         : ""}
                     </p>
                     {db?.error && (
-                      <p className="mt-1 font-mono text-12 text-danger">{db.error}</p>
+                      <p className="mt-1 text-12 text-danger">{db.error}</p>
                     )}
                     {data.failover.reason && db?.active && (
                       <p className="mt-1 text-12 leading-relaxed text-chalk-4">
@@ -305,7 +305,7 @@ export function AdminRadar() {
           <h2 id="radar-sentinels" className="font-display text-display-m font-semibold">
             Sentinelles · dernier rapport
           </h2>
-          <p className="mt-1 font-mono text-12 text-chalk-4">
+          <p className="mt-1 text-12 text-chalk-4">
             {formatDate(report.finishedAt)} · {report.durationMs} ms ·{" "}
             {report.scanned.texts} texte(s) analysé(s)
           </p>
@@ -322,7 +322,7 @@ export function AdminRadar() {
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="font-display text-base font-semibold">{finding.title}</span>
                     <span
-                      className={`border-l-2 pl-2 font-mono text-12 font-semibold ${TONE[finding.severity]}`}
+                      className={`border-l-2 pl-2 text-12 font-semibold ${TONE[finding.severity]}`}
                     >
                       {finding.severity === "critical"
                         ? "critique"
@@ -334,7 +334,7 @@ export function AdminRadar() {
                   <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
                     {finding.detail}
                   </p>
-                  <p className="mt-1 font-mono text-12 text-chalk-4">contrôle : {finding.check}</p>
+                  <p className="mt-1 text-12 text-chalk-4">contrôle : {finding.check}</p>
                 </li>
               ))}
             </ul>
@@ -354,9 +354,9 @@ export function AdminRadar() {
               {data.alerts.map((alert) => (
                 <li key={alert.id} className="py-2.5">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="font-mono text-12 text-chalk-2">{alert.kind}</span>
+                    <span className="text-12 text-chalk-2">{alert.kind}</span>
                     <span
-                      className={`border-l-2 pl-2 font-mono text-12 font-semibold ${TONE[alert.severity]}`}
+                      className={`border-l-2 pl-2 text-12 font-semibold ${TONE[alert.severity]}`}
                     >
                       {alert.severity}
                     </span>
@@ -364,7 +364,7 @@ export function AdminRadar() {
                   {alert.subject && (
                     <p className="mt-0.5 text-13 text-chalk-3">{alert.subject}</p>
                   )}
-                  <p className="mt-0.5 font-mono text-12 text-chalk-4">
+                  <p className="mt-0.5 text-12 text-chalk-4">
                     {formatDate(alert.created_at)}
                   </p>
                 </li>
@@ -374,7 +374,7 @@ export function AdminRadar() {
         </section>
       )}
 
-      <p className="px-4 py-4 font-mono text-12 text-chalk-4">
+      <p className="px-4 py-4 text-12 text-chalk-4">
         Mesuré le {formatDate(data?.checkedAt ?? null)} · les constats des sentinelles ne
         suppriment rien : la décision reste humaine.
       </p>

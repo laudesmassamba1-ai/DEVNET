@@ -175,7 +175,7 @@ export function AdminSettingsForm() {
         </label>
 
         <label className="mt-4 block">
-          <span className="font-mono text-12 text-chalk-4">
+          <span className="text-12 text-chalk-4">
             Message affiché pendant la fermeture
           </span>
           <textarea
@@ -188,7 +188,7 @@ export function AdminSettingsForm() {
             className="mt-1.5 w-full rounded-(--radius-input) border border-line-3
               bg-surface-2 px-3 py-2 text-13 text-chalk-2"
           />
-          <span className="mt-1 block font-mono text-12 text-chalk-4 tnum">
+          <span className="mt-1 block text-12 text-chalk-4 tnum">
             {draft.maintenance_message.length} / {MESSAGE_MAX}
           </span>
         </label>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Icon } from "./Icon";
+import { FxIcon } from "./flamme/FxIcon";
 import { Sheet } from "./Sheet";
 import { StickerCreator } from "./StickerCreator";
 import { StickerGrid } from "./StickerGrid";
@@ -15,8 +15,7 @@ import type { StickerRowView } from "@/lib/stickers";
  * stickers retirés ne sont pas proposés — le serveur peut encore les
  * référencer dans d'anciens messages, mais on n'en envoie plus.
  *
- * On y garde aussi ce qu'on veut garder : la collection est le second
- * onglet, et un clic sur une vignette ouvre les deux gestes possibles.
+ * Un toucher envoie ; un appui long garde le sticker.
  */
 export function StickerPicker({
   open,
@@ -34,6 +33,7 @@ export function StickerPicker({
     <Sheet open={open} onClose={onClose} title="Envoyer un sticker">
       <StickerGrid
         reloadKey={version}
+        onCreate={() => setCreatorOpen(true)}
         onPick={(sticker) => {
           onPick(sticker);
           onClose();
@@ -43,11 +43,9 @@ export function StickerPicker({
       <button
         type="button"
         onClick={() => setCreatorOpen(true)}
-        className="mo-press mt-3 flex min-h-11 w-full items-center justify-center gap-2
-          rounded-(--radius-input) border border-line-3 bg-surface text-xs
-          font-medium text-chalk-2 transition-colors hover:border-signal hover:text-signal"
+        className="stkp-new"
       >
-        <Icon name="plus" size={14} strokeWidth={2.2} />
+        <FxIcon name="plus" size={18} />
         Créer un sticker
       </button>
 

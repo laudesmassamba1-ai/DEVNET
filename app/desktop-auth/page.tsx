@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Icon } from "@/components/Icon";
-import { Logo } from "@/components/Logo";
+import { AuthMasthead } from "@/components/AuthMasthead";
 
 export const metadata: Metadata = {
   title: "Connexion — DevNet",
@@ -39,23 +39,12 @@ export default async function DesktopAuthPage({
     : "";
 
   return (
-    <main className="relative isolate flex min-h-dvh items-center justify-center px-5 py-10">
-      <div className="w-full max-w-[440px] rounded-(--radius-card) border border-edge
-        bg-surface p-6 sm:p-8">
-        <div className="flex items-center gap-3">
-          <Logo size={40} className="shrink-0" />
-          <div>
-            <h1 className="font-display text-22 font-bold leading-none
-              tracking-[-0.04em] text-chalk">
-              DevNet<span className="text-signal">.</span>
-            </h1>
-            <p className="mt-1.5 text-12 text-chalk-3">
-              {failed ? "Connexion interrompue" : "Connexion terminée"}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-6 flex items-start gap-3 rounded-(--radius-input)
+    <AuthMasthead
+      title={failed ? ["Connexion", "interrompue"] : ["C’est bon,", "tu es connecté"]}
+      lede={failed ? "Reviens dans l’application pour réessayer." : "L’application DevNet reprend la main."}
+      aside={null}
+    >
+        <div className="flex items-start gap-3 rounded-(--radius-input)
           border border-line-2 bg-sunken p-4">
           <Icon
             name={failed ? "flag" : "check"}
@@ -92,7 +81,6 @@ export default async function DesktopAuthPage({
         >
           Continuer sur le site
         </Link>
-      </div>
-    </main>
+    </AuthMasthead>
   );
 }

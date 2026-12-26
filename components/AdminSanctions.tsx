@@ -142,7 +142,7 @@ export function AdminSanctions() {
                 role="tab"
                 aria-selected={tab === key}
                 onClick={() => setTab(key)}
-                className={`min-h-11 rounded-md border px-3 font-mono text-12 ${
+                className={`min-h-11 rounded-md border px-3 text-12 ${
                   tab === key
                     ? "border-signal bg-signal/10 text-signal"
                     : "border-line-3 text-chalk-3"
@@ -195,7 +195,7 @@ export function AdminSanctions() {
               }}
             >
               <label className="min-w-56 flex-1">
-                <span className="font-mono text-12 text-chalk-4">identifiant du compte</span>
+                <span className="text-12 text-chalk-4">identifiant du compte</span>
                 <input
                   name="userId"
                   required
@@ -204,7 +204,7 @@ export function AdminSanctions() {
                 />
               </label>
               <label>
-                <span className="font-mono text-12 text-chalk-4">type</span>
+                <span className="text-12 text-chalk-4">type</span>
                 <select
                   name="kind"
                   className="mt-1 min-h-11 rounded-md border border-line-3 bg-surface px-2 text-13 text-chalk"
@@ -226,7 +226,7 @@ export function AdminSanctions() {
                 </select>
               </label>
               <label className="w-24">
-                <span className="font-mono text-12 text-chalk-4">jours</span>
+                <span className="text-12 text-chalk-4">jours</span>
                 <input
                   name="days"
                   type="number"
@@ -236,7 +236,7 @@ export function AdminSanctions() {
                 />
               </label>
               <label className="min-w-48 flex-1">
-                <span className="font-mono text-12 text-chalk-4">note interne</span>
+                <span className="text-12 text-chalk-4">note interne</span>
                 <input
                   name="note"
                   maxLength={2000}
@@ -267,7 +267,7 @@ export function AdminSanctions() {
                       <span className="text-13 font-semibold text-chalk">
                         {sanction.pseudo ?? sanction.user_id.slice(0, 8)} · {sanction.kind}
                       </span>
-                      <span className="font-mono text-12 text-chalk-4">
+                      <span className="text-12 text-chalk-4">
                         {sanction.ends_at
                           ? `jusqu'au ${new Date(sanction.ends_at).toLocaleString("fr-FR")}`
                           : "sans fin"}
@@ -276,7 +276,7 @@ export function AdminSanctions() {
                     <p className="mt-1 text-13 text-chalk-3">
                       {REASONS.find(([value]) => value === sanction.reason_code)?.[1] ?? sanction.reason_code}
                       {sanction.pending_appeals > 0 && (
-                        <span className="ml-2 font-mono text-12 text-signal">
+                        <span className="ml-2 text-12 text-signal">
                           {sanction.pending_appeals} recours en attente
                         </span>
                       )}
@@ -295,7 +295,7 @@ export function AdminSanctions() {
                             "Sanction levée",
                           )
                         }
-                        className="min-h-11 rounded-md border border-line-3 px-3 font-mono text-12 text-chalk-3 disabled:opacity-40"
+                        className="min-h-11 rounded-md border border-line-3 px-3 text-12 text-chalk-3 disabled:opacity-40"
                       >
                         lever
                       </button>
@@ -323,12 +323,12 @@ export function AdminSanctions() {
                     <span className="text-13 font-semibold text-chalk">
                       {appeal.pseudo ?? appeal.user_id.slice(0, 8)} · {appeal.sanction_kind}
                     </span>
-                    <span className="font-mono text-12 text-chalk-4">
+                    <span className="text-12 text-chalk-4">
                       {new Date(appeal.created_at).toLocaleString("fr-FR")}
                     </span>
                   </div>
                   <p className="mt-1 text-13 leading-relaxed text-chalk-2">{appeal.message}</p>
-                  <p className="mt-1 font-mono text-12 text-chalk-4">
+                  <p className="mt-1 text-12 text-chalk-4">
                     motif d&apos;origine : {appeal.sanction_reason}
                   </p>
                   <form
@@ -349,7 +349,7 @@ export function AdminSanctions() {
                     }}
                   >
                     <label className="min-w-48 flex-1">
-                      <span className="font-mono text-12 text-chalk-4">motivation</span>
+                      <span className="text-12 text-chalk-4">motivation</span>
                       <input
                         name="note"
                         maxLength={2000}
@@ -370,7 +370,7 @@ export function AdminSanctions() {
                       name="decision"
                       value="upheld"
                       disabled={busy !== null}
-                      className="min-h-11 rounded-md border border-line-3 px-3 font-mono text-12 text-chalk-2 disabled:opacity-40"
+                      className="min-h-11 rounded-md border border-line-3 px-3 text-12 text-chalk-2 disabled:opacity-40"
                     >
                       confirmer
                     </button>

@@ -306,13 +306,26 @@ export class PostgresStoriesRepository implements StoriesRepository {
     readerId: string,
     storyId: string,
     body: string,
+    stickerId: string | null = null,
   ): Promise<{ id: string; conversationId: string; messageId: string }> {
-    const text = `Réponse à ta story : ${body}`;
-    const sealedText = await sealProtectedValue(text);
-    const sealedBody = await sealProtectedValue(body);
+    // Un sticker se suffit : le message n'a pas de texte, comme en messagerie.
+    const text = body ? `Réponse à ta story : ${body}` : "";
+    const sealedText = text ? await sealProtectedValue(text) : "";
+    const sealedBody = await sealProtectedValue(body || "Sticker");
+    // La liste des conversations montre toujours un mot, même sans texte.
+    const sealedPreview = text ? sealedText : sealedBody;
 
     try {
       return await this.dependencies.asUser(readerId, async (query) => {
+        if (stickerId) {
+          // Lu sous l'identité de la personne : un sticker privé ou retiré
+          // n'existe pas pour elle.
+          const known = await query<{ one: number }>(
+            "select 1 as one from public.stickers where id = $1 and status = 'actif' limit 1",
+            [stickerId],
+          );
+          if (known.length === 0) throw new StoriesRepositoryError("reply", "sticker-inconnu");
+        }
         const rows = await query<{ id: string; to_id: string }>(
           `insert into public.story_replies (story_id, from_id, to_id, body)
            select s.id, $2, s.author_id, $3
@@ -341,7 +354,7 @@ export class PostgresStoriesRepository implements StoriesRepository {
             await query(
               `insert into public.conversations (id, participants, last_message, last_message_at)
                values ($1, array[$2::uuid, $3::uuid], $4, now())`,
-              [conversationId, readerId, row.to_id, sealedText],
+              [conversationId, readerId, row.to_id, sealedPreview],
             );
           } catch (error) {
             // Conversation créée entre-temps par l'autre personne :
@@ -360,15 +373,15 @@ export class PostgresStoriesRepository implements StoriesRepository {
         // corrigé depuis.
         const message = await query<{ id: string }>(
           `insert into public.direct_messages
-             (conversation_id, author_id, author_name, text, story_id)
-           values ($1, $2, $3, $4, $5)
+             (conversation_id, author_id, author_name, text, story_id, sticker_id)
+           values ($1, $2, $3, $4, $5, $6)
            returning id::text as id`,
-          [conversationId, readerId, pseudo[0]?.pseudo ?? "", sealedText, storyId],
+          [conversationId, readerId, pseudo[0]?.pseudo ?? "", sealedText, storyId, stickerId],
         );
 
         await query(
           "update public.conversations set last_message = $2, last_message_at = now() where id = $1",
-          [conversationId, sealedText],
+          [conversationId, sealedPreview],
         );
 
         return {

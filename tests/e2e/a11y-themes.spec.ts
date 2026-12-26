@@ -8,11 +8,10 @@ import { demoSession } from "./session";
  * Moteur interne (`lib/a11y/audit.ts`) : `axe-core` était sous MPL-2.0 et a
  * été remplacé par des règles écrites ici, sous la licence du dépôt.
  *
- * **Deux thèmes, deux passes.** Depuis `lib/themes.ts`, l'app porte la
- * charte papier (`charte`) et le classique orange/noir (`classique`).
- * Chaque thème a sa propre mesure de contraste : il ne suffit pas que la
- * charte passe, le classique doit passer aussi. La garde vérifie que le
- * thème attendu est bien posé sur `<html>` avant d'auditer.
+ * **Deux modes, deux passes.** Depuis `lib/apparence.ts`, l'app se lit en
+ * sombre (par défaut) ou en clair. Chaque mode a sa propre mesure de
+ * contraste. La garde vérifie que le mode attendu est bien posé sur
+ * `<html>` avant d'auditer.
  *
  * Blocage sur `critical` et `serious` uniquement : c'est le seuil de la
  * porte AX-05, et `moderate` contient des règles de style contestables.
@@ -24,19 +23,18 @@ const ROUTES = [
   { path: "/messages", label: "messages", session: true },
 ];
 
-const THEMES = [
-  { id: "flamme", label: "flamme" },
-  { id: "charte", label: "papier" },
-  { id: "classique", label: "orange" },
+const MODES = [
+  { id: "sombre", label: "sombre" },
+  { id: "clair", label: "clair" },
 ] as const;
 
-for (const theme of THEMES) {
+for (const mode of MODES) {
   for (const route of ROUTES) {
-    test(`a11y · ${route.label} · thème ${theme.label}`, async ({ page }) => {
+    test(`a11y · ${route.label} · mode ${mode.label}`, async ({ page }) => {
       if (route.session) await demoSession(page);
       await page.addInitScript((id) => {
-        localStorage.setItem("devnet:theme", id);
-      }, theme.id);
+        localStorage.setItem("devnet:apparence", id);
+      }, mode.id);
 
       await page.goto(route.path, { waitUntil: "domcontentloaded" });
       await page.waitForTimeout(2_500);
@@ -45,15 +43,15 @@ for (const theme of THEMES) {
         .poll(
           () =>
             page.evaluate(
-              () => document.documentElement.dataset.theme ?? "absent",
+              () => document.documentElement.dataset.mode ?? "absent",
             ),
           {
-            message: `le thème ${theme.label} n'a pas été appliqué`,
+            message: `le mode ${mode.label} n'a pas été appliqué`,
             timeout: 10_000,
             intervals: [250, 500, 1_000, 2_000],
           },
         )
-        .toBe(theme.id);
+        .toBe(mode.id);
 
       const results = await new A11yAudit({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -70,7 +68,7 @@ for (const theme of THEMES) {
 
       expect(
         blocking,
-        `violations sur ${route.path} (${theme.label}) :\n${summary.join("\n")}`,
+        `violations sur ${route.path} (${mode.label}) :\n${summary.join("\n")}`,
       ).toEqual([]);
     });
   }

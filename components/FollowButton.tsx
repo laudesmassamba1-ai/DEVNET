@@ -154,15 +154,9 @@ export function FollowButton({
             ? `suivi — ne plus suivre ${targetPseudo}`
             : `suivre ${targetPseudo}`
         }
-        className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-(--radius-input)
-          btn-action border px-2.5
-          transition-[background-color,color,border-color] duration-(--d-fast)
-          disabled:opacity-50
-          ${following
-            ? "border-line-3 bg-surface-2 text-chalk-3 hover:border-danger hover:text-danger"
-            : "border-signal bg-signal text-void"}`}
+        className={`btn dn-btn-sm ${following ? "soft" : "pri"}`}
       >
-        <Icon name={following ? "check" : "follow"} size={12} strokeWidth={2} />
+        <Icon name={following ? "check" : "follow"} size={15} />
         {following ? "Suivi" : "Suivre"}
       </button>
     );
@@ -187,16 +181,9 @@ export function FollowButton({
           ? `suivi — ne plus suivre ${targetPseudo}`
           : `suivre ${targetPseudo}`
       }
-      className={`inline-flex h-(--h-tap) flex-1 items-center justify-center
-        gap-1.5 rounded-(--radius-input) border font-mono text-12
-        btn-action
-        transition-[background-color,color,border-color,transform]
-        duration-(--d-fast) active:translate-y-px disabled:opacity-50
-        ${following
-          ? "border-line-3 bg-surface-2 text-chalk-2 hover:border-danger hover:text-danger"
-          : "border-signal bg-signal text-void shadow-(--shadow-action) hover:border-signal"}`}
+      className={`btn ${following ? "soft" : "pri"}`}
     >
-      <Icon name={following ? "check" : "follow"} size={14} strokeWidth={2} />
+      <Icon name={following ? "check" : "follow"} size={16} />
       {following ? "Suivi" : "Suivre"}
     </button>
   );

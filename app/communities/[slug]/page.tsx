@@ -2,10 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { use, useEffect, useMemo, useState } from "react";
-import { AppShell, IconButton } from "@/components/AppShell";
+import { AppShell } from "@/components/AppShell";
 import { EmptyState, Loading, PrimaryButton } from "@/components/Avatar";
 import { CommentsPanel } from "@/components/CommentsPanel";
-import { Icon, asIconName } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
+import { toneFor } from "@/lib/ui/tone";
+import { FxIcon } from "@/components/flamme/FxIcon";
 import { PostCard } from "@/components/PostCard";
 import { PostOwnerTools } from "@/components/PostOwnerTools";
 import { Sheet } from "@/components/Sheet";
@@ -13,16 +15,7 @@ import { useToast } from "@/components/Toast";
 import { api } from "@/lib/api/client";
 import { useSession } from "@/hooks/useSession";
 import { usePostActions } from "@/hooks/usePostActions";
-import {
-  fetchLikedPostIds,
-  fetchMyReactions,
-  fetchRepostIds,
-  setReaction,
-  toggleLike,
-  toggleRepost,
-} from "@/lib/social";
-import { fetchBookmarkedPostIds, toggleBookmark } from "@/lib/signets";
-import { fetchCommunityVotes, setCommunityVote, type CommunityVoteMap, type CommunityVoteValue } from "@/lib/community-votes";
+import { movePostScore, usePostGestures } from "@/hooks/usePostGestures";
 import { findUserByPseudo } from "@/lib/repo";
 import {
   ROLE_LABEL, VISIBILITY_LABEL,
@@ -43,11 +36,6 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
   const [community, setCommunity] = useState<Community | null | undefined>(undefined);
   const [members, setMembers] = useState<CommunityMemberRow[]>([]);
   const [posts, setPosts] = useState<CommunityPost[] | null>(null);
-  const [likedIds, setLikedIds] = useState<string[]>([]);
-  const [reactions, setReactions] = useState<Record<string, string>>({});
-  const [repostedIds, setRepostedIds] = useState<string[]>([]);
-  const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
-  const [communityVotes, setCommunityVotes] = useState<CommunityVoteMap>({});
   const [commentsFor, setCommentsFor] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<"new" | "top" | "active">("new");
   const [pendingNew, setPendingNew] = useState(0);
@@ -70,26 +58,6 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
   const loadPosts = async (communityId: string) => {
     const rows = await fetchCommunityPosts(communityId);
     setPosts(rows);
-    if (!profile?.id) {
-      setLikedIds([]);
-      setReactions({});
-      setRepostedIds([]);
-      setBookmarkedIds([]);
-      return;
-    }
-    const ids = rows.map((row) => row.id);
-    const voteState = await fetchCommunityVotes(communityId, ids, profile?.id ?? null);
-    setCommunityVotes(voteState);
-    const [likes, ownReactions, reposts, bookmarks] = await Promise.all([
-      fetchLikedPostIds(profile.id, ids),
-      fetchMyReactions(profile.id, ids),
-      fetchRepostIds(profile.id, ids),
-      fetchBookmarkedPostIds(profile.id, ids),
-    ]);
-    setLikedIds(likes);
-    setReactions(ownReactions);
-    setRepostedIds(reposts);
-    setBookmarkedIds(bookmarks);
   };
 
   useEffect(() => {
@@ -107,29 +75,6 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
       if (!alive) return;
       setMembers(ms);
       setPosts(rows);
-      const voteState = await fetchCommunityVotes(c.id, rows.map((row) => row.id), profile?.id ?? null);
-      if (!alive) return;
-      setCommunityVotes(voteState);
-      if (profile?.id) {
-        const ids = rows.map((row) => row.id);
-        const [likes, ownReactions, reposts, bookmarks] = await Promise.all([
-          fetchLikedPostIds(profile.id, ids),
-          fetchMyReactions(profile.id, ids),
-          fetchRepostIds(profile.id, ids),
-          fetchBookmarkedPostIds(profile.id, ids),
-        ]);
-        if (alive) {
-          setLikedIds(likes);
-          setReactions(ownReactions);
-          setRepostedIds(reposts);
-          setBookmarkedIds(bookmarks);
-        }
-      } else {
-        setLikedIds([]);
-        setReactions({});
-        setRepostedIds([]);
-        setBookmarkedIds([]);
-      }
     });
 
     return () => {
@@ -147,12 +92,6 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
       const rows = await fetchCommunityPosts(community.id);
       if (!alive) return;
       setPosts(rows);
-      const voteState = await fetchCommunityVotes(community.id, rows.map((post) => post.id), profile?.id ?? null);
-      if (!alive) return;
-      setCommunityVotes(voteState);
-      if (profile?.id) {
-        setLikedIds(await fetchLikedPostIds(profile.id, rows.map((post) => post.id)));
-      }
     };
 
     const channel = api
@@ -179,10 +118,6 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
       }, () => void refresh())
       .on("postgres_changes", {
         event: "DELETE", schema: "public", table: "community_pinned_posts",
-        filter: `community_id=eq.${community.id}`,
-      }, () => void refresh())
-      .on("postgres_changes", {
-        event: "*", schema: "public", table: "community_post_votes",
         filter: `community_id=eq.${community.id}`,
       }, () => void refresh())
       .subscribe();
@@ -237,8 +172,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
     rows.sort((a, b) => {
       if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
       if (sortMode === "top") {
-        return (communityVotes[b.id]?.score ?? 0) - (communityVotes[a.id]?.score ?? 0)
-          || (b.likes ?? 0) - (a.likes ?? 0)
+        return (b.likes ?? 0) - (a.likes ?? 0)
           || (b.comments ?? 0) - (a.comments ?? 0);
       }
       if (sortMode === "active") {
@@ -247,114 +181,16 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
       return b.created_at.localeCompare(a.created_at);
     });
     return rows;
-  }, [posts, sortMode, communityVotes]);
+  }, [posts, sortMode]);
 
-  async function onToggleLike(id: string) {
-    if (!profile) return;
-    const wasLiked = likedIds.includes(id);
-    setLikedIds((prev) => wasLiked ? prev.filter((x) => x !== id) : [...prev, id]);
-    setPosts((prev) =>
-      (prev ?? []).map((p) =>
-        p.id === id ? { ...p, likes: Math.max(0, (p.likes || 0) + (wasLiked ? -1 : 1)) } : p,
-      ),
-    );
-    const { error } = await toggleLike(id, profile.id, wasLiked);
-    if (error) {
-      setLikedIds((prev) => wasLiked ? [...new Set([...prev, id])] : prev.filter((x) => x !== id));
-      setPosts((prev) =>
-        (prev ?? []).map((p) =>
-          p.id === id ? { ...p, likes: Math.max(0, (p.likes || 0) + (wasLiked ? 1 : -1)) } : p,
-        ),
-      );
-      toast("Vote impossible", "err");
-    }
-  }
-
-  async function onVote(id: string, requested: Exclude<CommunityVoteValue, 0>) {
-    if (!community || !profile) return;
-    const before = communityVotes[id] ?? { score: 0, ownVote: 0 as CommunityVoteValue };
-    const next: CommunityVoteValue = before.ownVote === requested ? 0 : requested;
-    const delta = next - before.ownVote;
-    setCommunityVotes((current) => ({
-      ...current,
-      [id]: { score: before.score + delta, ownVote: next },
-    }));
-    const result = await setCommunityVote(community.id, id, profile.id, requested);
-    if (result.error) {
-      setCommunityVotes((current) => ({ ...current, [id]: before }));
-      toast("Vote impossible", "err");
-      return;
-    }
-    setCommunityVotes((current) => ({
-      ...current,
-      [id]: { score: before.score + delta, ownVote: result.vote },
-    }));
-  }
-
-  async function onReact(id: string, emoji: string | null) {
-    if (!profile) return;
-    const before = reactions[id] ?? null;
-    setReactions((prev) => {
-      const next = { ...prev };
-      if (emoji) next[id] = emoji;
-      else delete next[id];
-      return next;
-    });
-    const { error } = await setReaction(id, profile.id, emoji);
-    if (error) {
-      setReactions((prev) => {
-        const next = { ...prev };
-        if (before) next[id] = before;
-        else delete next[id];
-        return next;
-      });
-      toast("Réaction impossible", "err");
-    }
-  }
-
-  async function onRepost(id: string) {
-    if (!profile) return;
-    const wasReposted = repostedIds.includes(id);
-    setRepostedIds((prev) => wasReposted ? prev.filter((x) => x !== id) : [...prev, id]);
-    const { reposted, error, repostId } = await toggleRepost(id, profile.id);
-    if (error) {
-      setRepostedIds((prev) => wasReposted ? [...new Set([...prev, id])] : prev.filter((x) => x !== id));
-      toast(error, "err");
-      return;
-    }
-    setRepostedIds((prev) => {
-      const next = new Set(prev);
-      if (reposted) {
-        next.add(id);
-        if (repostId) next.add(repostId);
-      } else {
-        next.delete(id);
-        if (repostId) next.delete(repostId);
-      }
-      return [...next];
-    });
-    toast(reposted ? "Republié dans ton fil" : "Republication retirée");
-    if (community) void loadPosts(community.id);
-  }
-
-  async function onBookmark(id: string) {
-    if (!profile) return;
-    const wasBookmarked = bookmarkedIds.includes(id);
-    setBookmarkedIds((prev) =>
-      wasBookmarked ? prev.filter((x) => x !== id) : [...prev, id],
-    );
-    const { bookmarked, error } = await toggleBookmark(id, profile.id, wasBookmarked);
-    if (error) {
-      setBookmarkedIds((prev) =>
-        wasBookmarked ? [...new Set([...prev, id])] : prev.filter((x) => x !== id),
-      );
-      toast("Enregistrement impossible", "err");
-      return;
-    }
-    setBookmarkedIds((prev) =>
-      bookmarked ? [...new Set([...prev, id])] : prev.filter((x) => x !== id),
-    );
-  }
+  /* Un seul score par publication, le même que dans le fil : deux ▲ côte à
+     côte avec deux nombres différents ne se lisaient pas. */
+  const { propsFor } = usePostGestures({
+    me: profile?.id,
+    posts,
+    onScore: (id, delta) => setPosts((prev) => (prev ? movePostScore(prev, id, delta) : prev)),
+    onReposted: () => { if (community) void loadPosts(community.id); },
+  });
 
   async function onToggleCommunityPin(postId: string) {
     if (!community || !profile || !staff) return;
@@ -455,84 +291,68 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
     );
   }
 
+  const tone = toneFor(community.slug);
+
   return (
     <AppShell
       title={community.name}
       path={`~/communautés/${community.slug}`}
-      action={
-        <IconButton
-          label="Membres"
-          name="groups"
-          onClick={() => setMembersOpen(true)}
-        />
-      }
     >
-      <div className="px-(--gutter) pt-3">
-        {/* En-tête : icône, nom, visibilité, compteur, et l'action join/leave. */}
-        <header className="depth-card mb-4 rounded-(--radius-card) border border-edge glass-flat p-4">
-          <div className="flex items-start gap-3.5">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-(--radius-input)
-              border border-line-3 bg-surface-2 text-signal-d">
-              <Icon name={asIconName(community.icon, "globe")} size={20} strokeWidth={1.6} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-17 font-extrabold text-chalk">{community.name}</h1>
-                <span className="rounded-(--radius-chip) border border-line-3 px-2 py-0.5
-                  text-12 font-bold text-chalk-3">
-                  {VISIBILITY_LABEL[community.visibility]}
-                </span>
-              </div>
-              <p className="mt-1 text-13 leading-relaxed text-chalk-2">
-                {community.description || "Pas encore de description."}
-              </p>
-              <p className="mt-1 font-mono text-12 text-chalk-4">
-                {community.member_count} membre{community.member_count !== 1 ? "s" : ""}
-                {role && ` · vous êtes ${ROLE_LABEL[role]}`}
-              </p>
-            </div>
-
-            <div className="flex shrink-0 flex-col items-end gap-2">
-              {staff && (
-                <IconButton
-                  label="Réglages"
-                  name="settings"
-                  onClick={() => setSettingsOpen(true)}
-                />
-              )}
-              {amMember ? (
-                community.created_by !== profile?.id && (
-                  <button type="button" onClick={leave}
-                    className="btn out mo-press px-3.5 py-1.5 text-12 font-bold text-chalk-2 hover:text-chalk">
-                    Quitter
-                  </button>
-                )
-              ) : (
-                <button type="button" onClick={join}
-                  className="btn pri mo-press px-3.5 py-1.5 text-12 font-bold">
-                  Rejoindre
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Règlement intérieur : il vit dans la communauté, pas dans un
-              écran à part — c'est ce qu'on lit avant de publier. */}
-          {community.rules.trim() && (
-            <div className="mt-4 rounded-(--radius-input) border border-line-2 bg-surface-2 px-3.5 py-3">
-              <p className="mb-1.5 text-12 font-bold text-chalk-3">
-                Règlement
-              </p>
-              <p className="whitespace-pre-line text-sm leading-relaxed text-chalk-2">
-                {community.rules}
-              </p>
-            </div>
+      <div>
+        <header
+          className="dn-hero"
+          style={{ "--bgc": tone.bg, "--fgc": tone.fg } as React.CSSProperties}
+        >
+          {staff && (
+            <button
+              type="button"
+              className="ib dn-hero-set"
+              aria-label="Réglages"
+              onClick={() => setSettingsOpen(true)}
+            >
+              <FxIcon name="settings" size={20} />
+            </button>
           )}
+          <h2>{community.name}</h2>
+          {community.description ? <p>{community.description}</p> : null}
+          <div className="dn-hero-meta">
+            <span>
+              <FxIcon name="users" size={17} />
+              {community.member_count} membre{community.member_count !== 1 ? "s" : ""}
+            </span>
+            <span>
+              <FxIcon name={community.visibility === "private" ? "lock" : "hash"} size={17} />
+              {VISIBILITY_LABEL[community.visibility]}
+            </span>
+            {role && (
+              <span>
+                <FxIcon name="star" size={17} />
+                {ROLE_LABEL[role]}
+              </span>
+            )}
+          </div>
+          <div className="dn-hero-acts">
+            {!amMember && (
+              <button type="button" onClick={join} className="btn">Rejoindre</button>
+            )}
+            <button type="button" onClick={() => setMembersOpen(true)} className={amMember ? "btn" : "btn out"}>
+              Voir les membres
+            </button>
+            {amMember && community.created_by !== profile?.id && (
+              <button type="button" onClick={leave} className="btn out">Quitter</button>
+            )}
+          </div>
         </header>
 
-        {/* Composeur : seulement là où la RLS autorise l'écriture. */}
+        {community.rules.trim() && (
+          <details className="dn-rules">
+            <summary>Règlement</summary>
+            <p>{community.rules}</p>
+          </details>
+        )}
+
         {canPost && (
-          <div className="mb-4">
+          <div className="rcard" style={{ margin: "0 12px 14px", display: "grid", gap: 10 }}>
             <label htmlFor="community-post-title" className="sr-only">
               Titre facultatif de la publication
             </label>
@@ -543,21 +363,46 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
               onChange={(e) => setTitle(e.target.value)}
               maxLength={120}
               placeholder="Titre facultatif"
-              className="field-uni mb-2 h-(--h-tap) w-full px-3.5
-                text-15 font-semibold tracking-tight placeholder:font-normal
-                placeholder:tracking-normal"
+              style={{
+                height: 44,
+                width: "100%",
+                borderRadius: 14,
+                background: "var(--raised)",
+                border: 0,
+                padding: "0 14px",
+                fontSize: 15,
+                color: "var(--tx)",
+                outline: "none",
+              }}
             />
             <textarea
               aria-label="Publier un message dans la communauté"
-              value={draft} onChange={(e) => setDraft(e.target.value)}
-              rows={2} placeholder={`Publier dans ${community.name}…`}
-              className="field-uni mb-2 w-full px-3.5 py-3
-                text-15 leading-[1.6]"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              rows={2}
+              placeholder={`Publier dans ${community.name}…`}
+              style={{
+                width: "100%",
+                borderRadius: 14,
+                background: "var(--raised)",
+                border: 0,
+                padding: "12px 14px",
+                fontSize: 15,
+                lineHeight: 1.55,
+                color: "var(--tx)",
+                outline: "none",
+                resize: "vertical",
+              }}
             />
-            <div className="flex justify-end">
-              <button type="button" onClick={publish} disabled={busy}
-                className="btn pri mo-press px-4 text-sm font-bold disabled:opacity-40">
-                <Icon name="send" size={14} />
+            <div style={{ display: "flex", justifyContent: "flex-end" }}>
+              <button
+                type="button"
+                onClick={publish}
+                disabled={busy}
+                className="btn pri"
+                style={{ height: 38, padding: "0 16px", fontSize: 13 }}
+              >
+                <FxIcon name="send" size={15} />
                 Publier
               </button>
             </div>
@@ -565,8 +410,17 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
         )}
 
         {posts !== null && posts.length > 0 && (
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-1 border border-line-2 p-1" role="group" aria-label="Trier les discussions">
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 8,
+              padding: "0 16px 12px",
+            }}
+          >
+            <div className="chips" role="group" aria-label="Trier les discussions">
               {([
                 ["new", "Récentes"],
                 ["top", "Populaires"],
@@ -577,7 +431,8 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
                   type="button"
                   aria-pressed={sortMode === value}
                   onClick={() => setSortMode(value)}
-                  className={`chip mo-press text-12 font-bold${sortMode === value ? " on" : ""}`}
+                  className={`chip${sortMode === value ? " on" : ""}`}
+                  style={{ height: 34, fontSize: 13 }}
                 >
                   {label}
                 </button>
@@ -590,7 +445,8 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
                   setPendingNew(0);
                   if (community) void loadPosts(community.id);
                 }}
-                className="btn pri mo-press px-3 text-12 font-bold"
+                className="btn pri"
+                style={{ height: 34, padding: "0 13px", fontSize: 13 }}
               >
                 {pendingNew} nouvelle{pendingNew > 1 ? "s" : ""} discussion{pendingNew > 1 ? "s" : ""}
               </button>
@@ -598,86 +454,48 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
           </div>
         )}
 
-        {posts === null && <Loading />}
-
-        {posts?.length === 0 && (
-          <EmptyState
-            icon={<Icon name="terminal" size={20} strokeWidth={1.5} />}
-            title="Aucune publication"
-          />
+        {posts === null && (
+          <p className="meta" style={{ padding: "24px 16px" }}>Chargement des discussions…</p>
         )}
 
-        {sortedPosts.map((p) => (
-          <div key={p.id} className="mb-4">
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-              {p.is_pinned ? (
-                <span className="inline-flex items-center gap-1.5 font-mono text-11 font-boldr text-signal">
-                  <Icon name="pin" size={12} /> Épinglé par l&apos;équipe
-                </span>
-              ) : <span />}
+        {posts?.length === 0 && (
+          <p className="meta" style={{ padding: "24px 16px" }}>Aucune publication pour l&apos;instant.</p>
+        )}
+
+        {sortedPosts.map((p) => {
+          return (
+          <div key={p.id} style={{ marginBottom: 14 }}>
+            {p.is_pinned || staff ? (
+            <div className="dn-cvote">
+              {p.is_pinned && !staff && (
+                <span className="dn-cvote-pin on"><FxIcon name="pin" size={15} /> Épinglé</span>
+              )}
               {staff && (
                 <button
                   type="button"
                   onClick={() => void onToggleCommunityPin(p.id)}
-                  className="min-h-8 inline-flex items-center gap-1.5 border border-line-2 px-2.5
-                    text-12 font-semibold text-chalk-3 transition-colors hover:border-signal hover:text-signal"
+                  aria-pressed={p.is_pinned}
+                  className={`dn-cvote-pin${p.is_pinned ? " on" : ""}`}
                 >
-                  <Icon name="pin" size={12} />
-                  {p.is_pinned ? "Désépingler" : "Épingler"}
+                  <FxIcon name="pin" size={15} />
+                  {p.is_pinned ? "Épinglé" : "Épingler"}
                 </button>
               )}
             </div>
-            <div className="mb-2 flex items-center gap-1.5 border border-line-2 bg-surface/60 px-2 py-1.5">
-              <button
-                type="button"
-                disabled={!profile}
-                aria-label={communityVotes[p.id]?.ownVote === 1 ? "Retirer le vote positif" : "Vote positif"}
-                aria-pressed={communityVotes[p.id]?.ownVote === 1}
-                title="Cette publication mérite de remonter"
-                onClick={() => void onVote(p.id, 1)}
-                className={`flex size-8 items-center justify-center rounded-sm border text-base font-black transition-colors
-                  disabled:cursor-not-allowed disabled:opacity-35
-                  ${communityVotes[p.id]?.ownVote === 1 ? "border-signal bg-signal text-void" : "border-transparent text-chalk-3 hover:border-signal/50 hover:text-signal"}`}
-              >↑</button>
-              <span aria-live="polite" aria-label={`Score communautaire : ${communityVotes[p.id]?.score ?? 0}`}
-                className="min-w-7 text-center font-mono text-13 font-bold tabular-nums text-chalk">
-                {communityVotes[p.id]?.score ?? 0}
-              </span>
-              <button
-                type="button"
-                disabled={!profile}
-                aria-label={communityVotes[p.id]?.ownVote === -1 ? "Retirer le vote négatif" : "Vote négatif"}
-                aria-pressed={communityVotes[p.id]?.ownVote === -1}
-                title="Cette publication mérite de redescendre"
-                onClick={() => void onVote(p.id, -1)}
-                className={`flex size-8 items-center justify-center rounded-sm border text-base font-black transition-colors
-                  disabled:cursor-not-allowed disabled:opacity-35
-                  ${communityVotes[p.id]?.ownVote === -1 ? "border-danger bg-danger text-void" : "border-transparent text-chalk-3 hover:border-danger/50 hover:text-danger"}`}
-              >↓</button>
-              <span className="ml-auto font-mono text-11 text-chalk-4">
-                score de la publication
-              </span>
-              {!profile && <span className="text-11 text-chalk-4">Connecte-toi pour voter</span>}
-            </div>
+            ) : null}
             <PostCard
             post={p}
             meId={profile?.id ?? null}
-            liked={likedIds.includes(p.id)}
-            reaction={reactions[p.id] ?? null}
-            onReact={onReact}
-            reposted={repostedIds.includes(p.id)}
-            onRepost={onRepost}
-            bookmarked={bookmarkedIds.includes(p.id)}
-            onBookmark={onBookmark}
+            {...propsFor(p.id)}
             onQuoted={() => { if (community) void loadPosts(community.id); }}
-            onToggleLike={onToggleLike}
             onOpenComments={setCommentsFor}
             onOpenProfile={(pseudo) => router.push(`/u/${pseudo}`)}
             isMine={postActions.isMine(p)}
             {...postActions.cardProps}
             />
           </div>
-        ))}
+          );
+        })}
       </div>
 
       <PostOwnerTools actions={postActions} />

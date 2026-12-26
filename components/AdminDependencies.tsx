@@ -135,10 +135,10 @@ export function AdminDependencies() {
           {data.adapters.map((adapter) => (
             <li key={adapter.module} className="py-3">
               <div className="flex flex-wrap items-baseline gap-2">
-                <span className="font-mono text-12 text-chalk-4">{adapter.module}</span>
+                <span className="text-12 text-chalk-4">{adapter.module}</span>
                 <span className="text-13 text-chalk-2">{adapter.port}</span>
               </div>
-              <p className="mt-1 font-mono text-12 text-signal">
+              <p className="mt-1 text-12 text-signal">
                 {adapter.selected ?? "aucun adaptateur actif"}
               </p>
               <p className="mt-1 max-w-prose text-13 leading-relaxed text-chalk-2">
@@ -148,7 +148,7 @@ export function AdminDependencies() {
                 {adapter.implementations.map((implementation) => (
                   <li
                     key={implementation.name}
-                    className={`rounded-(--radius-chip) border px-2 py-0.5 font-mono text-12
+                    className={`rounded-(--radius-chip) border px-2 py-0.5 text-12
                       ${implementation.active
                         ? "border-signal text-signal"
                         : "border-line-3 text-chalk-4"}`}
@@ -180,8 +180,8 @@ export function AdminDependencies() {
             <ul className="mt-3 divide-y divide-line-2">
               {data.orphans.map((orphan) => (
                 <li key={`${orphan.module}-${orphan.name}`} className="py-2">
-                  <span className="font-mono text-12 text-chalk-2">{orphan.name}</span>
-                  <span className="ml-2 font-mono text-12 text-chalk-4">{orphan.module}</span>
+                  <span className="text-12 text-chalk-2">{orphan.name}</span>
+                  <span className="ml-2 text-12 text-chalk-4">{orphan.module}</span>
                   <p className="mt-0.5 text-12 text-chalk-4">{orphan.why}</p>
                 </li>
               ))}
@@ -204,7 +204,7 @@ export function AdminDependencies() {
               <span className="flex items-baseline gap-3">
                 <span className="text-12 text-chalk-4">{service.role}</span>
                 <span
-                  className={`font-mono text-12 font-semibold ${service.configured ? "text-ok" : "text-chalk-4"}`}
+                  className={`text-12 font-semibold ${service.configured ? "text-ok" : "text-chalk-4"}`}
                 >
                   {service.configured ? "configuré" : "absent"}
                 </span>
@@ -230,7 +230,7 @@ export function AdminDependencies() {
         </section>
       )}
 
-      <p className="px-(--gutter) py-4 font-mono text-12 text-chalk-4">
+      <p className="px-(--gutter) py-4 text-12 text-chalk-4">
         Mesuré le {new Date(data.checkedAt).toLocaleString("fr-FR")}
       </p>
     </div>

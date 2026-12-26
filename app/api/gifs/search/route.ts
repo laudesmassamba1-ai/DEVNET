@@ -64,7 +64,11 @@ export async function GET(request: Request): Promise<NextResponse> {
   } catch {
     return fail("session indisponible", 503);
   }
-  if (!userId) return fail("session requise", 401);
+  // En développement, la démonstration n'a pas de session serveur : sans
+  // cette exception, le sélecteur de GIF y serait toujours en panne.
+  const localDemo =
+    process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_FORCE_DEMO === "true";
+  if (!userId && !localDemo) return fail("session requise", 401);
 
   const { query, error } = parseGifQuery(new URL(request.url).searchParams.get("q"));
   if (error) return fail(error, 400);

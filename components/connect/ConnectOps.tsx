@@ -129,7 +129,7 @@ function Moderation() {
               <li key={report.id} className="py-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`rounded-full border px-2 py-0.5 font-mono text-11 ${
+                    className={`rounded-full border px-2 py-0.5 text-11 ${
                       report.status === "open"
                         ? "border-warn/50 text-warn"
                         : "border-line-3 text-chalk-4"
@@ -137,16 +137,16 @@ function Moderation() {
                   >
                     {report.status}
                   </span>
-                  <span className="font-mono text-12 text-chalk-3">{report.target_type}</span>
+                  <span className="text-12 text-chalk-3">{report.target_type}</span>
                   <span className="text-12 text-chalk-4">{report.reason}</span>
-                  <span className="ml-auto font-mono text-11 text-chalk-4">
+                  <span className="ml-auto text-11 text-chalk-4">
                     {since(report.created_at)}
                   </span>
                 </div>
                 <p className="mt-1 line-clamp-2 max-w-prose text-13 text-chalk-2">
                   {report.target_preview || "(aperçu indisponible)"}
                 </p>
-                <p className="mt-1 font-mono text-11 text-chalk-4">
+                <p className="mt-1 text-11 text-chalk-4">
                   signalé par @{report.reporter_pseudo}
                   {report.target_user_pseudo ? ` · cible @${report.target_user_pseudo}` : ""}
                 </p>
@@ -301,8 +301,8 @@ function System() {
                     key={name}
                     className="flex items-center justify-between gap-2 rounded-(--radius-input) bg-surface-2 px-3 py-2"
                   >
-                    <span className="truncate font-mono text-12 text-chalk-2">{name}</span>
-                    <span className={`font-mono text-11 ${ready ? "text-signal" : "text-chalk-4"}`}>
+                    <span className="truncate text-12 text-chalk-2">{name}</span>
+                    <span className={`text-11 ${ready ? "text-signal" : "text-chalk-4"}`}>
                       {ready ? "prêt" : "absent"}
                     </span>
                   </li>
@@ -331,7 +331,7 @@ function System() {
                       <tr key={session.id} className="border-b border-line-1">
                         <td className="py-2 pr-2">
                           <p className="text-chalk">{session.prenom}</p>
-                          <p className="font-mono text-11 text-chalk-4">@{session.pseudo}</p>
+                          <p className="text-11 text-chalk-4">@{session.pseudo}</p>
                         </td>
                         <td className="whitespace-nowrap px-2 py-2 font-mono text-11 text-chalk-4">
                           {since(session.created_at)}
@@ -354,7 +354,7 @@ function System() {
                               {busyId === session.id ? "…" : "Révoquer"}
                             </button>
                           ) : (
-                            <span className="font-mono text-11 text-chalk-4">expirée</span>
+                            <span className="text-11 text-chalk-4">expirée</span>
                           )}
                         </td>
                       </tr>
@@ -381,9 +381,9 @@ function System() {
                             : "bg-chalk-4"
                       }`}
                     />
-                    <span className="font-mono text-chalk-3">{alert.kind}</span>
+                    <span className="text-chalk-3">{alert.kind}</span>
                     <span className="min-w-0 flex-1 truncate text-chalk-2">{alert.subject}</span>
-                    <span className="font-mono text-11 text-chalk-4">{since(alert.created_at)}</span>
+                    <span className="text-11 text-chalk-4">{since(alert.created_at)}</span>
                   </li>
                 ))}
               </ul>

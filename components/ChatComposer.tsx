@@ -194,7 +194,7 @@ export function ComposerBar({
         pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2"
     >
       <div className="mx-auto w-full" style={{ maxWidth }}>
-        <div className="relative isolate rounded-(--radius-card) glass-lens p-1.5">
+        <div className="relative isolate">
           {children}
         </div>
       </div>

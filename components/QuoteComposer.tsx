@@ -98,7 +98,7 @@ export function QuoteComposer({
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <span className="tnum font-mono text-11 text-chalk-4">
+          <span className="tnum text-11 text-chalk-4">
             {text.length}/4000
           </span>
           <div className="flex gap-2">

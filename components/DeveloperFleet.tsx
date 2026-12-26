@@ -81,7 +81,7 @@ export function DeveloperFleet({
               { label: "Publications", value: totals.posts },
             ].map((item) => (
               <div key={item.label} className="rounded-(--radius-input) card-flat p-3">
-                <dt className="font-mono text-12 text-chalk-4">{item.label}</dt>
+                <dt className="text-12 text-chalk-4">{item.label}</dt>
                 <dd className="mt-1 font-display text-2xl font-semibold text-chalk tnum">
                   {numberFormat.format(item.value)}
                 </dd>
@@ -115,7 +115,7 @@ export function DeveloperFleet({
                   },
                 ].map((item) => (
                   <div key={item.label} className="rounded-(--radius-input) card-flat p-3">
-                    <dt className="font-mono text-12 text-chalk-4">{item.label}</dt>
+                    <dt className="text-12 text-chalk-4">{item.label}</dt>
                     <dd className="mt-1 font-display text-2xl font-semibold text-chalk tnum">
                       {item.value}
                     </dd>
@@ -207,7 +207,7 @@ export function DeveloperFleet({
                       },
                     ].map((item) => (
                       <div key={item.label} className="rounded-(--radius-input) bg-surface-2 p-3">
-                        <dt className="font-mono text-12 text-chalk-4">{item.label}</dt>
+                        <dt className="text-12 text-chalk-4">{item.label}</dt>
                         <dd className="mt-1 font-display text-xl font-semibold text-chalk tnum">
                           {item.value}
                         </dd>
@@ -236,7 +236,7 @@ export function DeveloperFleet({
                             <li key={step.label}>
                               <div className="flex items-baseline justify-between gap-2">
                                 <span className="text-13 text-chalk-2">{step.label}</span>
-                                <span className="font-mono text-12 text-chalk-3 tnum">
+                                <span className="text-12 text-chalk-3 tnum">
                                   {numberFormat.format(step.value)} · {percent(share)}
                                 </span>
                               </div>
@@ -263,10 +263,10 @@ export function DeveloperFleet({
                               key={gesture.name}
                               className="flex items-baseline justify-between gap-2 text-13"
                             >
-                              <span className="truncate font-mono text-12 text-chalk-2">
+                              <span className="truncate text-12 text-chalk-2">
                                 {gesture.name}
                               </span>
-                              <span className="shrink-0 font-mono text-12 text-chalk-3 tnum">
+                              <span className="shrink-0 text-12 text-chalk-3 tnum">
                                 {numberFormat.format(gesture.sessions)} session(s)
                               </span>
                             </li>

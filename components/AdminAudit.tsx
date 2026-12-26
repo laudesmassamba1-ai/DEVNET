@@ -160,10 +160,10 @@ export function AdminAudit() {
                 {ACTION_LABEL[entry.action] ?? entry.action}
               </span>
               {detail(entry) && (
-                <span className="font-mono text-12 text-chalk-3">{detail(entry)}</span>
+                <span className="text-12 text-chalk-3">{detail(entry)}</span>
               )}
             </p>
-            <p className="mt-1 font-mono text-12 text-chalk-4">
+            <p className="mt-1 text-12 text-chalk-4">
               par {entry.actor_pseudo ? `@${entry.actor_pseudo}` : "système"} ·{" "}
               {new Date(entry.created_at).toLocaleString("fr-FR")} · cible{" "}
               {entry.target_type}

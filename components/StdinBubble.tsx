@@ -76,7 +76,7 @@ export function StdinBubble({
 
           <div className="mb-2 flex items-center gap-2">
             <Icon name="keyboard" size={14} strokeWidth={2} className="shrink-0 text-signal" />
-            <p className="font-mono text-12 font-bold text-chalk">
+            <p className="text-12 font-bold text-chalk">
               Le programme attend une saisie
             </p>
             <span
@@ -94,7 +94,7 @@ export function StdinBubble({
             </button>
           </div>
 
-          <p className="mb-2 font-mono text-12 leading-snug text-chalk-2">
+          <p className="mb-2 text-12 leading-snug text-chalk-2">
             Il lit l&apos;entrée standard (<code>input()</code>, <code>gets</code>,
             <code>scanf</code>…). Donnez une valeur par ligne — Entrée pour lancer.
           </p>

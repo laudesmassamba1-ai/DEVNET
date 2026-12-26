@@ -180,7 +180,11 @@ export async function createImageSticker(input: {
 }): Promise<StickerResult<{ sticker: StickerRowView }>> {
   if (!usingDemoData()) return call({ action: "image", ...input });
 
-  const bounded = await boundDataUrl(input.dataUrl, 320);
+  /* Un GIF léger reste tel quel : le passer au canevas le figerait. */
+  const bounded =
+    input.dataUrl.startsWith("data:image/gif") && input.dataUrl.length < 900_000
+      ? input.dataUrl
+      : await boundDataUrl(input.dataUrl, 320);
   if (!bounded) return { ok: false, error: "Image illisible." };
   const sticker: StickerRowView = {
     id: crypto.randomUUID(),
@@ -226,7 +230,8 @@ async function boundDataUrl(dataUrl: string, size: number): Promise<string | nul
     canvas.height = size;
     const context = canvas.getContext("2d");
     if (!context) return null;
-    const ratio = Math.max(size / image.width, size / image.height);
+    // Un sticker est détouré : on le réduit, on ne le recadre jamais.
+    const ratio = Math.min(size / image.width, size / image.height);
     const width = image.width * ratio;
     const height = image.height * ratio;
     context.drawImage(image, (size - width) / 2, (size - height) / 2, width, height);

@@ -79,8 +79,7 @@ export function GifPickerContent({ onPick }: { onPick: (gif: Gif) => void }) {
         ref={focusOnMount}
         className="mb-3 h-(--h-input) w-full rounded-(--radius-input)
           border border-line-3 bg-surface px-3.5 text-base shadow-sh-1
-          placeholder:text-chalk-4
-          focus:shadow-[3px_3px_0_var(--color-signal)]"
+          placeholder:text-chalk-4"
       />
 
       {state === "loading" && (
@@ -97,31 +96,13 @@ export function GifPickerContent({ onPick }: { onPick: (gif: Gif) => void }) {
       {state === "error" && (
         <div className="rounded-(--radius-input) border border-line-2 bg-surface-2 px-3.5 py-3">
           <p className="text-13 font-semibold text-chalk">
-            {configured ? "La recherche de GIF est indisponible" : "Recherche de GIF non configurée"}
+            {configured ? "La recherche de GIF est indisponible" : "La recherche de GIF est fermée"}
           </p>
           <p className="mt-1 text-sm leading-relaxed text-chalk-2">
             {configured
               ? message
-              : "Aucune clé de recherche (Tenor/Giphy) n'est définie. Tu peux quand même coller l'adresse d'un GIF hébergé sur Tenor ou Giphy ci-dessous."}
+              : "Colle l'adresse d'un GIF de Tenor ou Giphy, juste en dessous."}
           </p>
-          <div className="mt-3 flex gap-2">
-            <input
-              value={directUrl}
-              onChange={(e) => setDirectUrl(e.target.value)}
-              aria-label="Adresse du GIF"
-              placeholder="https://media.tenor.com/…"
-              className="h-10 min-w-0 flex-1 rounded-(--radius-input) border border-line-3
-                bg-surface px-3 text-base placeholder:text-chalk-4"
-            />
-            <button
-              type="button"
-              onClick={pickDirect}
-              disabled={!isAllowedGifUrl(directUrl.trim())}
-              className="btn-action h-10 shrink-0 rounded-(--radius-input) border border-signal bg-signal px-3 tracking-wide text-void disabled:opacity-40"
-            >
-              Utiliser
-            </button>
-          </div>
         </div>
       )}
 

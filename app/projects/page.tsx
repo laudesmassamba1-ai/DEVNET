@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { AppShell, IconButton } from "@/components/AppShell";
-import { EmptyState, Loading } from "@/components/Avatar";
-import { Icon, asIconName } from "@/components/Icon";
+import { AppShell } from "@/components/AppShell";
+
+import { Icon } from "@/components/Icon";
+import { toneFor } from "@/lib/ui/tone";
+import { FxIcon } from "@/components/flamme/FxIcon";
 import { ApplyAction, CompatibilityBadge } from "@/components/projects/ProjectMatchBits";
 import { ProjectsFilterBar as FilterBar } from "@/components/projects/ProjectsFilterBar";
-import { Motion } from "@/components/Motion";
+
 import { Sheet } from "@/components/Sheet";
 import { useToast } from "@/components/Toast";
 import { useSession } from "@/hooks/useSession";
@@ -253,19 +255,23 @@ export default function ProjectsPage() {
   return (
     <AppShell
       title="Projets"
+      wide
       path="~/projets"
       action={
-        <IconButton label="Nouveau projet" name="plus" dataTour="projects-new" onClick={() => setOpen(true)} />
+        <button
+          type="button"
+          className="btn pri"
+          style={{ height: 36, padding: "0 14px", fontSize: 13 }}
+          data-tour="projects-new"
+          onClick={() => setOpen(true)}
+        >
+          <FxIcon name="plus" size={16} />
+          Nouveau
+        </button>
       }
     >
-      <div className="px-(--gutter) pt-3" data-tour="projects-list">
-        <Motion role="none" delay={40}>
-          <p className="mb-4 text-13 leading-relaxed text-chalk-2">
-            Chaque projet est un dépôt. Ceux qui recrutent affichent ta compatibilité.
-          </p>
-        </Motion>
-
-        <div className="mb-3 inline-flex rounded-(--radius-chip) border border-line-2 bg-surface-2 p-0.5 shadow-sh-1">
+      <div data-tour="projects-list">
+        <div className="chips" style={{ padding: "4px 16px 10px" }}>
           {([["discover", "Découvrir"], ["mine", "Mes projets"]] as const).map(
             ([value, label]) => (
               <button
@@ -273,10 +279,7 @@ export default function ProjectsPage() {
                 type="button"
                 onClick={() => setScope(value)}
                 aria-pressed={scope === value}
-                className={`mo-press inline-flex min-h-(--h-tap) items-center rounded-(--radius-chip) px-3.5 font-mono text-12
-                  transition-colors ${scope === value
-                    ? "bg-signal/15 text-signal-d"
-                    : "text-chalk-3 hover:text-chalk"}`}
+                className={`chip${scope === value ? " on" : ""}`}
               >
                 {label}
               </button>
@@ -295,151 +298,95 @@ export default function ProjectsPage() {
           />
         )}
 
-        {projects === null && <Loading label="Lecture des projets" />}
+        {projects === null && (
+          <p className="meta" style={{ padding: "24px 16px" }}>Lecture des projets…</p>
+        )}
 
         {projects?.length === 0 && (
-          <EmptyState
-            icon={<Icon name="package" size={20} strokeWidth={1.5} />}
-            title="Aucun projet"
-            action={
-              <button
-                type="button"
-                onClick={() => setOpen(true)}
-                className="mo-press inline-flex h-(--h-tap) items-center gap-2
-                  rounded-(--radius-input) border border-signal bg-signal
-                  px-4 text-13 font-bold text-void shadow-sh-2"
-              >
-                <Icon name="plus" size={14} strokeWidth={2} />
-                Nouveau projet
-              </button>
-            }
-          />
+          <div className="rcard" style={{ margin: "0 16px", display: "grid", gap: 10, justifyItems: "start" }}>
+            <h3 className="disp">Aucun projet</h3>
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              className="btn pri"
+              style={{ height: 38, padding: "0 16px", fontSize: 13 }}
+            >
+              <FxIcon name="plus" size={15} />
+              Nouveau projet
+            </button>
+          </div>
         )}
 
         {scope === "mine" && currentScores && (
-          <div className="mb-3">
+          <div style={{ marginBottom: 14 }}>
             <ScoreTrajectory series={currentScores.series} stats={currentScores.trajectory} />
           </div>
         )}
 
         {projects && projects.length > 0 && visible.length === 0 && (
-          <EmptyState
-            icon={<Icon name="target" size={20} strokeWidth={1.5} />}
-            title="Aucun projet ne correspond"
-            action={
-              <button
-                type="button"
-                onClick={() => setFilters(EMPTY_FILTERS)}
-                className="mo-press inline-flex h-(--h-tap) items-center gap-2
-                  rounded-(--radius-input) border border-line-3 bg-surface
-                  px-4 text-13 font-bold text-chalk-2 shadow-sh-1"
-              >
-                <Icon name="close" size={14} strokeWidth={2} />
-                Effacer les filtres
-              </button>
-            }
-          />
+          <div className="rcard" style={{ margin: "0 16px", display: "grid", gap: 10, justifyItems: "start" }}>
+            <h3 className="disp">Aucun projet ne correspond</h3>
+            <button
+              type="button"
+              onClick={() => setFilters(EMPTY_FILTERS)}
+              className="btn out"
+              style={{ height: 38, padding: "0 16px", fontSize: 13 }}
+            >
+              <FxIcon name="x" size={15} />
+              Effacer les filtres
+            </button>
+          </div>
         )}
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {visible.map(({ project: p }, i) => {
+        <div className="dn-proj-grid">
+          {visible.map(({ project: p }) => {
             const match = candidate ? compatibility(candidate, demandOf(p)) : null;
             const spec = stageSpec(p.stage);
+            const tone = toneFor(p.id);
 
             return (
-              <Motion key={p.id} role="none" delay={Math.min(i * 50, 300)}>
-                <div
-                  className="group flex h-full min-w-0 flex-col rounded-(--radius-card) border border-line-2 bg-surface
-                    px-3.5 py-3 shadow-sh-1 transition-colors hover:border-signal"
+              <article key={p.id} className="dn-proj">
+                <Link
+                  href={`/projects/${p.id}`}
+                  className="dn-proj-top"
+                  style={{ "--bgc": tone.bg, "--fgc": tone.fg } as React.CSSProperties}
                 >
-                  <Link href={`/projects/${p.id}`} className="flex min-w-0 items-start gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="flex size-10 shrink-0 items-center justify-center rounded-(--radius-input)
-                        border border-line-2 bg-surface-2 text-signal-d"
-                    >
-                      <Icon name={asIconName(p.emoji, "layers")} size={18} strokeWidth={1.7} />
-                    </span>
+                  <span className="dn-proj-meta">
+                    <span>{spec.label}</span>
+                    {p.language && <span>{p.language}</span>}
+                    <time>{timeAgo(p.created_at)}</time>
+                  </span>
+                  <b>{p.name}</b>
+                  {p.description && <span className="dn-proj-desc">{p.description}</span>}
+                </Link>
 
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2">
-                        <span className="truncate font-display text-15 font-bold text-chalk">
-                          {p.name}
-                        </span>
-                        <Icon
-                          name="branch"
-                          size={11}
-                          className="shrink-0 text-chalk-4 transition-colors group-hover:text-signal"
-                        />
-                      </span>
-
-                      {p.description && (
-                        <span className="mt-0.5 line-clamp-2 block text-sm leading-snug text-chalk-2">
-                          {p.description}
-                        </span>
-                      )}
-                    </span>
-
-                  </Link>
-
-                  <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-12 text-chalk-4">
-                    <span className="inline-flex items-center gap-1 rounded-(--radius-chip) border border-line-2 px-1.5 py-0.5">
-                      <Icon name="target" size={11} />
-                      {spec.label}
-                    </span>
-                    {p.language && (
-                      <span className="inline-flex items-center gap-1">
-                        <Icon name="code" size={11} />
-                        {p.language}
-                      </span>
-                    )}
-                    <span>{timeAgo(p.created_at)}</span>
+                {p.seeking && (p.demand_languages.length > 0 || p.demand_roles.length > 0) && (
+                  <div className="dn-proj-want">
+                    <span className="meta">Cherche</span>
+                    {p.demand_roles.map((r) => (
+                      <span key={`dr-${r}`} className="chip on">{roleLabel(r)}</span>
+                    ))}
+                    {p.demand_languages.map((l) => (
+                      <span key={`dl-${l}`} className="chip">{l}</span>
+                    ))}
                   </div>
+                )}
 
-                  {p.seeking && (p.demand_languages.length > 0 || p.demand_roles.length > 0) && (
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                      {p.demand_languages.map((l) => (
-                        <span
-                          key={`dl-${l}`}
-                          className="rounded-(--radius-chip) border border-line-2 bg-surface-2 px-1.5 py-0.5 font-mono text-12 text-chalk-3"
-                        >
-                          {l}
-                        </span>
-                      ))}
-                      {p.demand_roles.map((r) => (
-                        <span
-                          key={`dr-${r}`}
-                          className="rounded-(--radius-chip) border border-line-3 bg-surface-2 px-1.5 py-0.5 font-mono text-12 text-chalk-2"
-                        >
-                          {roleLabel(r)}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Le pied d'action est TOUJOURS rendu. Plus haut, il
-                      disparaissait quand le projet ne recrutait pas : deux
-                      cartes voisines prenaient alors des hauteurs
-                      inégales, et le bouton de l'une tombait plus bas que
-                      celui de l'autre — l'œil cherchait l'action au lieu de
-                      la trouver. Un pied absent n'est pas un pied vide : le
-                      bouton reste, désactivé, avec sa raison. */}
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-                    {match && p.seeking ? (
-                      <CompatibilityBadge score={match.score} tone={match.verdict.tone} label={match.verdict.label} />
-                    ) : <span />}
-                    <ApplyAction
-                      seeking={p.seeking}
-                      mine={p.created_by === profile?.id}
-                      onClick={() => {
-                        setApplyTo(p);
-                        setApplyRole(p.demand_roles[0] ?? "developpement");
-                        setApplyMessage("");
-                      }}
-                    />
-                  </div>
+                <div className="dn-proj-foot">
+                  {match && p.seeking ? (
+                    <CompatibilityBadge score={match.score} tone={match.verdict.tone} label={match.verdict.label} />
+                  ) : <span />}
+                  <ApplyAction
+                    seeking={p.seeking}
+                    mine={p.created_by === profile?.id}
+                    onClick={() => {
+                      setApplyTo(p);
+                      setApplyRole(p.demand_roles[0] ?? "developpement");
+                      setApplyMessage("");
+                    }}
+                  />
                 </div>
-              </Motion>
+              </article>
             );
           })}
         </div>
@@ -463,8 +410,7 @@ export default function ProjectsPage() {
           className="mb-4 h-(--h-input) w-full rounded-(--radius-input)
             border border-line-3 bg-surface px-3.5 text-15 shadow-sh-1
             transition-[transform,box-shadow] duration-(--d-base)
-            ease-(--ease-spring) placeholder:text-chalk-4
-            focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
+            ease-(--ease-spring) placeholder:text-chalk-4"
         />
 
         <label htmlFor="proj-desc" className="prompt-label mb-1.5 block text-chalk-2">
@@ -478,8 +424,7 @@ export default function ProjectsPage() {
           placeholder="Ce que ce dépôt fait, en une phrase."
           className="mb-4 w-full rounded-(--radius-input) border border-line-3
             bg-surface px-3.5 py-3 text-15 shadow-sh-1
-            transition-[transform,box-shadow] placeholder:text-chalk-4
-            focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
+            transition-[transform,box-shadow] placeholder:text-chalk-4"
         />
 
         <div className="mb-4 grid grid-cols-2 gap-2">
@@ -494,8 +439,7 @@ export default function ProjectsPage() {
               placeholder="Python"
               className="h-(--h-input) w-full rounded-(--radius-input)
                 border border-line-3 bg-surface px-3.5 text-15 shadow-sh-1
-                placeholder:text-chalk-4
-                focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
+                placeholder:text-chalk-4"
             />
           </div>
           <div>
@@ -507,8 +451,7 @@ export default function ProjectsPage() {
               value={stage}
               onChange={(e) => setStage(e.target.value as ProjectStage)}
               className="h-(--h-input) w-full rounded-(--radius-input)
-                border border-line-3 bg-surface px-3 text-15 shadow-sh-1
-                focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
+                border border-line-3 bg-surface px-3 text-15 shadow-sh-1"
             >
               {PROJECT_STAGES.map((s) => (
                 <option key={s.id} value={s.id}>{s.label}</option>
@@ -540,8 +483,7 @@ export default function ProjectsPage() {
               placeholder="Python, SQL"
               className="mb-4 h-(--h-input) w-full rounded-(--radius-input)
                 border border-line-3 bg-surface px-3.5 text-15 shadow-sh-1
-                placeholder:text-chalk-4
-                focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
+                placeholder:text-chalk-4"
             />
 
             <span className="mb-1.5 block prompt-label text-chalk-2">rôles recherchés</span>
@@ -557,7 +499,7 @@ export default function ProjectsPage() {
                         on ? prev.filter((x) => x !== r.id) : [...prev, r.id],
                       )
                     }
-                    className={`mo-press rounded-(--radius-chip) border px-2.5 py-1 font-mono text-12 transition-colors
+                    className={`mo-press rounded-(--radius-chip) border px-2.5 py-1 text-12 transition-colors
                       ${on
                         ? "border-signal bg-signal/15 text-signal-d"
                         : "border-line-2 text-chalk-3 hover:border-signal"}`}
@@ -619,8 +561,7 @@ export default function ProjectsPage() {
               value={applyRole}
               onChange={(e) => setApplyRole(e.target.value)}
               className="mb-4 h-(--h-input) w-full rounded-(--radius-input)
-                border border-line-3 bg-surface px-3 text-15 shadow-sh-1
-                focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
+                border border-line-3 bg-surface px-3 text-15 shadow-sh-1"
             >
               {(applyTo.demand_roles.length > 0
                 ? applyTo.demand_roles
@@ -641,8 +582,7 @@ export default function ProjectsPage() {
               placeholder="Ce que tu apportes, en deux phrases."
               className="mb-5 w-full rounded-(--radius-input) border border-line-3
                 bg-surface px-3.5 py-3 text-15 shadow-sh-1
-                placeholder:text-chalk-4
-                focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]"
+                placeholder:text-chalk-4"
             />
 
             <div className="flex gap-2">

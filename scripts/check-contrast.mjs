@@ -68,14 +68,9 @@ function parse(text) {
   return out;
 }
 
-/* Les valeurs brutes des deux thèmes vivent dans `app/tokens.css` depuis la
-   DA Bauhaus : la porte les lit, sinon elle ne résout plus un seul jeton
-   et elle condamne des contrastes parfaitement tenus. */
+/* Les valeurs brutes vivent dans `app/tokens.css` : la porte les lit là. */
 const TOKENS = existsSync("app/tokens.css") ? readFileSync("app/tokens.css", "utf8") : "";
 
-const rawDark = parse(slice('[data-theme="dark"] {', "\n}", TOKENS));
-const rawLight = parse(slice('[data-theme="charte"] {', "\n}", TOKENS));
-const rawClassique = parse(slice('[data-theme="classique"] {', "\n}", TOKENS));
 const rawFlamme = parse(slice('[data-theme="flamme"] {', "\n}", TOKENS));
 const rawFlammeSombre = parse(slice('[data-theme="flamme"][data-mode="sombre"] {', "\n}", TOKENS));
 const alias = parse(slice("@theme {", "\n}"));
@@ -84,9 +79,6 @@ const alias = parse(slice("@theme {", "\n}"));
    `app/tokens.css` (`--or`, `--tx`) et les alias Tailwind de `globals.css`
    (`--color-or`, qui devient `bg-or`). Les confondre fait une
    auto-référence : `--color-or: var(--or)` écrasait le `#FF5B1F` brut. */
-const dark = { raw: rawDark, alias };
-const light = { raw: { ...rawDark, ...rawLight }, alias };
-const classique = { raw: { ...rawDark, ...rawClassique }, alias };
 /* Un thème peut redéfinir un alias Tailwind (`--color-signal`) dans son
    bloc : la porte le lit comme le navigateur, par-dessus `@theme`. */
 function aliasOverrides(block) {
@@ -95,19 +87,15 @@ function aliasOverrides(block) {
   return out;
 }
 const flammeBlock = slice('[data-theme="flamme"] {', "\n}", TOKENS);
-const flamme = { raw: { ...rawLight, ...rawFlamme }, alias: { ...alias, ...aliasOverrides(flammeBlock) } };
-const flammeSombre = { raw: { ...rawDark, ...rawFlamme, ...rawFlammeSombre }, alias };
+const flammeSombreBlock = slice('[data-theme="flamme"][data-mode="sombre"] {', "\n}", TOKENS);
+const flamme = { raw: rawFlamme, alias: { ...alias, ...aliasOverrides(flammeBlock) } };
+const flammeSombre = { raw: { ...rawFlamme, ...rawFlammeSombre }, alias: { ...alias, ...aliasOverrides(flammeBlock), ...aliasOverrides(flammeSombreBlock) } };
 
-/* Trois lectures de la même échelle, toutes peintes par l'app : la base
-   sombre, la charte papier (`charte`) et le classique orange/noir. La porte
-   mesure ce qu'un utilisateur lira — thème par thème, jamais l'un pour les
-   autres : un contraste tenu en papier ne dit rien du classique. */
+/* Une seule DA, deux lumières : la porte mesure ce qu'on lira dans chacune,
+   jamais l'une pour l'autre. */
 const THEMES = [
-  ["sombre", dark],
-  ["clair", light],
-  ["classique", classique],
-  ["flamme", flamme],
-  ["flamme sombre", flammeSombre],
+  ["clair", flamme],
+  ["sombre", flammeSombre],
 ];
 
 const hex = (value) => {
@@ -282,14 +270,11 @@ function check(themeName, tokens) {
     }
   }
 
-  /* Encre du bouton plein : `text-void` sur `signal` en sombre et en
-     classique ; en clair, la règle force une encre papier (#FBFAF7) —
-     c'est elle qu'on mesure. */
-  const ink = themeName === "clair" ? hex("#FBFAF7") : color(tokens, "void");
-  /* Le remplissage peint des boutons primaires vient de `.bg-signal`, qui
-     utilise `--color-signal-fill` : mesurer `signal` jugerait une couleur
-     que le navigateur ne peint pas. */
-  const fill = color(tokens, "signal-fill") ?? color(tokens, "signal");
+  /* Encre du bouton plein : la même dans les deux lumières. */
+  const ink = color(tokens, "ink") ?? color(tokens, "void");
+  /* `.bg-signal` se peint de l’orange plein `--or` dans les deux lumières
+     (app/dn-site.css) : c’est lui qu’on mesure, pas l’orange de texte. */
+  const fill = color(tokens, "or");
   if (ink && fill) {
     const r = ratio(ink, fill);
     if (r < 4.5) {

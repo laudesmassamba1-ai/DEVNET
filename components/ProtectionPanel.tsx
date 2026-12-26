@@ -159,7 +159,7 @@ if (demo) {
       n&apos;est ouverte ici : le fil, les projets et les messages
       restent entièrement navigables.
     </p>
-    <Link href="/settings" className="mt-3 inline-flex min-h-(--h-tap) items-center font-mono text-12 text-signal underline-sweep">
+    <Link href="/settings" className="mt-3 inline-flex min-h-(--h-tap) items-center text-12 text-signal underline-sweep">
       retour aux paramètres
     </Link>
   </section>
@@ -183,7 +183,7 @@ if (demo) {
                     type="button"
                     disabled={busy !== null}
                     onClick={() => void act("unblock", row.id, "Compte débloqué")}
-                    className="min-h-11 rounded-md border border-line-3 px-3 font-mono text-12 text-chalk-3 disabled:opacity-40"
+                    className="min-h-11 rounded-md border border-line-3 px-3 text-12 text-chalk-3 disabled:opacity-40"
                   >
                     débloquer
                   </button>
@@ -210,7 +210,7 @@ if (demo) {
                     type="button"
                     disabled={busy !== null}
                     onClick={() => void act("unmute", row.id, "Sourdine retirée")}
-                    className="min-h-11 rounded-md border border-line-3 px-3 font-mono text-12 text-chalk-3 disabled:opacity-40"
+                    className="min-h-11 rounded-md border border-line-3 px-3 text-12 text-chalk-3 disabled:opacity-40"
                   >
                     réactiver
                   </button>
@@ -233,7 +233,7 @@ if (demo) {
                   <span className="text-13 font-semibold text-chalk">
                     {LABEL[appeal.sanction_kind] ?? appeal.sanction_kind} · {appeal.status}
                   </span>
-                  <span className="font-mono text-12 text-chalk-4">
+                  <span className="text-12 text-chalk-4">
                     {formatDate(appeal.created_at)}
                   </span>
                 </div>
@@ -263,13 +263,13 @@ if (demo) {
                     <span className="text-13 font-semibold text-chalk">
                       {LABEL[sanction.kind] ?? sanction.kind} · {sanction.status}
                     </span>
-                    <span className="font-mono text-12 text-chalk-4">
+                    <span className="text-12 text-chalk-4">
                       {sanction.ends_at
                         ? `jusqu'au ${formatDate(sanction.ends_at)}`
                         : "sans fin"}
                     </span>
                   </div>
-                  <p className="mt-1 font-mono text-12 text-chalk-4">
+                  <p className="mt-1 text-12 text-chalk-4">
                     motif : {sanction.reason_code}
                   </p>
                   {sanction.status === "active" && (
@@ -283,7 +283,7 @@ if (demo) {
                           }}
                         >
                           <label className="min-w-56 flex-1">
-                            <span className="font-mono text-12 text-chalk-4">
+                            <span className="text-12 text-chalk-4">
                               pourquoi cette décision est erronée
                             </span>
                             <input
@@ -306,7 +306,7 @@ if (demo) {
                         <button
                           type="button"
                           onClick={() => setAppealFor(sanction.id)}
-                          className="min-h-11 rounded-md border border-line-3 px-3 font-mono text-12 text-chalk-3"
+                          className="min-h-11 rounded-md border border-line-3 px-3 text-12 text-chalk-3"
                         >
                           contester
                         </button>

@@ -74,16 +74,16 @@ function main() {
 
   /* ── Les initiales ───────────────────────────────────────────── */
 
-  // Une **seule** lettre, volontairement. Les avatars font 34 px : deux
-  // lettres y sont illisibles sur la plus petite taille, et une demi-lettre
-  // dans un cercle est plus lisible qu'un sigle à l'étroit. Le test dit
-  // cela explicitement, parce que « initiales » au pluriel ferait croire
-  // à l'inverse — et quelqu'un, en lisant le nom, poserait la question.
-  check("une seule lettre, quelle que soit la longueur du nom",
-    initials("Koffi Adjo") === "K", initials("Koffi Adjo"));
-  check("la lettre est en majuscule", initials("awa") === "A", initials("awa"));
+  // Deux lettres, comme sur la maquette : les médaillons font 36 px et plus,
+  // et deux lettres distinguent « Koffi » de « Kossi ».
+  check("les initiales du prénom et du nom",
+    initials("Koffi Adjo") === "KA", initials("Koffi Adjo"));
+  check("un seul mot donne ses deux premières lettres, en majuscules",
+    initials("awa") === "AW", initials("awa"));
   check("les espaces de bord ne produisent pas d'espace",
-    initials("  Awa  ") === "A", initials("  Awa  "));
+    initials("  Awa  ") === "AW", initials("  Awa  "));
+  check("un signe entre deux mots n'est pas une initiale",
+    initials("Carrière & Stages") === "CS", initials("Carrière & Stages"));
 
   // Le cas vide doit produire un **caractère**, pas une chaîne vide : une
   // initiale vide laisse un cercle sans rien dedans, ce qui ressemble à

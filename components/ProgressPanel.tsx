@@ -95,7 +95,7 @@ function Levers() {
         <ul className="mt-3 space-y-2 border-t border-line-2 pt-3">
           {Object.entries(REFUSED).map(([key, why]) => (
             <li key={key} className="text-12 leading-[1.5] text-chalk-2">
-              <span className="font-mono text-12r text-chalk-4">refusé · </span>
+              <span className="text-12r text-chalk-4">refusé · </span>
               <span className="text-chalk-3">{why.split(".")[0]}.</span>
             </li>
           ))}
@@ -297,7 +297,7 @@ function BadgeCard({ stats }: { stats: ProgressStats }) {
             Clique sur une pièce pour voir comment on l&apos;obtient.
           </p>
         </div>
-        <span className="tnum shrink-0 font-mono text-12 leading-tight text-chalk-3">
+        <span className="tnum shrink-0 text-12 leading-tight text-chalk-3">
           {earned.length} / {badges.length}
         </span>
       </div>

@@ -33,6 +33,7 @@ export const DEMO_POST_LIKES: PostLike[] = DEMO_POSTS.flatMap((p) =>
     .map((uid, j) => ({
       post_id: p.id,
       user_id: uid,
+      vote: 1 as const,
       // Les likes les plus anciens d'un post sont les plus proches de sa
       // publication : l'ordre se lit dans le temps.
       created_at: new Date(

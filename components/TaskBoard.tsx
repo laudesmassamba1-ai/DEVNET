@@ -277,7 +277,7 @@ export function TaskBoard({
                 )}
 
                 <label className="inline-flex items-center gap-1.5 rounded-(--radius-chip)
-                  border border-line-2 px-1.5 py-0.5 font-mono text-12 text-chalk-3">
+                  border border-line-2 px-1.5 py-0.5 text-12 text-chalk-3">
                   <Icon name="profile" size={11} strokeWidth={2} />
                   <select
                     value={task.assignee ?? ""}
@@ -327,7 +327,7 @@ export function TaskBoard({
                   <Icon name="chevron-right" size={12} strokeWidth={2.2} />
                 </button>
 
-                <span className="ml-auto font-mono text-12 text-chalk-4">
+                <span className="ml-auto text-12 text-chalk-4">
                   {task.status === "done" && task.done_at
                     ? `terminé ${timeAgo(task.done_at)}`
                     : timeAgo(task.created_at)}

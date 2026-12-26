@@ -500,7 +500,7 @@ export function CodeEditor({
                   accept(suggest, index);
                 }}
                 onMouseEnter={() => setSuggest({ ...suggest, index })}
-                className={`block w-full px-3 py-1 text-left font-mono text-sm ${
+                className={`block w-full px-3 py-1 text-left text-sm ${
                   index === suggest.index
                     ? "bg-signal/15 text-signal"
                     : "text-chalk hover:bg-surface-2"

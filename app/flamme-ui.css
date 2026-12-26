@@ -36,68 +36,7 @@
 /* ══════════════════════════════════════════════════════════════════
    LA COQUE
    ══════════════════════════════════════════════════════════════════ */
-.fx-app {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 100dvh;
-  background: var(--canvas);
-  color: var(--tx);
-  font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.5;
-}
-.fx-side,
-.fx-rail,
-.fx-d-only { display: none; }
-.fx-main {
-  position: relative;
-  min-width: 0;
-  padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
-}
 .fx-meta { font-size: 13px; color: var(--tx3); }
-
-.fx-hdr {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-sticky, 20);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 56px;
-  padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px 16px;
-  background: var(--glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
-.fx-hdr__action { display: flex; align-items: center; }
-.fx-logo {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 8px;
-  color: var(--tx);
-  text-decoration: none;
-}
-.fx-logo > span:last-child {
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-}
-.fx-mark {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 11px;
-  background: var(--p);
-  color: var(--onp);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: -0.06em;
-  box-shadow: inset 0 0 0 2px var(--glass-ink-sheen);
-}
 .fx-ib {
   position: relative;
   display: grid;
@@ -111,24 +50,6 @@
 }
 .fx-ib:hover { background: var(--raised); }
 .fx-ib:active { transform: scale(0.94); }
-.fx-hdr__av { width: 32px; height: 32px; }
-.fx-badge {
-  position: absolute;
-  top: 5px;
-  right: 4px;
-  display: grid;
-  place-items: center;
-  min-width: 19px;
-  height: 19px;
-  padding: 0 5px;
-  border-radius: 10px;
-  background: var(--c);
-  color: var(--tx);
-  font-size: 12px;
-  font-weight: 800;
-  line-height: 1;
-  box-shadow: 0 0 0 2.5px var(--canvas);
-}
 
 /* Boutons */
 .fx-btn {
@@ -146,7 +67,6 @@
 }
 .fx-btn:active { transform: scale(0.96); }
 .fx-btn--pri { background: var(--p); color: var(--onp); }
-.fx-btn--lg { height: 48px; font-size: 15px; }
 
 /* Avatar : disque vif et initiales */
 .fx-av {
@@ -168,23 +88,6 @@
 }
 
 /* La barre basse flottante */
-.fx-tabbar {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-  z-index: var(--z-overlay, 40);
-  display: flex;
-  align-items: center;
-  height: 66px;
-  padding: 0 6px;
-  border: 1px solid var(--line);
-  border-radius: 26px;
-  background: var(--glass);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: var(--glass-shadow);
-}
 .fx-t {
   position: relative;
   z-index: 1;
@@ -203,101 +106,8 @@
   transition: color 0.2s;
 }
 .fx-t[aria-current="page"] { color: var(--tx); }
-.fx-t .fx-badge { top: 4px; right: calc(50% - 22px); }
-.fx-tind {
-  position: absolute;
-  top: 5px;
-  left: 0;
-  z-index: 0;
-  height: 54px;
-  border-radius: 20px;
-  background: var(--raised);
-  transition: transform 0.36s var(--e-spring, var(--e-out)), opacity 0.2s;
-}
-.fx-pub {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 52px;
-  height: 44px;
-  margin: 0 4px;
-  border-radius: 16px;
-  background: var(--p);
-  color: var(--flame-ink);
-  transition: transform 0.15s;
-}
-.fx-pub:active { transform: scale(0.92) rotate(90deg); }
 
 /* Bureau : barre latérale nommée, colonne centrale, colonne « à côté » */
-@media (min-width: 960px) {
-  .fx-app { grid-template-columns: 252px minmax(0, 1fr) 340px; }
-  .fx-app--norail { grid-template-columns: 252px minmax(0, 1fr); }
-  .fx-side {
-    position: sticky;
-    top: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    height: 100dvh;
-    padding: 16px 14px;
-    overflow-y: auto;
-    border-right: 1px solid var(--line);
-    scrollbar-width: none;
-  }
-  .fx-rail {
-    position: sticky;
-    top: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    height: 100dvh;
-    padding: 14px 18px;
-    overflow-y: auto;
-    border-left: 1px solid var(--line);
-    scrollbar-width: none;
-  }
-  .fx-main { padding-bottom: 40px; }
-  .fx-tabbar,
-  .fx-m-only { display: none; }
-  .fx-d-only { display: block; }
-  .fx-page-action { display: flex; justify-content: flex-end; padding: 12px 16px 0; }
-}
-.fx-side .fx-logo { flex: none; padding: 4px 10px 16px; }
-.fx-nav {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  height: 48px;
-  padding: 0 14px;
-  border-radius: 999px;
-  color: var(--tx2);
-  font-size: 16px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background-color 0.15s, color 0.15s;
-}
-.fx-nav:hover { background: var(--raised); color: var(--tx); }
-.fx-nav[aria-current="page"] {
-  background: var(--raised);
-  color: var(--tx);
-  font-weight: 800;
-}
-.fx-nav .fx-badge { position: static; margin-left: auto; box-shadow: none; }
-.fx-side__pub { margin: 12px 0 4px; }
-.fx-side__me {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: auto;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-}
-.fx-side__av { width: 38px; height: 38px; }
-.fx-side__who { flex: 1; min-width: 0; line-height: 1.2; }
-.fx-side__who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ══════════════════════════════════════════════════════════════════
    LA PUBLICATION — en-tête et actions du prototype
@@ -411,20 +221,16 @@
 .fx-act--rp.fx-act--on svg { fill: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .fx-pub,
   .fx-vote__sc span,
   .fx-vote--up .fx-vote__u svg,
   .fx-act--on svg { animation: none; }
-  .fx-tind { transition: none; }
 }
-:root[data-motion-level="essentiel"] .fx-pub { animation: none; }
 
 /* ══════════════════════════════════════════════════════════════════
    LES ONGLETS — la pastille qui glisse (`DaTabs`)
    ══════════════════════════════════════════════════════════════════ */
 [data-theme="flamme"] .da-tabs { padding: 0 12px; margin: 0 0 14px; }
-[data-theme="flamme"] .da-tabs__list,
-[data-theme="flamme"] .da-center--nu .da-tabs__list {
+[data-theme="flamme"] .da-tabs__list {
   position: relative;
   display: flex;
   gap: 4px;
@@ -492,23 +298,12 @@
 
 /* Le trait : cartes, barres et champs sont cernés de 2 px. */
 [data-theme="flamme"] .feed-post,
-[data-theme="flamme"] .da-compose,
-.fx-tabbar,
-.fx-side__me,
 [data-theme="flamme"] .da-tabs__list {
   border: var(--trait) solid var(--line);
 }
-.fx-hdr { border-bottom: var(--trait) solid var(--line); }
-@media (min-width: 960px) {
-  .fx-side { border-right-width: var(--trait); }
-  .fx-rail { border-left-width: var(--trait); }
-}
 
 /* Une couleur par bouton. */
-.fx-pub,
 .fx-btn--pri { background: var(--p); color: var(--onp); }
-.fx-mark { box-shadow: none; }
-.fx-badge { box-shadow: 0 0 0 var(--trait) var(--canvas); }
 .fx-tabs__ind { box-shadow: none; border: var(--trait) solid var(--line); }
 .fx-vote--up { background: var(--p); }
 .fx-vote--up .fx-vote__sc,
@@ -517,24 +312,19 @@
 .fx-act--rp.fx-act--on { color: var(--g); }
 
 /* Le ressort : on enfonce, ça rebondit. */
-.fx-pub,
 .fx-btn,
 .fx-ib,
 .fx-t,
 .fx-act,
-.fx-vote button,
-.fx-nav {
+.fx-vote button {
   transition: transform 0.32s var(--e-spring), background-color 0.15s, color 0.15s;
 }
-.fx-pub:active { transform: scale(0.86) rotate(-8deg); }
 .fx-btn:active,
 .fx-ib:active,
 .fx-act:active,
 .fx-vote button:active { transform: scale(0.92); }
-.fx-t:active,
-.fx-nav:active { transform: scale(0.95); }
+.fx-t:active { transform: scale(0.95); }
 @media (hover: hover) and (pointer: fine) {
-  .fx-pub:hover,
   .fx-btn--pri:hover { transform: translateY(-2px) rotate(-2deg); }
 }
 
@@ -548,59 +338,23 @@
 .fx-act--on svg { animation: fx-boing 0.5s var(--e-spring); }
 
 @media (prefers-reduced-motion: reduce) {
-  .fx-pub:active,
   .fx-btn:active,
   .fx-ib:active,
   .fx-act:active,
   .fx-vote button:active,
   .fx-t:active,
-  .fx-nav:active,
-  .fx-pub:hover,
   .fx-btn--pri:hover { transform: none; }
   .fx-vote--up .fx-vote__u svg,
   .fx-act--on svg { animation: none; }
 }
 
 /* Le bouton clair / sombre : l'astre fait un tour en changeant. */
-.fx-mode svg { transition: transform 0.5s var(--e-spring); }
-.fx-mode:active svg { transform: rotate(-90deg) scale(0.8); }
-@media (prefers-reduced-motion: reduce) { .fx-mode svg { transition: none; } }
-
-/* ══════════════════════════════════════════════════════════════════
-   LE CHAMP « QUOI DE NEUF » — à la manière de X : un visage, une
-   question, un seul bouton plein.
-   ══════════════════════════════════════════════════════════════════ */
-[data-theme="flamme"] .da-compose {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  padding: 10px 10px 10px 12px;
-  border-radius: var(--r-card);
-  background: var(--card);
-  text-align: left;
-  transition: border-color 0.2s, transform 0.32s var(--e-spring);
-}
-[data-theme="flamme"] .da-compose:active { transform: scale(0.98); }
-[data-theme="flamme"] .da-compose__avatar { width: 40px; height: 40px; flex: none; }
-[data-theme="flamme"] .da-compose__hint {
-  flex: 1;
-  min-width: 0;
-  color: var(--tx3);
-  font-family: var(--font-sans);
-  font-size: 16px;
-  font-weight: 600;
-  text-transform: none;
-  letter-spacing: normal;
-}
-.fx-compose__go { height: 40px; padding: 0 18px; }
 
 /* ══════════════════════════════════════════════════════════════════
    LES ICÔNES PLEINES — l'onglet ouvert remplit son icône et rebondit,
    comme sur Instagram ; les autres restent au trait.
    ══════════════════════════════════════════════════════════════════ */
-.fx-t[aria-current="page"] svg,
-.fx-nav[aria-current="page"] svg {
+.fx-t[aria-current="page"] svg {
   fill: currentColor;
   fill-opacity: 0.18;
   color: var(--p);
@@ -608,11 +362,9 @@
 }
 .fx-t[aria-current="page"] { color: var(--tx); }
 @media (hover: hover) and (pointer: fine) {
-  .fx-t:hover svg,
-  .fx-nav:hover svg { transform: translateY(-2px) rotate(-6deg); }
+  .fx-t:hover svg { transform: translateY(-2px) rotate(-6deg); }
 }
-.fx-t svg,
-.fx-nav svg { transition: transform 0.32s var(--e-spring); }
+.fx-t svg { transition: transform 0.32s var(--e-spring); }
 
 /* ══════════════════════════════════════════════════════════════════
    LE JAILLISSEMENT D'XP — façon Duolingo : on vote, un « +1 » saute
@@ -642,10 +394,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fx-t[aria-current="page"] svg,
-  .fx-nav[aria-current="page"] svg { animation: none; }
-  .fx-t:hover svg,
-  .fx-nav:hover svg { transform: none; }
+  .fx-t[aria-current="page"] svg { animation: none; }
+  .fx-t:hover svg { transform: none; }
   .fx-xp { animation-duration: 0.01s; }
 }
 
@@ -653,55 +403,8 @@
    LA COLONNE « À CÔTÉ » — les cartes `.rcard` du prototype : blanches,
    très arrondies, un titre en Bricolage, des lignes qui respirent.
    ══════════════════════════════════════════════════════════════════ */
-.fx-rail .da-rail__inner { display: flex; flex-direction: column; gap: 14px; }
-.fx-rail .da-blk {
-  margin: 0;
-  padding: 14px 16px 10px;
-  border: var(--trait) solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--card);
-}
-.fx-rail .da-blk__ttl {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin: 0 0 6px;
-  padding: 0;
-  border: 0;
-  color: var(--tx);
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  text-transform: none;
-}
-.fx-rail .da-tr {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 -8px;
-  padding: 8px;
-  border-radius: 12px;
-  color: var(--tx);
-  font-size: 15px;
-  font-weight: 700;
-  transition: background-color 0.15s, transform 0.32s var(--e-spring);
-}
-@media (hover: hover) and (pointer: fine) {
-  .fx-rail .da-tr:hover { background: var(--raised); transform: translateX(3px); }
-}
-.fx-rail .da-tr__ix { color: var(--tx3); font-size: 13px; font-weight: 700; min-width: 18px; }
-.fx-rail .da-tr__nm { flex: 1; min-width: 0; }
-.fx-rail .da-tr__ct { color: var(--tx3); font-size: 13px; font-weight: 600; }
-.fx-rail .da-liste { margin: 0; padding: 0; list-style: none; }
 /* L'ancienne DA suspendait vignettes et icônes dans la marge (marges
    négatives) : ici elles rentrent dans la carte. */
-.fx-rail .da-blk li > a > span:first-child,
-.fx-rail .da-p__cham {
-  margin-left: 0;
-  flex: none;
-}
-.fx-rail .da-p__cham { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; }
 [data-theme="flamme"] .fx-av { border-radius: 50%; }
 
 /* ── Le vote a deux sens de la maquette (migration 036) ───────────────

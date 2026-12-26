@@ -9,8 +9,7 @@ import { ApiTokens } from "@/components/settings/ApiTokens";
 import { PwaInstallSection } from "@/components/settings/PwaInstallSection";
 import { AppearanceSettings } from "@/components/settings/AppearanceSettings";
 import { useSession } from "@/hooks/useSession";
-import { useTheme } from "@/hooks/useTheme";
-import type { ThemeId } from "@/lib/themes";
+import { useMode } from "@/hooks/useMode";
 import { Icon } from "@/components/Icon";
 import { Loading } from "@/components/Avatar";
 import {
@@ -239,8 +238,8 @@ export default function SettingsPage() {
       }
       setDmMediaMessage(
         enabled
-          ? "Les photos et vidéos sont acceptées dans vos messages."
-          : "Les photos et vidéos ne seront plus acceptées dans vos messages.",
+          ? "Les photos et vidéos sont acceptées dans tes messages."
+          : "Les photos et vidéos ne seront plus acceptées dans tes messages.",
       );
     } catch (error) {
       setDmMediaOverride(previous);
@@ -255,9 +254,8 @@ export default function SettingsPage() {
   }
   const [feedDensity, setFeedDensity] = useState<FeedDensity>("comfortable");
   const [motionLevel, setMotionLevel] = useState<MotionLevel>("standard");
-  /** Le thème d'apparence — appliqué et mémorisé par `useTheme`. */
-  const [theme, setTheme] = useTheme();
-  const [themeMessage, setThemeMessage] = useState("");
+  /** Le thème d'apparence — appliquée et mémorisée par `useMode`. */
+  const [mode, setMode] = useMode();
   const [appearanceMessage, setAppearanceMessage] = useState("");
   const [appearanceError, setAppearanceError] = useState("");
   const [signOutError, setSignOutError] = useState("");
@@ -283,10 +281,6 @@ export default function SettingsPage() {
     }
   }, [loading, session, router]);
 
-  function saveTheme(id: ThemeId) {
-    setTheme(id);
-    setThemeMessage("Thème appliqué et enregistré sur cet appareil.");
-  }
 
   function saveDensity(next: FeedDensity) {
     setFeedDensity(next);
@@ -371,17 +365,13 @@ export default function SettingsPage() {
 
   return (
     <AppShell title="Paramètres" path="~/settings">
-      <div className=" mx-auto w-full max-w-[760px] px-5 py-8 sm:py-10">
-        <p className="label prompt-label text-signal">Compte</p>
-        <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-chalk sm:text-4xl">
-          Paramètres
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-chalk-2">
+      <div style={{ padding: "0 16px 32px" }}>
+        <p className="meta" style={{ paddingBottom: 14 }}>
           Gère ton compte, ta sécurité et tes préférences.
         </p>
 
-        <div className="mt-8 space-y-6">
-          <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
+        <div style={{ display: "grid", gap: 14 }}>
+          <section className="rcard">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
               <Icon name="profile" size={18} strokeWidth={2} />
               Informations du compte
@@ -414,7 +404,7 @@ export default function SettingsPage() {
             </dl>
           </section>
 
-          <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
+          <section className="rcard">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
               <Icon name="lock" size={18} strokeWidth={2} />
               Sécurité
@@ -459,9 +449,8 @@ export default function SettingsPage() {
           </section>
 
           <AppearanceSettings
-            theme={theme}
-            onTheme={saveTheme}
-            themeMessage={themeMessage}
+            mode={mode}
+            onMode={setMode}
             feedDensity={feedDensity}
             onDensity={saveDensity}
             motionLevel={motionLevel}
@@ -474,7 +463,7 @@ export default function SettingsPage() {
 
           <ApiTokens />
 
-          <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
+          <section className="rcard">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
               <Icon name="notifications" size={18} strokeWidth={2} />
               Notifications
@@ -494,13 +483,13 @@ export default function SettingsPage() {
             </Link>
           </section>
 
-          <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
+          <section className="rcard">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
               <Icon name="messages" size={18} strokeWidth={2} />
               Messages
             </h2>
             <p className="mt-2 text-13 leading-relaxed text-chalk-2">
-              Choisissez ce que vous acceptez de recevoir en conversation privée.
+              Choisis ce que tu acceptes de recevoir en conversation privée.
             </p>
             <label className="mt-4 flex min-h-(--h-tap) items-center justify-between gap-4 border-t border-line-2 pt-4">
               <span>
@@ -508,7 +497,7 @@ export default function SettingsPage() {
                   Accepter les photos et vidéos
                 </span>
                 <span className="mt-1 block text-12 text-chalk-4">
-                  Quand c&apos;est désactivé, vos contacts ne peuvent plus vous en envoyer en privé.
+                  Quand c&apos;est désactivé, tes contacts ne peuvent plus t’en envoyer en privé.
                   Le texte reste possible.
                 </span>
               </span>
@@ -530,7 +519,7 @@ export default function SettingsPage() {
             )}
           </section>
 
-          <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
+          <section className="rcard">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
               <Icon name="notifications" size={18} strokeWidth={2} />
               Alertes sur cet appareil
@@ -634,7 +623,7 @@ export default function SettingsPage() {
             )}
           </section>
 
-          <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
+          <section className="rcard">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
               <Icon name="flag" size={18} strokeWidth={2} />
               Qualité et retours
@@ -665,7 +654,7 @@ export default function SettingsPage() {
             </p>
           </section>
 
-          <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
+          <section className="rcard">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
               <Icon name="link" size={18} strokeWidth={2} />
               Liens utiles
@@ -746,7 +735,7 @@ export default function SettingsPage() {
             </Link>
           </section>
 
-          <div className="flex justify-end">
+          <div className="flex justify-end" style={{ paddingTop: 4 }}>
             {signOutError && <p role="alert" className="mr-auto self-center text-12 text-warn">{signOutError}</p>}
             <button
               type="button"

@@ -1,10 +1,9 @@
 /**
  * Icônes, favicon et écrans de démarrage du PWA DevNet.
  *
- * Une seule source de vérité : le cadre graphite et le nœud rouge de
- * `components/Logo.tsx`, redessinés en SVG autonome aux mêmes coordonnées.
- * La palette suit `docs/CHARTE-DESIGN.md` : papier ivoire, encre graphite,
- * accent rouge. Les tailles iOS, Android et navigateur sortent de ce mark.
+ * Une seule source de vérité : le tracé de `lib/brand-mark.json`, le même que
+ * `components/Logo.tsx`, posé en SVG autonome. Les tailles iOS, Android
+ * et navigateur sortent de ce signe.
  *
  *   node scripts/pwa/generate-assets.mjs
  *
@@ -16,6 +15,7 @@
  * binaires embarquent `libvips`, sous LGPL-3.0 (voir
  * `docs/legal/LICENSE_CLEANUP_REPORT.md`).
  */
+import { readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Transformer, ResizeFit } from "@napi-rs/image";
@@ -25,41 +25,43 @@ const PUBLIC_DIR = path.join(ROOT, "public");
 const ICONS_DIR = path.join(PUBLIC_DIR, "icons");
 const SPLASH_DIR = path.join(PUBLIC_DIR, "splash");
 
-/** Les trois matières de la charte, lues dans `app/tokens.css`. */
-const COLORS = {
-  bg: "#EFEAE0",
-  ink: "#0B0B0B",
-  signal: "#B3120F",
-};
+/** Le « dn » en okapi, sur sa grille de 96, partagé avec `components/Logo.tsx`. */
+const MARK_DATA = JSON.parse(readFileSync(path.join(ROOT, "lib", "brand-mark.json"), "utf8"));
+const COLORS = { bg: "#0D0E10", signal: MARK_DATA.colors.tile };
+
+/** Le signe, ramené à une grille de 48. */
+const mark = (scale, body, details) => `
+  <g transform="translate(24 24) scale(${scale / 2}) translate(-46.25 -47.25)">
+    ${body}
+    ${details}
+  </g>`;
+const circle = `<circle cx="${MARK_DATA.eye.cx}" cy="${MARK_DATA.eye.cy}" r="${MARK_DATA.eye.r}" />`;
+const MARK = mark(
+  0.94,
+  `<path fill="${MARK_DATA.colors.ink}" d="${MARK_DATA.body}" />`,
+  `<g fill="${MARK_DATA.colors.cream}">${circle}<path d="${MARK_DATA.stripes}" /></g>`,
+);
 
 /**
- * Le signe, en coordonnées 48×48 — celles de `components/Logo.tsx`.
- * Cadre de 33 unités, trait de 6, angle de 8 ; pastille de 13 en coin.
+ * Même signe en monochrome, pour les contextes qui teintent eux-mêmes
+ * l'icône (badge Android, barre d'état) : l'œil et les rayures y sont des
+ * trous, pour rester lisibles sans deuxième couleur.
  */
-const MARK = `
-  <rect x="7.5" y="7.5" width="33" height="33" rx="8"
-    fill="none" stroke="${COLORS.ink}" stroke-width="6" />
-  <rect x="27.5" y="3.5" width="13" height="13" rx="3.5"
-    fill="${COLORS.signal}" />
-`;
+const MARK_MONO = mark(
+  1.1,
+  `<mask id="trous" maskUnits="userSpaceOnUse" x="0" y="0" width="96" height="96"><rect width="96" height="96" fill="#fff" /><g fill="#000">${circle}<path d="${MARK_DATA.stripes}" /></g></mask>`,
+  `<path fill="#FFFFFF" mask="url(#trous)" d="${MARK_DATA.body}" />`,
+);
 
-/**
- * Même signe en monochrome : un seul aplat clair, pour les contextes qui
- * teintent eux-mêmes l'icône (badge Android, barre d'état).
- */
-const MARK_MONO = `
-  <rect x="7.5" y="7.5" width="33" height="33" rx="8"
-    fill="none" stroke="#FFFFFF" stroke-width="6" />
-  <rect x="27.5" y="3.5" width="13" height="13" rx="3.5"
-    fill="#FFFFFF" />
-`;
+/** La tuile complète, coins arrondis : favicon, logo, écran de démarrage. */
+const TILE = `<rect width="48" height="48" rx="12.5" fill="${COLORS.signal}" />${MARK}`;
 
 /**
  * Un carré plein : le mark est centré, jamais collé au bord. `coverage` est
- * la part du côté occupée par le dessin — 0,82 pour une icône classique,
- * 0,56 pour une icône maskable, dont le bord peut être rogné.
+ * la part du côté occupée par le dessin — 1,02 pour une icône classique,
+ * 0,7 pour une icône maskable, dont le bord peut être rogné.
  */
-function iconSvg({ coverage = 0.82, background = COLORS.paper, mono = false } = {}) {
+function iconSvg({ coverage = 1.02, background = COLORS.signal, mono = false } = {}) {
   const scale = (512 * coverage) / 48;
   const offset = (512 - 48 * scale) / 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
@@ -70,15 +72,10 @@ function iconSvg({ coverage = 0.82, background = COLORS.paper, mono = false } = 
 </svg>`;
 }
 
-/** Le favicon : le même signe, dans un carré de papier aux angles doux. */
-function faviconSvg() {
-  const scale = 1.1;
-  const offset = (64 - 48 * scale) / 2;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="DevNet">
-  <rect width="64" height="64" rx="12" fill="${COLORS.paper}" />
-  <g transform="translate(${offset} ${offset}) scale(${scale})">
-    ${MARK}
-  </g>
+/** Le favicon et le logo détouré : la tuile, coins arrondis. */
+function tileSvg() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="DevNet">
+  ${TILE}
 </svg>`;
 }
 
@@ -89,9 +86,9 @@ function splashSvg(width, height) {
   const x = (width - side) / 2;
   const y = (height - side) / 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-  <rect width="${width}" height="${height}" fill="${COLORS.paper}" />
+  <rect width="${width}" height="${height}" fill="${COLORS.bg}" />
   <g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(4)})">
-    ${MARK}
+    ${TILE}
   </g>
 </svg>`;
 }
@@ -129,7 +126,7 @@ const SPLASHES = [
  * du noir).
  */
 async function render(svg, width, height, file, { flatten = false } = {}) {
-  const source = Transformer.fromSvg(svg, flatten ? COLORS.paper : null);
+  const source = Transformer.fromSvg(svg, flatten ? COLORS.bg : null);
   const png = await source.resize({ width, height, fit: ResizeFit.Fill }).png();
   await writeFile(file, png);
 }
@@ -139,7 +136,7 @@ async function main() {
   await mkdir(SPLASH_DIR, { recursive: true });
 
   const icon = iconSvg();
-  const maskable = iconSvg({ coverage: 0.56 });
+  const maskable = iconSvg({ coverage: 0.7 });
   const mono = iconSvg({ background: null, mono: true, coverage: 0.86 });
 
   // La source SVG est servie : elle reste nette à toutes les tailles et
@@ -148,9 +145,9 @@ async function main() {
   await writeFile(path.join(ICONS_DIR, "app-icon-maskable.svg"), maskable);
   await writeFile(path.join(ICONS_DIR, "app-icon-monochrome.svg"), mono);
   // `logo.svg` est la marque détourée pour les usages hors application
-  // (partages, documents) ; le favicon reprend le carré de papier.
-  await writeFile(path.join(PUBLIC_DIR, "logo.svg"), icon);
-  await writeFile(path.join(PUBLIC_DIR, "favicon.svg"), faviconSvg());
+  // (partages, documents) ; le favicon reprend la même tuile.
+  await writeFile(path.join(PUBLIC_DIR, "logo.svg"), tileSvg());
+  await writeFile(path.join(PUBLIC_DIR, "favicon.svg"), tileSvg());
 
   for (const size of ICON_SIZES) {
     await render(icon, size, size, path.join(ICONS_DIR, `icon-${size}.png`));

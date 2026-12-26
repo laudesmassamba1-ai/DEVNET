@@ -14,11 +14,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { AppShell, IconButton } from "@/components/AppShell";
-import { EmptyState, Loading } from "@/components/Avatar";
-import { Icon } from "@/components/Icon";
+import { AppShell } from "@/components/AppShell";
+
+import { FxIcon } from "@/components/flamme/FxIcon";
 import { useToast } from "@/components/Toast";
 import { isDemoMode } from "@/lib/backend";
+import { DEMO_GITHUB_REPOS } from "@/lib/github/demo";
 import { useSession } from "@/hooks/useSession";
 import { importGithubRepo } from "@/lib/github/import";
 import { GITHUB_ERROR_TEXT, type GithubReadError } from "@/lib/github/read";
@@ -42,8 +43,8 @@ export default function GithubPage() {
       // En démonstration, aucun jeton GitHub côté serveur : la demande
       // reviendrait en 401 — un bruit de console qui ne dit rien à l'écran.
       if (isDemoMode()) {
-        setError("no-token");
-        setRepos(null);
+        setError(null);
+        setRepos(DEMO_GITHUB_REPOS);
         return;
       }
       const res = await fetch("/api/github/repos", { cache: "no-store" });
@@ -123,133 +124,112 @@ export default function GithubPage() {
       title="GitHub"
       path="~/github"
       action={
-        <IconButton
-          label="Rafraîchir"
-          name="refresh"
-          dataTour="github-refresh"
+        <button
+          type="button"
+          className="btn out"
+          style={{ height: 36, padding: "0 14px", fontSize: 13 }}
+          data-tour="github-refresh"
           onClick={() => void load()}
-        />
+        >
+          Rafraîchir
+        </button>
       }
     >
-      <div className="px-(--gutter) pt-3">
-        <div className="mb-4 rounded-(--radius-input) border border-line-3 bg-surface-2 px-3.5 py-3
-          text-12 leading-relaxed text-chalk-2">
+      <div>
+        <p className="meta" style={{ padding: "0 16px 12px", lineHeight: 1.5 }}>
           Le code, les commits et les branches de tes dépôts GitHub, lisibles ici. Un dépôt se
           copie vers un projet, historique compris.
-        </div>
+        </p>
 
         {repos === null && !error ? (
-          <Loading label="Lecture de tes dépôts GitHub" />
+          <p className="meta" style={{ padding: "24px 16px" }}>Lecture de tes dépôts GitHub…</p>
         ) : error ? (
-          <div className="pt-6">
-            <EmptyState
-              title="Dépôts indisponibles"
-              surface="dépôts"
-              hint={GITHUB_ERROR_TEXT[error]}
-              icon={<Icon name={needsConnect ? "lock" : "globe"} size={20} />}
-              action={
-                needsConnect ? (
-                  <button
-                    type="button"
-                    onClick={connect}
-                    className="btn-action h-(--h-input) rounded-(--radius-chip) border border-signal bg-signal px-4 text-void shadow-sh-1"
-                  >
-                    Connecter GitHub
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => void load()}
-                    className="h-(--h-input) rounded-(--radius-chip) border
-                      border-line-3 bg-surface px-4 font-mono text-12 font-bold
-                      tracking-[0.12em] text-chalk shadow-sh-1"
-                  >
-                    Réessayer
-                  </button>
-                )
-              }
-            />
+          <div className="rcard" style={{ margin: "8px 16px", display: "grid", gap: 10, justifyItems: "start" }}>
+            <h3 className="disp">Dépôts indisponibles</h3>
+            <p className="meta">{GITHUB_ERROR_TEXT[error]}</p>
+            {needsConnect ? (
+              <button
+                type="button"
+                onClick={connect}
+                className="btn pri"
+                style={{ height: 38, padding: "0 16px", fontSize: 13 }}
+              >
+                Connecter GitHub
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void load()}
+                className="btn out"
+                style={{ height: 38, padding: "0 16px", fontSize: 13 }}
+              >
+                Réessayer
+              </button>
+            )}
           </div>
         ) : (
           <div data-tour="github-list">
-            <label className="relative mb-3 block">
-              <Icon
-                name="search"
-                size={14}
-                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-chalk-4"
-              />
+            <label className="search" style={{ marginTop: 0 }}>
+              <FxIcon name="search" size={20} />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Filtrer tes dépôts"
-                className="h-(--h-input) w-full rounded-(--radius-input)
-                  border border-line-3 bg-surface pr-3 pl-9 font-mono text-13
-                  shadow-sh-1 placeholder:text-chalk-4
-                  focus:shadow-[3px_3px_0_var(--color-signal)]"
+                aria-label="Filtrer tes dépôts"
               />
             </label>
 
             {reloading && (
-              <p className="mb-2 font-mono text-12 text-chalk-4">
-                Actualisation…
-              </p>
+              <p className="meta" style={{ padding: "0 16px 8px" }}>Actualisation…</p>
             )}
 
             {visible.length === 0 ? (
-              <EmptyState
-                title="Aucun dépôt"
-              surface="dépôts"
-                hint={query ? "Aucun dépôt ne correspond au filtre." : "Votre compte n'a aucun dépôt lisible."}
-                icon={<Icon name="globe" size={20} />}
-              />
+              <p className="meta" style={{ padding: "24px 16px" }}>
+                {query
+                  ? "Aucun dépôt ne correspond au filtre."
+                  : "Ton compte n'a aucun dépôt lisible."}
+              </p>
             ) : (
-              <ul className="flex flex-col gap-2 pb-4">
+              <div style={{ paddingBottom: 16 }}>
                 {visible.map((r) => (
-                  <li
-                    key={r.id}
-                    className="rounded-(--radius-card) border border-line-2/60 bg-surface p-3.5"
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="min-w-0 flex-1">
-                        <Link
-                          href={`/github/${r.owner}/${r.name}`}
-                          className="group flex items-center gap-1.5"
-                        >
-                          <Icon
-                            name={r.private ? "lock" : "globe"}
-                            size={12}
-                            className="shrink-0 text-chalk-4"
-                          />
-                          <span className="truncate font-mono text-13 font-bold text-chalk group-hover:text-signal">
-                            {r.full_name}
-                          </span>
-                        </Link>
-                        {r.description && (
-                          <p className="mt-1 line-clamp-2 text-12 leading-relaxed text-chalk-2">
-                            {r.description}
-                          </p>
-                        )}
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1
-                          font-mono text-12 tracking-[0.06em] text-chalk-4">
-                          {r.language && <span>{r.language}</span>}
-                          {r.pushed_at && <span>poussé {timeAgo(r.pushed_at)}</span>}
-                        </div>
+                  <div key={r.id} className="row">
+                    <span
+                      className="av sq"
+                      style={{ "--s": "46px", "--bgc": "var(--raised)", "--fgc": "var(--ptx)" } as React.CSSProperties}
+                      aria-hidden="true"
+                    >
+                      <FxIcon name={r.private ? "lock" : "git"} size={20} />
+                    </span>
+                    <div className="mid">
+                      <div className="l1">
+                        <b>
+                          <Link href={`/github/${r.owner}/${r.name}`}>{r.full_name}</Link>
+                        </b>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => void importRepo(r)}
-                        disabled={busy !== null || !profile}
-                        className="h-(--h-input) shrink-0 rounded-(--radius-chip)
-                          border border-signal bg-signal px-3 font-mono text-12
-                          font-bold tracking-[0.12em] text-void shadow-sh-1
-                          disabled:opacity-40"
-                      >
-                        {busy === r.full_name ? "Import…" : "Importer"}
-                      </button>
+                      {r.description && (
+                        <div className="l2">
+                          <span className="tx">
+                            <span>{r.description}</span>
+                          </span>
+                        </div>
+                      )}
+                      <div className="meta" style={{ marginTop: 3 }}>
+                        {r.language ? `${r.language} · ` : ""}
+                        {r.pushed_at ? `poussé ${timeAgo(r.pushed_at)}` : ""}
+                      </div>
                     </div>
-                  </li>
+                    <button
+                      type="button"
+                      onClick={() => void importRepo(r)}
+                      disabled={busy !== null || !profile}
+                      className="btn out"
+                      style={{ height: 36, padding: "0 14px", fontSize: 13 }}
+                    >
+                      {busy === r.full_name ? "Import…" : "Importer"}
+                    </button>
+                  </div>
                 ))}
-              </ul>
+              </div>
             )}
           </div>
         )}

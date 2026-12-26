@@ -1,11 +1,11 @@
 // Recopie le CSS de la maquette validée dans app/dn.css, en portée isolée.
-// Usage : node scripts/port-maquette-css.cjs [.impeccable/mocks/prototype/index.html] [app/dn.css]
+// Usage : node scripts/port-maquette-css.cjs [design-reference/devnet-reference.html] [app/dn.css]
 // Chaque sélecteur est préfixé par .dn ; le clair est la lecture par défaut,
 // le sombre suit data-mode="sombre" sur <html> ; les polices passent par
 // celles que next/font charge déjà ; les animations sont préfixées dn-.
 const fs = require("fs");
 const postcss = require("postcss");
-const src = process.argv[2] || ".impeccable/mocks/prototype/index.html";
+const src = process.argv[2] || "design-reference/devnet-reference.html";
 const out = process.argv[3] || "app/dn.css";
 const html = fs.readFileSync(src, "utf8");
 const css = html.slice(html.indexOf("<style>") + 7, html.indexOf("</style>"));
@@ -28,10 +28,15 @@ root.walkDecls(/^animation(-name)?$/, (d) => {
   d.value = d.value.split(",").map((part) =>
     part.trim().split(/\s+/).map((tok) => (known.has(tok) ? rename(tok) : tok)).join(" ")).join(",");
 });
+// Une seule famille : les titres de la maquette (Bricolage) deviennent la
+// même grotesque, en chasse large.
+root.walkDecls(/^font(-family)?$/, (d) => {
+  if (/"Bricolage Grotesque"/.test(d.value)) d.after({ prop: "font-stretch", value: "116%" });
+});
 root.walkDecls((d) => {
   d.value = d.value
-    .replace(/"Bricolage Grotesque"/g, 'var(--font-bricolage),"Bricolage Grotesque"')
-    .replace(/"Plus Jakarta Sans"/g, 'var(--font-jakarta),"Plus Jakarta Sans"')
+    .replace(/"Bricolage Grotesque"/g, 'var(--font-archivo)')
+    .replace(/"Plus Jakarta Sans"/g, 'var(--font-archivo)')
     .replace(/"JetBrains Mono"/g, 'var(--font-jetbrains),"JetBrains Mono"');
 });
 // Le garde-fou MO-02 refuse d'animer les proprietes de mise en page :
@@ -43,10 +48,8 @@ root.walkDecls(/^transition(?:-property)?$/, (d) => {
   const parties = d.value.split(',').map((p) => p.trim()).filter(Boolean);
   const gardees = parties.filter((p) => !MISE_EN_PAGE.test(p));
   if (gardees.length) d.value = gardees.join(', ');
-  else {
-    d.prop = 'transform';
-    d.value = parties.map((p) => 'transform ' + p.replace(/\b(width|height)\b/, 'transform')).join(', ');
-  }
+  // L'état final passe en `scale` dans app/dn-site.css (« jauges »).
+  else d.value = parties.map((p) => p.replace(MISE_EN_PAGE, 'transform')).join(', ');
 });
 root.walkRules((rule) => {
   let p = rule.parent;
@@ -63,6 +66,13 @@ root.walkRules((rule) => {
     });
   if (sels.length === 0) rule.remove(); else rule.selectors = sels;
 });
+// Le reset `*{margin:0;padding:0}` est posé hors couche : il écrasait les
+// utilitaires Tailwind des pages héritées rendues dans la coque `.dn`
+// (tout `.dn *` l'emportait sur `.p-4`, `.mb-3`…). Tailwind Preflight fait
+// déjà ce reset pour toute la page : on ne garde ici que `box-sizing`.
+root.walkRules(/^\.dn, \.dn \*$/, (rule) => {
+  rule.walkDecls(/^(margin|padding)$/, (d) => d.remove());
+});
 // Le temoin d'enregistrement (.ftime.hot) pulse en boucle : c'est une
 // information (ca travaille), pas de la decoration. Le garde-fou MO-05
 // admet les boucles dont la ligne porte le mot « live ».
@@ -72,7 +82,7 @@ root.walkRules((rule) => {
 });
 const header = `/*
  * DevNet — la maquette validée, recopiée telle quelle.
- * Source : .impeccable/mocks/prototype/index.html, portée par
+ * Source : design-reference/devnet-reference.html, portée par
  * scripts/port-maquette-css.cjs. Ne pas éditer à la main : relancer le
  * script ; les ajustements propres au site vivent dans app/dn-site.css.
  */

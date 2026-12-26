@@ -65,7 +65,7 @@ export function PasswordField({
 
       {/* L'aide reste après la saisie, et le lecteur d'écran la lit :
           `aria-describedby` n'est pas un ornement. */}
-      <span id={helpId} className="mt-1.5 block font-mono text-12 text-chalk-3">
+      <span id={helpId} className="mt-1.5 block text-12 text-chalk-3">
         {error ? (
           <span className="text-danger">{error}</span>
         ) : showCriteria ? (

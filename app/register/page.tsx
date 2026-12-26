@@ -8,10 +8,8 @@ import { CookieSettingsButton } from "@/components/CookieConsent";
 import { Icon } from "@/components/Icon";
 import { Spinner } from "@/components/Avatar";
 import { Motion } from "@/components/Motion";
-import { ThemePicker } from "@/components/ThemePicker";
 import { api } from "@/lib/api/client";
 import { useSession } from "@/hooks/useSession";
-import { useTheme } from "@/hooks/useTheme";
 import { AVATARS, FILIERES, LANGAGES, NIVEAUX } from "@/lib/types";
 
 const TERMS_VERSION = "2026-10-16";
@@ -20,7 +18,7 @@ export default function Register() {
   const { session, loading } = useSession();
   const router = useRouter();
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2>(1);
     const [prenom, setPrenom] = useState("");
   const [pseudo, setPseudo] = useState("");
   const [email, setEmail] = useState("");
@@ -32,8 +30,6 @@ export default function Register() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
-  /** Le thème choisi — appliqué aussitôt, enregistré sur l'appareil. */
-  const [theme, setTheme] = useTheme();
 
   useEffect(() => {
     if (!loading && session) router.replace("/feed");
@@ -50,16 +46,6 @@ export default function Register() {
       return;
     }
     setStep(2);
-  }
-
-  /** Le profil technique est validé avant de passer au choix du thème. */
-  function goToTheme(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    if (pw !== pw2) return setError("Les mots de passe ne correspondent pas.");
-    if (pw.length < 6) return setError("Mot de passe trop court (6 caractères minimum).");
-    if (!acceptedTerms) return setError("Accepte les CGU pour créer ton compte.");
-    setStep(3);
   }
 
   function toggleLang(l: string) {
@@ -98,9 +84,6 @@ export default function Register() {
           avatar_color: avatar,
           terms_accepted_at: termsAcceptedAt,
           terms_version: TERMS_VERSION,
-          /* Le thème du premier jour : il voyage avec le compte et sert de
-             valeur de départ sur un appareil qui n'a pas encore choisi. */
-          theme,
         },
       },
     });
@@ -152,14 +135,13 @@ export default function Register() {
       <div>
         <div className="mb-5 flex items-center justify-between text-12 text-chalk-3">
           <span>Création du compte</span>
-          <span className="font-mono tabular-nums">Étape {step} sur 3</span>
+          <span className="tabular-nums">Étape {step} sur 2</span>
         </div>
         <div className="mb-5 flex h-2 gap-1" role="progressbar"
-          aria-valuemin={1} aria-valuemax={3} aria-valuenow={step}
+          aria-valuemin={1} aria-valuemax={2} aria-valuenow={step}
           aria-label="Progression de l'inscription">
-          {[0, 1, 2].map((i) => (
-            <span key={i} className="h-full flex-1 overflow-hidden rounded-[var(--radius-pill)] border
-              border-line-3 bg-surface-3">
+          {[0, 1].map((i) => (
+            <span key={i} className="h-full flex-1 overflow-hidden rounded-[var(--radius-pill)] bg-surface-2">
               <span
                 className="block h-full origin-left bg-signal transition-transform
                   duration-(--d-base) ease-(--ease-spring)"
@@ -218,7 +200,7 @@ export default function Register() {
               <label htmlFor="email" className="label mb-1.5 block text-chalk">Email</label>
               <Motion role="none" delay={750} as="div">
                 <input id="email" type="email" autoComplete="email" value={email}
-                  onChange={(e) => setEmail(e.target.value)} placeholder="votre@email.com"
+                  onChange={(e) => setEmail(e.target.value)} placeholder="ton@email.com"
                   aria-invalid={error ? true : undefined}
                   aria-describedby={error ? "register-error" : undefined}
                   className={inputCls} />
@@ -264,7 +246,7 @@ export default function Register() {
             mêmes gestes qu'à la connexion, même surface unique. ── */}
         {step === 2 && (
           <Motion key="etape-2" role="none" delay={120} as="form"
-            onSubmit={goToTheme}
+            onSubmit={submit}
             className="rounded-(--radius-card) border border-edge glass-strong
               p-5 shadow-sh-3 sm:p-7"
           >
@@ -307,7 +289,7 @@ export default function Register() {
                 {/* La règle vit sous le champ, pas dans son espace
                     réservé : celui-ci se vide au premier caractère tapé,
                     c'est-à-dire au moment précis où l'on voudrait la lire. */}
-                <span id="pw-rules" className="mt-1.5 block font-mono text-12">
+                <span id="pw-rules" className="mt-1.5 block text-12">
                   <span
                     className="inline-flex items-center gap-1.5"
                     style={{
@@ -366,59 +348,7 @@ export default function Register() {
               <Motion role="none" delay={585} as="div" className="flex-1">
                 <button
                   type="submit"
-                  disabled={!acceptedTerms}
-                  className="lift-press flex h-(--h-tap) w-full items-center justify-center gap-2
-                    rounded-(--radius-input) border border-line-3 bg-signal
-                    text-13 font-bold text-void shadow-sh-2 disabled:opacity-40"
-                >
-                  Continuer
-                </button>
-              </Motion>
-            </div>
-          </Motion>
-        )}
-
-        {/* ── Étape 3 : l'habillage. Chaque carte porte sa fenêtre de
-            prévisualisation, peinte avec les jetons du thème qu'elle
-            présente ; la sélection habille aussitôt cette page, qui est
-            alors la vraie prévisualisation. Rien d'autre ne change : même
-            fil, mêmes écrans, mêmes fonctions. ── */}
-        {step === 3 && (
-          <Motion key="etape-3" role="none" delay={120} as="form"
-            onSubmit={submit}
-            className="rounded-(--radius-card) border border-edge glass-strong
-              p-5 shadow-sh-3 sm:p-7"
-          >
-            <h2 className="mb-1 font-display text-26 font-bold tracking-[-0.03em]">
-              Ton thème
-            </h2>
-            <p className="mb-4 text-13 leading-relaxed text-chalk-3">
-              Deux habillages, une seule application. La fenêtre de
-              prévisualisation montre le fil dans chaque thème — et la page
-              change avec ta sélection. Tu pourras en changer à tout moment
-              dans les paramètres.
-            </p>
-
-            <ThemePicker value={theme} onChange={setTheme} />
-
-            <div className="mt-5 flex gap-2.5">
-              <Motion role="none" delay={180} as="div">
-                <button
-                  type="button"
-                  onClick={() => setStep(2)}
-                  aria-label="Revenir au profil technique"
-                  className="lift-press flex size-11 items-center justify-center
-                    rounded-(--radius-input) border border-line-3 bg-transparent
-                    text-chalk hover:bg-surface-2"
-                >
-                  <Icon name="chevron-left" size={16} strokeWidth={2.5} />
-                </button>
-              </Motion>
-
-              <Motion role="none" delay={235} as="div" className="flex-1">
-                <button
-                  type="submit"
-                  disabled={busy}
+                  disabled={!acceptedTerms || busy}
                   className="lift-press flex h-(--h-tap) w-full items-center justify-center gap-2
                     rounded-(--radius-input) border border-line-3 bg-signal
                     text-13 font-bold text-void shadow-sh-2 disabled:opacity-40"

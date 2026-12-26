@@ -111,6 +111,10 @@ const COMPOSITE_KEYS: Record<string, string[]> = {
   post_likes: ["post_id", "user_id"],
   // 110 : une reaction live est une ligne par (live, personne, genre).
   live_reactions: ["live_id", "user_id", "kind"],
+  // 112 : une inscription par personne et par rendez-vous.
+  event_attendees: ["event_id", "user_id"],
+  // 113 : une présence par personne et par salon.
+  live_viewers: ["live_id", "user_id"],
   reactions: ["post_id", "user_id"],
   reposts: ["post_id", "user_id"],
   bookmarks: ["post_id", "user_id"],
@@ -178,7 +182,8 @@ const UPDATE_ALLOWED_COLUMNS: Record<string, string[]> = {
   group_messages: ["text", "is_code", "edited_at"],
   // 110 : un live se referme (`state`, `ended_at`), jamais ailleurs ;
   // une reaction live se recompute (`count`, `updated_at`).
-  lives: ["state", "ended_at"],
+  lives: ["state", "ended_at", "stage", "prompt", "host_seen_at"],
+  live_viewers: ["seen_at"],
   live_reactions: ["count", "updated_at"],
 };
 
@@ -336,6 +341,10 @@ const OWNED_BY: Record<string, string> = {
  * contournable.
  */
 const READ_RULES: Record<string, (row: Row, me: string, store: DemoStore) => boolean> = {
+  // 113 : une tâche privée n'existe que pour son auteur, un signal que
+  // pour les deux personnes qu'il relie.
+  events: (row: Row, me: string): boolean => row.visibility !== "prive" || row.host_id === me,
+  live_signals: (row: Row, me: string): boolean => row.to_id === me || row.from_id === me,
   community_post_votes: (row: Row, me: string, store: DemoStore): boolean =>
     canReadCommunity(store, row.community_id, me),
   // La politique de lecture de `stories` porte un filtre temporel :
@@ -513,6 +522,13 @@ const DELETE_ROW_RULES: Record<string, (row: Row, me: string, store: DemoStore) 
   // la base n'autorise jamais.
   direct_messages: (row: Row, me: string): boolean => row.author_id === me,
 
+  // 112 : l'hôte annule le sien ; chacun retire sa propre inscription.
+  events: (row: Row, me: string): boolean => row.host_id === me,
+  event_attendees: (row: Row, me: string): boolean => row.user_id === me,
+  // 113 : on quitte un salon soi-même ; un signal lu s'efface.
+  live_viewers: (row: Row, me: string): boolean => row.user_id === me,
+  live_signals: (row: Row, me: string): boolean => row.to_id === me || row.from_id === me,
+
   // `pm_delete` (027) : quitter soi-même, ou administrer le projet.
   project_members: (row: Row, me: string, store: DemoStore): boolean =>
     row.user_id === me || administersProject(store, row.project_id, me),
@@ -658,6 +674,25 @@ const INSERT_ROW_RULES: Record<string, (candidate: Row, me: string, store: DemoS
   live_reactions: (candidate: Row, me: string, store: DemoStore): boolean =>
     candidate.user_id === me &&
     store.lives.some((l) => l.id === candidate.live_id && l.state === "en_direct"),
+
+  live_viewers: (candidate: Row, me: string, store: DemoStore): boolean =>
+    candidate.user_id === me &&
+    store.lives.some((l) => l.id === candidate.live_id && l.state === "en_direct"),
+  live_signals: (candidate: Row, me: string, store: DemoStore): boolean =>
+    candidate.from_id === me &&
+    store.lives.some(
+      (l) =>
+        l.id === candidate.live_id &&
+        l.state === "en_direct" &&
+        (l.host_id === candidate.from_id || l.host_id === candidate.to_id),
+    ),
+
+  // 112 : on annonce en son nom, on s'inscrit soi-même tant que ce n'est
+  // pas fini.
+  events: (candidate: Row, me: string): boolean => candidate.host_id === me,
+  event_attendees: (candidate: Row, me: string, store: DemoStore): boolean =>
+    candidate.user_id === me &&
+    store.events.some((e) => e.id === candidate.event_id && Date.parse(String(e.ends_at)) > Date.now()),
 
   // `pm_self` (004) permet d'ajouter sa propre ligne ; `pm_manage_insert`
   // (027) y ajoute l'invitation par un administrateur. Les deux politiques
@@ -931,6 +966,25 @@ const DERIVED_AFTER_INSERT: Record<string, (row: Row) => void> = {
     row.started_at ??= new Date().toISOString();
     row.ended_at ??= null;
     row.community_id ??= null;
+    row.stage ??= "voix";
+    row.prompt ??= "";
+    row.host_seen_at ??= new Date().toISOString();
+  },
+  live_viewers: (row) => {
+    row.joined_at ??= new Date().toISOString();
+    row.seen_at ??= new Date().toISOString();
+  },
+  live_signals: (row) => {
+    row.payload ??= "";
+    row.created_at ??= new Date().toISOString();
+  },
+  events: (row) => {
+    row.visibility ??= "public";
+    row.project_id ??= null;
+    row.repo ??= "";
+    row.done_at ??= null;
+    row.live_id ??= null;
+    row.created_at ??= new Date().toISOString();
   },
   live_messages: (row) => {
     row.created_at ??= new Date().toISOString();

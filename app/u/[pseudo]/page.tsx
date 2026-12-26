@@ -4,32 +4,23 @@ import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
-import { WovenBand } from "@/components/WovenBand";
-import { Avatar, EmptyState, Loading } from "@/components/Avatar";
-import { CommentsPanel } from "@/components/CommentsPanel";
-import { Icon } from "@/components/Icon";
-import { Motion } from "@/components/Motion";
-import { PostCard } from "@/components/PostCard";
-import { ProjectCard } from "@/components/ProjectCard";
+import { EmptyState, Loading } from "@/components/Avatar";
+import { ProfileHead, ProfileTabs } from "@/components/profile/ProfileHead";
+import { ProfilePosts } from "@/components/profile/ProfilePosts";
 import { ProofPanel } from "@/components/ProofPanel";
-import { PostOwnerTools } from "@/components/PostOwnerTools";
 import { FollowButton } from "@/components/FollowButton";
 import { FriendActionButton } from "@/components/FriendActionButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { badgeFor } from "@/lib/verification";
 import { ReportButton } from "@/components/ReportButton";
 import { ProtectionMenu } from "@/components/ProtectionMenu";
-import { usePostActions } from "@/hooks/usePostActions";
-import { useToast } from "@/components/Toast";
 import { useSession } from "@/hooks/useSession";
 import {
-  fetchLikedPostIds, fetchProfileByPseudo, isFollowing,
-  toggleLike, type FollowListKind,
+  fetchProfileByPseudo, isFollowing,
 } from "@/lib/social";
 import {
   EMPTY_SCORE_SUMMARY,
   fetchProjectsByUser,
-  fetchProjectsForPosts,
   summarizeRepoScores,
   type ProjectCard as ProjectCardData,
   type RepoScoreSummary,
@@ -38,32 +29,18 @@ import { ScoreTrajectory } from "@/components/ScoreTrajectory";
 import { loadProofsForUser, replayUserProofs } from "@/lib/reputation";
 import { loadProgress, type Progress } from "@/lib/progress";
 import { fetchConnection } from "@/lib/github/connect";
-import { levelFor } from "@/lib/gamification";
 import type { Proof } from "@/lib/proofs";
 import type {
-  GithubConnection, PostWithAuthor, ProfileLink, PublicGithubRepo, PublicProfile,
+  GithubConnection, PostWithAuthor, PublicGithubRepo, PublicProfile,
 } from "@/lib/types";
-import { normalizeUrl } from "@/lib/link-preview";
-
-/**
- * Les liens du profil viennent de la base, donc d'un client qui a pu
- * contourner l'éditeur. On les refiltre au rendu : seuls les http(s)
- * deviennent des ancres, le reste disparaît.
- */
-function safeLinks(links: ProfileLink[] | undefined): ProfileLink[] {
-  return (links ?? []).flatMap((link) => {
-    const url = normalizeUrl(link.url);
-    return url ? [{ ...link, url }] : [];
-  });
-}
+import { FxIcon } from "@/components/flamme/FxIcon";
+import { accountLabel } from "@/lib/utils";
 
 /**
  * Onglets du profil public.
  *
- * « Preuves » est en tête, avant les publications et les projets. Ce n'est
- * pas un détail d'ordre : c'est l'onglet qui répond à la question pour
- * laquelle on ouvre un profil de développeur — qu'a-t-il **prouvé** — et
- * la vision en fait l'objet central du produit.
+ * On arrive sur ce que la personne publie ; ses projets et ses preuves
+ * suivent.
  */
 type ProfileTab = "preuves" | "posts" | "projects";
 
@@ -88,16 +65,13 @@ export default function PublicProfilePage({
   const { pseudo } = use(params);
   const { profile } = useSession();
   const router = useRouter();
-  const toast = useToast();
 
   const [user, setUser] = useState<PublicProfile | null>(null);
   const [posts, setPosts] = useState<PostWithAuthor[] | null>(null);
-  const [likedIds, setLikedIds] = useState<string[]>([]);
   const [following, setFollowing] = useState<boolean | undefined>(undefined);
-  const [commentsFor, setCommentsFor] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   /** Onglet affiché : publications ou projets. */
-  const [tab, setTab] = useState<ProfileTab>("preuves");
+  const [tab, setTab] = useState<ProfileTab>("posts");
   /** Projets du profil, lus avec le profil et non à l'ouverture de l'onglet. */
   const [projects, setProjects] = useState<ProjectCardData[] | null>(null);
   const [publicProgress, setPublicProgress] = useState<Progress | null>(null);
@@ -120,10 +94,6 @@ export default function PublicProfilePage({
   /** Synthèse des scores des dépôts — moyenne, meilleur, analysables, trajectoire. */
   const [projectScoreSummary, setProjectScoreSummary] =
     useState<RepoScoreSummary>(EMPTY_SCORE_SUMMARY);
-  /** Projet de chaque publication, lu en une requête. */
-  const [postProjects, setPostProjects] = useState<
-    Map<string, { id: string; name: string; emoji: string }>
-  >(new Map());
   /** Preuves de la personne, lues à l'ouverture de l'onglet. */
   const [proofs, setProofs] = useState<Proof[] | null>(null);
   const [loadingProofs, setLoadingProofs] = useState(false);
@@ -132,14 +102,6 @@ export default function PublicProfilePage({
 
   const isMe = profile?.id === user?.id;
   const blockedByMe = blockedPseudo === user?.pseudo;
-  const xpLevel = publicProgress ? levelFor(publicProgress.stats.xp) : null;
-
-  /** Compteur affiché par onglet — absent tant que la donnée n'est pas lue. */
-  const tabCounts: Partial<Record<ProfileTab, number>> = {
-    posts: posts?.length,
-    projects: projects?.length,
-    preuves: proofs?.length,
-  };
 
   const load = useCallback(async () => {
     const found = await fetchProfileByPseudo(pseudo);
@@ -148,7 +110,6 @@ export default function PublicProfilePage({
     setMissing(found.user === null);
 
     if (profile) {
-      setLikedIds(await fetchLikedPostIds(profile.id, found.posts.map((p) => p.id)));
       // On ne remet **pas** l'état à `undefined` avant de lire : la réponse
       // arrive après un aller-retour, et le bouton afficherait « suivre »
       // sur un profil qu'on suit déjà. On garde la dernière valeur connue,
@@ -179,15 +140,6 @@ export default function PublicProfilePage({
       setProjectScoreSummary(EMPTY_SCORE_SUMMARY);
     }
 
-    const postProjects = await fetchProjectsForPosts(found.posts.map((p) => p.id));
-    setPostProjects(
-      new Map(
-        [...postProjects].map(([postId, p]) => [
-          postId,
-          { id: p.id, name: p.name, emoji: p.emoji },
-        ]),
-      ),
-    );
   }, [pseudo, profile]);
 
   // Les preuves se lisent à l'ouverture de l'onglet, pas à l'ouverture du
@@ -243,20 +195,6 @@ export default function PublicProfilePage({
     };
   }, [tab, github, publicRepos]);
 
-  // Même logique que dans le fil, pour les mêmes raisons : après une
-  // suppression, le profil est relu — le serveur a fait tomber les
-  // commentaires et les likes avec le post — ; après une modification,
-  // seule la ligne concernée bouge, pour que le profil ne se recharge
-  // pas sous les yeux du lecteur.
-  const postActions = usePostActions({
-    meId: profile?.id,
-    onDeleted: load,
-    onUpdated: (postId, text) =>
-      setPosts((prev) =>
-        prev === null ? prev : prev.map((p) => (p.id === postId ? { ...p, text } : p)),
-      ),
-  });
-
   useEffect(() => {
     void (async () => {
       await load();
@@ -281,489 +219,224 @@ export default function PublicProfilePage({
       <AppShell publicView path={`~/u/${pseudo}`}>
         <EmptyState
           title="Profil introuvable"
-              surface="profil"
+          surface="profil"
           hint={`Aucun compte : « ${pseudo} ».`}
         />
       </AppShell>
     );
   }
-  // Le chemin `~/u/<pseudo>` redirait le titre `~/<pseudo>` du bandeau :
-  // la ligne d'état se tait plutôt que de répéter l'identité.
+
+
   return (
     <AppShell publicView title={user ? `~/${user.pseudo}` : "profil"}>
-      {/* ── En-tête : l'identité, puis les actions ── */}
-      <Motion role="none" className="border-b-(--bw-heavy) border-line-2 px-(--gutter) py-6">
-        <div className="flex flex-col sm:flex-row sm:items-start sm:gap-6 gap-4">
-          <Avatar name={user?.prenom} color={user?.avatar_color} src={user?.avatar_url} size="lg" />
-
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-display text-20 font-bold tracking-[-0.02em] text-chalk">
-                {user?.prenom ?? "…"}
-              </span>
-              {user?.verified && (
-                <VerifiedBadge
-                  size="lg"
-                  tier={badgeFor(user, publicProgress?.stats.xp ?? 0)}
-                />
-              )}
-            </div>
-            <p className="mt-1 font-mono text-12 text-chalk-4">@{user?.pseudo}</p>
-
-            {(user?.filiere || user?.niveau) && (
-              <p className="mt-2 font-mono text-12 text-chalk-3">
-                {[user.filiere, user.niveau].filter(Boolean).join(" · ")}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* La bio, si elle existe. Un compte sans bio n'affiche pas de
-            ligne vide : mieux vaut une absence lisible qu'un cadre
-            vide qu'il faudrait remplir. */}
-        {user?.bio && (
-          <p className="mt-3 text-14 leading-relaxed text-chalk-2">{user.bio}</p>
-        )}
-
-        {/* Les langages sont des étiquettes, pas des liens : on ne filtre
-            pas encore par langage, et un bouton qui ne mène nulle part
-            est un mensonge. */}
-        {user && user.langages.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-1.5">
-            {user.langages.map((lang) => (
-              <li
-                key={lang}
-                className="label-micro border border-line-2 bg-surface px-1.5 py-0.5 font-mono text-chalk-3"
-              >
-                {lang}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {/* Liens externes : de vraies ancres, ouvertes dans un nouvel onglet.
-            Une liste vide ne laisse pas de titre orphelin. */}
-        {user && safeLinks(user.links).length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {safeLinks(user.links).map((link) => (
-              <li key={link.url}>
-                <a
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-(--radius-chip) border border-line-3 bg-surface px-2.5 py-1 font-mono text-12 text-chalk-2 transition-colors hover:border-signal hover:text-signal"
-                >
-                  <Icon name="link" size={12} />
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {/* Lieu déclaré : deux textes, rien de plus — la carte d'accueil se
-            déduit de la ville, on ne stocke jamais de coordonnées ici. */}
-        {user && (user.ville || user.pays) && (
-          <p className="mt-2.5 inline-flex items-center gap-1.5 font-mono text-12 text-chalk-3">
-            <Icon name="globe" size={12} />
-            {[user.ville, user.pays].filter(Boolean).join(", ")}
-          </p>
-        )}
-
-        {/* Sur son propre profil, l'action utile n'est pas de se suivre :
-            c'est de corriger sa présentation. On renvoie vers l'onglet
-            Paramètres, où vit le formulaire. */}
-        {isMe && (
-          <div className="mt-4 sm:mt-0 sm:ml-auto flex flex-col sm:flex-row sm:items-center gap-2">
-            <Link
-              href="/profile?tab=settings"
-              className="inline-flex min-h-(--h-tap) items-center justify-center gap-1.5 rounded-(--radius-input) border border-line-3 bg-surface px-3.5 font-mono text-12 text-chalk-2 transition-colors hover:border-signal hover:text-signal"
-            >
-              <Icon name="edit" size={14} />
-              modifier le profil
+      {user ? (
+        <ProfileHead
+          person={user}
+          role={accountLabel(user.account_type)}
+          badge={user.verified ? <VerifiedBadge size="lg" tier={badgeFor(user, publicProgress?.stats.xp ?? 0)} /> : null}
+          github={github?.login}
+          level={publicProgress?.stats.level ?? null}
+          streak={publicProgress?.stats.streak.current ?? 0}
+          actions={
+            <>
+          {isMe && (
+            <Link href="/profile?modifier" className="btn soft">
+              <FxIcon name="edit" size={18} /> Modifier
             </Link>
-          </div>
-        )}
+          )}
+          {!isMe && user && (
+            <>
+              <FollowButton
+                me={profile?.id ?? null}
+                targetId={user.id}
+                targetPseudo={user.pseudo}
+                defaultFollowing={following}
+                onChanged={(next, previous) => {
+                  setFollowing(next);
+                  if (previous === undefined) return;
+                  setUser((prev) =>
+                    prev
+                      ? { ...prev, followers: Math.max(0, prev.followers + (next ? 1 : -1)) }
+                      : prev,
+                  );
+                }}
+              />
+              <FriendActionButton
+                me={profile?.id ?? null}
+                targetId={user.id}
+                targetPseudo={user.pseudo}
+                onMessage={openConversation}
+              />
+            </>
+          )}
+            </>
+          }
+        />
+      ) : <Loading label="Chargement du profil" />}
         {!isMe && user && (
-          <div className="mt-4 sm:mt-0 sm:ml-auto flex flex-col sm:flex-row sm:items-center gap-2">
-            <FollowButton
-              me={profile?.id ?? null}
-              targetId={user.id}
-              targetPseudo={user.pseudo}
-              defaultFollowing={following}
-              onChanged={(next, previous) => {
-                setFollowing(next);
-                if (previous === undefined) return;
-                setUser((prev) =>
-                  prev
-                    ? { ...prev, followers: Math.max(0, prev.followers + (next ? 1 : -1)) }
-                    : prev,
-                );
-              }}
-            />
-
-            <FriendActionButton
-              me={profile?.id ?? null}
-              targetId={user.id}
-              targetPseudo={user.pseudo}
-              onMessage={openConversation}
-            />
-          </div>
-        )}
-
-        {/* Signaler un compte est un geste plus grave que signaler un
-            post : il n'est donc pas dans la rangée des actions
-            principales, mais sous l'en-tête, discret. */}
-        {!isMe && user && (
-          <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+          <div className="dn-prof-more">
             <ReportButton
               me={profile?.id ?? null}
               targetId={user.id}
               targetType="user"
               targetLabel="ce compte"
               targetAuthorId={user.id}
-              className="inline-flex min-h-(--h-tap) items-center gap-1.5 rounded-(--radius-input) border-(--bw-thin) border-line px-2.5 py-1 text-chalk-4 transition-[color,border-color] duration-(--d-fast) hover:border-danger hover:text-danger"
+              className="btn"
             />
             {profile && (
               <ProtectionMenu
                 targetId={user.id}
                 targetPseudo={user.pseudo}
-                onBlocked={(next) => setBlockedPseudo(next ? user.pseudo : null)}
+                onBlocked={(blocked) => setBlockedPseudo(blocked ? user.pseudo : null)}
               />
             )}
           </div>
         )}
 
-        {/* Les deux compteurs mènent à la liste qui les explique. Un
-            chiffre sans porte derrière n'apprend rien : c'est la liste
-            qui montre des visages, et c'est elle qui rend le lien
-            abstrait concret. */}
-        {user && (
-          <div className="mt-4 border-t border-line-2 pt-3">
-            {/* La carte dev, sans ouvrir un seul onglet : qui (niveau),
-                combien (dépôts), quelle qualité (scores), quelle preuve
-                de code réel (GitHub). C'est le jugement, posé d'avance. */}
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <div className="rounded-(--radius-card) border border-line-2 bg-surface-2/80 p-2.5">
-                <div className="label-micro text-chalk-4">XP</div>
-                <div className="tnum mt-1 text-15 font-bold text-chalk">
-                  {publicProgress ? publicProgress.stats.xp : 0}
-                </div>
-              </div>
-              <div className="rounded-(--radius-card) border border-line-2 bg-surface-2/80 p-2.5">
-                <div className="label-micro text-chalk-4">Niveau</div>
-                <div className="mt-1 text-12 font-bold text-signal">
-                  {xpLevel ? xpLevel.title : "Nouveau"}
-                </div>
-              </div>
-              <div className="rounded-(--radius-card) border border-line-2 bg-surface-2/80 p-2.5">
-                <div className="label-micro text-chalk-4">Dépôts</div>
-                <div className="tnum mt-1 text-15 font-bold text-chalk">
-                  {projects?.length ?? 0}
-                </div>
-              </div>
-              <div className="rounded-(--radius-card) border border-line-2 bg-surface-2/80 p-2.5">
-                <div className="label-micro text-chalk-4">Score moyen</div>
-                <div className="tnum mt-1 text-15 font-bold text-chalk">
-                  {projectScoreSummary.average}
-                </div>
-                <div className="mt-0.5 text-12 text-chalk-4">
-                  {projectScoreSummary.count > 0
-                    ? `sur ${projectScoreSummary.count} dépôt${projectScoreSummary.count > 1 ? "s" : ""}`
-                    : "aucun dépôt"}
-                </div>
-              </div>
-              <div className="rounded-(--radius-card) border border-line-2 bg-surface-2/80 p-2.5">
-                <div className="label-micro text-chalk-4">Meilleur score</div>
-                <div className="tnum mt-1 text-15 font-bold text-chalk">
-                  {projectScoreSummary.best}
-                </div>
-              </div>
-              {/* GitHub relié est un fait, pas une décoration : le login
-                  mène aux dépôts réels qui prouvent le reste. */}
-              <div className="rounded-(--radius-card) border border-line-2 bg-surface-2/80 p-2.5">
-                <div className="label-micro text-chalk-4">GitHub</div>
-                {github ? (
-                  <a
-                    href={`https://github.com/${github.login}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-1 inline-flex h-6 max-w-full items-center truncate font-mono text-12 font-bold text-signal hover:underline"
-                  >
-                    @{github.login}
-                  </a>
-                ) : (
-                  <div className="mt-1 font-mono text-12 font-bold text-chalk-4">
-                    Non relié
-                  </div>
-                )}
-              </div>
-            </div>
+      <ProfileTabs
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { key: "posts", label: "Publications", count: posts?.length },
+          { key: "projects", label: "Projets", count: projects?.length },
+          { key: "preuves", label: "Preuves", count: proofs?.length },
+        ]}
+      />
 
-            {/* La moyenne dit où en est le travail ; la trajectoire dit d'où
-                il vient. Les deux se lisent ensemble : un profil à 700
-                stable et un profil à 700 en hausse ne disent pas la même
-                chose. */}
-            <div className="mt-3">
-              <ScoreTrajectory
-                series={projectScoreSummary.series}
-                stats={projectScoreSummary.trajectory}
-              />
-            </div>
-
-            {/* Les deux compteurs mènent à la liste qui les explique : un
-                chiffre sans porte derrière n'apprend rien. */}
-            <div className="mt-3 flex gap-5">
-              {([
-                ["followers", "abonnés", user.followers],
-                ["following", "suivis", user.following],
-              ] as [FollowListKind, string, number][]).map(([kind, label, count]) => (
-                <button
-                  key={kind}
-                  type="button"
-                  onClick={() =>
-                    router.push(
-                      `/u/${user.pseudo}/followers${kind === "following" ? "?which=following" : ""}`,
-                    )
-                  }
-                  className="mo-press inline-flex items-baseline gap-1.5 py-[2px]
-                    font-mono text-12 text-chalk-4
-                    transition-colors duration-(--d-fast) hover:text-signal"
-                >
-                  <span className="tnum text-15 font-bold text-chalk">{count}</span>
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </Motion>
-
-      {/* ── Gr dièse de publications / projets ──
-          Deux réponses à deux questions distinctes : « qu'a-t-il écrit ? »
-          et « a-t-il construit quelque chose ? ». Sur un profil public,
-          la seconde est celle qui décide — un recruteur ne lit pas des
-          publications pour juger, il cherche la preuve d'un travail. */}
-      <div className="px-(--gutter) py-4">
-        <WovenBand tone="phosphor" className="mb-3" />
-        <div
-            role="tablist"
-            aria-label="Contenu du profil"
-            className="da-fade-r -mx-(--gutter) mb-3 flex gap-0 overflow-x-auto border-b border-line-2
-              px-(--gutter) [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0"
-          >
-          {([
-            ["preuves", "Preuves"],
-            ["posts", "Publications"],
-            ["projects", "Projets"],
-          ] as [ProfileTab, string][]).map(([value, label]) => (
-            <button
-              key={value}
-              role="tab"
-              type="button"
-              aria-selected={tab === value}
-              onClick={() => setTab(value)}
-              className={`tab-underline shrink-0 whitespace-nowrap px-3.5 py-2 font-mono text-12
-                font-bold transition-colors
-                duration-(--d-fast)
-                ${tab === value
-                  ? "text-signal"
-                  : "text-chalk-4 hover:text-chalk-2"}`}
-            >
-              {label}
-              {tabCounts[value] !== undefined && (
-                <span className="tnum ml-1.5 text-chalk-3">{tabCounts[value]}</span>
-              )}
-            </button>
-          ))}
-        </div>
-
-        {blockedByMe ? (
+      {blockedByMe ? (
+        <div style={{ padding: "12px 16px" }}>
           <EmptyState
             title="Compte bloqué"
-            hint={`Débloque @${user.pseudo} depuis « protéger » pour revoir ses publications.`}
+            hint={`Débloque @${user.pseudo} depuis « Bloquer » pour revoir ses publications.`}
           />
-        ) : (
-          <>
-        {tab === "preuves" && (
-          <ProofPanel
-            proofs={proofs}
-            loading={loadingProofs}
-            // Le rejeu relit la source **puis** recalcule : rejouer une
-            // copie en mémoire ne vérifierait que la copie.
-            onReplay={() => replayUserProofs(user!.id)}
-          />
-        )}
-
-        {tab === "posts" && (
-          <>
-        {posts === null && <Loading label="Lecture du profil" />}
-
-        {posts?.length === 0 && (
-          <EmptyState title="Aucune publication" />
-        )}
-
-        {posts?.map((p) => (
-          <PostCard
-            key={p.id}
-            post={p}
-            meId={profile?.id ?? null}
-            liked={likedIds.includes(p.id)}
-            onToggleLike={async (id) => {
-              if (!profile) return;
-              const { error } = await toggleLike(id, profile.id, likedIds.includes(id));
-              if (error) {
-                toast("Action impossible", "err");
-                return;
-              }
-              // On relit le profil plutôt que de deviner le compteur :
-              // il vient du cache écrit par le déclencheur, et c'est lui
-              // qui fait foi.
-              await load();
-            }}
-            onOpenComments={setCommentsFor}
-            onOpenProfile={(p2) => router.push(`/u/${p2}`)}
-            project={postProjects.get(p.id) ?? null}
-            onOpenProject={(projectId) => router.push(`/projects/${projectId}`)}
-            isMine={postActions.isMine(p)}
-            {...postActions.cardProps}
-          />
-        ))}
-          </>
-        )}
-
-        {tab === "projects" && (
-          <>
-            {projects === null && <Loading label="Lecture des projets" />}
-
-            {projects?.length === 0 && (
-              <EmptyState
-                title="Aucun projet"
-              surface="profil"
-                hint={isMe ? undefined : "Pas de dépôt public."}
-                action={
-                  isMe ? (
-                    <button
-                      type="button"
-                      onClick={() => router.push("/projects")}
-                      className="mo-press inline-flex h-(--h-tap) items-center gap-2
-                        rounded-(--radius-input) border border-signal bg-signal
-                        px-4 text-13 font-bold text-void shadow-sh-2"
-                    >
-                      <Icon name="plus" size={14} strokeWidth={2} />
-                      Nouveau projet
-                    </button>
-                  ) : undefined
-                }
+        </div>
+      ) : (
+        <>
+          {tab === "preuves" && (
+            <div style={{ padding: "0 12px" }}>
+              <ProofPanel
+                proofs={proofs}
+                loading={loadingProofs}
+                onReplay={() => replayUserProofs(user!.id)}
               />
-            )}
+            </div>
+          )}
 
-            {projects?.map((pr, i) => (
-              <ProjectCard
-                key={pr.id}
-                project={pr}
-                index={i}
-                // La note vient de la synthèse déjà calculée pour la
-                // moyenne : une seule lecture des fichiers pour les deux.
-                score={projectScoreSummary.scores[pr.id]}
-              />
-            ))}
+          {tab === "posts" && (
+            <ProfilePosts
+              me={profile?.id ?? null}
+              mine={isMe}
+              posts={posts}
+              onChange={setPosts}
+              onReload={load}
+              empty={<EmptyState title="Rien de publié pour l'instant" surface="profil" />}
+            />
+          )}
 
-            {/*
-              Les dépôts GitHub, à côté des dépôts DevNet — et **uniquement
-              les publics**. La route derrière n'emploie aucun jeton : ce
-              qui est privé ne peut pas arriver ici, ce n'est pas un filtre
-              posé sur un accès plus large.
+          {tab === "projects" && projectScoreSummary.series.length > 0 && (
+            <div style={{ padding: "12px 16px 0" }}>
+              <ScoreTrajectory series={projectScoreSummary.series} stats={projectScoreSummary.trajectory} />
+            </div>
+          )}
 
-              Deux blocs distincts plutôt qu'une liste fourre-tout : un
-              dépôt DevNet est noté par le moteur de revue, un dépôt GitHub
-              ne l'est pas, et les mêter ensembles donnerait à croire qu'on
-              note le code d'autrui.
-            */}
-            {github?.login && publicRepos && (
-              <div className="mt-5 border-t border-line-2 pt-4">
-                <div className="label-micro mb-2.5 flex items-center gap-1.5 text-chalk-3">
-                  <Icon name="fork" size={12} />
-                  Dépôts GitHub publics — @{github.login}
+          {tab === "projects" && (
+            <div style={{ padding: "12px 12px 0", display: "flex", flexDirection: "column", gap: 10 }}>
+              {projects === null && (
+                <p className="meta">Chargement des projets…</p>
+              )}
+              {projects?.length === 0 && (
+                <EmptyState
+                  title="Aucun projet"
+                  surface="profil"
+                  hint={isMe ? undefined : "Pas de dépôt public."}
+                  action={
+                    isMe ? (
+                      <button
+                        type="button"
+                        onClick={() => router.push("/projects")}
+                        className="btn pri"
+                      >
+                        <FxIcon name="plus" size={16} />
+                        Nouveau projet
+                      </button>
+                    ) : undefined
+                  }
+                />
+              )}
+              {projects?.map((pr) => (
+                <div className="repo" key={pr.id}>
+                  <Link href={`/projects/${pr.id}`} className="rn">
+                    {pr.emoji ? `${pr.emoji} ` : ""}{pr.name}
+                  </Link>
+                  {pr.description && (
+                    <span className="t2" style={{ fontSize: 14 }}>{pr.description}</span>
+                  )}
+                  <div className="rm">
+                    {projectScoreSummary.scores[pr.id] ? (
+                      <span>Score {projectScoreSummary.scores[pr.id]} / 1000</span>
+                    ) : null}
+                    {pr.language && <span>{pr.language}</span>}
+                  </div>
                 </div>
+              ))}
 
-                {publicRepos.failed && (
-                  <p className="font-mono text-12 text-chalk-4">
-                    Liste indisponible : limite d&apos;appels GitHub atteinte.
-                    {" "}
-                    <a
-                      href={`https://github.com/${github.login}?tab=repositories`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-bold text-signal hover:underline"
-                    >
-                      Voir sur GitHub →
-                    </a>
-                  </p>
-                )}
-
-                {!publicRepos.failed && publicRepos.repos.length === 0 && (
-                  <p className="font-mono text-12 text-chalk-4">
-                    Aucun dépôt public sur ce compte.
-                  </p>
-                )}
-
-                {!publicRepos.failed && publicRepos.repos.length > 0 && (
-                  <ul className="space-y-1.5">
-                    {publicRepos.repos.map((repo) => (
-                      <li key={repo.id}>
+              {github?.login && publicRepos && (
+                <div style={{ marginTop: 8 }}>
+                  <div className="sec-t" style={{ padding: "8px 0 6px" }}>
+                    <h2 className="disp" style={{ fontSize: 17 }}>
+                      Dépôts GitHub — @{github.login}
+                    </h2>
+                  </div>
+                  {publicRepos.failed && (
+                    <p className="meta">
+                      Liste indisponible : limite d’appels GitHub atteinte.{" "}
+                      <a
+                        href={`https://github.com/${github.login}?tab=repositories`}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{ color: "var(--ptx)", fontWeight: 700 }}
+                      >
+                        Voir sur GitHub →
+                      </a>
+                    </p>
+                  )}
+                  {!publicRepos.failed && publicRepos.repos.length === 0 && (
+                    <p className="meta">Aucun dépôt public sur ce compte.</p>
+                  )}
+                  {!publicRepos.failed && publicRepos.repos.length > 0 && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                      {publicRepos.repos.map((repo) => (
                         <a
+                          key={repo.id}
                           href={repo.html_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="mo-press flex items-start gap-2 rounded-(--radius-card)
-                            border border-line-2 bg-surface-2/70 px-3 py-2
-                            transition-colors duration-(--d-fast) hover:border-signal"
+                          className="repo"
                         >
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate font-mono text-sm font-bold text-chalk">
-                              {repo.name}
-                            </span>
-                            {repo.description && (
-                              <span className="mt-0.5 line-clamp-2 block text-12
-                                leading-snug text-chalk-2">
-                                {repo.description}
-                              </span>
-                            )}
-                          </span>
-
-                          <span className="flex shrink-0 flex-col items-end gap-1
-                            font-mono text-12 text-chalk-4">
+                          <span className="rn">{repo.name}</span>
+                          {repo.description && (
+                            <span className="t2" style={{ fontSize: 14 }}>{repo.description}</span>
+                          )}
+                          <span className="rm">
                             {repo.language && <span>{repo.language}</span>}
                             {repo.stargazers_count > 0 && (
-                              <span className="tnum inline-flex items-center gap-1">
-                                <Icon name="star" size={11} />
+                              <span>
+                                <FxIcon name="star" size={15} />
                                 {repo.stargazers_count}
                               </span>
                             )}
                           </span>
                         </a>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
-          </>
-        )}
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </>
+      )}
 
-        <PostOwnerTools actions={postActions} />
-          </>
-        )}
-      </div>
-
-      <CommentsPanel
-        postId={commentsFor}
-        open={commentsFor !== null}
-        onClose={() => setCommentsFor(null)}
-        me={profile?.id ?? null}
-        canModerate={user?.id === profile?.id}
-      />
     </AppShell>
   );
 }

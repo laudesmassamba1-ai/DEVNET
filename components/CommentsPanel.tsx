@@ -94,18 +94,18 @@ function CommentRow({
     <Motion
       role={leaving ? "none" : "rise"}
       delay={delay}
-      className={`flex gap-2.5 border-b border-line py-3 last:border-b-0
-        ${leaving ? "mo-exit" : ""}`}
+      className={`dn-com${leaving ? " mo-exit" : ""}`}
     >
-      <Avatar name={name} color={author?.avatar_color ?? "av-sage"} src={author?.avatar_url} size="sm" />
+      <Avatar handle={author?.pseudo} name={name} color={author?.avatar_color} src={author?.avatar_url} px={38} />
 
       <div className="min-w-0 flex-1">
+        <div className={`dn-com__b${sticker && !comment.text ? " dn-com__b--nu" : ""}`}>
         <p className="flex flex-wrap items-baseline gap-1.5">
           <span className="font-bold text-13 text-chalk">{name}</span>
           {author?.verified && <VerifiedBadge tier={badgeFor(author, xpOf(author))} size="sm" className="translate-y-[1px]" />}
           {/* L'horodatage est secondaire : il s'oppose à la présence du
               pseudo, qui est l'information première. */}
-          <span className="font-mono text-12 text-chalk-4">
+          <span className="text-12 text-chalk-4">
             {relativeTime(comment.created_at)}
           </span>
         </p>
@@ -114,7 +114,7 @@ function CommentRow({
           gifAlt={comment.gif_alt}
           sticker={sticker}
         />
-        <p className="mt-1 text-13 leading-[1.55] break-words whitespace-pre-wrap text-chalk-2">
+        {comment.text ? <p className="mt-1 text-15 leading-[1.45] break-words whitespace-pre-wrap text-chalk">
           {/* Même découpage que dans une publication : c'est ici qu'on
               cite le plus souvent quelqu'un, et un `@pseudo` qui ne mène
               nulle part obligerait à le retaper pour aller voir le
@@ -136,7 +136,8 @@ function CommentRow({
               <span key={j}>{segment.text}</span>
             ),
           )}
-        </p>
+        </p> : null}
+        </div>
 
         {/* Répondre. Le bouton porte le nom de la personne visée : un
             « répondre » sans destinataire laisse croire qu'on écrit au
@@ -145,11 +146,9 @@ function CommentRow({
           type="button"
           onClick={() => onReply(comment)}
           disabled={!me || busy}
-          className="btn-action mt-1.5 inline-flex min-h-8 items-center gap-1.5
-            text-chalk-3 transition-colors hover:text-signal disabled:opacity-40"
+          className="dn-com__rep"
         >
-          <Icon name="command" size={11} strokeWidth={2} />
-          Répondre
+                    Répondre
         </button>
       </div>
 
@@ -159,11 +158,7 @@ function CommentRow({
           onClick={() => onRemove(comment.id)}
           disabled={busy}
           aria-label="Supprimer ce commentaire"
-          className="h-7 shrink-0 self-start rounded-(--radius-chip)
-            border-(--bw-thin) border-line px-1.5 text-chalk-4
-            transition-[color,border-color] duration-(--d-fast)
-            hover:border-danger hover:text-danger
-            disabled:opacity-40"
+          className="dn-com__x"
         >
           <Icon name="close" size={12} />
         </button>
@@ -180,10 +175,7 @@ function CommentRow({
         targetLabel="ce commentaire"
         targetAuthorId={comment.author_id}
         compact
-        className="h-7 shrink-0 self-start rounded-(--radius-chip)
-          border-(--bw-thin) border-line text-chalk-4
-          transition-[color,border-color] duration-(--d-fast)
-          hover:border-danger hover:text-danger"
+        className="dn-com__x"
       />
     </Motion>
   );
@@ -220,8 +212,8 @@ function ThreadedComment({
       />
       {node.children.length > 0 && (
         <div className={depth < 2
-          ? "ml-[19px] border-l border-line-2 pl-3"
-          : "ml-2 border-l border-line-2 pl-2"}>
+          ? "ml-7"
+          : "ml-3"}>
           {node.children.map((child, index) => (
             <ThreadedComment
               key={child.comment.id}
@@ -277,7 +269,6 @@ export function CommentsPanel({
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   /** Média joint au prochain commentaire — sticker ou GIF, jamais un emoji. */
-  const [attachment, setAttachment] = useState<MessageAttachment | null>(null);
   /** Catalogue des stickers, pour rendre un commentaire déjà envoyé. */
   const [stickerCatalog, setStickerCatalog] = useState<Map<string, StickerRowView>>(new Map());
   /** Le fil qu'on est en train de regarder — trie les réponses en vol. */
@@ -326,24 +317,28 @@ export function CommentsPanel({
 
   const threads = useMemo(() => buildCommentThreads(comments ?? []), [comments]);
 
-  async function send() {
+  /**
+   * Publie le commentaire. Un sticker ou un GIF part seul, au toucher : le
+   * texte déjà tapé reste dans le champ, il n'est pas emporté avec.
+   */
+  async function send(attachment?: MessageAttachment) {
     if (busy) return;
     if (!postId) return;
     if (!me) {
       toast("Connecte-toi pour commenter", "err");
       return;
     }
-    if (!canSendMessage(text, attachment ?? undefined)) {
-      toast("Écris un commentaire ou joins un GIF", "err");
+    if (!canSendMessage(attachment ? "" : text, attachment)) {
+      toast("Écris un commentaire, ou choisis un sticker.", "err");
       return;
     }
     setBusy(true);
     const { error } = await addComment(
       postId,
       me,
-      text,
+      attachment ? "" : text,
       replyTo?.parentId ?? null,
-      attachment ?? undefined,
+      attachment,
     );
     setBusy(false);
 
@@ -351,8 +346,7 @@ export function CommentsPanel({
       toast(error || "Commentaire non posté", "err");
       return;
     }
-    setText("");
-    setAttachment(null);
+    if (!attachment) setText("");
     setReplyTo(null);
     await load(postId);
   }
@@ -392,7 +386,7 @@ export function CommentsPanel({
         {comments === null && <Loading label="Lecture des commentaires" />}
 
         {comments?.length === 0 && (
-          <p className="py-8 text-center font-mono text-12 text-chalk-4">
+          <p className="py-8 text-center text-12 text-chalk-4">
             aucun commentaire
           </p>
         )}
@@ -443,29 +437,11 @@ export function CommentsPanel({
           </div>
         )}
 
-        {attachment && (
-          <div className="mb-2 flex items-center gap-2 rounded-input border border-line-2
-            bg-surface-2/60 px-2.5 py-1.5">
-            <span className="min-w-0 flex-1 truncate text-12 text-chalk-2">
-              {attachment.kind === "sticker" ? "Sticker prêt à envoyer" : "GIF prêt à envoyer"}
-            </span>
-            <button
-              type="button"
-              onClick={() => setAttachment(null)}
-              aria-label="Retirer la pièce jointe"
-              className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-pill)]
-                text-chalk-4 transition-colors hover:text-danger"
-            >
-              <Icon name="close" size={12} strokeWidth={2.2} />
-            </button>
-          </div>
-        )}
-
         <div className="relative flex items-end gap-2">
           <MessageAttachmentButtons
             disabled={!me || busy}
-            onGif={(gif) => setAttachment({ kind: "gif", gif })}
-            onSticker={(sticker) => setAttachment({ kind: "sticker", stickerId: sticker.id })}
+            onGif={(gif) => void send({ kind: "gif", gif })}
+            onSticker={(sticker) => void send({ kind: "sticker", stickerId: sticker.id })}
           />
           <textarea
             ref={composerRef}
@@ -492,16 +468,15 @@ export function CommentsPanel({
               border border-line-3 bg-surface px-3 py-2 text-13
               leading-[1.55] text-chalk shadow-sh-1
               transition-[transform,box-shadow] placeholder:text-chalk-4
-              focus:-translate-x-px focus:-translate-y-px focus:shadow-[3px_3px_0_var(--color-signal)]
               disabled:opacity-50"
           />
           <button
             type="submit"
-            disabled={!me || busy || !canSendMessage(text, attachment ?? undefined)}
+            disabled={!me || busy || !canSendMessage(text)}
             aria-label="Publier le commentaire"
-            className="btn-action h-10.5 shrink-0 rounded-(--radius-chip) border border-signal bg-signal px-3.5 text-void transition-[transform,opacity] duration-(--d-fast) active:translate-y-px disabled:opacity-35"
+            className="dn-send"
           >
-            <Icon name="send" size={14} />
+            <Icon name="send" size={19} />
           </button>
           {mention.list}
         </div>
@@ -510,7 +485,7 @@ export function CommentsPanel({
       {/* La limite est une information, pas une punition : elle n'apparaît
           qu'à partir de 80 %, sinon elle prendrait la place du texte. */}
       {text.length > 800 && (
-        <p className="tnum mt-1 text-right font-mono text-12 text-warn">
+        <p className="tnum mt-1 text-right text-12 text-warn">
           {text.length}/1000
         </p>
       )}
@@ -527,9 +502,9 @@ export function CommentsPanel({
       <section
         id={anchorId}
         aria-label="Commentaires"
-        className="mt-4 scroll-mt-(--h-topbar) border-t border-line-2 pt-4"
+        className="scroll-mt-(--h-topbar) px-4 pt-3"
       >
-        <h2 className="label-micro mb-3 text-chalk-3">
+        <h2 className="disp mb-2 text-20 font-extrabold">
           Commentaires
           {comments !== null && (
             <span className="tnum ml-2 text-chalk-4" aria-hidden="true">
@@ -552,7 +527,7 @@ export function CommentsPanel({
           overflow-hidden rounded-panel border border-line-2 bg-surface shadow-sh-2 xl:flex"
       >
         <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
-          <h2 className="font-mono text-12 font-bold text-chalk-3">
+          <h2 className="text-12 font-bold text-chalk-3">
             Commentaires
           </h2>
           <button

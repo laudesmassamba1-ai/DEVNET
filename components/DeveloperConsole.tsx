@@ -255,7 +255,7 @@ export function DeveloperConsole() {
                 { label: "Jours d'usage", value: numberFormat.format(report.totals.activeDays.length), hint: "avec événement" },
               ].map((item) => (
                 <div key={item.label} className="rounded-(--radius-input) card-flat p-3">
-                  <dt className="font-mono text-12 text-chalk-4">{item.label}</dt>
+                  <dt className="text-12 text-chalk-4">{item.label}</dt>
                   <dd className="mt-1 font-display text-2xl font-semibold text-chalk tnum">
                     {item.value}
                   </dd>
@@ -283,7 +283,7 @@ export function DeveloperConsole() {
                   />
                 ))}
               </div>
-              <p className="mt-2 flex justify-between font-mono text-12 text-chalk-4 tnum">
+              <p className="mt-2 flex justify-between text-12 text-chalk-4 tnum">
                 <span>{report.series[0] ? dayFormat.format(new Date(report.series[0].day)) : ""}</span>
                 <span>max {maxSessions}</span>
                 <span>
@@ -309,7 +309,7 @@ export function DeveloperConsole() {
               <ul className="mt-3 divide-y divide-line-2 rounded-(--radius-card) card-flat">
                 {report.screens.map((screen) => (
                   <li key={screen.screen} className="flex items-center gap-3 p-3">
-                    <span className="min-w-0 flex-1 truncate font-mono text-12 text-chalk-2">
+                    <span className="min-w-0 flex-1 truncate text-12 text-chalk-2">
                       {screen.screen}
                     </span>
                     <span
@@ -317,7 +317,7 @@ export function DeveloperConsole() {
                       style={{ width: `${Math.max(4, Math.round(screen.share * 180))}px` }}
                       aria-hidden="true"
                     />
-                    <span className="w-10 text-right font-mono text-12 text-chalk-3 tnum">
+                    <span className="w-10 text-right text-12 text-chalk-3 tnum">
                       {screen.views}
                     </span>
                   </li>
@@ -338,7 +338,7 @@ export function DeveloperConsole() {
                   <li key={step.key}>
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <p className="text-13 font-semibold text-chalk">{step.label}</p>
-                      <p className="font-mono text-12 text-chalk-3 tnum">
+                      <p className="text-12 text-chalk-3 tnum">
                         {step.sessions} · {percent(journeyBase > 0 ? share : null)}
                       </p>
                     </div>
@@ -377,10 +377,10 @@ export function DeveloperConsole() {
                 {report.crashes.map((crash) => (
                   <li key={crash.message} className="p-4">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="min-w-0 break-words font-mono text-12 text-chalk">
+                      <p className="min-w-0 break-words text-12 text-chalk">
                         {crash.message}
                       </p>
-                      <span className="font-mono text-12 text-danger tnum">
+                      <span className="text-12 text-danger tnum">
                         ×{crash.count}
                       </span>
                     </div>
@@ -405,9 +405,9 @@ export function DeveloperConsole() {
                 {report.rageClicks.map((rage) => (
                   <li key={`${rage.at}-${rage.label}`} className="flex flex-wrap items-baseline justify-between gap-2 p-3">
                     <span className="text-13 text-chalk-2">
-                      « {rage.label} » · <span className="font-mono text-12 text-chalk-4">{rage.screen}</span>
+                      « {rage.label} » · <span className="text-12 text-chalk-4">{rage.screen}</span>
                     </span>
-                    <span className="font-mono text-12 text-warn tnum">
+                    <span className="text-12 text-warn tnum">
                       {rage.count} appuis · {when(rage.at)}
                     </span>
                   </li>
@@ -427,8 +427,8 @@ export function DeveloperConsole() {
               <ul className="mt-3 divide-y divide-line-2 rounded-(--radius-card) card-flat">
                 {report.deadEnds.map((dead) => (
                   <li key={dead.screen} className="flex items-baseline justify-between gap-2 p-3">
-                    <span className="truncate font-mono text-12 text-chalk-2">{dead.screen}</span>
-                    <span className="font-mono text-12 text-chalk-3 tnum">
+                    <span className="truncate text-12 text-chalk-2">{dead.screen}</span>
+                    <span className="text-12 text-chalk-3 tnum">
                       {dead.sessions} session(s)
                     </span>
                   </li>
@@ -448,10 +448,10 @@ export function DeveloperConsole() {
               <ul className="mt-3 divide-y divide-line-2 rounded-(--radius-card) card-flat">
                 {report.loads.map((load) => (
                   <li key={load.at} className="flex flex-wrap items-baseline justify-between gap-2 p-3">
-                    <span className="font-mono text-12 text-chalk-2">
+                    <span className="text-12 text-chalk-2">
                       {when(load.at)} · {load.type}
                     </span>
-                    <span className="font-mono text-12 text-chalk-3 tnum">
+                    <span className="text-12 text-chalk-3 tnum">
                       TTFB {numberFormat.format(load.ttfb)} ms · total {numberFormat.format(load.load)} ms
                     </span>
                   </li>
@@ -469,7 +469,7 @@ export function DeveloperConsole() {
                 {report.actions.map((action) => (
                   <li key={action.label} className="flex items-baseline justify-between gap-2 p-3">
                     <span className="truncate text-13 text-chalk-2">{action.label}</span>
-                    <span className="font-mono text-12 text-chalk-3 tnum">{action.count}</span>
+                    <span className="text-12 text-chalk-3 tnum">{action.count}</span>
                   </li>
                 ))}
               </ol>
@@ -517,7 +517,7 @@ export function DeveloperConsole() {
                 Effacer l&apos;historique local
               </button>
             )}
-            <span className="font-mono text-12 text-chalk-4">
+            <span className="text-12 text-chalk-4">
               {numberFormat.format(unsent)} événement(s) pas encore acceptés par le serveur
             </span>
           </div>
@@ -591,11 +591,11 @@ export function DeveloperConsole() {
               {tickets.map((ticket) => (
                 <li key={ticket.reference} className="p-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="font-mono text-12 text-chalk-4">
+                    <span className="text-12 text-chalk-4">
                       {ticket.reference} · {ticket.kind}
                     </span>
                     <span
-                      className={`font-mono text-12 ${
+                      className={`text-12 ${
                         ticket.status === "sent" ? "text-ok" : "text-warn"
                       }`}
                     >
@@ -605,7 +605,7 @@ export function DeveloperConsole() {
                   <p className="mt-2 whitespace-pre-wrap break-words text-13 leading-relaxed text-chalk-2">
                     {ticket.message}
                   </p>
-                  <p className="mt-1 font-mono text-12 text-chalk-4">
+                  <p className="mt-1 text-12 text-chalk-4">
                     {when(ticket.at)} · {ticket.screen}
                   </p>
                 </li>

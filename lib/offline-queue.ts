@@ -17,6 +17,7 @@
  * message privé n'a rien à faire dans un stockage synchrone lisible par
  * tous les scripts de la page. Elle est purgée avec la session.
  */
+import { messagePreview } from "./message-preview";
 import { api } from "@/lib/api/client";
 import type { DirectMessage } from "@/lib/types";
 
@@ -223,7 +224,7 @@ async function executeMutation(mutation: QueuedMutation): Promise<void> {
 
     if (!error) {
       await api.from("conversations").update({
-        last_message: message.text,
+        last_message: messagePreview(message),
         last_message_at: message.created_at,
       }).eq("id", message.conversation_id);
     }
