@@ -368,6 +368,11 @@ function Dock({ pathname, messages }: { pathname: string; messages: number }) {
           href={dest.href}
           className="dock__t"
           aria-current={isOn(dest, pathname) ? "page" : undefined}
+          aria-label={
+            dest.count === "message" && messages > 0
+              ? `${dest.label}, ${messages} non lu${messages > 1 ? "s" : ""}`
+              : undefined
+          }
           style={{ "--bgc": `var(--av-${dest.tone})`, "--fgc": `var(--av-${dest.tone}-fg)` } as React.CSSProperties}
           onPointerDown={() => haptic("light")}
         >

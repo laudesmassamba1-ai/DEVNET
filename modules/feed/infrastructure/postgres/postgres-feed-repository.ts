@@ -511,20 +511,19 @@ export class PostgresFeedRepository implements FeedRepository {
           );
           return "removed" as const;
         }
+        // Retirer puis poser, dans la même transaction : cela tient aussi sur
+        // une base sans la migration 114, où modifier un vote ne fait rien.
         if (existant !== null) {
           await query(
-            "update public.post_likes set vote = $3 where post_id = $1 and user_id = $2",
-            [postId, userId, direction],
+            "delete from public.post_likes where post_id = $1 and user_id = $2",
+            [postId, userId],
           );
-          return "flipped" as const;
         }
         await query(
-          // Un vote posé entre-temps depuis un autre appareil prend le sens
-          // demandé : sans cela l'écran annonçait un changement perdu.
-          `insert into public.post_likes (post_id, user_id, vote) values ($1, $2, $3)
-           on conflict (post_id, user_id) do update set vote = excluded.vote`,
+          "insert into public.post_likes (post_id, user_id, vote) values ($1, $2, $3)",
           [postId, userId, direction],
         );
+        if (existant !== null) return "flipped" as const;
         return "created" as const;
       });
     } catch (error) {

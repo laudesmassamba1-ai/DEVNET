@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
+import { holdScore, releaseScore } from "@/lib/score-guard";
 import { toggleVote } from "@/lib/social";
 
 export type Vote = 1 | -1;
@@ -43,6 +44,7 @@ export function useVoteQueue(
       const shown = running ? (wanted.current.get(postId) ?? null) : current;
       const next = shown === direction ? null : direction;
       wanted.current.set(postId, next);
+      holdScore(postId);
       latest.current.place(postId, next);
       latest.current.move(postId, voteDelta(shown, next));
       if (running) return;
@@ -52,7 +54,9 @@ export function useVoteQueue(
         for (;;) {
           const goal: Vote | null = wanted.current.get(postId) ?? null;
           if (goal === saved) break;
-          const { direction: result, error } = await toggleVote(postId, me, (goal ?? saved) as Vote, saved);
+          const { direction: result, error } = await toggleVote(postId, me, (goal ?? saved) as Vote, saved).catch(
+            () => ({ direction: saved, error: "Vote impossible" }),
+          );
           if (error || result !== goal) {
             // Refus, ou la base a tranché autrement (vote posé depuis un
             // autre appareil) : l'écran revient à ce qu'elle dit.
@@ -67,6 +71,7 @@ export function useVoteQueue(
         }
       } finally {
         wanted.current.delete(postId);
+        releaseScore(postId);
       }
       latest.current.onSettled?.(postId);
     },

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { use, useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyState, Loading, PrimaryButton } from "@/components/Avatar";
+import { keepScores } from "@/lib/score-guard";
 import { CommentsPanel } from "@/components/CommentsPanel";
 import { Icon } from "@/components/Icon";
 import { toneFor } from "@/lib/ui/tone";
@@ -89,9 +90,10 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
     if (!community?.id) return;
     let alive = true;
     const refresh = async () => {
+      const since = Date.now();
       const rows = await fetchCommunityPosts(community.id);
       if (!alive) return;
-      setPosts(rows);
+      setPosts((prev) => keepScores(rows, prev, since));
     };
 
     const channel = api

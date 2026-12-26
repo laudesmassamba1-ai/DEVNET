@@ -60,7 +60,7 @@ test("FT-02 : navigation vers les messages → contenu, sans écran blanc", asyn
     timeout: 25_000,
   });
 
-  const messages = page.getByRole("link", { name: /^messages$/i }).first();
+  const messages = page.getByRole("link", { name: /^messages(, \d+ non lus?)?$/i }).first();
   await messages.click();
 
   // Le repli transitoire dépend du cache de préchargement de Next : selon

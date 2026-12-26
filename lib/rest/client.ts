@@ -570,6 +570,9 @@ class LocalChannel {
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10_000);
+    // L'état rapporté date au plus tôt du départ de la lecture : l'écran s'en
+    // sert pour ne pas écraser un geste plus récent.
+    const readAt = new Date().toISOString();
     try {
       const response = await fetch(
         apiUrl(`/api/rest/${table.split("/").map(encodeURIComponent).join("/")}?${params}`),
@@ -598,13 +601,13 @@ class LocalChannel {
         for (const [rowKey, current] of next) {
           const before = previous.get(rowKey);
           if (!before) {
-            this.emit(key, table, "INSERT", current.row, {});
+            this.emit(key, table, "INSERT", current.row, {}, readAt);
           } else if (before.json !== current.json) {
-            this.emit(key, table, "UPDATE", current.row, before.row);
+            this.emit(key, table, "UPDATE", current.row, before.row, readAt);
           }
         }
         for (const [rowKey, before] of previous) {
-          if (!next.has(rowKey)) this.emit(key, table, "DELETE", {}, before.row);
+          if (!next.has(rowKey)) this.emit(key, table, "DELETE", {}, before.row, readAt);
         }
       }
 
@@ -633,6 +636,7 @@ class LocalChannel {
     eventType: "INSERT" | "UPDATE" | "DELETE",
     next: Record<string, unknown>,
     old: Record<string, unknown>,
+    readAt: string,
   ): void {
     const handlerTable = key.slice(0, key.indexOf("|"));
     for (const handler of this.handlers) {
@@ -644,7 +648,7 @@ class LocalChannel {
         table,
         new: next,
         old,
-        commit_timestamp: new Date().toISOString(),
+        commit_timestamp: readAt,
       });
     }
   }

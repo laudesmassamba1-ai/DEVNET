@@ -87,7 +87,8 @@ import type { Gif } from "@/lib/gifs";
 import { OPEN_POST_COMPOSER_EVENT } from "@/lib/ui-events";
 import { FeedRepositoryError, type FeedHydration } from "@/modules/feed";
 import { LANG_OPTIONS, readDraft, saveDraft } from "@/lib/feed-composer";
-import { mergePosts } from "@/lib/feed-posts";
+import { mergePosts, withFreshCounters } from "@/lib/feed-posts";
+import { isScoreStale, keepScores, keepVotes } from "@/lib/score-guard";
 import { domainOf, fetchLinkPreview, firstUrl, normalizeUrl, type LinkPreview } from "@/lib/link-preview";
 import { parseVideoUrl } from "@/lib/video-embed";
 import { peekCachedQuery } from "@/lib/queryCache";
@@ -405,13 +406,14 @@ function FeedScreen() {
   const refresh = useCallback(async (replace = false) => {
     invalidatePostCache();
     setFeedError(null);
+    const since = Date.now();
     try {
     // L'onglet Communautés a sa propre lecture : il ne lit que les posts
     // rattachés à une communauté publique ou restreinte, sans pagination.
       if (scope === "communities") {
         const rows = await fetchCommunityFeed();
         setEmptyScope(false);
-        setPosts(rows);
+        setPosts((prev) => keepScores(rows, prev, since));
         setHasMore(false);
         return;
       }
@@ -421,7 +423,10 @@ function FeedScreen() {
       // quand une carte doit **disparaître** (retrait d'un repost dans
       // « Abonnements »). Fusionner laisserait la carte fantôme à l'écran
       // alors que la base ne la rend plus.
-      setPosts((prev) => (replace ? page.rows : mergePosts(prev, page.rows)));
+      setPosts((prev) => {
+        const rows = keepScores(page.rows, prev, since);
+        return replace ? rows : mergePosts(withFreshCounters(prev, rows), rows);
+      });
       setHasMore(page.more);
     } catch (error) {
       // Une erreur qui n'est pas du dépôt (réseau coupé, réponse illisible)
@@ -474,6 +479,7 @@ function FeedScreen() {
     const added = page.rows.map((r) => r.id);
     // Hydratation et projets sont indépendants : les lancer ensemble
     // supprime un aller-retour complet sur « charger plus ».
+    const since = Date.now();
     const [hydration, projects] = await Promise.all([
       profile ? hydrateFeed(profile.id, added) : Promise.resolve(null),
       fetchProjectsForPosts(added),
@@ -484,7 +490,7 @@ function FeedScreen() {
       setRepostedIds((prev) => [...new Set([...prev, ...hydration.repostedPostIds])]);
       setReactions((prev) => ({ ...prev, ...hydration.reactions }));
       setBookmarkedIds((prev) => [...new Set([...prev, ...hydration.bookmarkedPostIds])]);
-      if (hydration.votes) setVoteDirs((prev) => ({ ...prev, ...hydration.votes }));
+      if (hydration.votes) setVoteDirs((prev) => keepVotes({ ...prev, ...hydration.votes }, prev, since));
     }
     setPostProjects((prev) => {
       const next = new Map(prev);
@@ -644,17 +650,22 @@ function FeedScreen() {
       // Les likes/reposts/réactions/signets et les projets sont deux
       // lectures indépendantes : les mener en parallèle évite d'additionner
       // leurs latences au premier affichage du fil.
+      const since = Date.now();
       const [hydration, projects] = await Promise.all([
         profile ? hydrateFeed(profile.id, rows.map((r) => r.id)) : Promise.resolve(null),
         fetchProjectsForPosts(rows.map((r) => r.id)),
       ]);
       if (!alive || genRef.current !== gen) return;
       if (hydration) {
-        setLikedIds(hydration.likedPostIds);
+        setLikedIds((prev) => {
+          const kept = prev.filter((id) => isScoreStale(id, since));
+          const read = hydration.likedPostIds.filter((id) => !isScoreStale(id, since));
+          return [...new Set([...read, ...kept])];
+        });
         setRepostedIds(hydration.repostedPostIds);
         setReactions(hydration.reactions);
         setBookmarkedIds(hydration.bookmarkedPostIds);
-        setVoteDirs(hydration.votes ?? {});
+        setVoteDirs((prev) => keepVotes(hydration.votes ?? {}, prev, since));
       }
       setPostProjects(
         new Map(
@@ -695,10 +706,11 @@ function FeedScreen() {
         })
       .on("postgres_changes",
         { event: "UPDATE", schema: "public", table: "posts" },
-        ({ new: p }: { new: Partial<PostWithAuthor> }) => {
+        ({ new: p, commit_timestamp }: { new: Partial<PostWithAuthor>; commit_timestamp?: string }) => {
+          const since = commit_timestamp ? Date.parse(commit_timestamp) : Date.now();
           setPosts((prev) =>
             prev?.map((x: PostWithAuthor) =>
-              x.id === p.id ? { ...x, ...p } : x) ?? null,
+              x.id === p.id ? { ...x, ...p, likes: isScoreStale(x.id, since) ? x.likes : (p.likes ?? x.likes) } : x) ?? null,
           );
         })
       .subscribe();

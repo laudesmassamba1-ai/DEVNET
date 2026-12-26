@@ -10,6 +10,7 @@ import {
   setReaction,
   toggleRepost,
 } from "@/lib/social";
+import { keepVotes } from "@/lib/score-guard";
 import { useVoteQueue, type Vote } from "@/hooks/useVoteQueue";
 import { fetchBookmarkedPostIds, toggleBookmark } from "@/lib/signets";
 import type { PostWithAuthor } from "@/lib/types";
@@ -59,6 +60,7 @@ export function usePostGestures({
     if (!me || !key) return;
     let alive = true;
     const ids = key.split(",");
+    const since = Date.now();
     void Promise.all([
       fetchLikedPostIds(me, ids),
       fetchMyVoteDirections(me, ids),
@@ -69,7 +71,7 @@ export function usePostGestures({
       if (!alive) return;
       const next: Record<string, Vote> = {};
       for (const id of liked) next[id] = 1;
-      setVotes({ ...next, ...directions });
+      setVotes((prev) => keepVotes({ ...next, ...directions }, prev, since));
       setReactions(mine);
       setReposted(new Set(reposts));
       setBookmarked(new Set(kept));

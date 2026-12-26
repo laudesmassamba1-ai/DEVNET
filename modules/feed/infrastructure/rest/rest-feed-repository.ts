@@ -69,12 +69,7 @@ export class RestFeedRepository implements FeedRepository {
       return "removed";
     }
     if (existant !== null) {
-      const { error } = await api
-        .from("post_likes")
-        .update({ vote: direction })
-        .eq("post_id", postId)
-        .eq("user_id", userId);
-      if (error) throw new FeedRepositoryError("add-like", error.code ?? "unknown");
+      await this.turnVote(postId, userId, direction);
       return "flipped";
     }
     const { error } = await api.from("post_likes").insert({
@@ -86,14 +81,34 @@ export class RestFeedRepository implements FeedRepository {
     if (error.code === "23505") {
       // Vote posé entre-temps depuis un autre appareil : on impose le sens
       // demandé au lieu d'annoncer un changement qui n'a pas eu lieu.
-      const { error: retourne } = await api
-        .from("post_likes")
-        .update({ vote: direction })
-        .eq("post_id", postId)
-        .eq("user_id", userId);
-      if (!retourne) return "flipped";
+      await this.turnVote(postId, userId, direction);
+      return "flipped";
     }
     throw new FeedRepositoryError("add-like", error.code ?? "unknown");
+  }
+
+  /**
+   * Retourne un vote existant, et vérifie qu'il a bien tourné.
+   *
+   * Une base sans la migration 114 ne modifie aucune ligne et n'en dit
+   * rien : on relit donc ce qui a changé. Zéro ligne, on retire le vote et
+   * on le repose, deux gestes que toutes les versions autorisent.
+   */
+  private async turnVote(postId: string, userId: string, direction: FeedVoteDirection): Promise<void> {
+    const { data, error } = await api
+      .from("post_likes")
+      .update({ vote: direction })
+      .eq("post_id", postId)
+      .eq("user_id", userId)
+      .select("vote");
+    if (!error && (data as unknown[] | null)?.length) return;
+
+    const removed = await api.from("post_likes").delete().eq("post_id", postId).eq("user_id", userId);
+    if (removed.error) throw new FeedRepositoryError("add-like", removed.error.code ?? "unknown");
+    const placed = await api
+      .from("post_likes")
+      .insert({ post_id: postId, user_id: userId, vote: direction });
+    if (placed.error) throw new FeedRepositoryError("add-like", placed.error.code ?? "unknown");
   }
 
   async fetchPage(request: FeedPageRequest): Promise<FeedPage> {

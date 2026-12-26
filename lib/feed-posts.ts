@@ -23,3 +23,29 @@ export function mergePosts(
   const at = (post: PostWithAuthor): string => post.feed_at ?? post.created_at;
   return [...byId.values()].sort((a, b) => (at(a) < at(b) ? 1 : at(a) > at(b) ? -1 : 0));
 }
+
+/**
+ * Les compteurs relus, posés sur les cartes déjà à l'écran.
+ *
+ * La fusion garde la carte affichée pour qu'elle ne change ni de place ni de
+ * contenu sous les yeux ; ses compteurs, eux, doivent suivre les autres.
+ */
+export function withFreshCounters(
+  prev: PostWithAuthor[] | null,
+  incoming: PostWithAuthor[],
+): PostWithAuthor[] | null {
+  if (!prev) return prev;
+  const fresh = new Map(incoming.map((post) => [post.id, post]));
+  return prev.map((post) => {
+    const read = fresh.get(post.id);
+    if (!read) return post;
+    return {
+      ...post,
+      likes: read.likes,
+      comments: read.comments,
+      reposts: read.reposts,
+      reactions: read.reactions,
+      quotes: read.quotes,
+    };
+  });
+}

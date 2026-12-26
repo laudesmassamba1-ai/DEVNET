@@ -9,6 +9,7 @@ import {
 } from "../modules/feed/ports/feed-repository";
 import { demoFrom } from "../lib/demo/query";
 import { resetStore } from "../lib/demo/store";
+import { holdScore, keepScores, keepVotes, releaseScore } from "../lib/score-guard";
 
 async function main(): Promise<void> {
   assert.equal(hasNoFollowedAuthors(null), false);
@@ -155,7 +156,18 @@ async function main(): Promise<void> {
     },
   );
 
-  console.log("Contrat du fil : 16 vérifications réussies.");
+  /* Un score lu avant l'écriture d'un vote ne remplace pas celui de l'écran. */
+  const shown = [{ id: "a", likes: -1 }, { id: "b", likes: 4 }];
+  const read = [{ id: "a", likes: 1 }, { id: "b", likes: 5 }];
+  holdScore("a");
+  assert.deepEqual(keepScores(read, shown, Date.now()), [{ id: "a", likes: -1 }, { id: "b", likes: 5 }]);
+  releaseScore("a", 1_000);
+  assert.deepEqual(keepScores(read, shown, 999)[0].likes, -1);
+  assert.deepEqual(keepScores(read, shown, 1_000), read);
+  assert.deepEqual(keepVotes({ b: 1 }, { a: -1 }, 999), { b: 1, a: -1 });
+  assert.deepEqual(keepVotes({ a: 1 }, {}, 999), {});
+
+  console.log("Contrat du fil : 21 vérifications réussies.");
 }
 
 main().catch((error: unknown) => {
