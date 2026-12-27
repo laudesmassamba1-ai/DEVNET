@@ -140,7 +140,7 @@ export function ApplicationPanel({ projectId, meId, canDecide }: Props) {
             <Motion key={a.id} role="none" delay={Math.min(i * 40, 240)}>
               <div className="rounded-(--radius-card) border border-line-2 bg-surface px-3.5 py-3 shadow-sh-1">
                 <div className="flex items-start gap-3">
-                  <Avatar name={a.prenom || a.pseudo} color={a.avatar_color} />
+                  <Avatar name={a.prenom || a.pseudo} handle={a.pseudo} color={a.avatar_color} />
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-baseline gap-x-2">
                       <span className="font-display text-15 font-bold text-chalk">
@@ -202,7 +202,7 @@ export function ApplicationPanel({ projectId, meId, canDecide }: Props) {
                 className="flex items-center gap-3 rounded-(--radius-card) border border-line-2
                   bg-surface-2 px-3.5 py-2.5"
               >
-                <Avatar name={a.prenom || a.pseudo} color={a.avatar_color} />
+                <Avatar name={a.prenom || a.pseudo} handle={a.pseudo} color={a.avatar_color} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-13 font-bold text-chalk-2">
                     {a.prenom || a.pseudo}

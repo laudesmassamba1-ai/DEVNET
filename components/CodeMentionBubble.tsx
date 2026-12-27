@@ -298,7 +298,7 @@ export function CodeMentionBubble({
 
         {recipient ? (
           <div className="mb-3 flex items-center gap-2 rounded-(--radius-chip) border border-signal/40 bg-signal/8 px-2 py-1.5">
-            <Avatar name={recipient.prenom} color={recipient.avatar_color} />
+            <Avatar name={recipient.prenom} handle={recipient.pseudo} color={recipient.avatar_color} />
             <span className="min-w-0 flex-1 truncate text-13">
               <span className="font-bold">{recipient.prenom}</span>{" "}
               <span className="font-mono text-12 text-chalk-3">@{recipient.pseudo}</span>
@@ -370,7 +370,7 @@ export function CodeMentionBubble({
                         index === active ? "bg-signal/12" : "hover:bg-surface-2"
                       }`}
                     >
-                      <Avatar name={user.prenom} color={user.avatar_color} />
+                      <Avatar name={user.prenom} handle={user.pseudo} color={user.avatar_color} />
                       <span className="min-w-0 flex-1 truncate text-13">
                         {user.prenom}{" "}
                         <span className="font-mono text-12 text-chalk-3">@{user.pseudo}</span>

@@ -47,6 +47,7 @@ const KIND_FX: Record<NotificationKindKey, FxIconName> = {
   mention: "msg",
   comment: "msg",
   message: "msg",
+  live: "live",
   moderation: "lock",
   appeal: "lock",
 };
@@ -59,6 +60,7 @@ const KIND_TINT: Record<NotificationKindKey, { bg: string; fg: string }> = {
   mention: { bg: "var(--av-6)", fg: "var(--av-6-fg)" },
   comment: { bg: "var(--av-1)", fg: "var(--av-1-fg)" },
   message: { bg: "var(--av-5)", fg: "var(--av-5-fg)" },
+  live: { bg: "var(--c)", fg: "var(--av-3-fg)" },
   moderation: { bg: "var(--c)", fg: "var(--av-3-fg)" },
   appeal: { bg: "var(--c)", fg: "var(--av-3-fg)" },
 };
@@ -85,6 +87,7 @@ const EMPTY_TITLE: Record<NotificationKindKey, string> = {
   mention: "Aucune mention",
   comment: "Aucun commentaire",
   message: "Aucun message",
+  live: "Aucun direct",
   moderation: "Aucune décision de modération",
   appeal: "Aucun recours",
 };

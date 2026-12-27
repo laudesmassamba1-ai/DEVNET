@@ -412,7 +412,7 @@ export function ProjectSettingsPanel({ project, me, canAdmin, onChanged, onDelet
                   key={m.user_id}
                   className="flex flex-wrap items-center gap-2.5 border border-line-2 bg-page px-3 py-2"
                 >
-                  <Avatar name={m.prenom} color={m.avatar_color} size="sm" />
+                  <Avatar name={m.prenom} handle={m.pseudo} color={m.avatar_color} size="sm" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-13 font-bold text-chalk">
                       {m.prenom} {isMe && <span className="text-chalk-4">(toi)</span>}

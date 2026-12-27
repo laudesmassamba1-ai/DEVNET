@@ -188,6 +188,89 @@ async function verifyMemberLimits(client: Client, memberId: string, otherId: str
   });
 }
 
+/**
+ * Monter sur scène (migration 122) : personne ne passe à l'antenne sans que
+ * les deux aient dit oui, et l'invité seul ouvre son micro.
+ */
+async function verifyLiveGuests(client: Client): Promise<void> {
+  const ids = Array.from({ length: 6 }, () => randomUUID());
+  const [host, guest, ...others] = ids;
+  const liveId = randomUUID();
+  for (const id of ids) await client.query("insert into auth.users (id, email) values ($1, $2)", [id, `direct-${id.slice(0, 8)}@devnet.test`]);
+  await client.query("insert into public.follows (follower_id, followee_id) values ($1, $2)", [guest, host]);
+  await client.query("insert into public.lives (id, host_id, title, state, stage) values ($1, $2, 'Essai', 'en_direct', 'voix')", [liveId, host]);
+
+  const as = async (user: string, sql: string, values: unknown[] = []) => {
+    await client.query("begin");
+    try {
+      await client.query("set local role authenticated");
+      await client.query("select set_config('request.jwt.claim.role', 'authenticated', true), set_config('request.jwt.claim.sub', $1, true)", [user]);
+      const result = await client.query(sql, values);
+      await client.query("commit");
+      return result;
+    } catch (error) {
+      await client.query("rollback");
+      throw error;
+    }
+  };
+  const refused = async (name: string, run: () => Promise<unknown>) => {
+    try {
+      await run();
+      check(name, false, "accepté");
+    } catch (error) {
+      check(name, ["42501", "23514"].includes((error as { code?: string }).code ?? ""), (error as Error).message);
+    }
+  };
+  const put = (who: string, user: string, state: string) =>
+    as(who, "insert into public.live_guests (live_id, user_id, state) values ($1, $2, $3)", [liveId, user, state]);
+  const move = (who: string, user: string, state: string) =>
+    as(who, "update public.live_guests set state = $3 where live_id = $1 and user_id = $2", [liveId, user, state]);
+
+  try {
+    const { rows } = await client.query("select kind from public.notifications where recipient_id = $1 and live_id = $2", [guest, liveId]);
+    check("un abonné apprend que le direct commence, une fois", rows.length === 1 && rows[0].kind === "live", rows);
+
+    await refused("un spectateur ne monte pas sans demander", () => put(guest, guest, "scene"));
+    await refused("un spectateur n'invite personne", () => put(guest, others[0], "invite"));
+    await refused("l'hôte ne se place pas lui-même", () => put(host, host, "invite"));
+    await refused("l'hôte ne met personne à l'antenne d'office", () => put(host, guest, "scene"));
+
+    await put(guest, guest, "demande");
+    await refused("une demande sans accord ne suffit pas", () => move(guest, guest, "scene"));
+    const seen = await as(others[0], "select 1 from public.live_guests where live_id = $1", [liveId]);
+    check("une demande ne se voit pas des autres", seen.rowCount === 0);
+    await refused("l'hôte n'ouvre pas le micro à la place de l'invité", () => move(host, guest, "scene"));
+    await move(host, guest, "accord");
+    await move(guest, guest, "scene");
+    const shown = await as(others[0], "select 1 from public.live_guests where live_id = $1", [liveId]);
+    check("à l'antenne, l'invité est visible de tous", shown.rowCount === 1);
+
+    await as(host, "update public.live_guests set hushed = true where live_id = $1 and user_id = $2", [liveId, guest]);
+    await as(guest, "update public.live_guests set hushed = false where live_id = $1 and user_id = $2", [liveId, guest]);
+    const { rows: [row] } = await client.query("select hushed from public.live_guests where user_id = $1", [guest]);
+    check("un micro coupé par l'hôte reste coupé", row.hushed === true, row);
+
+    for (const other of others.slice(0, 3)) await put(host, other, "invite");
+    await move(others[0], others[0], "scene");
+    await move(others[1], others[1], "scene");
+    await refused("la scène a trois places", () => move(others[2], others[2], "scene"));
+
+    await refused("une épingle ne sort pas de DevNet", () => as(host, "update public.lives set pin_href = 'https://exemple.test' where id = $1", [liveId]));
+    await as(host, "update public.lives set pin_href = '/shift180/jour/12', pin_title = 'Jour 12' where id = $1", [liveId]);
+
+    await client.query("insert into public.user_blocks (blocker_id, blocked_id) values ($1, $2)", [host, others[3]]);
+    await refused("une personne bloquée ne demande pas à monter", () => put(others[3], others[3], "demande"));
+
+    await as(guest, "delete from public.live_guests where live_id = $1 and user_id = $2", [liveId, guest]);
+    const left = await client.query("select 1 from public.live_guests where user_id = $1", [guest]);
+    check("l'invité descend quand il veut", left.rowCount === 0);
+  } finally {
+    await client.query("delete from public.event_outbox where actor = any($1::uuid[])", [ids]);
+    await client.query("delete from public.users where id = any($1::uuid[])", [ids]);
+    await client.query("delete from auth.users where id = any($1::uuid[])", [ids]);
+  }
+}
+
 async function main(): Promise<void> {
   loadEnvFiles();
   const databaseUrl = resolveDatabaseUrl();
@@ -288,6 +371,7 @@ async function main(): Promise<void> {
     );
 
     await verifyMemberLimits(client, memberId, adminId);
+    await verifyLiveGuests(client);
     await verifyAccountDeletion(client);
 
     const health = await checkDatabase(2_000);

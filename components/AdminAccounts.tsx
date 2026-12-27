@@ -370,7 +370,7 @@ export function AdminAccounts({ selfId }: { selfId: string }) {
               className="border-b border-line-1 py-3.5 last:border-b-0"
             >
               <div className="flex items-start gap-3">
-                <Avatar name={a.prenom} color={a.avatar_color} size="md" />
+                <Avatar name={a.prenom} handle={a.pseudo} color={a.avatar_color} size="md" />
 
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-baseline gap-1.5">

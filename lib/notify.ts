@@ -57,6 +57,7 @@ export const NOTIFICATION_KINDS: NotificationKindKey[] = [
   "mention",
   "comment",
   "message",
+  "live",
   "moderation",
   "appeal",
 ];
@@ -69,6 +70,7 @@ export const KIND_LABEL: Record<NotificationKindKey, string> = {
   mention: "Mentions",
   comment: "Commentaires",
   message: "Messages",
+  live: "Directs",
   moderation: "Modération",
   appeal: "Recours",
 };
@@ -94,6 +96,7 @@ export function notificationKey(n: {
   conversation_id?: string | null;
   sanction_id?: string | null;
   code_mention_id?: string | null;
+  live_id?: string | null;
 }): string {
   return [
     n.recipient_id,
@@ -104,6 +107,7 @@ export function notificationKey(n: {
     n.conversation_id ?? "",
     n.sanction_id ?? "",
     n.code_mention_id ?? "",
+    n.live_id ?? "",
   ].join("|");
 }
 
@@ -120,6 +124,8 @@ export function groupKey(n: DisplayNotification): string {
   const target =
     n.kind === "message"
       ? (n.conversation_id ?? "")
+      : n.kind === "live"
+        ? (n.live_id ?? "")
       : n.kind === "moderation" || n.kind === "appeal"
         ? (n.sanction_id ?? "")
         : n.kind === "follow"
@@ -234,6 +240,8 @@ export function notificationPhrase(kind: NotificationKind, count: number): strin
       return many ? `te mentionne ${count} fois` : "te mentionne";
     case "comment":
       return many ? `a commenté ${count} de tes publications` : "a commenté ta publication";
+    case "live":
+      return "est en direct";
     case "message":
       return many ? `t'écrit ${count} messages` : "t'écrit";
     case "moderation":

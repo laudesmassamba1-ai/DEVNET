@@ -20,6 +20,7 @@ import { loop, play } from "@/lib/sounds";
 import { useCallPagehide } from "@/lib/calls/pagehide";
 import { useIncomingCalls } from "@/lib/calls/useIncomingCalls";
 import { createSpeakingWatcher } from "@/lib/calls/speaking";
+import { Voices } from "@/lib/calls/voices";
 import type {
   CallKind,
   CallMediaState,
@@ -72,6 +73,9 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const [mediaError, setMediaError] = useState("");
   const [draftTitle, setDraftTitle] = useState("");
   const [addingGuest, setAddingGuest] = useState(false);
+  const [soundBlocked, setSoundBlocked] = useState(false);
+  const [selectedOut, setSelectedOut] = useState("");
+  const [voices] = useState(() => new Voices(setSoundBlocked));
 
   const transportRef = useRef<CallTransport | null>(null);
   const callRef = useRef<CallSession | null>(null);
@@ -424,7 +428,8 @@ export function CallProvider({ children }: { children: ReactNode }) {
     relayTriedRef.current = false;
     forceRelayRef.current = false;
     speakingRef.current.stop();
-  }, []);
+    voices.stop();
+  }, [voices]);
 
   const finish = useCallback(
     (message?: string) => {
@@ -757,6 +762,21 @@ export function CallProvider({ children }: { children: ReactNode }) {
     title: call?.title ?? "", name: profile?.prenom ?? "",
   });
 
+  /* Les voix ne dépendent pas des tuiles : réduire l'appel ne les coupe pas. */
+  useEffect(() => voices.sync(remoteStreams), [remoteStreams, voices]);
+  useEffect(() => () => voices.stop(), [voices]);
+  const selectOutput = useCallback(
+    async (deviceId: string) => {
+      try {
+        await voices.route(deviceId);
+        setSelectedOut(deviceId);
+      } catch {
+        toastRef.current("Impossible de passer sur cette sortie.", "err");
+      }
+    },
+    [voices],
+  );
+
   /* Ce que l'appel fait entendre et sentir : l'attente, la réponse, la fin. */
   const heardRef = useRef<CallPhase>("idle");
   useEffect(() => {
@@ -843,6 +863,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
     cameraPermission,
     canManageGuests: Boolean(call && me && call.createdBy === me.userId && phase !== "idle"),
     addingGuest,
+    soundBlocked,
+    enableSound: voices.play,
+    selectedOut,
+    selectOutput,
     begin,
     allowAndStart,
     acceptIncoming,

@@ -14,13 +14,16 @@ export function LiveSheet({
   me,
   onClose,
   onSchedule,
+  about = null,
 }: {
   me: string;
+  /** Ce dont on va parler : épinglé dès l'ouverture. */
+  about?: { path: string; title: string } | null;
   onClose: () => void;
   onSchedule: () => void;
 }) {
   const router = useRouter();
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(about ? about.title.slice(0, 90) : "");
   const [scene, setScene] = useState<LiveScene>("voix");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,7 +33,7 @@ export function LiveSheet({
     if (busy) return;
     if (title.trim().length < 3) return setError("Donne un titre d'au moins 3 caractères");
     setBusy(true);
-    const { live, error: failed } = await startLive(me, title, stageOf(scene));
+    const { live, error: failed } = await startLive(me, title, stageOf(scene), about);
     if (failed || !live) {
       setBusy(false);
       return setError("Le direct n'a pas pu s'ouvrir. Réessaie.");

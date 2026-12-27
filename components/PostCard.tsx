@@ -19,6 +19,8 @@ import { QuotedPostCard } from "./QuotedPostCard";
 import { Sheet } from "./Sheet";
 import { splitContent, splitSujet } from "@/lib/text";
 import { InlineExternalLink } from "@/components/InlineExternalLink";
+import { ObjectCards } from "@/components/ObjectCard";
+import { objectOf } from "@/lib/objects";
 import type { PostWithAuthor } from "@/lib/types";
 
 /**
@@ -382,6 +384,8 @@ function PostCardInner({
             ),
           )}
         </Motion>
+
+        {post.link_url && objectOf(post.link_url) ? null : <ObjectCards text={corps} />}
 
         {/* ── Publication citée (migration 083) ──
             Le bloc entier est un bouton : il mène à l'original. Un

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Avatar, Loading } from "@/components/Avatar";
+import { FxIcon } from "@/components/flamme/FxIcon";
 import { Icon } from "@/components/Icon";
 import { Motion, waitForExit } from "@/components/Motion";
 import { ReportButton } from "@/components/ReportButton";
@@ -17,8 +18,9 @@ import { fetchStickers, type StickerRowView } from "@/lib/stickers";
 import { badgeFor, xpOf } from "@/lib/verification";
 import { splitContent } from "@/lib/text";
 import { InlineExternalLink } from "@/components/InlineExternalLink";
+import { ObjectCards } from "@/components/ObjectCard";
 import { useMentionSuggest } from "@/components/MentionSuggest";
-import type { CommentWithAuthor } from "@/lib/types";
+import type { CommentWithAuthor, UserLite } from "@/lib/types";
 import { buildCommentThreads, type CommentThreadNode } from "@/lib/comment-threads";
 
 /**
@@ -138,46 +140,48 @@ function CommentRow({
             ),
           )}
         </p> : null}
+        <ObjectCards text={comment.text} />
         </div>
 
         {/* Répondre. Le bouton porte le nom de la personne visée : un
             « répondre » sans destinataire laisse croire qu'on écrit au
             fil entier, alors qu'on répond à quelqu'un. */}
-        <button
-          type="button"
-          onClick={() => onReply(comment)}
-          disabled={!me || busy}
-          className="dn-com__rep"
-        >
-                    Répondre
-        </button>
+        <div className="dn-com__acts">
+          <button
+            type="button"
+            onClick={() => onReply(comment)}
+            disabled={!me || busy}
+            className="dn-com__rep"
+          >
+            Répondre
+          </button>
+          {(mine || canModerate) && (
+            <button
+              type="button"
+              onClick={() => onRemove(comment.id)}
+              disabled={busy}
+              aria-label="Supprimer ce commentaire"
+              className="dn-com__x"
+            >
+              <FxIcon name="trash" size={16} />
+            </button>
+          )}
+
+          {/* Signaler un commentaire qui n'est pas le mien. Sur le mien, le
+              composant ne rend rien : porter un signalement contre soi-même
+              n'aurait aucun sens, et la RLS le refuse. L'auto-modération passe
+              par le bouton supprimer ci-dessus, quand il apparaît. */}
+          <ReportButton
+            me={me}
+            targetId={comment.id}
+            targetType="comment"
+            targetLabel="ce commentaire"
+            targetAuthorId={comment.author_id}
+            compact
+            className="dn-com__x"
+          />
+        </div>
       </div>
-
-      {(mine || canModerate) && (
-        <button
-          type="button"
-          onClick={() => onRemove(comment.id)}
-          disabled={busy}
-          aria-label="Supprimer ce commentaire"
-          className="dn-com__x"
-        >
-          <Icon name="close" size={12} />
-        </button>
-      )}
-
-      {/* Signaler un commentaire qui n'est pas le mien. Sur le mien, le
-          composant ne rend rien : porter un signalement contre soi-même
-          n'aurait aucun sens, et la RLS le refuse. L'auto-modération passe
-          par le bouton supprimer ci-dessus, quand il apparaît. */}
-      <ReportButton
-        me={me}
-        targetId={comment.id}
-        targetType="comment"
-        targetLabel="ce commentaire"
-        targetAuthorId={comment.author_id}
-        compact
-        className="dn-com__x"
-      />
     </Motion>
   );
 }
@@ -244,6 +248,7 @@ export function CommentsPanel({
   canModerate,
   variant = "sheet",
   anchorId,
+  about,
 }: {
   postId: string | null;
   open: boolean;
@@ -253,16 +258,15 @@ export function CommentsPanel({
   /** Droit de supprimer les commentaires d'autrui (auteur du post). */
   canModerate: boolean;
   /**
-   * `docked` pose le fil dans une colonne à droite du contenu, sans voile
-   * ni superposition : on lit les commentaires **et** les publications en
-   * même temps, comme sur Instagram ou YouTube. La colonne des posts garde
-   * sa largeur — c'est le couple qui se centre — donc ouvrir la
-   * conversation décale le fil au lieu de l'écraser. `sheet` garde la
-   * feuille du bas, seule tenable sur un écran de téléphone.
+   * `docked` remplit la colonne de droite de la coque : on lit la
+   * conversation et le fil en même temps, et le fil garde sa largeur.
+   * `sheet` est la feuille du bas, seule tenable sur un téléphone.
    */
   variant?: "sheet" | "docked" | "inline";
   /** Ancre du rendu `inline`, pour qu'un bouton « commenter » y descende. */
   anchorId?: string;
+  /** La publication commentée, rappelée en tête du fil. */
+  about?: { text: string; title?: string | null; author?: UserLite | null };
 }) {
   const [comments, setComments] = useState<CommentWithAuthor[] | null>(null);
   /** Commentaire en cours de retrait — garde son animation de sortie. */
@@ -381,15 +385,25 @@ export function CommentsPanel({
     requestAnimationFrame(() => composerRef.current?.focus());
   }
 
+  const said = (about?.title || about?.text || "").replace(/\s+/g, " ").trim();
+  const quoted = said ? (
+    <p className="dn-coms__about">
+      <Avatar handle={about?.author?.pseudo} name={about?.author?.prenom} color={about?.author?.avatar_color} src={about?.author?.avatar_url} px={30} />
+      <span><b>{about?.author?.prenom ?? "Compte supprimé"}</b> {said}</span>
+    </p>
+  ) : null;
+
   const body = (
     <>
-      <div className={variant === "docked" ? "min-h-0 flex-1 overflow-y-auto" : "max-h-[56vh] overflow-y-auto"}>
+      <div className={variant === "docked" ? "dn-coms__list" : "max-h-[56vh] overflow-y-auto"}>
         {comments === null && <Loading label="Lecture des commentaires" />}
 
         {comments?.length === 0 && (
-          <p className="py-8 text-center text-12 text-chalk-4">
-            aucun commentaire
-          </p>
+          <div className="dn-coms__none">
+            <FxIcon name="msg" size={34} />
+            <b>Personne n&apos;a encore répondu</b>
+            <p>{me ? "Écris le premier commentaire." : "Connecte-toi pour écrire le premier commentaire."}</p>
+          </div>
         )}
 
         {threads.map((node, index) => (
@@ -416,14 +430,13 @@ export function CommentsPanel({
           e.preventDefault();
           void send();
         }}
-        className="mt-3 border-t border-line pt-3"
+        className="dn-coms__form"
       >
         {/* Bandeau de réponse. Il n'existe que lorsqu'on répond : un
             bandeau permanent afficherait « répondre à personne ». */}
         {replyTo && (
-          <div className="mb-2 flex items-center gap-2 border border-line-2
-            bg-surface px-2.5 py-1.5 text-12 text-chalk-3">
-            <Icon name="command" size={11} className="shrink-0 text-signal" />
+          <div className="dn-coms__to">
+            <FxIcon name="reply" size={16} />
             <span className="min-w-0 flex-1 truncate">
               Réponse à <span className="font-bold text-chalk">{replyTo.name}</span>
             </span>
@@ -431,14 +444,13 @@ export function CommentsPanel({
               type="button"
               onClick={() => setReplyTo(null)}
               aria-label="Annuler la réponse"
-              className="shrink-0 text-chalk-4 transition-colors hover:text-danger"
             >
               <Icon name="close" size={12} />
             </button>
           </div>
         )}
 
-        <div className="relative flex items-end gap-2">
+        <div className="dn-coms__row">
           <MessageAttachmentButtons
             disabled={!me || busy}
             onGif={(gif) => void send({ kind: "gif", gif })}
@@ -460,16 +472,11 @@ export function CommentsPanel({
                 void send();
               }
             }}
-            rows={2}
+            rows={Math.min(5, text.split("\n").length)}
             maxLength={1000}
             aria-label="Écrire un commentaire"
-            placeholder={me ? "Répondre…" : "Connecte-toi pour répondre"}
+            placeholder={me ? "Commenter…" : "Connecte-toi pour répondre"}
             disabled={!me}
-            className="min-h-10.5 flex-1 resize-none rounded-(--radius-input)
-              border border-line-3 bg-surface px-3 py-2 text-13
-              leading-[1.55] text-chalk shadow-sh-1
-              transition-[transform,box-shadow] placeholder:text-chalk-4
-              disabled:opacity-50"
           />
           <button
             type="submit"
@@ -521,33 +528,25 @@ export function CommentsPanel({
   if (variant === "docked") {
     if (!open || postId === null) return null;
     return (
-      <aside
-        aria-label="Commentaires"
-        className="sticky top-[calc(var(--h-topbar)+var(--h-banner,0px)+12px)] hidden
-          max-h-[calc(100dvh-var(--h-topbar)-var(--h-banner,0px)-1.5rem)] w-80 shrink-0 flex-col
-          overflow-hidden rounded-panel border border-line-2 bg-surface shadow-sh-2 xl:flex"
-      >
-        <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
-          <h2 className="text-12 font-bold text-chalk-3">
+      <aside aria-label="Commentaires" className="dn-coms" key={postId}>
+        <header>
+          <h2 className="disp">
             Commentaires
+            {comments?.length ? <span className="tnum">{comments.length}</span> : null}
           </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fermer les commentaires"
-            className="flex size-8 items-center justify-center rounded-[var(--radius-pill)] text-chalk-4
-              transition-colors hover:text-chalk"
-          >
-            <Icon name="close" size={14} />
+          <button type="button" className="ib" onClick={onClose} aria-label="Fermer les commentaires">
+            <FxIcon name="x" size={21} />
           </button>
         </header>
-        <div className="flex min-h-0 flex-1 flex-col px-4 pb-3">{body}</div>
+        {quoted}
+        {body}
       </aside>
     );
   }
 
   return (
     <Sheet open={open && postId !== null} onClose={onClose} title="Commentaires">
+      {quoted}
       {body}
     </Sheet>
   );

@@ -286,16 +286,11 @@ function FeedScreen() {
     voteDirsRef.current = voteDirs;
   }, [profile, likedIds, reactions, repostedIds, bookmarkedIds, voteDirs]);
   /**
-   * Les commentaires ne s'ancrent à droite que si la place existe vraiment.
-   *
-   * 1280 px est le seuil calculé, pas un chiffre rond : le panneau de
-   * navigation (236 px) et les gouttières laissent alors ~1010 px, soit
-   * exactement la colonne de lecture (620) + l'écart (24) + le panneau
-   * (320). En dessous, les deux volets se marcheraient dessus et la
-   * colonne des posts se comprimerait — c'est précisément ce qu'on ne
-   * veut pas. Plus bas, la feuille du bas reste le bon outil.
+   * Sur ordinateur, les commentaires prennent la colonne de droite, à la place
+   * des tendances : le fil garde sa largeur. Le seuil est celui où la coque
+   * ouvre cette colonne (`app/dn.css`). En dessous, une feuille.
    */
-  const commentsDocked = useMediaQuery("(min-width: 1600px)");
+  const commentsDocked = useMediaQuery("(min-width: 960px)");
 
   /** Tags réellement présents dans les publications chargées. */
   const trendingTags = useMemo(() => {
@@ -317,7 +312,8 @@ function FeedScreen() {
     // L'événement peut porter le mode demandé : le bouton « code » ouvre
     // directement le composeur en mode code (éditeur + console).
     const openComposer = (event: Event) => {
-      const kind = (event as CustomEvent<{ kind?: string }>).detail?.kind;
+      const { kind, text: given } = (event as CustomEvent<{ kind?: string; text?: string }>).detail ?? {};
+      if (given) setText((current) => (current.trim() ? `${current}\n${given}` : given));
       if (kind === "code") {
         setIsCode(true);
         /* Mise à jour fonctionnelle : l'effet ne doit pas lire `lang` en
@@ -1448,11 +1444,25 @@ function FeedScreen() {
     };
   }, [profile?.id]);
 
+  const commentedPost = commentsFor ? posts?.find((post) => post.id === commentsFor) : undefined;
+  const commentsPanel = (
+    <CommentsPanel
+      variant={commentsDocked ? "docked" : "sheet"}
+      postId={commentsFor}
+      about={commentedPost}
+      open={commentsFor !== null}
+      onClose={() => setCommentsFor(null)}
+      me={profile?.id ?? null}
+      canModerate={Boolean(commentedPost && commentedPost.author_id === profile?.id)}
+    />
+  );
+
   return (
     <AppShell
       path="~/fil"
       action={<StreakChip profile={profile} progress={progress} challenges={challenges} />}
       rail={
+        commentsDocked && commentsFor !== null ? commentsPanel : (
           <FlammeRail
             tags={trendingTags}
             suggestions={rail.suggestions}
@@ -1461,26 +1471,10 @@ function FeedScreen() {
             challenge={challenges[0] ?? null}
             lives={lives ?? []}
           />
+        )
       }
     >
       <div>
-        {/*
-          Deux volets, et **aucun écrasement**.
-
-          La coquille plafonnait la page à 720 px ; dès que le panneau de
-          commentaires s'ouvrait, il prenait 384 px sur ces 720 et la
-          colonne des posts tombait à ~310 px. Les cartes n'étaient pas
-          décalées, elles étaient comprimées — exactement l'inverse de ce
-          qu'on veut sur un grand écran.
-
-          Ici la page est `wide` et c'est **le couple** qui se centre : la
-          colonne de lecture garde sa mesure (620 px, une longueur de ligne
-          tenable) et le panneau se pose à sa droite. Ouvrir les
-          commentaires décale donc le fil vers la gauche et fait apparaître
-          la conversation en regard — les deux restent lisibles en même
-          temps. `shrink-0` sur la colonne garantit qu'elle ne se laisse
-          jamais comprimer par le panneau.
-        */}
         <div className="flex w-full min-w-0 items-start gap-6 overflow-x-clip">
         <div className="cl-column w-full min-w-0 flex-1">
         {/* Les stories d'abord : c'est l'ordre de la maquette — la bande
@@ -1686,17 +1680,7 @@ function FeedScreen() {
       <PostOwnerTools actions={postActions} />
         </div>
 
-        <CommentsPanel
-          variant={commentsDocked ? "docked" : "sheet"}
-          postId={commentsFor}
-          open={commentsFor !== null}
-          onClose={() => setCommentsFor(null)}
-          me={profile?.id ?? null}
-          canModerate={
-            commentsFor !== null &&
-            posts?.find((p) => p.id === commentsFor)?.author_id === profile?.id
-          }
-        />
+        {commentsDocked ? null : commentsPanel}
         </div>
       </div>
 

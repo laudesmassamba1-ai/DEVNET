@@ -75,7 +75,7 @@ async function push(
     await sendPushToUsers(recipients, {
       title: name,
       body: text.length > BODY_MAX ? `${text.slice(0, BODY_MAX - 1)}…` : text,
-      url: "/messages",
+      url: `/messages?c=${encodeURIComponent(conversationId)}`,
       tag: `dm-${conversationId}`,
     });
   } catch (error) {

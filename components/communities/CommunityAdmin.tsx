@@ -32,7 +32,7 @@ export function MemberRow({ m, staff, meId, onChangeRole, onRemove }: {
   return (
     <div className="mb-2 flex items-center gap-2.5 rounded-(--radius-input) card-flat-2
       px-2.5 py-2">
-      <Avatar name={m.user?.prenom ?? "?"} color={m.user?.avatar_color} />
+      <Avatar name={m.user?.prenom ?? "?"} handle={m.user?.pseudo} color={m.user?.avatar_color} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-13 font-bold text-chalk">
           {m.user?.prenom ?? "Compte supprimé"}

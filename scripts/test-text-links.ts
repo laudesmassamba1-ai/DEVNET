@@ -7,6 +7,7 @@
  * Ce test protège trois choses : le lien est produit, la ponctuation
  * qui suit n'entre pas dans le lien, et un schéma dangereux reste du texte.
  */
+import { objectOf, objectsIn, onlyObject } from "../lib/objects";
 import { cleanUrl, splitContent } from "../lib/text";
 
 let passed = 0;
@@ -69,6 +70,13 @@ check("mention toujours détectée", plain.some((s) => s.mention === "koffi"), p
 check("hashtag toujours détecté", plain.some((s) => s.tag === "python"), plain);
 check("le texte reconstitue l'original",
   splitContent("bonjour @koffi #python").map((s) => s.text).join("") === "bonjour @koffi #python");
+
+// ── Objets de DevNet cités dans un texte ─────────────────────────────
+const SITE = "https://devnet-brown.vercel.app";
+check("une leçon devient une carte", objectOf(`${SITE}/shift180/jour/12`)?.kind === "lecon");
+check("une adresse seule suffit", onlyObject(`${SITE}/shift180/jour/12`) && !onlyObject(`Lis ${SITE}/shift180/jour/12`));
+check("un autre site n'est pas un objet", objectOf("https://example.com/shift180/jour/12") === null);
+check("un pseudo mal codé ne casse pas l'affichage", objectOf(`${SITE}/u/%zz`) === null && objectsIn(`voir ${SITE}/u/%zz`).length === 0);
 
 const total = passed + failures.length;
 if (failures.length > 0) {

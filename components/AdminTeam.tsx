@@ -129,7 +129,7 @@ export function AdminTeam() {
             className="flex items-center gap-3 border-b border-line py-3.5 last:border-b-0"
           >
             <Avatar
-              name={account.prenom}
+              name={account.prenom} handle={account.pseudo}
               color={account.avatar_color}
               size="md"
             />

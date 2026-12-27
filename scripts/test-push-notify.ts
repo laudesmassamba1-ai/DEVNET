@@ -113,7 +113,7 @@ async function main() {
     check("DM : bon appareil", sent[0]?.endpoint === "https://push.test/other", sent[0]?.endpoint);
     check("DM : titre auteur", sent[0]?.payload.title === "Koffi", sent[0]?.payload);
     check("DM : corps", sent[0]?.payload.body === "salut", sent[0]?.payload);
-    check("DM : lien", sent[0]?.payload.url === "/messages", sent[0]?.payload);
+    check("DM : lien", sent[0]?.payload.url === `/messages?c=${conv}`, sent[0]?.payload);
     check("DM : tag", sent[0]?.payload.tag === `dm-${conv}`, sent[0]?.payload);
 
     reset();
