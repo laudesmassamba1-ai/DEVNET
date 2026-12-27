@@ -32,7 +32,7 @@
  */
 import { Client, Pool } from "pg";
 import { isConnectionFailure } from "@/shared/postgres/connection-error";
-import { resolvePostgresConnection } from "./tls";
+import { resolvePostgresConnection, transactionPoolerUrl } from "./tls";
 
 /**
  * Le classifieur « la base ne répond plus » vit dans `shared/` : les modules
@@ -167,7 +167,7 @@ function endpointFor(target: FailoverTarget): Endpoint | null {
   const url = target === "primary" ? process.env.DATABASE_URL?.trim() : standbyUrl();
   if (!url) return null;
 
-  const endpoint: Endpoint = { name: target, url, pool: null };
+  const endpoint: Endpoint = { name: target, url: transactionPoolerUrl(url), pool: null };
   endpoints[target] = endpoint;
   return endpoint;
 }

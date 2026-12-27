@@ -99,3 +99,21 @@ export function resolvePostgresConnection(databaseUrl: string): PostgresConnecti
     verified: true,
   };
 }
+
+/**
+ * Le pooler Supabase a deux ports sur le même hôte. 5432 (« session ») réserve
+ * une connexion du serveur par client, 15 en tout : deux instances Vercel
+ * suffisent à le remplir, et tout le site répond `EMAXCONNSESSION`. 6543
+ * (« transaction ») ne la prête que le temps d'une transaction.
+ *
+ * Réservé au site, dont l'identité et les verrous sont déjà locaux à la
+ * transaction. Migrations et sauvegardes gardent 5432 : elles ont besoin d'une
+ * vraie session (`pg_advisory_lock`, `pg_dump`).
+ */
+export function transactionPoolerUrl(databaseUrl: string): string {
+  const url = new URL(databaseUrl);
+  if (!url.hostname.endsWith(".pooler.supabase.com")) return databaseUrl;
+  if (url.port !== "" && url.port !== "5432") return databaseUrl;
+  url.port = "6543";
+  return url.toString();
+}
