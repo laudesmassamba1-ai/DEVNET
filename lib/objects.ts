@@ -58,7 +58,13 @@ export function objectOf(raw: string): ObjectRef | null {
   path = path.split(/[?#]/)[0].replace(/\/+$/, "");
   for (const [kind, shape] of ROUTES) {
     const id = shape.exec(path)?.[1];
-    if (id) return { kind, id: decodeURIComponent(id), path };
+    if (!id) continue;
+    try {
+      return { kind, id: decodeURIComponent(id), path };
+    } catch {
+      // « /u/%zz » : un code mal formé écrit par un membre reste un simple texte.
+      return null;
+    }
   }
   return null;
 }
