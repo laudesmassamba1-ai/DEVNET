@@ -585,7 +585,7 @@ export function usePrefersReducedMotion(): boolean {
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
-   useCount — compteur animé de 0 à la valeur cible.
+   useCount — compteur qui rejoint sa nouvelle valeur quand elle change.
 
    Un score qui passe de 1400 à 1820 doit être vu comme une progression,
    pas comme un saut. L'animation compte en `requestAnimationFrame` avec
@@ -594,8 +594,10 @@ export function usePrefersReducedMotion(): boolean {
    ──────────────────────────────────────────────────────────────────────────── */
 export function useCount(target: number, durationMs = 700): number {
   const reduced = usePrefersReducedMotion();
-  const [value, setValue] = useState(reduced ? target : 0);
-  const fromRef = useRef(0);
+  // Le premier chiffre affiché est le vrai. Le faire défiler depuis zéro à
+  // chaque ouverture agitait la page, et montrait un score faux pendant 0,7 s.
+  const [value, setValue] = useState(target);
+  const fromRef = useRef(target);
   const rafRef = useRef<number | null>(null);
 
   useEffect(() => {

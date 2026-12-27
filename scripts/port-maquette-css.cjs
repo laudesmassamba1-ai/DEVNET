@@ -3,6 +3,7 @@
 // Chaque sélecteur est préfixé par .dn ; le clair est la lecture par défaut,
 // le sombre suit data-mode="sombre" sur <html> ; les polices passent par
 // celles que next/font charge déjà ; les animations sont préfixées dn-.
+/* eslint-disable @typescript-eslint/no-require-imports -- script CommonJS, lancé par node seul */
 const fs = require("fs");
 const postcss = require("postcss");
 const src = process.argv[2] || "design-reference/devnet-reference.html";

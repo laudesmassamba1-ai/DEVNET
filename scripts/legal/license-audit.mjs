@@ -350,6 +350,22 @@ function bomRef(name, version) {
   return `pkg:npm/${name.replace("@", "%40")}@${version}`;
 }
 
+/**
+ * La date ne change que si l'inventaire change : horodater chaque passage
+ * rendait la comparaison de la CI fausse à tous les coups.
+ */
+function sbomDate(spdx) {
+  try {
+    const previous = JSON.parse(fs.readFileSync(SBOM_SPDX, "utf8"));
+    const { created } = previous.creationInfo;
+    previous.creationInfo.created = spdx.creationInfo.created;
+    if (JSON.stringify(previous) === JSON.stringify(spdx)) return created;
+  } catch {
+    /* premier passage : pas d'inventaire à comparer. */
+  }
+  return spdx.creationInfo.created;
+}
+
 function writeSbom(results) {
   const components = results
     .filter((entry) => entry.name !== "devnet")
@@ -399,6 +415,7 @@ function writeSbom(results) {
       relatedSpdxElement: `SPDXRef-Package-${index}`,
     })),
   };
+  spdx.creationInfo.created = sbomDate(spdx);
   fs.writeFileSync(SBOM_SPDX, `${JSON.stringify(spdx, null, 2)}\n`);
   console.log(`sbom.cdx.json : ${components.length} composants ; sbom.spdx.json : ${results.length} paquets`);
 }

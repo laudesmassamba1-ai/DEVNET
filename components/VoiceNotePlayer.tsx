@@ -30,7 +30,7 @@ export function VoiceNotePlayer({
   const root = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const [speed, setSpeed] = useState(0);
-  const { audio, playing, at, length, toggle, seek, events } = usePlayback(root, durationSeconds(durationMs));
+  const { audio, playing, at, length, toggle, seek, setRate, events } = usePlayback(root, durationSeconds(durationMs));
   const bars = expandWaveform(waveform);
 
   if (failed) {
@@ -75,7 +75,7 @@ export function VoiceNotePlayer({
           onClick={() => {
             const next = (speed + 1) % SPEEDS.length;
             setSpeed(next);
-            if (audio.current) audio.current.playbackRate = SPEEDS[next];
+            setRate(SPEEDS[next]);
           }}
         >
           {String(SPEEDS[speed]).replace(".", ",")}×

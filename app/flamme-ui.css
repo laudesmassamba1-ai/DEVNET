@@ -256,8 +256,8 @@
   transition: color 0.2s;
 }
 [data-theme="flamme"] .da-tabs__item--on {
-  background: transparent;
-  color: var(--tx);
+  background: var(--p);
+  color: var(--onp);
   box-shadow: none;
 }
 

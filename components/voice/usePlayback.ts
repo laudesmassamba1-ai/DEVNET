@@ -65,6 +65,10 @@ export function usePlayback(root: RefObject<HTMLElement | null>, seconds: number
     [paint],
   );
 
+  const setRate = useCallback((rate: number) => {
+    if (audio.current) audio.current.playbackRate = rate;
+  }, []);
+
   const events = {
     onPlay: () => setPlaying(true),
     onPause: () => setPlaying(false),
@@ -78,5 +82,5 @@ export function usePlayback(root: RefObject<HTMLElement | null>, seconds: number
     },
   };
 
-  return { audio, playing, at, length, toggle, seek, events };
+  return { audio, playing, at, length, toggle, seek, setRate, events };
 }
