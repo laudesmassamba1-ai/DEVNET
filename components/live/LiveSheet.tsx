@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Sheet } from "@/components/Sheet";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import { SceneMark } from "@/components/live/SceneMark";
+import { useHosting } from "@/lib/live-on";
 import { startLive } from "@/lib/lives";
 import { LIVE_SCENES, needsScreen, stageOf, startWith, type LiveScene } from "@/lib/live-studio";
 import { MAX_VIEWERS } from "@/lib/live-stream";
@@ -23,6 +24,7 @@ export function LiveSheet({
   onSchedule: () => void;
 }) {
   const router = useRouter();
+  const on = useHosting();
   const [title, setTitle] = useState(about ? about.title.slice(0, 90) : "");
   const [scene, setScene] = useState<LiveScene>("voix");
   const [error, setError] = useState("");
@@ -40,6 +42,31 @@ export function LiveSheet({
     }
     startWith(scene);
     router.push(`/live/${live.id}`);
+  }
+
+  // Un direct à la fois : ce dont on veut parler rejoint celui qui tourne.
+  if (on) {
+    return (
+      <Sheet
+        open
+        onClose={onClose}
+        title="Tu es déjà en direct"
+        footer={
+          <>
+            {about ? (
+              <button type="button" className="ev-cta" onClick={() => { void on.feed.change({ pin_href: about.path, pin_title: about.title.slice(0, 140) }); onClose(); }}>
+                <FxIcon name="pin" size={20} /> Épingler dans ton direct
+              </button>
+            ) : null}
+            <button type="button" className={about ? "ev-cta ev-cta--soft" : "ev-cta"} onClick={() => { onClose(); router.push(`/live/${on.live.id}`); }}>
+              <FxIcon name="expand" size={20} /> Revenir dans la salle
+            </button>
+          </>
+        }
+      >
+        <p className="lvs-note">« {on.live.title} » est à l&apos;antenne. Termine-le avant d&apos;en ouvrir un autre.</p>
+      </Sheet>
+    );
   }
 
   return (

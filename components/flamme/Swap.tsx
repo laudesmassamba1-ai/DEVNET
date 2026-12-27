@@ -9,7 +9,7 @@ const EASE = "cubic-bezier(.22, .8, .25, 1)";
 /** La place de chaque caractère d'un texte, depuis le bord de `host`. */
 function places(node: Text, host: HTMLElement) {
   const base = host.getBoundingClientRect().left;
-  const range = document.createRange();
+  const range = node.ownerDocument.createRange();
   return [...node.data].map((char, i) => {
     range.setStart(node, i);
     range.setEnd(node, i + 1);
@@ -50,8 +50,9 @@ export function Swap({ children, className = "" }: { children: string | number; 
     before.current = text;
     const el = ref.current;
     const inner = el?.firstElementChild as HTMLElement | null;
-    const node = inner?.firstChild;
-    if (!el || !inner || !(node instanceof Text) || old === text || stillness()) return;
+    const node = inner?.firstChild as Text | null | undefined;
+    // Pas de `instanceof` : une fenêtre détachée a ses propres classes.
+    if (!el || !inner || node?.nodeType !== 3 || old === text || stillness()) return;
 
     const stop = () => {
       for (const layer of el.querySelectorAll(".swap__fly")) layer.remove();

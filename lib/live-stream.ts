@@ -15,8 +15,13 @@
  * « montée » de sa part, « retour » de l'hôte. Tant qu'il n'est pas invité, un
  * spectateur n'envoie ni son ni image : l'hôte ne propose que de recevoir.
  *
+ * La même connexion porte un « fil » (`RTCDataChannel`) : le chat, les votes et
+ * les réactions y passent sans toucher au serveur (`lib/live-feed.ts`).
+ *
  * Limite assumée : la connexion montante de l'hôte porte tous les
- * spectateurs. Au-delà de `MAX_VIEWERS`, on suit le salon par son chat.
+ * spectateurs. Au-delà de `MAX_VIEWERS`, on garde le fil seul : le chat reste
+ * instantané, et l'image arrive dès qu'une place se libère. Chacun dit aussi la
+ * hauteur d'image qu'il affiche : personne ne reçoit plus que ce qu'il voit.
  */
 import { api } from "@/lib/api/client";
 import { isDemoMode } from "@/lib/backend";
@@ -25,12 +30,22 @@ import { setCeilings, tuned } from "@/lib/media-kit/quality";
 import type { LiveSignal } from "@/lib/types";
 
 export const MAX_VIEWERS = 12;
+/** Un fil sans image ne coûte presque rien à l'hôte. */
+const MAX_WIRES = 48;
 const HOST_POLL_MS = 1200;
+const HOST_HOT_MS = 500;
+/** Personne n'est arrivé depuis un moment : la boîte se relit moins souvent. */
+const HOST_REST_MS = 2400;
+const HOST_BUSY_MS = 20_000;
 const VIEWER_POLL_MS = 700;
 /** L'hôte ne diffuse pas encore : la demande l'attend, on repasse voir. */
 const VIEWER_WAIT_MS = 3000;
 /** Une fois connecté, le spectateur n'attend plus qu'un éventuel « fin ». */
 const VIEWER_IDLE_MS = 12_000;
+/** Avec le fil, l'hôte prévient directement : la boîte ne sert plus que de filet. */
+const VIEWER_WIRED_MS = 60_000;
+/** Au-delà, un message du fil est ignoré. */
+const WIRE_MAX = 6000;
 const GATHER_MS = 2500;
 /** Plus rien de neuf depuis ce délai : la liste des chemins est bonne. */
 const GATHER_QUIET_MS = 450;
@@ -49,6 +64,11 @@ async function send(
 ): Promise<string | null> {
   const { error } = await api.from("live_signals").insert({ payload: "", ...signal });
   return error?.message ?? null;
+}
+
+/** L'hôte, depuis un second appareil, prévient celui qui diffuse. */
+export async function pokeStudio(liveId: string, me: string): Promise<void> {
+  if (!isDemoMode()) await send({ live_id: liveId, from_id: me, to_id: me, session: "pilote-0", kind: "demande" });
 }
 
 /** Lit la boîte de `me` et la vide : un signal ne sert qu'une fois. */
@@ -121,7 +141,38 @@ function loop(run: () => Promise<number>): () => void {
 /** Ce qui arrive de l'invité, ou `null` quand il descend ou se perd. */
 type GuestSink = (userId: string, stream: MediaStream | null) => void;
 
-type Peer = { pc: RTCPeerConnection; session: string; audio: RTCRtpSender; video: RTCRtpSender };
+/** Un message du fil : un genre, et ce qu'il porte. */
+export type WireMessage = { t: string } & Record<string, unknown>;
+
+/** Ce que l'hôte apprend par le fil. Qui parle vient de la connexion, jamais du message. */
+export type HubNews = {
+  /** Quelqu'un frappe : sa liaison n'est pas encore ouverte. */
+  asked: () => void;
+  joined: (viewer: string) => void;
+  left: (viewer: string) => void;
+  heard: (viewer: string, message: WireMessage) => void;
+};
+
+function readWire(data: unknown, limit = WIRE_MAX): WireMessage | null {
+  if (typeof data !== "string" || data.length > limit) return null;
+  try {
+    const message = JSON.parse(data) as WireMessage;
+    return message && typeof message.t === "string" ? message : null;
+  } catch {
+    return null;
+  }
+}
+
+type Peer = {
+  pc: RTCPeerConnection;
+  session: string;
+  wire: RTCDataChannel;
+  /** Absents d'un fil sans image. */
+  audio: RTCRtpSender | null;
+  video: RTCRtpSender | null;
+  /** La hauteur que cette personne affiche ; 0 quand elle n'a que le son. */
+  need: number;
+};
 
 /** Côté hôte : ses pistes, et une connexion par spectateur. */
 export class LiveBroadcast {
@@ -139,11 +190,23 @@ export class LiveBroadcast {
     /** Qui a le droit de monter ; une offre d'un inconnu est ignorée. */
     private readonly invited: (userId: string) => boolean = () => false,
     private readonly onGuest: GuestSink = () => undefined,
+    private readonly news: HubNews | null = null,
   ) {
     void loadTurnServers();
+    let last = Date.now();
     this.stop = loop(async () => {
-      for (const signal of await takeInbox(liveId, me)) {
-        if (signal.kind === "demande") void this.offer(signal).catch(() => this.drop(signal.from_id));
+      const inbox = await takeInbox(liveId, me);
+      if (inbox.length > 0) last = Date.now();
+      for (const signal of inbox) {
+        // Mon second appareil vient d'écrire quelque chose : on relit la salle.
+        if (signal.from_id === me) {
+          this.news?.heard(me, { t: "lu" });
+          continue;
+        }
+        if (signal.kind === "demande") {
+          this.news?.asked();
+          void this.offer(signal).catch(() => this.drop(signal.from_id));
+        }
         if (signal.kind === "reponse") await this.accept(signal).catch(() => this.drop(signal.from_id));
         if (signal.kind === "montee") void this.receive(signal).catch(() => this.release(signal.from_id));
         if (signal.kind === "fin") {
@@ -151,8 +214,31 @@ export class LiveBroadcast {
           this.release(signal.from_id, signal.session);
         }
       }
-      return HOST_POLL_MS;
+      // Quelqu'un tient notre proposition en main : sa réponse arrive d'un instant à l'autre.
+      if ([...this.peers.values()].some(({ pc }) => pc.signalingState === "have-local-offer")) return HOST_HOT_MS;
+      return Date.now() - last < HOST_BUSY_MS ? HOST_POLL_MS : HOST_REST_MS;
     });
+  }
+
+  /** Parle à une personne, ou à toutes (`null`), sauf une. */
+  tell(viewer: string | null, message: WireMessage, except?: string): void {
+    const text = JSON.stringify(message);
+    for (const [id, { wire }] of this.peers) {
+      if ((viewer !== null && id !== viewer) || id === except || wire.readyState !== "open") continue;
+      try {
+        wire.send(text);
+      } catch {
+        /* le fil se ferme : la personne relira la salle */
+      }
+    }
+  }
+
+  linked(): string[] {
+    return [...this.peers].flatMap(([id, { wire }]) => (wire.readyState === "open" ? [id] : []));
+  }
+
+  private get watching(): number {
+    return [...this.peers.values()].filter((peer) => peer.video).length;
   }
 
   /** Remplace ce que tout le monde reçoit ; `null` coupe la piste. */
@@ -161,8 +247,8 @@ export class LiveBroadcast {
     this.video = video;
     await Promise.all(
       [...this.peers].map(async ([viewer, peer]) => {
-        await peer.audio.replaceTrack(this.returns.get(viewer) ?? audio).catch(() => undefined);
-        await peer.video.replaceTrack(video).catch(() => undefined);
+        await peer.audio?.replaceTrack(this.returns.get(viewer) ?? audio).catch(() => undefined);
+        await peer.video?.replaceTrack(video).catch(() => undefined);
       }),
     );
     this.share();
@@ -208,21 +294,42 @@ export class LiveBroadcast {
 
   /** La liaison montante se partage entre ceux qui regardent vraiment. */
   private share(): void {
-    for (const { pc } of this.peers.values()) void setCeilings(pc, { peers: this.peers.size, wide: true });
+    const peers = [...this.peers.values()].filter((peer) => peer.video && peer.need > 0).length;
+    for (const { pc, need } of this.peers.values()) void setCeilings(pc, { peers, wide: true, need });
+  }
+
+  private hear(viewer: string, data: unknown): void {
+    const message = readWire(data);
+    if (!message) return;
+    if (message.t !== "vue") return this.news?.heard(viewer, message);
+    const peer = this.peers.get(viewer);
+    const need = Number(message.h);
+    if (!peer || !Number.isFinite(need) || peer.need === need) return;
+    peer.need = Math.max(0, Math.min(2160, need));
+    this.share();
   }
 
   private async offer(signal: LiveSignal): Promise<void> {
     const viewer = signal.from_id;
     const reply = { live_id: this.liveId, from_id: this.me, to_id: viewer, session: signal.session };
     this.drop(viewer);
-    if (this.peers.size >= MAX_VIEWERS) {
+    if (this.peers.size >= MAX_WIRES) {
       await send({ ...reply, kind: "fin", payload: "complet" });
       return;
     }
     const pc = connection();
-    const audio = pc.addTransceiver("audio", { direction: "sendonly" }).sender;
-    const video = pc.addTransceiver("video", { direction: "sendonly" }).sender;
-    this.peers.set(viewer, { pc, session: signal.session, audio, video });
+    const seated = this.watching < MAX_VIEWERS;
+    const audio = seated ? pc.addTransceiver("audio", { direction: "sendonly" }).sender : null;
+    const video = seated ? pc.addTransceiver("video", { direction: "sendonly" }).sender : null;
+    const wire = pc.createDataChannel("fil");
+    this.peers.set(viewer, { pc, session: signal.session, wire, audio, video, need: 1080 });
+    const mine = () => this.peers.get(viewer)?.wire === wire;
+    wire.onopen = () => {
+      if (!mine()) return;
+      if (!seated) this.tell(viewer, { t: "complet" });
+      this.news?.joined(viewer);
+    };
+    wire.onmessage = (event) => mine() && this.hear(viewer, event.data);
     pc.addEventListener("connectionstatechange", () => {
       if (pc.connectionState === "failed" || pc.connectionState === "closed") this.drop(viewer, signal.session);
     });
@@ -230,8 +337,8 @@ export class LiveBroadcast {
     setTimeout(() => {
       if (pc.connectionState !== "connected") this.drop(viewer, signal.session);
     }, CONNECT_WAIT_MS + 5_000);
-    await audio.replaceTrack(this.returns.get(viewer) ?? this.audio);
-    await video.replaceTrack(this.video);
+    await audio?.replaceTrack(this.returns.get(viewer) ?? this.audio);
+    await video?.replaceTrack(this.video);
     await pc.setLocalDescription(await pc.createOffer());
     await send({ ...reply, kind: "offre", payload: await gathered(pc) });
   }
@@ -248,7 +355,12 @@ export class LiveBroadcast {
     if (!peer || (session && peer.session !== session)) return;
     this.peers.delete(viewer);
     peer.pc.close();
+    this.news?.left(viewer);
     this.share();
+    // La place libérée va à la première personne qui n'avait que le fil.
+    if (!peer.video) return;
+    const [next] = [...this.peers].find(([, other]) => !other.video && other.wire.readyState === "open") ?? [];
+    if (next) this.tell(next, { t: "place" });
   }
 
   close(): void {
@@ -277,6 +389,8 @@ export class LiveReceiver {
   private lost: ReturnType<typeof setTimeout> | null = null;
   private state: ReceiverState = "attente";
   private climb: Climb | null = null;
+  private wire: RTCDataChannel | null = null;
+  private need = 1080;
   private stop: () => void;
 
   constructor(
@@ -284,6 +398,8 @@ export class LiveReceiver {
     private readonly me: string,
     private readonly hostId: string,
     private readonly onState: (state: ReceiverState) => void,
+    /** `null` quand le fil tombe. */
+    private readonly onWire: (message: WireMessage | null) => void = () => undefined,
   ) {
     void loadTurnServers();
     this.stop = () => undefined;
@@ -296,9 +412,57 @@ export class LiveReceiver {
     this.onState(state);
   }
 
+  get wired(): boolean {
+    return this.wire?.readyState === "open";
+  }
+
+  /** Écrit à l'hôte. Rend `false` si le fil n'est pas là. */
+  tell(message: WireMessage): boolean {
+    if (!this.wired) return false;
+    try {
+      this.wire!.send(JSON.stringify(message));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** La hauteur d'image vraiment affichée : l'hôte n'envoie rien de plus. */
+  show(height: number): void {
+    if (height === this.need) return;
+    this.need = height;
+    this.tell({ t: "vue", h: height });
+  }
+
+  private unwire(): void {
+    if (!this.wire) return;
+    this.wire.onmessage = this.wire.onclose = this.wire.onopen = null;
+    this.wire = null;
+    this.onWire(null);
+  }
+
+  private listenTo(wire: RTCDataChannel): void {
+    this.wire = wire;
+    const open = () => {
+      if (this.wire !== wire) return;
+      this.tell({ t: "vue", h: this.need });
+    };
+    wire.onopen = open;
+    if (wire.readyState === "open") open();
+    wire.onclose = () => this.wire === wire && this.unwire();
+    wire.onmessage = (event) => {
+      if (this.wire !== wire) return;
+      const message = readWire(event.data, 200_000);
+      if (message?.t === "complet") this.set("complet");
+      else if (message?.t === "place") void this.ask(true);
+      else if (message) this.onWire(message);
+    };
+  }
+
   /** Demande le flux, ou le redemande. */
   async ask(quietly = false): Promise<void> {
     if (this.lost) clearTimeout(this.lost);
+    this.unwire();
     this.pc?.close();
     this.pc = null;
     this.session = crypto.randomUUID();
@@ -333,9 +497,10 @@ export class LiveReceiver {
       // son micro, sans que personne n'ait à réessayer.
       if (this.state === "attente" && !this.pc && waited > OFFER_WAIT_MS) this.set("muet");
       if (this.state === "attente" && this.pc && waited > CONNECT_WAIT_MS) this.retry();
-      if ((this.state === "complet" || this.state === "perdu") && waited > QUIET_RETRY_MS) void this.ask(true);
+      if ((this.state === "complet" || this.state === "perdu") && !this.wired && waited > QUIET_RETRY_MS) void this.ask(true);
       this.climb?.check();
       if (this.state === "attente" || this.climb?.waiting) return VIEWER_POLL_MS;
+      if (this.wired) return VIEWER_WIRED_MS;
       return this.state === "direct" ? VIEWER_IDLE_MS : VIEWER_WAIT_MS;
     });
   }
@@ -367,6 +532,9 @@ export class LiveReceiver {
   private async answer(signal: LiveSignal): Promise<void> {
     const pc = connection();
     this.pc = pc;
+    // Une offre sans image : la salle est pleine, il ne vient que le fil.
+    const seated = /^m=audio/m.test((JSON.parse(signal.payload) as RTCSessionDescriptionInit).sdp ?? "");
+    pc.addEventListener("datachannel", ({ channel }) => this.pc === pc && this.listenTo(channel));
     pc.addEventListener("track", ({ track }) => {
       for (const old of this.stream.getTracks()) if (old.kind === track.kind) this.stream.removeTrack(old);
       this.stream.addTrack(track);
@@ -375,7 +543,7 @@ export class LiveReceiver {
       if (this.pc !== pc) return;
       if (pc.connectionState === "connected") {
         this.tries = 0;
-        this.set("direct");
+        this.set(seated ? "direct" : "complet");
       }
       if (this.lost) clearTimeout(this.lost);
       if (pc.connectionState === "failed") this.retry();
@@ -403,10 +571,12 @@ export class LiveReceiver {
     this.leave();
     this.stop();
     if (this.lost) clearTimeout(this.lost);
+    const joined = this.state === "direct" || this.wired;
+    this.unwire();
     this.pc?.close();
     this.pc = null;
     if (!notify) return;
-    if (this.state === "direct") {
+    if (joined) {
       void send({ live_id: this.liveId, from_id: this.me, to_id: this.hostId, session: this.session, kind: "fin" });
       return;
     }

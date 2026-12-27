@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { FxIcon } from "@/components/flamme/FxIcon";
-import { Sheet } from "@/components/Sheet";
 import { api } from "@/lib/api/client";
 import { fetchObject, objectOf } from "@/lib/objects";
 import { fetchProjects } from "@/lib/repo";
@@ -27,14 +26,11 @@ async function atHand(me: string): Promise<Choice[]> {
   ];
 }
 
-/** Épingler ce dont on parle, ou poser une question à la salle. */
-export function PinSheet({ me, prompt, href, onAsk, onPin, onClose }: {
+/** Épingler ce dont on parle : à portée de main, ou par son adresse. */
+export function PinForm({ me, href, onPin }: {
   me: string;
-  prompt: string;
   href: string;
-  onAsk: (prompt: string) => void;
   onPin: (choice: { path: string; title: string } | null) => void;
-  onClose: () => void;
 }) {
   const [choices, setChoices] = useState<Choice[] | null>(null);
   const [problem, setProblem] = useState("");
@@ -54,48 +50,32 @@ export function PinSheet({ me, prompt, href, onAsk, onPin, onClose }: {
   }
 
   return (
-    <Sheet open onClose={onClose} title="Épingler dans le direct">
-      <div className="lpn">
+    <div className="lpn">
+      <div>
+        <ul>
+          {(choices ?? []).map((choice) => (
+            <li key={choice.path}>
+              <button type="button" aria-pressed={choice.path === href} onClick={() => onPin(choice.path === href ? null : choice)}>
+                <FxIcon name={choice.path === href ? "check" : "pin"} size={19} />
+                <span><b>{choice.title}</b><small>{choice.from}</small></span>
+              </button>
+            </li>
+          ))}
+        </ul>
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            onAsk(String(new FormData(event.currentTarget).get("q") ?? "").trim().slice(0, 160));
+            void paste(String(new FormData(event.currentTarget).get("lien") ?? ""));
           }}
         >
-          <label htmlFor="lpn-q">Une question à la salle</label>
           <span className="lpn-row">
-            <input id="lpn-q" name="q" className="skc-field" defaultValue={prompt} maxLength={160} placeholder="Vous utilisez quoi pour vos tests ?" />
-            <button type="submit">{prompt ? "Changer" : "Poser"}</button>
+            <input name="lien" className="skc-field" aria-label="Adresse à épingler" placeholder={choices?.length ? "Ou colle une adresse de DevNet" : "Colle une adresse de DevNet"} />
+            <button type="submit">Épingler</button>
           </span>
-          {prompt ? <button type="button" className="lpn-off" onClick={() => onAsk("")}>Retirer la question</button> : null}
         </form>
-        <div>
-          <p className="lpn-t">Ce dont tu parles</p>
-          <ul>
-            {(choices ?? []).map((choice) => (
-              <li key={choice.path}>
-                <button type="button" aria-pressed={choice.path === href} onClick={() => onPin(choice.path === href ? null : choice)}>
-                  <FxIcon name={choice.path === href ? "check" : "pin"} size={19} />
-                  <span><b>{choice.title}</b><small>{choice.from}</small></span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void paste(String(new FormData(event.currentTarget).get("lien") ?? ""));
-            }}
-          >
-            <span className="lpn-row">
-              <input name="lien" className="skc-field" aria-label="Adresse à épingler" placeholder={choices?.length ? "Ou colle une adresse de DevNet" : "Colle une adresse de DevNet"} />
-              <button type="submit">Épingler</button>
-            </span>
-          </form>
-          {problem ? <p role="alert" className="ev-err">{problem}</p> : null}
-          {href ? <button type="button" className="lpn-off" onClick={() => onPin(null)}>Retirer l&apos;épingle</button> : null}
-        </div>
+        {problem ? <p role="alert" className="ev-err">{problem}</p> : null}
+        {href ? <button type="button" className="lpn-off" onClick={() => onPin(null)}>Retirer l&apos;épingle</button> : null}
       </div>
-    </Sheet>
+    </div>
   );
 }

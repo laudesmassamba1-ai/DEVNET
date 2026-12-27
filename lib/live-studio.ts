@@ -5,7 +5,7 @@
  * fichier), compose l'image et l'envoie. Un écran déjà ouvert reste prêt quand
  * on passe à la caméra : y revenir ne redemande rien.
  */
-import { LiveBroadcast } from "@/lib/live-stream";
+import { LiveBroadcast, type HubNews } from "@/lib/live-stream";
 import { dropGuest } from "@/lib/live-guests";
 import { updateLive } from "@/lib/lives";
 import { cardColors, solid } from "@/lib/media-kit/card";
@@ -101,6 +101,8 @@ export class LiveStudio {
     private readonly liveId: string,
     private readonly me: string,
     private readonly card: { title: string; name: string; host: UserLite | null },
+    /** Le fil de la salle : ce qu'on y entend, et quand il s'ouvre. */
+    private readonly wire: { news: HubNews; ready: (hub: LiveBroadcast) => void } | null = null,
   ) {}
 
   subscribe = (read: () => void): (() => void) => {
@@ -158,7 +160,9 @@ export class LiveStudio {
         else this.streams.delete(id);
         this.seat();
       },
+      this.wire?.news ?? null,
     );
+    this.wire?.ready(this.broadcast);
     this.set({ onAir: true, busy: false, mic });
     this.stage().setMic(mic);
     if (scene !== "voix") await this.go(scene);

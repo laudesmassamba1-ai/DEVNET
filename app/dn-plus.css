@@ -173,9 +173,12 @@ body:has(.lv) { --z-sheet: var(--z-modal-stacked); }
 .lv-top > *, .lv-bar > * { pointer-events: auto; }
 .lv-top { align-self: start; margin-top: var(--sa-t); background: linear-gradient(rgb(0 0 0 / .62), transparent); }
 .lv-bar { align-self: end; background: linear-gradient(transparent, rgb(0 0 0 / .62)); }
-.lv[data-asleep="true"] .lv-top { opacity: 0; translate: 0 -10px; }
-.lv[data-asleep="true"] .lv-bar { opacity: 0; translate: 0 10px; }
-.lv[data-asleep="true"] :is(.lv-top, .lv-bar) > * { pointer-events: none; }
+/* Les commandes s'effacent, sauf pendant qu'un menu est ouvert ou qu'on y navigue au clavier. */
+.lv[data-asleep="true"]:not(:has(:is(.lv-top, .lv-bar) :is([aria-expanded="true"], :focus-visible))) {
+  & .lv-top { opacity: 0; translate: 0 -10px; }
+  & .lv-bar { opacity: 0; translate: 0 10px; }
+  & :is(.lv-top, .lv-bar) > * { pointer-events: none; }
+}
 .lv-gap { flex: 1; pointer-events: none !important; }
 .lv-ib { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 15px; transition: background .2s ease; }
 .lv-ib:hover { background: rgb(255 255 255 / .16); }
@@ -219,7 +222,7 @@ body:has(.lv) { --z-sheet: var(--z-modal-stacked); }
 .lv-form:focus-within { box-shadow: 0 0 0 2px #FF7A45; }
 .lv-form input { flex: 1; min-width: 0; height: 42px; font-size: 16px; background: none; color: inherit; outline: none; }
 .lv-form input::placeholder { color: #B9B2AA; }
-.lv-form button { display: grid; flex: none; place-items: center; width: 42px; height: 42px; border-radius: 15px; transition: background .2s ease; }
+.lv-form button { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 15px; transition: background .2s ease; }
 .lv-form button:hover { background: #3A3632; }
 .lv-form button[type="submit"] { background: #FF7A45; color: #241007; }
 .lv [data-kind="flamme"] { color: #FF8A4C; } .lv [data-kind="coeur"] { color: #FF6B7D; } .lv [data-kind="eclair"] { color: #FBBF24; }
@@ -303,21 +306,13 @@ body:has(.lv) { --z-sheet: var(--z-modal-stacked); }
   .lv-scenes button { width: 100%; }
   .lv-tune { flex-wrap: wrap; }
   .lv[data-chat="false"][data-host="false"] { grid-template-columns: minmax(0, 1fr) 0; }
-  .lv[data-chat="false"][data-host="false"] .lv-side { display: none; }
-  .lv-fly { right: 410px; bottom: 120px; }
 }
-.lv:fullscreen .lv-info { display: none; }
 /* En miniature, il ne reste que l'image (`android/`). */
 html[data-pip] .lv > :not(.lv-stage) { display: none; }
 html[data-pip] .lv[data-shape] .lv-stage { position: absolute; inset: 0; margin: 0; max-height: none; aspect-ratio: auto; }
 html[data-pip] .call-stage :is(.call-stage__head, .call-controls, .call-tile__shade) { display: none; }
 
-.lv-fly { position: absolute; right: 34px; bottom: 130px; z-index: 4; pointer-events: none; }
-.lv-fly span { position: absolute; right: 0; bottom: 0; animation: lv-fly 2.6s cubic-bezier(.25, .5, .45, 1) both; }
-.lv-fly svg { display: block; animation: lv-sway 2.6s cubic-bezier(.4, 0, .6, 1) both; }
-@keyframes lv-fly { 0% { opacity: 0; transform: none; } 12%, 62% { opacity: 1; } 100% { opacity: 0; transform: translateY(-48vh); } }
-@keyframes lv-sway { 0%, 100% { transform: none; } 30% { transform: translateX(calc(var(--dx) * -1)); } 70% { transform: translateX(var(--dx)); } }
-.lv--msg { display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; }
+.lv--msg { display: grid; grid-template: none; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; }
 .lv--msg h1 { font-size: 28px; font-weight: 800; line-height: 1.1; }
 .lv--msg p { color: #B9B2AA; font-size: 16px; }
 .lv-end { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 20px; background: rgb(0 0 0 / .72); animation: ev-in .2s ease-out; }

@@ -13,21 +13,22 @@ const SIZES = [
 ];
 
 /** La régie sous le chat de l'hôte : les scènes, puis les commandes. */
-export function LiveDesk({ studio, state, guests, asked, onCrowd, onPin, onStop }: {
-  studio: LiveStudio;
+export function LiveDesk({ studio, state, guests, asked, onCrowd, onPlay, onStop }: {
+  /** Absente quand un autre appareil diffuse : il ne reste que la salle à mener. */
+  studio: LiveStudio | null;
   state: StudioState;
   /** À l'antenne, et qui attend une réponse. */
   guests: number;
   asked: number;
   onCrowd: () => void;
-  onPin: () => void;
+  onPlay: () => void;
   onStop: () => void;
 }) {
   const { onAir, scene, inset, busy } = state;
   const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
   return (
     <div className="lv-studio">
-      <div className="lv-scenes" role="group" aria-label="Scènes" data-overflow-ok>
+      {studio ? <div className="lv-scenes" role="group" aria-label="Scènes" data-overflow-ok>
         {LIVE_SCENES.map((item) => (
           <button
             key={item.scene}
@@ -42,8 +43,8 @@ export function LiveDesk({ studio, state, guests, asked, onCrowd, onPin, onStop 
             {item.label}
           </button>
         ))}
-      </div>
-      {scene === "duo" || state.source ? (
+      </div> : null}
+      {studio && (scene === "duo" || state.source) ? (
         <div className="lv-tune">
           {scene === "duo" && state.camera ? (
             <>
@@ -65,28 +66,32 @@ export function LiveDesk({ studio, state, guests, asked, onCrowd, onPin, onStop 
         </div>
       ) : null}
       <div className="lv-desk" role="toolbar" aria-label="Commandes du direct">
-        <button type="button" aria-pressed={!state.muted} disabled={!onAir} data-haptic="medium" onClick={() => studio.toggleMic()}>
-          <FxIcon name={state.muted ? "micoff" : "mic"} size={21} />
-          {state.muted ? "Coupé" : "Micro"}
-        </button>
-        <button type="button" aria-pressed={state.camera} disabled={!onAir || busy} data-haptic="medium" onClick={() => studio.toggleCamera()}>
-          <FxIcon name="video" size={21} />
-          Caméra
-        </button>
-        {touch && state.camera ? (
+        {studio ? (
+          <>
+            <button type="button" aria-pressed={!state.muted} disabled={!onAir} data-haptic="medium" onClick={() => studio.toggleMic()}>
+              <FxIcon name={state.muted ? "micoff" : "mic"} size={21} />
+              {state.muted ? "Coupé" : "Micro"}
+            </button>
+            <button type="button" aria-pressed={state.camera} disabled={!onAir || busy} data-haptic="medium" onClick={() => studio.toggleCamera()}>
+              <FxIcon name="video" size={21} />
+              Caméra
+            </button>
+          </>
+        ) : null}
+        {studio && touch && state.camera ? (
           <button type="button" disabled={busy} data-haptic="medium" onClick={() => void studio.flip()}>
             <FxIcon name="repost" size={21} />
             Retourner
           </button>
         ) : null}
-        <button type="button" aria-pressed={guests > 0} disabled={!onAir} onClick={onCrowd}>
+        <button type="button" aria-pressed={guests > 0} disabled={studio !== null && !onAir} onClick={onCrowd}>
           <FxIcon name="users" size={21} />
-          Invités
+          Salle
           {asked > 0 ? <i className="lv-count">{asked}</i> : null}
         </button>
-        <button type="button" onClick={onPin}>
-          <FxIcon name="pin" size={21} />
-          Épingler
+        <button type="button" className="lv-play" onClick={onPlay}>
+          <FxIcon name="poll" size={21} />
+          Interagir
         </button>
         <button type="button" className="lv-stop" data-haptic="heavy" onClick={onStop}>
           <FxIcon name="x" size={21} />

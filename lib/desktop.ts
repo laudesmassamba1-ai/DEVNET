@@ -106,6 +106,12 @@ export async function setWindowFullscreen(fullscreen: boolean): Promise<boolean>
   return result.ok;
 }
 
+/** Réduit la fenêtre en petite régie devant toutes les autres, ou lui rend sa taille. */
+export async function setWindowCompact(compact: boolean): Promise<boolean> {
+  const result = await invoke<null>("set_window_compact", { compact });
+  return result.ok;
+}
+
 /**
  * Le moteur web de Linux ne sait pas encore passer d'appels (pas de
  * `RTCPeerConnection`). L'appel ou le direct s'ouvre alors dans le navigateur.

@@ -96,8 +96,14 @@ export function senderOf(pc: RTCPeerConnection, kind: "audio" | "video"): RTCRtp
   return pc.getTransceivers().find((line) => line.currentDirection !== "stopped" && line.receiver.track.kind === kind)?.sender;
 }
 
-/** Fixe les plafonds de chaque piste envoyée. À rappeler quand la piste ou le public change. */
-export async function setCeilings(pc: RTCPeerConnection, { peers = 1, wide = false }: { peers?: number; wide?: boolean } = {}): Promise<void> {
+/**
+ * Fixe les plafonds de chaque piste envoyée. À rappeler quand la piste ou le public change.
+ * `need` : la hauteur que l'autre affiche. À 0, l'image ne part plus du tout.
+ */
+export async function setCeilings(
+  pc: RTCPeerConnection,
+  { peers = 1, wide = false, need = 2160 }: { peers?: number; wide?: boolean; need?: number } = {},
+): Promise<void> {
   for (const sender of pc.getSenders()) {
     const track = sender.track;
     if (!track) continue;
@@ -108,8 +114,14 @@ export async function setCeilings(pc: RTCPeerConnection, { peers = 1, wide = fal
       if (track.kind === "video") {
         const { width = 1280, height = 720 } = track.getSettings();
         const detail = track.contentHint === "detail" || track.contentHint === "text";
-        encoding.maxBitrate = videoBitrate(Math.min(width, height), detail, peers);
-        encoding.maxFramerate = 30;
+        const side = Math.min(width, height);
+        const scale = need > 0 ? Math.max(1, side / need) : 1;
+        encoding.active = need > 0;
+        encoding.scaleResolutionDownBy = scale;
+        const light = side / scale;
+        // Sous 400 lignes, une petite image se contente de peu.
+        encoding.maxBitrate = light < 400 ? Math.min(detail ? 480_000 : 380_000, videoBitrate(light, detail, peers)) : videoBitrate(light, detail, peers);
+        encoding.maxFramerate = light < 400 ? 20 : 30;
         // Un écran illisible ne sert à rien : là, c'est la fluidité qui cède.
         parameters.degradationPreference = detail ? "maintain-resolution" : "balanced";
       } else {

@@ -3,68 +3,58 @@
 /**
  * La salle d'un direct, plein écran.
  *
- * L'hôte tient la régie (`lib/live-studio.ts`) ; les autres regardent,
- * écrivent et réagissent. Tout ce qui s'affiche est lu : les personnes
- * présentes, les messages, les réactions, l'état de la connexion, et l'onde de
- * la voix. Quand le flux n'arrive pas, la salle le dit au lieu de faire
- * semblant.
+ * L'hôte tient la régie (`lib/live-host.ts`) ; les autres regardent, écrivent,
+ * réagissent et participent. Tout ce qui s'affiche vient de la salle
+ * (`lib/live-feed.ts`) : les personnes présentes, les messages, les manches,
+ * l'état de la connexion, et l'onde de la voix. Quand le flux n'arrive pas, la
+ * salle le dit au lieu de faire semblant.
  *
- * L'écoute vit dans `lib/live-listen.ts` : sortir de la salle la réduit, elle
- * ne la coupe pas.
+ * Ni l'écoute ni la diffusion ne vivent ici : sortir de la salle réduit l'une
+ * dans son lecteur, l'autre dans la régie flottante.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Avatar } from "@/components/Avatar";
 import { PresentSheet } from "@/components/PresentSheet";
 import { ShareSheet } from "@/components/ShareSheet";
+import { Sheet } from "@/components/Sheet";
 import { useToast } from "@/components/Toast";
 import { FxFollow } from "@/components/flamme/FxFollow";
-import { FxIcon, type FxIconName } from "@/components/flamme/FxIcon";
-import { LiveChat, LiveComposer } from "@/components/live/LiveChat";
-import { InsetHandle, LiveDesk } from "@/components/live/LiveDesk";
+import { FxIcon } from "@/components/flamme/FxIcon";
+import { Swap } from "@/components/flamme/Swap";
+import { LiveBoard } from "@/components/live/LiveBoard";
 import { LiveCrowd } from "@/components/live/LiveCrowd";
-import { LiveEnd, type LiveTotals } from "@/components/live/LiveEnd";
-import { PinSheet } from "@/components/live/LivePin";
-import { ObjectCard } from "@/components/ObjectCard";
+import { InsetHandle, LiveDesk } from "@/components/live/LiveDesk";
+import { LiveEnd } from "@/components/live/LiveEnd";
+import { LiveSparks, REACTIONS } from "@/components/live/LiveSparks";
+import { LiveTalk } from "@/components/live/LiveTalk";
+import { RoundMaker } from "@/components/live/RoundMaker";
 import { StageBar } from "@/components/live/StageBar";
 import { StageDoor } from "@/components/live/StageDoor";
+import { Uptime } from "@/components/live/Uptime";
+import { useFull } from "@/components/live/useFull";
+import { usePictureHeight } from "@/components/live/usePictureHeight";
 import { useStage } from "@/components/live/useStage";
+import { ViewerBar } from "@/components/live/ViewerBar";
 import { VoiceLine } from "@/components/live/VoiceLine";
+import { ObjectCard } from "@/components/ObjectCard";
 import { isDemoMode } from "@/lib/backend";
-import { haptic } from "@/lib/haptics";
-import { askAgain, hangUp, listen, mute, noteLive, playSound, setVolume, useListening } from "@/lib/live-listen";
-import { watchEcho } from "@/lib/live-echo";
-import { openMeter } from "@/lib/live-meter";
-import { objectOf } from "@/lib/objects";
-import { firstScene, LiveStudio, needsScreen, type LiveScene, type StudioState } from "@/lib/live-studio";
-import {
-  countViewers,
-  endLive,
-  fetchLive,
-  fetchLiveMessages,
-  fetchLiveReactions,
-  HOST_LOST_MS,
-  pushLiveReaction,
-  sendLiveMessage,
-  totalsByKind,
-  updateLive,
-  type LiveChatLine,
-} from "@/lib/lives";
-import { MAX_VIEWERS, type ReceiverState } from "@/lib/live-stream";
 import { callsWork, openExternal } from "@/lib/desktop";
+import { haptic } from "@/lib/haptics";
+import { holdFeed, useRoom, type LiveFeed } from "@/lib/live-feed";
+import { dropAir, finishLive, host as goOnAir, lastEnd, mayBroadcast, takeOver } from "@/lib/live-host";
+import { askAgain, hangUp, listen, mute, playSound } from "@/lib/live-listen";
+import { useHosting, useListening } from "@/lib/live-on";
+import { canPop, popRemote } from "@/lib/live-remote";
+import { MAX_VIEWERS, type ReceiverState } from "@/lib/live-stream";
+import { needsScreen, type StudioState } from "@/lib/live-studio";
 import { goDark, hold, keepAwake } from "@/lib/native";
-import { play } from "@/lib/sounds";
+import { objectOf } from "@/lib/objects";
 import { useFocusOnMount } from "@/lib/ui/focus-on-mount";
 import { toneFor } from "@/lib/ui/tone";
-import type { LiveReactionKind, LiveWithHost, User, UserLite } from "@/lib/types";
+import type { LiveChatLine } from "@/lib/lives";
+import type { LivePerson, User } from "@/lib/types";
 
-const CHAT_MS = 2500;
-const ROOM_MS = 7000;
-const REACTIONS: { kind: LiveReactionKind; icon: FxIconName; label: string }[] = [
-  { kind: "flamme", icon: "flame", label: "Envoyer une flamme" },
-  { kind: "coeur", icon: "heart", label: "Envoyer un cœur" },
-  { kind: "eclair", icon: "zap", label: "Envoyer un éclair" },
-];
 /** Ce que la salle dit quand le flux n'est pas là. Elle continue d'essayer. */
 function waiting(state: Exclude<ReceiverState, "direct">, host: string): string {
   if (state === "attente") return "Connexion au direct…";
@@ -75,81 +65,96 @@ function waiting(state: Exclude<ReceiverState, "direct">, host: string): string 
     : `${host} n'a pas encore ouvert son micro. Le son arrivera tout seul.`;
 }
 
-type Flyer = { id: number; kind: LiveReactionKind; dx: number };
-
-/** Depuis combien de temps le direct tourne, à la seconde. */
-function Uptime({ from }: { from: string }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  const seconds = Math.max(0, Math.floor((now - Date.parse(from)) / 1000));
-  const two = (value: number) => String(value).padStart(2, "0");
-  const hours = Math.floor(seconds / 3600);
-  return <span className="lv-n">{hours ? `${hours}:` : ""}{two(Math.floor(seconds / 60) % 60)}:{two(seconds % 60)}</span>;
-}
-
 const OFF: StudioState = {
   onAir: false, muted: false, scene: "voix", camera: false, source: null, facing: "user",
   inset: { x: 1, y: 1, size: 0.26, round: false }, preview: null, mic: null, notice: "", picking: null, busy: false, heard: [], blocked: false,
 };
 const nothing = () => () => undefined;
 const off = () => OFF;
+const NO_LINES: LiveChatLine[] = [];
 
 /** L'image d'un téléphone tenu droit remplit l'écran ; une image large garde son cadre. */
 type Shape = "voix" | "haut" | "large";
-type Fullscreen = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
-type IosVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void; webkitSetPresentationMode?: (mode: string) => void };
+type IosVideo = HTMLVideoElement & { webkitSetPresentationMode?: (mode: string) => void };
 const ASLEEP_MS = 3200;
+const HIDDEN_CHAT = "devnet:direct-messages";
+
+/** Le choix de cacher les messages vaut pour tous les directs. */
+function useChatChoice(): [boolean, () => void] {
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(HIDDEN_CHAT) !== "caches";
+    } catch {
+      return true;
+    }
+  });
+  const toggle = () => {
+    setOpen(!open);
+    try {
+      localStorage.setItem(HIDDEN_CHAT, open ? "caches" : "ouverts");
+    } catch {
+      /* le choix vaut pour cette salle */
+    }
+  };
+  return [open, toggle];
+}
 
 export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | null; onClose: () => void }) {
   const toast = useToast();
-  const [live, setLive] = useState<LiveWithHost | null | undefined>(undefined);
-  const [lines, setLines] = useState<LiveChatLine[]>([]);
-  const [viewers, setViewers] = useState<number | null>(null);
-  const [flyers, setFlyers] = useState<Flyer[]>([]);
-  const [voice, setVoice] = useState<AnalyserNode | null>(null);
-  const [studio, setStudio] = useState<LiveStudio | null>(null);
+  const [feed, setFeed] = useState<LiveFeed | null>(null);
   const [tall, setTall] = useState(false);
-  const [chatOpen, setChatOpen] = useState(true);
+  const [chatOpen, toggleChat] = useChatChoice();
   const [awake, setAwake] = useState(true);
-  const [full, setFull] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const [sheet, setSheet] = useState<"salle" | "epingle" | "monter" | null>(null);
-  const [totals, setTotals] = useState<Record<LiveReactionKind, number> | null>(null);
-  const [echo, setEcho] = useState(false);
-  const [ended, setEnded] = useState<LiveTotals | null>(null);
+  const [sheet, setSheet] = useState<"salle" | "participer" | "monter" | null>(null);
+  const [tab, setTab] = useState("chat");
   /** L'invitation mise de côté : la salle garde un bouton pour y revenir. */
   const [later, setLater] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [taking, setTaking] = useState(false);
+  /** Depuis quand les messages sont cachés, pour compter ceux qu'on n'a pas lus. */
+  const [hiddenAt, setHiddenAt] = useState(() => Date.now());
 
   const video = useRef<HTMLVideoElement>(null);
-  const root = useRef<HTMLDivElement>(null);
-  const burst = useRef<Partial<Record<LiveReactionKind, number>>>({});
-  const seenReactions = useRef<Record<LiveReactionKind, number> | null>(null);
-  const flyerId = useRef(0);
-  const peak = useRef(0);
-  const met = useRef(new Map<string, UserLite>());
   const cancelRef = useRef<HTMLButtonElement | null>(null);
 
+  const meId = me?.id ?? null;
+  const person = useMemo<LivePerson | null>(
+    () => (me ? { id: me.id, prenom: me.prenom, pseudo: me.pseudo, avatar_color: me.avatar_color, avatar_url: me.avatar_url } : null),
+    [me],
+  );
+  useEffect(() => {
+    const { feed: mine, release } = holdFeed(liveId, person);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- la salle s'ouvre avec la page et se ferme avec elle
+    setFeed(mine);
+    return release;
+  }, [liveId, person]);
+
+  const live = useRoom(feed, (room) => room.live, undefined);
+  const viewers = useRoom(feed, (room) => room.viewers, null);
+  const totals = useRoom(feed, (room) => room.totals, null);
+  const lost = useRoom(feed, (room) => room.lost, false);
+  const lines = useRoom(feed, (room) => room.lines, NO_LINES);
+
+  const hosting = useHosting();
+  const here = hosting?.live.id === liveId ? hosting : null;
+  const studio = here?.studio ?? null;
   const desk = useSyncExternalStore(studio?.subscribe ?? nothing, studio?.read ?? off, off);
   const heard = useListening();
   const mine = heard?.live.id === liveId ? heard : null;
   const receiver: ReceiverState = mine?.state ?? "attente";
   const silent = Boolean(mine?.blocked);
-  const incoming = mine?.stream ?? null;
 
-  const meId = me?.id ?? null;
   const hostId = live?.host_id ?? null;
   const isHost = Boolean(meId && hostId === meId);
+  /** Mon direct, diffusé par un autre de mes appareils. */
+  const pilot = isHost && !here;
   const over = live?.state === "termine";
-  const lost = Boolean(live && !isHost && Date.now() - Date.parse(live.host_seen_at) > HOST_LOST_MS);
   const running = Boolean(live) && !over;
   const stage = live?.stage ?? "voix";
   useFocusOnMount(cancelRef, leaving);
 
-  const scene = useStage({ liveId, me: meId, isHost, running: running && !lost, studio, stage: mine?.stage ?? null });
+  const scene = useStage(feed, meId);
   const guests = scene.guests.filter((guest) => guest.state === "scene");
   const invited = scene.mine?.state === "invite";
   const asked = scene.guests.filter((guest) => guest.state === "demande").length;
@@ -157,72 +162,20 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
     // eslint-disable-next-line react-hooks/set-state-in-effect -- une nouvelle invitation se montre toujours
     if (!invited) setLater(false);
   }, [invited]);
-  useEffect(() => {
-    for (const guest of scene.guests) if (guest.state === "scene" && guest.user) met.current.set(guest.user_id, guest.user);
-  }, [scene.guests]);
 
-  /* ── Ce que la salle relit ── */
-  const readRoom = useCallback(async () => {
-    const [room, reactions] = await Promise.all([fetchLive(liveId), fetchLiveReactions(liveId)]);
-    if (room) noteLive(room);
-    setLive((prev) => room ?? (prev === undefined ? null : prev));
-    if (room) {
-      const count = await countViewers(liveId, room.host_id);
-      if (count !== null) setViewers(count);
-      if (room.host_id === meId && room.state === "en_direct" && count !== null && count > Math.max(peak.current, room.peak ?? 0)) {
-        peak.current = count;
-        void updateLive(liveId, { peak: count });
-      }
-    }
-    if (!reactions) return;
-    setTotals(totalsByKind(reactions));
-    // Les gestes des autres montent à l'écran : on lit la différence.
-    const totals = totalsByKind(reactions.filter((row) => row.user_id !== meId));
-    const before = seenReactions.current;
-    seenReactions.current = totals;
-    if (!before) return;
-    for (const { kind } of REACTIONS) {
-      const fresh = Math.min(8, totals[kind] - before[kind]);
-      for (let i = 0; i < fresh; i++) setTimeout(() => launch(kind), i * 260);
-    }
-  }, [liveId, meId]);
-
-  const readChat = useCallback(async () => {
-    const rows = await fetchLiveMessages(liveId);
-    // Un direct terminé ne rend plus son chat : on garde ce qu'on a lu.
-    if (rows && rows.length > 0) setLines((prev) => (prev.at(-1)?.id === rows.at(-1)?.id && prev.length === rows.length ? prev : rows));
-  }, [liveId]);
-
+  /* ── Diffuser, piloter, ou écouter ── */
+  const leads = running && isHost && person !== null;
   useEffect(() => {
-    if (over) return;
-    void readRoom();
-    void readChat();
-    const every = (run: () => Promise<void>, ms: number) =>
-      setInterval(() => {
-        if (document.visibilityState === "visible") void run();
-      }, ms);
-    const timers = [every(readChat, CHAT_MS), every(readRoom, ROOM_MS)];
-    return () => timers.forEach(clearInterval);
-  }, [readRoom, readChat, over]);
-
-  /* ── Présence de l'hôte (celle des autres suit leur écoute) ── */
+    const room = feed?.read().live;
+    if (!leads || !feed || !room || !person) return;
+    if (mayBroadcast(feed)) goOnAir(room, person);
+    else feed.lead("pilote");
+  }, [leads, feed, person]);
+  const hears = running && !lost && person !== null && hostId !== null && !isHost;
   useEffect(() => {
-    if (!running || !isHost) return;
-    const beat = () => void updateLive(liveId, {});
-    beat();
-    const timer = setInterval(beat, 20_000);
-    return () => clearInterval(timer);
-  }, [running, isHost, liveId]);
-
-  /* ── Écoute ── */
-  const room = useRef<LiveWithHost | null>(null);
-  useEffect(() => {
-    room.current = live ?? null;
-  }, [live]);
-  const hears = running && !lost && Boolean(meId) && Boolean(hostId) && !isHost;
-  useEffect(() => {
-    if (hears && meId && room.current) listen(room.current, meId);
-  }, [hears, meId, liveId]);
+    const room = feed?.read().live;
+    if (hears && room && person) listen(room, person);
+  }, [hears, feed, person]);
 
   /* En sortant, l'écoute se réduit ; sans son, il n'y a rien à garder. */
   const keeps = useRef(false);
@@ -236,38 +189,10 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
     [],
   );
 
-  /* ── Diffusion ── */
-  const title = live?.title ?? "";
-  const hostName = live?.host?.prenom ?? "";
-  const opening = useRef<LiveScene | null>(null);
-  useEffect(() => {
-    if (!isHost || !running || !meId) return;
-    hangUp();
-    const next = new LiveStudio(liveId, meId, { title, name: hostName, host: room.current?.host ?? null });
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- la régie tient le micro et la caméra, elle vit avec la salle
-    setStudio(next);
-    opening.current ??= firstScene(room.current?.stage ?? "voix");
-    // Voix et caméra démarrent seules ; l'écran attend un geste.
-    const timer = setTimeout(() => {
-      if (opening.current && !needsScreen(opening.current)) void next.start(opening.current);
-    }, 0);
-    return () => {
-      clearTimeout(timer);
-      next.close();
-      setStudio(null);
-    };
-  }, [isHost, running, liveId, meId, title, hostName]);
-
-  const { onAir, mic } = desk;
-  useEffect(() => {
-    if (!onAir) return;
-    play("antenne");
-    haptic("connect");
-  }, [onAir]);
-
   // Le son sort du lecteur partagé : ici, l'image seule.
-  const shown = isHost ? desk.scene !== "voix" || desk.heard.length > 0 : receiver === "direct" && (stage !== "voix" || guests.length > 0);
-  const picture = !shown ? null : isHost ? desk.preview : incoming;
+  const { onAir } = desk;
+  const shown = here ? desk.scene !== "voix" || desk.heard.length > 0 : receiver === "direct" && mine?.quality !== "son" && (stage !== "voix" || guests.length > 0);
+  const picture = !shown ? null : here ? desk.preview : (mine?.stream ?? null);
   useEffect(() => {
     const el = video.current;
     if (!el) return;
@@ -275,9 +200,10 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
     el.muted = true;
     if (picture) void el.play().catch(() => undefined);
   }, [picture, stage]);
+  usePictureHeight(video, !isHost && picture !== null);
 
   /* L'écran reste allumé, et le direct continue en miniature hors de l'application. */
-  const alive = running && (isHost ? onAir : receiver === "direct");
+  const alive = running && !isHost && receiver === "direct";
   useEffect(() => {
     if (!alive) return;
     const sleep = keepAwake();
@@ -287,28 +213,6 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
       release();
     };
   }, [alive]);
-
-  /* ── L'hôte voit sa propre voix : il sait que son micro prend. ── */
-  useEffect(() => {
-    if (!isHost || !mic) return;
-    const meter = openMeter(new MediaStream([mic]));
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- l'analyseur naît avec le micro
-    setVoice(meter.analyser);
-    return () => {
-      setVoice(null);
-      meter.close();
-    };
-  }, [isHost, mic]);
-
-  /* ── Un appareil proche qui rejoue le direct revient dans le micro. ── */
-  useEffect(() => {
-    if (!isHost || !mic) return;
-    const stop = watchEcho(mic, setEcho);
-    return () => {
-      stop();
-      setEcho(false);
-    };
-  }, [isHost, mic]);
 
   /* ── Lecteur ── */
   useEffect(goDark, []);
@@ -325,22 +229,30 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
   }, []);
   useEffect(() => {
     nap.current = setTimeout(() => setAwake(false), ASLEEP_MS);
-    const onFull = () => setFull(Boolean(document.fullscreenElement));
-    document.addEventListener("fullscreenchange", onFull);
-    return () => {
-      clearTimeout(nap.current);
-      document.removeEventListener("fullscreenchange", onFull);
-    };
+    return () => clearTimeout(nap.current);
   }, []);
 
-  function toggleFull() {
-    if (document.fullscreenElement) return void document.exitFullscreen();
-    const el = root.current as Fullscreen | null;
-    const enter = el?.requestFullscreen ?? el?.webkitRequestFullscreen;
-    if (enter) void Promise.resolve(enter.call(el)).catch(() => undefined);
-    // L'iPhone ne met que la vidéo elle-même en plein écran.
-    else (video.current as IosVideo | null)?.webkitEnterFullscreen?.();
-  }
+  const { full, turned, toggle: toggleFull } = useFull(picture !== null && !tall);
+  const hide = useCallback(() => {
+    setHiddenAt(Date.now());
+    toggleChat();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `toggleChat` suit `chatOpen`
+  }, [chatOpen]);
+  const unread = chatOpen ? 0 : lines.filter((line) => line.author_id !== meId && Date.parse(line.created_at) > hiddenAt).length;
+
+  // Les touches des lecteurs vidéo : f, c, m.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || (event.target as Element | null)?.closest?.("input, textarea, [contenteditable], [role='dialog']")) return;
+      const run = { f: toggleFull, c: hide, m: () => mine && mute(!mine.muted) }[event.key.toLowerCase()];
+      if (!run) return;
+      event.preventDefault();
+      wake();
+      run();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggleFull, hide, mine, wake]);
 
   async function toFloat() {
     const el = video.current as IosVideo | null;
@@ -354,79 +266,19 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
     }
   }
 
-  /* ── Chat ── */
-  async function say(body: string): Promise<boolean> {
-    if (!me) return false;
-    const { message, error } = await sendLiveMessage(liveId, me.id, body);
-    if (error || !message) {
-      toast("Message non envoyé, réessaie", "err");
-      return false;
-    }
-    setLines((prev) => [...prev, { ...message, author: me }]);
-    return true;
-  }
+  const problem = useCallback((text: string) => toast(text, "err"), [toast]);
 
-  /* ── Réactions ── */
-  function launch(kind: LiveReactionKind) {
-    const id = ++flyerId.current;
-    setFlyers((prev) => [...prev.slice(-24), { id, kind, dx: 14 + Math.random() * 22 }]);
-  }
-
-  function react(kind: LiveReactionKind) {
-    if (!meId) return;
-    haptic("light");
-    launch(kind);
-    burst.current[kind] = (burst.current[kind] ?? 0) + 1;
-  }
-
-  useEffect(() => {
-    if (!meId || !running) return;
-    const flush = () => {
-      const pending = burst.current;
-      burst.current = {};
-      for (const [kind, n] of Object.entries(pending)) {
-        if (n) void pushLiveReaction(liveId, meId, kind as LiveReactionKind, n);
-      }
-    };
-    const timer = setInterval(flush, 1500);
-    return () => {
-      clearInterval(timer);
-      flush();
-    };
-  }, [liveId, meId, running]);
-
-  /* ── Sortie ── */
   async function finish() {
-    // Le chat ne se relit plus une fois le direct fermé : on compte avant.
-    const [rows, reactions] = await Promise.all([fetchLiveMessages(liveId, 1000), fetchLiveReactions(liveId)]);
-    const { error } = await endLive(liveId);
-    if (error) {
-      toast("Le direct n'a pas pu être terminé, réessaie", "err");
-      return;
-    }
-    haptic("end");
+    if (!live || !feed) return;
+    const failed = await finishLive(live, feed);
+    if (failed) return toast(failed, "err");
     setLeaving(false);
-    setEnded({
-      minutes: Math.max(1, Math.round((Date.now() - Date.parse(live?.started_at ?? "")) / 60_000)),
-      peak: Math.max(peak.current, live?.peak ?? 0),
-      messages: rows?.length ?? lines.length,
-      reactions: (reactions ?? []).reduce((all, one) => all + one.count, 0),
-      guests: [...met.current.values()],
-    });
-    setLive((prev) => prev && { ...prev, state: "termine" });
   }
 
-  function pin(choice: { path: string; title: string } | null) {
-    const change = { pin_href: choice?.path ?? "", pin_title: (choice?.title ?? "").slice(0, 140) };
-    setSheet(null);
-    setLive((prev) => prev && { ...prev, ...change });
-    void updateLive(liveId, change).then(({ error }) => error && toast("L'épingle n'est pas partie, réessaie", "err"));
-  }
-
-  function ask(prompt: string) {
-    setSheet(null);
-    setLive((prev) => prev && { ...prev, prompt });
-    void updateLive(liveId, { prompt }).then(({ error }) => error && toast("La question n'est pas partie, réessaie", "err"));
+  function close() {
+    // Rien ne part encore : garder une régie muette ne servirait à rien.
+    if (here && !onAir) dropAir();
+    onClose();
   }
 
   if (live === undefined) return <div className="lv" role="status" aria-label="Chargement du direct" />;
@@ -441,9 +293,10 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
 
   const host = live.host;
   const tone = toneFor(host?.pseudo ?? "devnet", host?.avatar_color);
-  const pinnedObject = live.pin_href ? objectOf(live.pin_href) : null;
-  if (ended) return <LiveEnd title={live.title} pin={live.pin_href ?? ""} totals={ended} onClose={onClose} />;
-  if (over || lost) {
+  const ended = lastEnd(liveId);
+  if (ended && over) return <LiveEnd title={ended.title} pin={ended.pin} totals={ended.totals} onClose={onClose} />;
+  if (over || (lost && !isHost)) {
+    const object = live.pin_href ? objectOf(live.pin_href) : null;
     return (
       <div className="lv lv--msg" style={{ "--bgc": tone.bg, "--fgc": tone.fg } as React.CSSProperties}>
         <Avatar name={host?.prenom} handle={host?.pseudo} color={host?.avatar_color} src={host?.avatar_url} px={104} />
@@ -452,26 +305,28 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
         <div className="lv-follow">
           {host ? <FxFollow me={meId} targetId={live.host_id} pseudo={host.pseudo} label={`Suivre ${host.prenom}`} /> : null}
         </div>
-        {pinnedObject ? <ObjectCard object={pinnedObject} /> : null}
+        {object ? <ObjectCard object={object} /> : null}
         <button type="button" className="lv-cta" onClick={onClose}>Revenir</button>
       </div>
     );
   }
 
   const shape: Shape = !picture ? "voix" : tall ? "haut" : "large";
-  const sleeping = shape === "large" && !isHost && !awake;
-  const pinned = live.prompt;
-  const starting = opening.current ?? "voix";
+  const sleeping = !awake && (full || (shape === "large" && !isHost));
+  const starting = here?.first ?? "voix";
+  const ready = !isHost || pilot || onAir;
 
   return (
     <div
       className="lv"
-      ref={root}
       data-shape={shape}
       data-chat={chatOpen}
       data-host={isHost}
       data-asleep={sleeping}
+      data-full={full || undefined}
+      data-turn={turned || undefined}
       style={{ "--bgc": tone.bg, "--fgc": tone.fg } as React.CSSProperties}
+      onPointerMove={(event) => full && event.pointerType === "mouse" && wake()}
     >
       <div
         className="lv-stage"
@@ -494,14 +349,14 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
           onDoubleClick={toggleFull}
           aria-label={guests.length > 0 ? `${host?.prenom ?? "L'hôte"} et ${guests.map((guest) => guest.user?.prenom ?? "un invité").join(", ")}` : stage === "ecran" ? `Écran de ${host?.prenom ?? "l'hôte"}` : `Caméra de ${host?.prenom ?? "l'hôte"}`}
         />
-        {picture || (isHost && !onAir && needsScreen(starting)) ? null : (
+        {picture || (here && !onAir && needsScreen(starting)) ? null : (
           <div className="lv-voice">
-            <VoiceLine analyser={isHost ? (desk.muted ? null : voice) : silent ? null : (mine?.analyser ?? null)} weight={9} className="lv-line" />
+            <VoiceLine analyser={here ? (desk.muted ? null : here.voice) : silent ? null : (mine?.analyser ?? null)} weight={9} className="lv-line" />
             <Avatar name={host?.prenom} handle={host?.pseudo} color={host?.avatar_color} src={host?.avatar_url} px={148} />
           </div>
         )}
-        {isHost && studio ? <InsetHandle studio={studio} state={desk} video={video} /> : null}
-        {isHost && !onAir ? (
+        {studio ? <InsetHandle studio={studio} state={desk} video={video} /> : null}
+        {here && !onAir ? (
           <div className="lv-state">
             <p>{desk.notice || (needsScreen(starting) ? "Choisis ce que tu veux montrer pour commencer." : "Ouverture du micro…")}</p>
             {desk.notice || needsScreen(starting) ? (
@@ -511,7 +366,24 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
             ) : null}
           </div>
         ) : null}
-        {isHost && onAir && desk.notice ? <div className="lv-state"><p role="alert">{desk.notice}</p></div> : null}
+        {here && onAir && desk.notice ? <div className="lv-state"><p role="alert">{desk.notice}</p></div> : null}
+        {pilot ? (
+          <div className="lv-state">
+            <p>{taking ? "Passage de l'antenne…" : lost ? "L'appareil qui diffusait ne répond plus." : "Ton direct part d'un autre appareil. Tu le mènes d'ici."}</p>
+            <button
+              type="button"
+              className="lv-cta"
+              disabled={taking}
+              onClick={() => {
+                if (!person) return;
+                setTaking(true);
+                void takeOver(live, person).finally(() => setTaking(false));
+              }}
+            >
+              {lost ? "Reprendre ici" : "Diffuser d'ici"}
+            </button>
+          </div>
+        ) : null}
         {!isHost && meId && receiver !== "direct" ? (
           <div className="lv-state" role="status">
             <p>{waiting(receiver, host?.prenom ?? "L'hôte")}</p>
@@ -527,11 +399,7 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
           </div>
         ) : null}
         {silent ? (
-          <button
-            type="button"
-            className="lv-cta lv-sound"
-            onClick={() => void playSound()}
-          >
+          <button type="button" className="lv-cta lv-sound" onClick={() => void playSound()}>
             <FxIcon name="vol" size={20} /> Activer le son
           </button>
         ) : null}
@@ -541,20 +409,26 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
         <button
           type="button"
           className="lv-ib"
-          aria-label={isHost ? "Quitter le direct" : receiver === "direct" ? "Réduire et continuer d'écouter" : "Fermer le direct"}
-          onClick={() => (isHost ? setLeaving(true) : onClose())}
+          aria-label={here && onAir ? "Sortir de la salle, le direct continue" : receiver === "direct" ? "Réduire et continuer d'écouter" : "Fermer la salle"}
+          onClick={close}
         >
-          <FxIcon name={!isHost && receiver === "direct" ? "chev" : "back"} size={24} />
+          <FxIcon name={(here && onAir) || receiver === "direct" ? "chev" : "back"} size={24} />
         </button>
-        <span className="lv-on" data-soon={(isHost && !onAir) || undefined}>{isHost && !onAir ? "Pas encore à l'antenne" : "Direct"}</span>
+        <span className="lv-on" data-soon={!ready || undefined}>{ready ? "Direct" : "Pas encore à l'antenne"}</span>
         <Uptime from={live.started_at} />
         {viewers !== null ? (
           <button type="button" className="lv-n lv-crowd" aria-label={`${viewers} personne${viewers > 1 ? "s" : ""} dans la salle : voir la liste`} onClick={() => setSheet("salle")}>
-            <FxIcon name="users" size={16} /> {viewers}
+            <FxIcon name="users" size={16} /> <Swap>{viewers}</Swap>
             {isHost && asked > 0 ? <i>{asked}</i> : null}
           </button>
         ) : null}
+        <b className="lv-title">{live.title}</b>
         <span className="lv-gap" />
+        {here && canPop() ? (
+          <button type="button" className="lv-ib" aria-label="Ouvrir la régie dans sa propre fenêtre" onClick={() => void popRemote().then((refused) => refused && problem(refused))}>
+            <FxIcon name="detach" size={21} />
+          </button>
+        ) : null}
         <button type="button" className="lv-ib" aria-label="Partager le direct" onClick={() => setSharing(true)}>
           <FxIcon name="share" size={21} />
         </button>
@@ -573,27 +447,8 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
         ) : null}
       </div>
 
-      <div className="lv-bar" role="toolbar" aria-label="Lecteur" hidden={isHost && !onAir}>
-        {!isHost && receiver === "direct" ? (
-          <>
-            <button type="button" className="lv-ib" aria-label={mine?.muted ? "Remettre le son" : "Couper le son"} aria-pressed={mine?.muted} onClick={() => mute(!mine?.muted)}>
-              <FxIcon name={mine?.muted ? "volx" : "vol"} size={22} />
-            </button>
-            <input className="lv-vol" type="range" min={0} max={1} step={0.05} defaultValue={1} aria-label="Volume" onChange={(event) => setVolume(Number(event.target.value))} />
-          </>
-        ) : null}
-        <span className="lv-gap" />
-        <button type="button" className="lv-ib" aria-label={chatOpen ? "Cacher le chat" : "Montrer le chat"} aria-pressed={chatOpen} onClick={() => setChatOpen(!chatOpen)}>
-          <FxIcon name="msg" size={21} />
-        </button>
-        {picture ? (
-          <button type="button" className="lv-ib lv-pip" aria-label="Garder la vidéo au premier plan" onClick={() => void toFloat()}>
-            <FxIcon name="layers" size={21} />
-          </button>
-        ) : null}
-        <button type="button" className="lv-ib" aria-label={full ? "Quitter le plein écran" : "Plein écran"} aria-pressed={full} onClick={toggleFull}>
-          <FxIcon name="screen" size={21} />
-        </button>
+      <div className="lv-bar" role="toolbar" aria-label="Lecteur" hidden={!ready}>
+        <ViewerBar heard={mine} host={isHost} picture={picture !== null} chat={chatOpen} unread={unread} full={full} onChat={hide} onFloat={() => void toFloat()} onFull={toggleFull} />
       </div>
 
       <header className="lv-info">
@@ -607,14 +462,14 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
         ) : null}
       </header>
 
-      <section className="lv-side" aria-label="Chat du direct">
-        {isHost && echo ? (
+      <section className="lv-side" aria-label="La salle">
+        {here?.echo ? (
           <div className="lv-warn" role="alert">
             <FxIcon name="volx" size={22} />
             <p><b>Ton direct revient dans ton micro.</b> Un appareil proche le joue à voix haute : coupe son son, ou mets un casque.</p>
           </div>
         ) : null}
-        {isHost && desk.blocked ? (
+        {here && desk.blocked ? (
           <button type="button" className="lv-cta" onClick={() => studio?.enableSound()}><FxIcon name="vol" size={20} /> Entendre tes invités</button>
         ) : null}
         {isHost && asked > 0 ? (
@@ -631,56 +486,39 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
             <b>Répondre</b>
           </button>
         ) : null}
-        {pinned ? (
-          <div className="lv-ask">
-            <small>{host?.prenom ?? "L'hôte"} demande</small>
-            <b>{pinned}</b>
-          </div>
+        {feed ? <LiveBoard feed={feed} lead={isHost} canPlay={me !== null} still={isHost} onProblem={problem} /> : null}
+        {feed && chatOpen ? (
+          <LiveTalk feed={feed} me={meId} lead={isHost} tab={tab} onTab={setTab} onProblem={problem}>
+            {me ? (
+              <div className="lv-rail" role="group" aria-label="Participer">
+                {isHost || mine?.stage ? null : scene.mine?.state === "demande" ? (
+                  <button type="button" className="lv-up" aria-pressed="true" aria-label="Annuler ma demande" onClick={scene.drop}>
+                    <FxIcon name="hand" size={22} />
+                    <small>Annuler</small>
+                  </button>
+                ) : receiver === "direct" && !invited ? (
+                  <button type="button" className="lv-up" aria-label="Monter sur scène" onClick={() => setSheet("monter")}>
+                    <FxIcon name="hand" size={22} />
+                    <small>Monter</small>
+                  </button>
+                ) : null}
+                {REACTIONS.map((one) => (
+                  <button key={one.kind} type="button" data-kind={one.kind} data-haptic="none" aria-label={one.label} onClick={() => { haptic("light"); feed.react(one.kind); }}>
+                    <FxIcon name={one.icon} size={23} />
+                    {totals?.[one.kind] ? <small>{totals[one.kind]}</small> : null}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </LiveTalk>
         ) : null}
-        {pinnedObject ? <div className="lv-pin"><ObjectCard object={pinnedObject} still={isHost} /></div> : null}
-        <div className="lv-mid">
-          <LiveChat lines={lines} hostId={live.host_id} />
-          {me ? (
-            <div className="lv-rail" role="group" aria-label="Participer">
-              {isHost ? null : mine?.stage ? null : scene.mine?.state === "demande" ? (
-                <button type="button" className="lv-up" aria-pressed="true" aria-label="Annuler ma demande" onClick={scene.drop}>
-                  <FxIcon name="hand" size={22} />
-                  <small>Annuler</small>
-                </button>
-              ) : receiver === "direct" && !invited ? (
-                <button type="button" className="lv-up" aria-label="Monter sur scène" onClick={() => setSheet("monter")}>
-                  <FxIcon name="hand" size={22} />
-                  <small>Monter</small>
-                </button>
-              ) : null}
-              {REACTIONS.map((r) => (
-                <button key={r.kind} type="button" data-kind={r.kind} data-haptic="none" aria-label={r.label} onClick={() => react(r.kind)}>
-                  <FxIcon name={r.icon} size={23} />
-                  {totals?.[r.kind] ? <small>{totals[r.kind]}</small> : null}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-        {me ? <LiveComposer placeholder={pinned && !isHost ? "Répondre…" : "Écrire dans le chat…"} onSay={say} /> : null}
         {mine?.stage ? <StageBar stage={mine.stage} hushed={scene.mine?.hushed ?? false} onLeave={() => toast("Tu es redescendu. Tu continues à regarder.")} /> : null}
-        {isHost && studio ? (
-          <LiveDesk studio={studio} state={desk} guests={guests.length} asked={asked} onCrowd={() => setSheet("salle")} onPin={() => setSheet("epingle")} onStop={() => setLeaving(true)} />
+        {isHost ? (
+          <LiveDesk studio={studio} state={desk} guests={guests.length} asked={asked} onCrowd={() => setSheet("salle")} onPlay={() => setSheet("participer")} onStop={() => setLeaving(true)} />
         ) : null}
       </section>
 
-      <div className="lv-fly" aria-hidden="true">
-        {flyers.map((f) => (
-          <span
-            key={f.id}
-            data-kind={f.kind}
-            style={{ "--dx": `${f.dx}px` } as React.CSSProperties}
-            onAnimationEnd={(event) => event.target === event.currentTarget && setFlyers((prev) => prev.filter((x) => x.id !== f.id))}
-          >
-            <FxIcon name={REACTIONS.find((r) => r.kind === f.kind)?.icon ?? "flame"} size={30} />
-          </span>
-        ))}
-      </div>
+      <LiveSparks feed={feed} />
 
       {leaving ? (
         <div className="lv-end" role="alertdialog" aria-modal="true" aria-label="Terminer le direct">
@@ -692,11 +530,13 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
           </div>
         </div>
       ) : null}
-      {sheet === "salle" ? (
-        <LiveCrowd liveId={liveId} hostId={live.host_id} me={meId} guests={scene.guests} act={isHost ? scene.act : null} onClose={() => setSheet(null)} />
+      {sheet === "salle" && feed ? (
+        <LiveCrowd feed={feed} hostId={live.host_id} me={meId} guests={scene.guests} act={isHost ? scene.act : null} onProblem={problem} onClose={() => setSheet(null)} />
       ) : null}
-      {sheet === "epingle" && meId ? (
-        <PinSheet me={meId} prompt={live.prompt} href={live.pin_href ?? ""} onAsk={ask} onPin={pin} onClose={() => setSheet(null)} />
+      {sheet === "participer" && meId && feed ? (
+        <Sheet open onClose={() => setSheet(null)} title="Faire participer la salle">
+          <RoundMaker feed={feed} me={meId} onDone={() => setSheet(null)} />
+        </Sheet>
       ) : null}
       {me && ((invited && !later && !mine?.stage) || sheet === "monter") ? (
         <StageDoor

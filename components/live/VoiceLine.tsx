@@ -18,13 +18,15 @@ export function VoiceLine({ analyser, weight = 7, className = "" }: { analyser: 
     const pen = canvas?.getContext("2d");
     if (!canvas || !pen) return;
     const still = stillness();
+    // La fenêtre qui porte le dessin : la régie peut vivre dans la sienne.
+    const view = canvas.ownerDocument.defaultView ?? window;
     const wave = analyser ? new Uint8Array(analyser.fftSize) : null;
     let points = new Float32Array(0);
     let frame = 0;
     let quiet = 0;
 
     const draw = () => {
-      const ratio = Math.min(2, devicePixelRatio || 1);
+      const ratio = Math.min(2, view.devicePixelRatio || 1);
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
@@ -75,17 +77,17 @@ export function VoiceLine({ analyser, weight = 7, className = "" }: { analyser: 
       pen.stroke();
       quiet = loud < 0.002 ? quiet + 1 : 0;
       // Sans source, une ligne droite n'a plus rien à redessiner.
-      if (analyser ? !still : quiet < 3) frame = requestAnimationFrame(draw);
+      if (analyser ? !still : quiet < 3) frame = view.requestAnimationFrame(draw);
     };
     draw();
     const resize = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
+      view.cancelAnimationFrame(frame);
       quiet = 0;
       draw();
     });
     resize.observe(canvas);
     return () => {
-      cancelAnimationFrame(frame);
+      view.cancelAnimationFrame(frame);
       resize.disconnect();
     };
   }, [analyser, weight]);

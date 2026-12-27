@@ -413,6 +413,12 @@ export interface Live {
   pin_title?: string;
   /** Le plus de personnes réunies en même temps. */
   peak?: number;
+  /** Secondes entre deux messages d'une même personne ; 0 = libre (migration 123). */
+  slow_s?: number;
+  /** Le message que l'hôte met en avant. */
+  spot_id?: string | null;
+  /** L'appareil qui diffuse (migration 123). */
+  air_id?: string | null;
 }
 
 export type LiveStage = "voix" | "camera" | "ecran";
@@ -481,6 +487,54 @@ export interface LiveMessage {
   author_id: string;
   body: string;
   created_at: string;
+  /** Retiré par l'hôte ou son auteur : le texte n'est plus en base. */
+  hidden_at?: string | null;
+}
+
+/** Une personne, juste ce qu'il faut pour la montrer dans un direct. */
+export type LivePerson = Pick<UserLite, "id" | "prenom" | "pseudo"> & {
+  avatar_color?: string | null;
+  avatar_url?: string | null;
+};
+
+/** Une manche : l'hôte demande, la salle répond (migration 123). */
+export type LiveRoundKind = "sondage" | "quiz" | "pronostic" | "nuage" | "objectif" | "tirage";
+
+/** Des voix par réponse, ou pour un nuage des mots et leur nombre. */
+export type LiveTally = (number | [string, number])[];
+
+export interface LiveRound {
+  id: string;
+  live_id: string;
+  kind: LiveRoundKind;
+  title: string;
+  options: string[];
+  state: "ouvert" | "ferme";
+  target: number;
+  base: number;
+  goal_kind: LiveReactionKind;
+  ends_at: string | null;
+  answer: number | null;
+  tally: LiveTally;
+  voters: number;
+  winners: string[];
+  created_at: string;
+  closed_at: string | null;
+  /** Les gagnants, résolus. */
+  won?: LivePerson[];
+}
+
+export interface LiveQuestion {
+  id: string;
+  live_id: string;
+  author_id: string;
+  body: string;
+  state: "attente" | "antenne" | "repondue";
+  votes: number;
+  created_at: string;
+  author: LivePerson | null;
+  /** Je l'ai appuyée. */
+  voted?: boolean;
 }
 
 export type LiveReactionKind = "flamme" | "coeur" | "eclair";

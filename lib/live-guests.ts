@@ -6,6 +6,7 @@
  * lui, passe par `lib/live-stream.ts`.
  */
 import { api } from "@/lib/api/client";
+import { VIEWER_FRESH_MS } from "@/lib/lives";
 import { AUTHOR_COLUMNS } from "@/lib/post-projections";
 import type { LiveGuest, LiveGuestWithUser, UserLite } from "@/lib/types";
 
@@ -27,7 +28,7 @@ export async function fetchAudience(liveId: string, hostId: string): Promise<Use
     .from("live_viewers")
     .select(`user_id, user:users(${AUTHOR_COLUMNS})`)
     .eq("live_id", liveId)
-    .gt("seen_at", new Date(Date.now() - 45_000).toISOString())
+    .gt("seen_at", new Date(Date.now() - VIEWER_FRESH_MS).toISOString())
     .limit(60);
   const rows = (data as { user_id: string; user: UserLite | null }[] | null) ?? [];
   return rows.flatMap((row) => (row.user && row.user_id !== hostId ? [row.user] : []));

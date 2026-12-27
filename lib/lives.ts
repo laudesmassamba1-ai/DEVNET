@@ -32,7 +32,7 @@ export type LiveChatLine = LiveMessage & { author: LiveAuthor | null };
 /** Sans signe de vie de l'hôte depuis ce délai, un direct est abandonné. */
 export const HOST_LOST_MS = 120_000;
 /** Une présence plus vieille que ce délai ne compte plus. */
-const VIEWER_FRESH_MS = 45_000;
+export const VIEWER_FRESH_MS = 75_000;
 
 /** Les lives en direct, du plus récent au plus ancien, hôte et
  *  communauté résolus — la carte du rail a besoin des deux libellés. */
@@ -118,17 +118,18 @@ export async function pushLiveReaction(
   return { error: error?.message ?? null };
 }
 
-/** Envoie un message dans le chat d'un live. */
+/** Envoie un message dans le chat d'un live. L'appareil choisit son identifiant : il l'a déjà affiché. */
 export async function sendLiveMessage(
   liveId: string,
   authorId: string,
   body: string,
+  id?: string,
 ): Promise<{ message: LiveMessage | null; error: string | null }> {
   const propre = body.trim().slice(0, 280);
   if (!propre) return { message: null, error: "Message vide" };
   const { data, error } = await api
     .from("live_messages")
-    .insert({ live_id: liveId, author_id: authorId, body: propre })
+    .insert({ ...(id ? { id } : {}), live_id: liveId, author_id: authorId, body: propre })
     .select("*")
     .single();
   if (error) return { message: null, error: error.message };
@@ -171,7 +172,7 @@ export async function endLive(liveId: string): Promise<{ error: string | null }>
 /** Ce que l'hôte change en cours de route, et son signe de vie. */
 export async function updateLive(
   liveId: string,
-  change: { stage?: LiveStage; prompt?: string; pin_href?: string; pin_title?: string; peak?: number },
+  change: { stage?: LiveStage; prompt?: string; pin_href?: string; pin_title?: string; peak?: number; slow_s?: number; spot_id?: string | null; air_id?: string },
 ): Promise<{ error: string | null }> {
   const { error } = await api
     .from("lives")

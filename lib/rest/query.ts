@@ -916,6 +916,20 @@ export async function executeRpc(
       );
       return { rows, count: null, single: false };
     }
+
+    // Tout ce qu'une salle en direct relit, en une requête (migration 123).
+    // `security invoker` : les politiques de l'appelant s'appliquent.
+    if (name === "live_pulse") {
+      const live = typeof args.live === "string" && /^[0-9a-f-]{36}$/i.test(args.live) ? args.live : null;
+      if (!live) throw new RestError(400, "PGRST202", "direct inconnu");
+      const since = typeof args.since === "string" && Number.isFinite(Date.parse(args.since)) ? args.since : null;
+      const sig = typeof args.sig === "string" ? args.sig.slice(0, 32) : "";
+      const rows = await query<RestRow>(
+        "select public.live_pulse($1::uuid, $2::timestamptz, $3, $4) as pulse",
+        [live, since, sig, args.beat === true],
+      );
+      return { rows, count: null, single: false };
+    }
   } catch (error) {
     throw mapError(error);
   }

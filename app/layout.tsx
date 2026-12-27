@@ -23,6 +23,7 @@ import { ToastProvider } from "@/components/Toast";
 import { TourProvider } from "@/components/TourProvider";
 import { ShellHost } from "@/components/flamme/ShellHost";
 import { LiveDock } from "@/components/live/LiveDock";
+import { LiveRemote } from "@/components/live/LiveRemote";
 import { Trace } from "@/components/flamme/Trace";
 import {
   PWA_ICONS,
@@ -40,6 +41,7 @@ import "./globals.css";
 import "./dn.css";
 import "./dn-site.css";
 import "./dn-plus.css";
+import "./dn-direct.css";
 import "./dn-motion.css";
 import "./dn-studio.css";
 // La peau du thème par défaut, `flamme` : formes, flamme et animations.
@@ -214,6 +216,7 @@ export default function RootLayout({
               <RouteWarmup />
               <Trace />
               <LiveDock />
+              <LiveRemote />
               <TourProvider>
                 <OfflineBanner />
                 <MaintenanceGate>

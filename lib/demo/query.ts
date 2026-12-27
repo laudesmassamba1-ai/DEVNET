@@ -3,6 +3,7 @@ import {
 } from "./store";
 import { loadSessionId } from "./session";
 import { makeProof } from "@/lib/proofs";
+import { LIVE_COLUMNS, LIVE_DEFAULTS, LIVE_DELETE, LIVE_INSERT, LIVE_READ, LIVE_UPDATE, liveDeleted, liveInserted, liveUpdated, oneOnAir } from "./directs";
 
 /**
  * Implémentation locale du sous-ensemble de PostgREST qu'utilise DevNet.
@@ -116,6 +117,10 @@ const COMPOSITE_KEYS: Record<string, string[]> = {
   // 113 : une présence par personne et par salon.
   live_viewers: ["live_id", "user_id"],
   live_guests: ["live_id", "user_id"],
+  // 123 : une réponse par manche, un appui par question.
+  live_answers: ["round_id", "user_id"],
+  live_question_votes: ["question_id", "user_id"],
+  live_mutes: ["live_id", "user_id"],
   // 117 : un cours suivi, un jour d'avancement, par personne.
   shift180_courses: ["user_id", "month_number"],
   shift180_days: ["user_id", "day_number"],
@@ -190,7 +195,8 @@ const UPDATE_ALLOWED_COLUMNS: Record<string, string[]> = {
   group_messages: ["text", "is_code", "edited_at"],
   // 110 : un live se referme (`state`, `ended_at`), jamais ailleurs ;
   // une reaction live se recompute (`count`, `updated_at`).
-  lives: ["state", "ended_at", "stage", "prompt", "host_seen_at", "pin_href", "pin_title", "peak"],
+  lives: ["state", "ended_at", "stage", "prompt", "host_seen_at", "pin_href", "pin_title", "peak", "slow_s", "spot_id", "air_id"],
+  ...LIVE_COLUMNS,
   live_viewers: ["seen_at"],
   live_guests: ["state", "mic_on", "cam_on", "hushed"],
   live_reactions: ["count", "updated_at"],
@@ -362,6 +368,7 @@ const OWNED_BY: Record<string, string> = {
  * contournable.
  */
 const READ_RULES: Record<string, (row: Row, me: string, store: DemoStore) => boolean> = {
+  ...LIVE_READ,
   // 113 : une tâche privée n'existe que pour son auteur, un signal que
   // pour les deux personnes qu'il relie.
   events: (row: Row, me: string): boolean => row.visibility !== "prive" || row.host_id === me,
@@ -531,6 +538,7 @@ function canReadCommunity(store: DemoStore, cid: unknown, me: string | null): bo
  * c'est le sémantique exacte.
  */
 const DELETE_ROW_RULES: Record<string, (row: Row, me: string, store: DemoStore) => boolean> = {
+  ...LIVE_DELETE,
   // `gm_delete` (005, étendue en 020) : l'auteur, le créateur du groupe,
   // ou — depuis 020 — l'équipe (owner | moderator) du groupe.
   group_messages: (row: Row, me: string, store: DemoStore): boolean =>
@@ -613,6 +621,7 @@ const DELETE_ROW_RULES: Record<string, (row: Row, me: string, store: DemoStore) 
  * l'annoncer, pas deviner.
  */
 const UPDATE_ROW_RULES: Record<string, (row: Row, me: string, store: DemoStore) => boolean> = {
+  ...LIVE_UPDATE,
   // 037 : `users_update` (001) n'autorisait que la ligne de soi, et laissait
   // donc `verified` écrivable par son propre titulaire. On ajoute la branche
   // administrateur — elle porte les décisions de vérification. La règle dit
@@ -695,6 +704,7 @@ const INSERT_ROW_RULES: Record<string, (candidate: Row, me: string, store: DemoS
   live_messages: (candidate: Row, me: string, store: DemoStore): boolean =>
     candidate.author_id === me &&
     store.lives.some((l) => l.id === candidate.live_id && l.state === "en_direct"),
+  ...LIVE_INSERT,
   live_reactions: (candidate: Row, me: string, store: DemoStore): boolean =>
     candidate.user_id === me &&
     store.lives.some((l) => l.id === candidate.live_id && l.state === "en_direct"),
@@ -997,6 +1007,8 @@ const DERIVED_AFTER_INSERT: Record<string, (row: Row) => void> = {
     row.stage ??= "voix";
     row.prompt ??= "";
     row.host_seen_at ??= new Date().toISOString();
+    row.slow_s ??= 0;
+    row.spot_id ??= null;
   },
   shift180_courses: (row) => {
     row.started_at ??= new Date().toISOString();
@@ -1035,7 +1047,9 @@ const DERIVED_AFTER_INSERT: Record<string, (row: Row) => void> = {
   },
   live_messages: (row) => {
     row.created_at ??= new Date().toISOString();
+    row.hidden_at ??= null;
   },
+  ...LIVE_DEFAULTS,
   live_reactions: (row) => {
     row.count ??= 0;
     row.updated_at ??= new Date().toISOString();
@@ -1698,6 +1712,7 @@ class Query<S = Row[]> {
         const kept = rows.filter((r) => !removable(r));
         const removed = rows.filter(removable);
         store[this.table] = kept;
+        for (const row of removed) liveDeleted(this.table, row, store);
 
         // `on delete cascade`.
         //
@@ -2251,6 +2266,7 @@ class Query<S = Row[]> {
         }
       }
     }
+    for (const row of created) liveInserted(this.table, row, store);
     save(store);
     for (const r of created) notify(this.table, "INSERT", r);
 
@@ -2527,8 +2543,9 @@ class Query<S = Row[]> {
         next.updated_at = new Date().toISOString();
       }
 
-      rows[i] = next;
-      touched.push(next);
+      if (this.table === "live_questions") oneOnAir(rows, next);
+      rows[i] = liveUpdated(this.table, next, store);
+      touched.push(rows[i]);
 
       if (
         this.table === "project_applications" &&
