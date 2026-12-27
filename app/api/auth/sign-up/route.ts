@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { AuthRepositoryError } from "@/modules/auth/ports/auth-repository";
 import { readObjectBody, stringField } from "@/modules/auth/http/request";
 import { setSessionCookie } from "@/modules/auth/http/session-cookie";
-import { getServerAuthService } from "@/platform/auth-container";
+import { getServerAuthService, serverSecurity } from "@/platform/auth-container";
+import { ageProblem } from "@/lib/age";
 import { getPostgresPool } from "@/platform/infrastructure/postgres/pool";
 import { readPlatformSettings } from "@/lib/platform-settings";
 import { rateLimit, rateLimitHeaders } from "@/lib/security/rate-limit";
@@ -34,6 +35,13 @@ export async function POST(request: Request): Promise<NextResponse> {
       { status: 400, headers },
     );
   }
+
+  const metadata = metadataField(body);
+  const birth = typeof metadata.birth_date === "string" ? metadata.birth_date : "";
+  // La date ne suit pas les métadonnées du compte : elle a sa table, fermée.
+  delete metadata.birth_date;
+  const tooYoung = ageProblem(birth);
+  if (tooYoung) return NextResponse.json({ error: tooYoung }, { status: 400, headers });
 
   /*
    * Une création de compte par minute et par IP, et cinq par heure. Sans
@@ -90,7 +98,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     const result = await getServerAuthService().signUp({
       email,
       password,
-      metadata: metadataField(body),
+      metadata,
       userAgent: request.headers.get("user-agent"),
     });
 
@@ -115,6 +123,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
 
     await setSessionCookie(result.token, result.expiresAt);
+    await serverSecurity.setBirth(result.userId, birth).catch(() => console.error("[auth] date de naissance non enregistrée"));
 
     // `user.registered` est écrit par le déclencheur de `public.users`, dans
     // la transaction de la création du compte. Le publier ici le doublerait.
@@ -123,7 +132,7 @@ export async function POST(request: Request): Promise<NextResponse> {
         user: {
           id: result.userId,
           email: result.email,
-          user_metadata: metadataField(body),
+          user_metadata: metadata,
         },
         expiresAt: result.expiresAt.toISOString(),
       },

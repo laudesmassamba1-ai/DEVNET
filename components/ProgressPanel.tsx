@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Icon, asIconName } from "./Icon";
 import { Section } from "./Section";
@@ -372,6 +373,7 @@ function LeaderboardCard({ rows }: { rows: LeaderEntry[] }) {
           ))}
         </ul>
       )}
+      <Link href="/classement" className="btn soft dsec-wide">Voir le classement complet</Link>
     </Section>
   );
 }

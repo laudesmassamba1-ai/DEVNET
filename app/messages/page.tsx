@@ -13,6 +13,8 @@ import { MessageAttachmentButtons } from "@/components/MessageAttachments";
 import { ChatComposer } from "@/components/ChatComposer";
 import { messagePreview } from "@/lib/message-preview";
 import { FxIcon } from "@/components/flamme/FxIcon";
+import { plainError } from "@/lib/api/call";
+import { workTogether } from "@/lib/work-ties";
 import { useToast } from "@/components/Toast";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { badgeFor, xpOf } from "@/lib/verification";
@@ -72,6 +74,8 @@ import {
 } from "@/lib/offline-queue";
 import { SlideMark } from "@/components/flamme/SlideMark";
 import Link from "next/link";
+import { ConversationTools } from "@/components/messages/QuietSheet";
+import { fetchQuiet, isArchived, isMuted, type Quiet } from "@/lib/quiet";
 import { ConversationSkeleton, InboxEmpty, ThreadSkeleton, WelcomeArt } from "@/components/messages/InboxParts";
 import { HOUSE_STICKERS, stickerById } from "@/lib/sticker-catalog";
 
@@ -181,7 +185,11 @@ export default function MessagesPage() {
   const [openNew, setOpenNew] = useState(false);
   /** Recherche dans la **liste** des conversations : filtre d'affichage. */
   const [search, setSearch] = useState("");
-  const [inboxFilter, setInboxFilter] = useState<"all" | "unread" | "favorites">("all");
+  const [inboxFilter, setInboxFilter] = useState<"all" | "unread" | "favorites" | "archived">("all");
+  /** Conversations archivées ou en sourdine : ton rangement, invisible pour l'autre. */
+  const [quiet, setQuiet] = useState<Quiet["conversations"]>([]);
+  const loadQuiet = useCallback(() => void fetchQuiet(true).then((next) => setQuiet(next.conversations)), []);
+  useEffect(() => { if (profile?.id) loadQuiet(); }, [profile?.id, loadQuiet]);
   /** Conversations suivies : rangées en tête de liste, filtre « Favoris ». */
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   /** Recherche de contacts dans la feuille « nouvelle conversation ». */
@@ -691,7 +699,7 @@ export default function MessagesPage() {
      * donc aussi pour l'arrivée par `?to=pseudo`.
      */
     const friendship = await fetchFriendship(profile.id, other.id);
-    if (friendship.state !== "friends") {
+    if (friendship.state !== "friends" && !(await workTogether(profile.id, other.id))) {
       toast(
         friendship.state === "outgoing"
           ? `Ta demande à @${other.pseudo} attend une réponse.`
@@ -1077,9 +1085,7 @@ export default function MessagesPage() {
         setMessages((current) => setMessageDeliveryStatus(current, message.id, "failed"));
       }
       toast(
-        refusal
-          ? `Message non envoyé : ${refusal}`
-          : "Message non envoyé. Tu peux réessayer depuis la conversation.",
+        plainError(refusal && `Message non envoyé : ${refusal}`, "Message non envoyé. Tu peux réessayer depuis la conversation."),
         "err",
       );
       return;
@@ -1345,6 +1351,7 @@ export default function MessagesPage() {
   }
 
   const peer = active?.other;
+  const activeQuiet = quiet.find((one) => one.id === active?.conv.id);
 
   // Filtre d'affichage de la liste : on cherche dans le prénom, le pseudo
   // et le dernier message. `null` (chargement) reste `null`.
@@ -1352,6 +1359,10 @@ export default function MessagesPage() {
   const visibleConvs = useMemo(() => {
     if (!searchedConvs) return searchedConvs;
     const filtered = searchedConvs.filter((item) => {
+      const archived = isArchived(quiet.find((one) => one.id === item.conv.id)?.archived_at, item.conv.last_message_at);
+      if (inboxFilter === "archived") return archived;
+      // Chercher fouille aussi les archives.
+      if (archived && !search.trim()) return false;
       if (inboxFilter === "favorites") return favorites.has(item.conv.id);
       if (inboxFilter === "unread") return (unreadConvs[item.conv.id] ?? 0) > 0;
       return true;
@@ -1361,7 +1372,7 @@ export default function MessagesPage() {
     return [...filtered].sort(
       (a, b) => Number(favorites.has(b.conv.id)) - Number(favorites.has(a.conv.id)),
     );
-  }, [searchedConvs, inboxFilter, favorites, unreadConvs]);
+  }, [searchedConvs, inboxFilter, favorites, unreadConvs, quiet, search]);
 
   // L'épingle la plus récente du fil : une bannière au-dessus des messages,
   // le geste WhatsApp qu'on attend quand on a épinglé quelque chose.
@@ -1427,6 +1438,7 @@ export default function MessagesPage() {
                 ["all", "Discussions"],
                 ["unread", "Non lus"],
                 ["favorites", "Favoris"],
+                ...(quiet.some((one) => one.archived_at) ? ([["archived", "Archives"]] as const) : []),
               ] as const
             ).map(([key, label]) => (
               <button
@@ -1471,6 +1483,7 @@ export default function MessagesPage() {
                     <span className="mid">
                       <span className="l1">
                         <b>{other?.prenom ?? "Utilisateur"}</b>
+                        {isMuted(quiet.find((one) => one.id === conv.id)?.muted_until) ? <FxIcon name="belloff" size={15} /> : null}
                         {favorites.has(conv.id) && <FxIcon name="star" size={14} className="dm-star" />}
                         {conv.last_message_at && (
                           <span className="meta time">{listTime(conv.last_message_at)}</span>
@@ -1528,6 +1541,9 @@ export default function MessagesPage() {
                 >
                   <FxIcon name="star" size={22} />
                 </button>
+                {profile ? <ConversationTools me={profile.id} id={active.conv.id} mutedUntil={activeQuiet?.muted_until ?? null}
+                  archived={isArchived(activeQuiet?.archived_at, active.conv.last_message_at)}
+                  onChanged={(left) => { loadQuiet(); if (left) setActive(null); }} /> : null}
               </div>
 
               {pinnedMessage ? (

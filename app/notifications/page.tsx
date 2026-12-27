@@ -11,6 +11,7 @@ import { useSession } from "@/hooks/useSession";
 import { FxIcon, type FxIconName } from "@/components/flamme/FxIcon";
 import { SlideMark } from "@/components/flamme/SlideMark";
 import { timeAgo } from "@/lib/utils";
+import { WeekRecap } from "@/components/notifications/WeekRecap";
 import { NOTIFICATION_KINDS, KIND_LABEL, notificationPhrase, unreadIds } from "@/lib/notify";
 import {
   clearNotifications,
@@ -47,6 +48,8 @@ const KIND_FX: Record<NotificationKindKey, FxIconName> = {
   mention: "msg",
   comment: "msg",
   message: "msg",
+  demande: "inbox",
+  reponse: "check",
   live: "live",
   moderation: "lock",
   appeal: "lock",
@@ -60,6 +63,8 @@ const KIND_TINT: Record<NotificationKindKey, { bg: string; fg: string }> = {
   mention: { bg: "var(--av-6)", fg: "var(--av-6-fg)" },
   comment: { bg: "var(--av-1)", fg: "var(--av-1-fg)" },
   message: { bg: "var(--av-5)", fg: "var(--av-5-fg)" },
+  demande: { bg: "var(--av-4)", fg: "var(--av-4-fg)" },
+  reponse: { bg: "var(--av-2)", fg: "var(--av-2-fg)" },
   live: { bg: "var(--c)", fg: "var(--av-3-fg)" },
   moderation: { bg: "var(--c)", fg: "var(--av-3-fg)" },
   appeal: { bg: "var(--c)", fg: "var(--av-3-fg)" },
@@ -87,6 +92,8 @@ const EMPTY_TITLE: Record<NotificationKindKey, string> = {
   mention: "Aucune mention",
   comment: "Aucun commentaire",
   message: "Aucun message",
+  demande: "Aucune demande",
+  reponse: "Aucune réponse",
   live: "Aucun direct",
   moderation: "Aucune décision de modération",
   appeal: "Aucun recours",
@@ -327,6 +334,7 @@ export default function NotificationsPage() {
           </div>
         )}
 
+        {filter === "all" && me ? <WeekRecap me={me} /> : null}
         <div className="nt-list casc" key={filter}>
         {page?.groups.map((group, index) => {
           const latest = group.latest;
@@ -335,6 +343,7 @@ export default function NotificationsPage() {
           const unreadGroup = group.unread > 0;
           const excerpt = latest.post_id ? page.excerpts.get(latest.post_id) : undefined;
           const tint = KIND_TINT[group.kind];
+          const asked = group.kind === "demande" || group.kind === "reponse";
           const isLeaving = leaving.has(group.key);
 
           const bucket = dayBucket(latest.created_at);
@@ -379,13 +388,13 @@ export default function NotificationsPage() {
                     </>
                   ) : (
                     <>
-                      <b>{name}</b> {notificationPhrase(group.kind, group.count)}
+                      <b>{name}</b> {asked ? latest.mention_message : notificationPhrase(group.kind, group.count)}
                       {group.count > 1 && (
                         <span className="meta mono" style={{ fontSize: 12 }}>
                           ×{group.count}
                         </span>
                       )}
-                      {latest.mention_message ? (
+                      {latest.mention_message && !asked ? (
                         <span className="meta">« {latest.mention_message} »</span>
                       ) : excerpt ? (
                         <span className="meta">« {excerpt} »</span>

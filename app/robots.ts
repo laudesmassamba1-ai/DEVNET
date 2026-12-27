@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { publicSiteUrl } from "@/lib/site-url";
 
 /*
   robots.txt — l'audit relevait que /robots.txt renvoyait la page 404
@@ -11,8 +12,7 @@ import type { MetadataRoute } from "next";
   être trouvées.
 */
 
-const BASE =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "http://localhost:3000";
+const BASE = publicSiteUrl();
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -27,6 +27,9 @@ export default function robots(): MetadataRoute.Robots {
           "/messages",
           "/notifications",
           "/signets",
+          "/bienvenue",
+          "/listes",
+          "/groups/rejoindre/",
           "/moderation",
           "/admin",
           "/ide/",

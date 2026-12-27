@@ -306,7 +306,9 @@ export default function IdePage() {
 
     setOpen((prev) => {
       if (prev && nextFiles.some((f) => f.path === prev)) return prev;
-      const cand = selectOpenable(nextFiles);
+      // Une recherche dans le code mène au fichier trouvé.
+      const wanted = new URLSearchParams(window.location.search).get("file");
+      const cand = nextFiles.find((f) => f.path === wanted)?.path ?? selectOpenable(nextFiles);
       if (cand) {
         setOpenTabs((t) => (t.includes(cand) ? t : [cand, ...t].slice(0, 12)));
       }

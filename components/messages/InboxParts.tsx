@@ -38,6 +38,7 @@ const EMPTY = {
   search: { art: "loupe", title: "Aucun résultat", hint: "Essaie un prénom, un pseudo ou un mot du dernier message." },
   unread: { art: "coche", title: "Tout est lu", hint: "Les nouveaux messages apparaîtront ici." },
   favorites: { art: "coeur", title: "Aucun favori", hint: "Touche l'étoile dans une conversation pour l'ajouter ici." },
+  archived: { art: "livres", title: "Aucune archive", hint: "Archive une conversation depuis son menu pour la ranger ici." },
   all: { art: "coucou", title: "Pas encore de discussion", hint: "Écris à un membre pour commencer." },
 } as const;
 

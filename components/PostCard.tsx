@@ -3,6 +3,8 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PostLinkBlock } from "./feed/PostLinkBlock";
+import { PollBlock } from "./feed/PollBlock";
+import { PostNotes, WarningGate } from "./feed/PostNotes";
 import { MediaLightbox, type LightboxImage } from "./MediaLightbox";
 import { RemoteImage } from "./RemoteImage";
 import { natureDe } from "@/lib/ui/nature";
@@ -179,6 +181,8 @@ function PostCardInner({
    * habituelle, et la barre ne garde que les gestes quotidiens.
    */
   const [menuOpen, setMenuOpen] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const gated = Boolean(post.content_warning) && !revealed && !isMine;
   const [lightbox, setLightbox] = useState<LightboxImage | null>(null);
 
   /** Compositeur de citation propre à la carte : il existe sur tous les
@@ -329,7 +333,10 @@ function PostCardInner({
           </Motion>
         ) : null}
 
+        <PostNotes post={post} />
+        {gated ? <WarningGate text={post.content_warning!} onOpen={() => setRevealed(true)} /> : null}
         <div className="feed-post__txt">
+        {gated ? null : <>
 
         {/* ── Corps ──
             Le texte est rendu segment par segment, pas en HTML : un
@@ -392,6 +399,7 @@ function PostCardInner({
             `<a href="/post/…">` serait resté sous le masque de la carte
             (globals.css réserve l'étirement au lien principal), tandis
             qu'un bouton est déjà au-dessus. */}
+        <PollBlock postId={post.id} me={meId ?? null} />
         {post.quoted ? (
           <button
             type="button"
@@ -565,6 +573,7 @@ function PostCardInner({
           </Motion>
         )}
 
+        </>}
         {/* ── Actions ── */}
           <StickerReactions
             postId={post.id}

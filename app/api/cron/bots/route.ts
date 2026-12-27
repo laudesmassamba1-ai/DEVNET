@@ -9,6 +9,7 @@
  */
 import { NextResponse } from "next/server";
 import { currentUserId } from "@/lib/api/server";
+import { publishDueDrafts } from "@/lib/feed/scheduled";
 import { runBotFleet } from "@/lib/bots/fleet";
 import { withUser } from "@/platform/infrastructure/postgres/with-user";
 
@@ -49,6 +50,8 @@ async function run(request: Request): Promise<NextResponse> {
       { status: secret ? 401 : 503, headers: NO_STORE },
     );
   }
+
+  await publishDueDrafts(true).catch(() => 0);
 
   try {
     const report = await runBotFleet({

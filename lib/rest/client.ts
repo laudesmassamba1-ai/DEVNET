@@ -89,7 +89,7 @@ function siteBase(): string {
   return vercel ? `https://${vercel.replace(/\/+$/, "")}` : "http://localhost:3000";
 }
 
-function apiUrl(path: string): string {
+export function apiUrl(path: string): string {
   return `${siteBase()}${path}`;
 }
 
@@ -439,13 +439,17 @@ const POSTGRES_POLL_MS = 2_500;
 
 /** Colonnes minimales pour les tables dont les charges utiles sont lourdes. */
 const POLL_COLUMNS: Record<string, string> = {
-  git_files: "id,path,branch,updated_by,updated_at",
+  git_files: "path,branch,updated_by,updated_at",
   notifications: "id,recipient_id,created_at,read_at",
-  project_sessions: "id,project_id,updated_at",
+  project_sessions: "user_id,project_id,seen_at",
   community_pinned_posts: "community_id,post_id,pinned_by,created_at",
   community_post_votes: "community_id,post_id,user_id,vote",
   group_message_pins: "group_id,channel_id,message_id,pinned_by,created_at",
 };
+
+/** Ces tables n'ont pas d'`id` : sans ces colonnes, une ligne modifiée
+ *  passait pour une ligne nouvelle, et l'écran n'en savait rien. */
+const POLL_KEYS: Record<string, string[]> = { git_files: ["branch", "path"], project_sessions: ["user_id"] };
 
 class LocalChannel {
   private handlers: StoredChannelHandler[] = [];
@@ -590,7 +594,7 @@ class LocalChannel {
 
       const next = new Map<string, SnapshotRow>();
       for (const row of body as Array<Record<string, unknown>>) {
-        const rawId = row.id;
+        const rawId = POLL_KEYS[table] ? POLL_KEYS[table].map((column) => String(row[column])).join("|") : row.id;
         const rowKey = rawId === undefined || rawId === null ? JSON.stringify(row) : String(rawId);
         next.set(rowKey, { json: JSON.stringify(row), row });
       }
@@ -792,6 +796,18 @@ export interface RestAuth {
   ): { data: { subscription: { unsubscribe: () => void } } };
 }
 
+/** Installe dans cet onglet la session que le serveur vient d'ouvrir. */
+export function adoptSession(user: AuthUser, expiresAt?: string): AuthSession {
+  const session = localSession(user, expiresAt);
+  // Un nouveau compte ne doit jamais voir les réponses du précédent
+  // depuis le cache mémoire ou le service worker.
+  invalidateCache();
+  purgeOfflineCache();
+  void purgeOfflineQueue();
+  notifyAuth("SIGNED_IN", session);
+  return session;
+}
+
 export const restAuth: RestAuth = {
   getSession: authSession,
 
@@ -814,20 +830,17 @@ export const restAuth: RestAuth = {
       const body = (await response.json()) as {
         user?: AuthUser;
         expiresAt?: string;
+        step?: string;
       };
       if (!body.user) {
         return {
           data: { user: null, session: null },
-          error: pgError("Identifiants invalides.", "invalid-credentials"),
+          error: body.step === "code"
+            ? pgError("Il manque le code.", "second-factor")
+            : pgError("Identifiants invalides.", "invalid-credentials"),
         };
       }
-      const session = localSession(body.user, body.expiresAt);
-      // Un nouveau compte ne doit jamais voir les réponses du précédent
-      // depuis le cache mémoire ou le service worker.
-      invalidateCache();
-      purgeOfflineCache();
-      void purgeOfflineQueue();
-      notifyAuth("SIGNED_IN", session);
+      const session = adoptSession(body.user, body.expiresAt);
       return { data: { user: body.user, session }, error: null };
     } catch (error) {
       return {

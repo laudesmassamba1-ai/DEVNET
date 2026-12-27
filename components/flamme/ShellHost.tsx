@@ -12,8 +12,11 @@ import { setGoing, useShellSlot } from "@/lib/ui/shell-slots";
 const IN_SHELL = [
   "/feed", "/post", "/decouvrir", "/search", "/agenda", "/notifications", "/messages", "/communities",
   "/groups", "/github", "/projects", "/profile", "/u", "/signets", "/shift180", "/settings", "/stickers",
-  "/moderation", "/ide", "/admin",
+  "/moderation", "/ide", "/admin", "/autour", "/classement", "/offres", "/hackathons", "/mentorat", "/listes",
 ];
+
+/** Le CV est une feuille seule, rangée sous un profil. */
+const ALONE = /^\/u\/[^/]+\/cv$/;
 
 /**
  * Monte la coque une seule fois, à côté des pages.
@@ -25,7 +28,7 @@ export function ShellHost({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { session, loading } = useSession();
   const slot = useShellSlot();
-  const inShell = IN_SHELL.some((root) => pathname === root || pathname.startsWith(`${root}/`));
+  const inShell = !ALONE.test(pathname) && IN_SHELL.some((root) => pathname === root || pathname.startsWith(`${root}/`));
   const shown = !loading && Boolean(session) && (inShell || slot !== null);
 
   /* Le clic répond tout de suite : la section touchée devient la section

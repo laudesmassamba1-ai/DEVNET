@@ -12,6 +12,9 @@ import { api } from "@/lib/api/client";
 import { cachedQuery, invalidateCache, peekCachedQuery } from "@/lib/queryCache";
 import { useSession } from "@/hooks/useSession";
 import type { Group } from "@/lib/types";
+import { useRouter } from "next/navigation";
+import { AccessField } from "@/components/groups/GroupDesk";
+import type { Access } from "@/lib/groups/admin";
 import { SpaceCard, SpaceSkeleton } from "@/components/flamme/SpaceCard";
 import { HouseArt } from "@/components/flamme/HouseArt";
 
@@ -46,7 +49,9 @@ export default function GroupsPage() {
   const [desc, setDesc] = useState("");
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [emoji, setEmoji] = useState<(typeof ICONS)[number]>(ICONS[0]);
+  const [access, setAccess] = useState<Access>("public");
   const [busy, setBusy] = useState(false);
+  const router = useRouter();
 
   const load = useCallback(async () => {
     const rows = await cachedQuery("groupsList", [], async () => {
@@ -107,6 +112,8 @@ export default function GroupsPage() {
    */
   async function join(g: Group) {
     if (!profile) return;
+    // Sur demande : la page du salon montre ses règles et la porte.
+    if (g.visibility === "demande") return router.push(`/groups/${g.id}`);
     const { error } = await api
       .from("group_members")
       .insert({ group_id: g.id, user_id: profile.id, role: "member" });
@@ -140,6 +147,7 @@ export default function GroupsPage() {
         description: desc.trim(),
         category,
         emoji,
+        visibility: access,
         created_by: profile.id,
         members: [profile.id],
         member_count: 1,
@@ -265,7 +273,7 @@ export default function GroupsPage() {
                   name={g.name}
                   description={g.description}
                   members={Math.max(1, g.member_count || 1)}
-                  label={g.category}
+                  label={g.visibility === "secret" ? "Secret" : g.category}
                   href={`/groups/${g.id}`}
                 />
               ))}
@@ -287,7 +295,8 @@ export default function GroupsPage() {
                   name={g.name}
                   description={g.description}
                   members={Math.max(1, g.member_count || 1)}
-                  label={g.category}
+                  label={g.visibility === "demande" ? "Sur demande" : g.category}
+                  joinLabel={g.visibility === "demande" ? "Voir" : undefined}
                   onJoin={() => join(g)}
                 />
               ))}
@@ -316,6 +325,8 @@ export default function GroupsPage() {
             className="w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
               text-15 shadow-sh-1 placeholder:text-chalk-4" />
         </div>
+
+        <div className="mb-4"><AccessField value={access} onChange={setAccess} /></div>
 
         <div className="mb-4">
           <label className="label mb-1.5 block text-chalk">

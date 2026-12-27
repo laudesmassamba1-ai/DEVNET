@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { publicSiteUrl } from "@/lib/site-url";
 
 /*
   sitemap.xml — même constat que robots.txt : la route renvoyait la page
@@ -12,8 +13,7 @@ import type { MetadataRoute } from "next";
   mieux qu'un sitemap complet qui ment.
 */
 
-const BASE =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "http://localhost:3000";
+const BASE = publicSiteUrl();
 
 const PAGES: Array<{ path: string; priority: number; frequency: MetadataRoute.Sitemap[number]["changeFrequency"] }> = [
   { path: "/login", priority: 0.9, frequency: "monthly" },

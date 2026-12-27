@@ -135,6 +135,13 @@ export interface User {
   /** Préférence : accepter les photos et vidéos dans les messages privés. */
   dm_media?: boolean;
   created_at: string;
+  /** Compte privé : ses publications ne vont qu'aux abonnés (migration 124). */
+  is_private?: boolean;
+  banner_url?: string;
+  /** Ce que le membre cherche (migration 126, `lib/profile-extras.ts`). */
+  open_to?: string[];
+  /** Vide tant que l'accueil n'a pas été vu. */
+  welcomed_at?: string | null;
 }
 
 export interface Post {
@@ -168,6 +175,12 @@ export interface Post {
   output?: string;
   /** Patch au format unifié (migration 087). Vide sans diff. */
   diff?: string;
+  /** À qui parle la publication (migration 124). */
+  visibility?: "public" | "abonnes" | "prive";
+  /** Avertissement de l'auteur ; vide sinon. */
+  content_warning?: string;
+  /** Posée par la base quand le texte a changé. */
+  edited_at?: string | null;
   /**
    * GIF joint, sous forme de **lien** https vers un fournisseur (Tenor,
    * Giphy). Vide si la publication n'en a pas. Aucun binaire n'est
@@ -579,6 +592,9 @@ export interface Group {
   members: string[];
   member_count: number;
   created_at: string;
+  /** Qui peut entrer, et les règles du lieu (migration 127). */
+  visibility?: "public" | "demande" | "secret";
+  rules?: string;
 }
 
 /**
@@ -715,6 +731,9 @@ export interface Project {
   /** Rôles recherchés, dans le vocabulaire de `SEEKING_ROLES`. */
   demand_roles: SeekingRole[];
   created_at: string;
+  /** Licence, et archivage en lecture seule (migration 128). */
+  license?: string;
+  archived_at?: string | null;
 }
 
 export interface ProjectMember {
@@ -1001,7 +1020,10 @@ export type NotificationKind =
   | "message"
   | "live"
   | "moderation"
-  | "appeal";
+  | "appeal"
+  /** Quelqu'un te demande quelque chose, ou répond à ta demande (migration 124). */
+  | "demande"
+  | "reponse";
 
 export interface Notification {
   id: string;
@@ -1015,6 +1037,8 @@ export interface Notification {
   conversation_id: string | null;
   /** Le direct annoncé aux abonnés (migration 122). */
   live_id?: string | null;
+  /** L'écran où répondre à une demande (migration 124). */
+  link_path?: string | null;
   /** Sanction visée par une décision de modération ou un recours. */
   sanction_id?: string | null;
   /**
@@ -1230,7 +1254,7 @@ export type UserLite = Pick<
  * dériver — même raison que pour `posts.likes`.
  */
 export type PublicProfile = UserLite &
-  Pick<User, "bio" | "langages" | "ville" | "pays" | "links" | "followers" | "following">;
+  Pick<User, "bio" | "langages" | "ville" | "pays" | "links" | "followers" | "following" | "is_private" | "banner_url" | "open_to">;
 
 /** Un post enrichi de son auteur via la jointure `users`. */
 /**

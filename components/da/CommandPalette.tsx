@@ -164,6 +164,11 @@ export function CommandPalette({
         keywords: "reglages preferences compte securite apparence",
         run: go("/settings"),
       },
+      { id: "offers", label: "Offres et stages", group: "Aller", icon: "package", keywords: "emploi stage alternance mission travail", run: go("/offres") },
+      { id: "hackathons", label: "Hackathons", group: "Aller", icon: "trophy", keywords: "equipe concours evenement", run: go("/hackathons") },
+      { id: "mentoring", label: "Mentorat", group: "Aller", icon: "groups", keywords: "mentor aide accompagner", run: go("/mentorat") },
+      { id: "ranking", label: "Classement", group: "Aller", icon: "trophy", keywords: "points top score", run: go("/classement") },
+      { id: "lists", label: "Mes listes", group: "Aller", icon: "layers", keywords: "ranger membres fil", run: go("/listes") },
       {
         id: "projects",
         label: "Explorer les projets",

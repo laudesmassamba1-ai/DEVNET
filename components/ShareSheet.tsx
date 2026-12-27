@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
+import { QrCode } from "@/components/QrCode";
 import { ShareInside } from "@/components/ShareInside";
 import { Sheet } from "@/components/Sheet";
 import { objectOf } from "@/lib/objects";
@@ -76,9 +77,11 @@ interface ShareSheetProps {
   title: string;
   /** Texte de la publication, pour « copier le texte ». */
   text?: string;
+  /** Affiche aussi le code à viser avec un téléphone. */
+  qr?: boolean;
 }
 
-export function ShareSheet({ open, onClose, url, title, text }: ShareSheetProps) {
+export function ShareSheet({ open, onClose, url, title, text, qr = false }: ShareSheetProps) {
   const toast = useToast();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -158,6 +161,7 @@ export function ShareSheet({ open, onClose, url, title, text }: ShareSheetProps)
     <Sheet open={open} onClose={onClose} title="Partager">
       <div className="px-(--gutter) pb-2">
         {open && object ? <ShareInside url={url} /> : null}
+        {open && qr ? <div className="shq"><QrCode text={url} label={`Code vers ${title}`} /><p>Vise ce code avec un téléphone pour ouvrir la page.</p></div> : null}
         {canShareNatively ? (
           <button
             type="button"

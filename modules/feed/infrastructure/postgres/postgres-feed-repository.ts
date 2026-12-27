@@ -60,6 +60,15 @@ const AUTHOR_JSON = `case when u.id is null then null else json_build_object(
     'filiere', u.filiere, 'niveau', u.niveau
   ) end as author`;
 
+/**
+ * Les mots que le lecteur a masqués (Réglages › Protection). Ses propres
+ * publications restent : on ne se masque pas soi-même.
+ */
+const mutedWords = (reader: string) => `and not exists (
+         select 1 from public.user_safety_settings s, unnest(s.blocked_words) word
+          where s.user_id = ${reader} and p.author_id <> ${reader} and trim(word) <> ''
+            and position(lower(trim(word)) in lower(coalesce(p.title, '') || ' ' || p.text)) > 0)`;
+
 function pgCode(error: unknown): string {
   if (typeof error === "object" && error !== null) {
     const code = (error as { code?: unknown }).code;
@@ -174,6 +183,7 @@ export class PostgresFeedRepository implements FeedRepository {
       `and not exists (
          select 1 from public.feed_hidden_posts h
           where h.user_id = $2 and h.post_id = p.id)`,
+      mutedWords("$2"),
     ];
 
     /*
@@ -309,6 +319,7 @@ export class PostgresFeedRepository implements FeedRepository {
       `and not exists (
          select 1 from public.feed_hidden_posts h
           where h.user_id = $2 and h.post_id = p.id)`,
+      mutedWords("$2"),
     ];
     if (mode === "recent" && request.before) {
       values.push(request.before);
@@ -404,6 +415,7 @@ export class PostgresFeedRepository implements FeedRepository {
                 and not exists (
                   select 1 from public.feed_hidden_posts h
                    where h.user_id = $1 and h.post_id = p.id)
+                ${mutedWords("$1")}
               order by feed_at desc
               limit 240`,
             [readerId],

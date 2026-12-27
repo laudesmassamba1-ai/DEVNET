@@ -1,3 +1,4 @@
+import { publicSiteUrl } from "@/lib/site-url";
 import type { Metadata, Viewport } from "next";
 import {
   Archivo,
@@ -44,6 +45,7 @@ import "./dn-plus.css";
 import "./dn-direct.css";
 import "./dn-motion.css";
 import "./dn-studio.css";
+import "./dn-more.css";
 // La peau du thème par défaut, `flamme` : formes, flamme et animations.
 import "./flamme.css";
 import "./flamme-ui.css";
@@ -80,11 +82,7 @@ const jetbrainsMono = JetBrains_Mono({
  * connue. Une installation locale n'annonce donc pas un domaine qui ne lui
  * appartient pas.
  */
-const siteUrl =
-  process.env.APP_PUBLIC_ORIGIN?.trim() ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "https://devnet-brown.vercel.app");
+const siteUrl = publicSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

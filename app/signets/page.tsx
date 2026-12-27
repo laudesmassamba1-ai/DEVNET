@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
+import { FolderBar, FolderPick, useFolders } from "@/components/feed/Folders";
 import { PostCard } from "@/components/PostCard";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import { movePostScore, usePostGestures } from "@/hooks/usePostGestures";
@@ -52,6 +53,7 @@ export default function BookmarksPage() {
     setLoadError(res.error);
   }, [profile]);
 
+  const filing = useFolders(profile?.id);
   const { propsFor } = usePostGestures({
     me: profile?.id,
     posts: rows,
@@ -164,9 +166,12 @@ export default function BookmarksPage() {
           </div>
         )}
 
-        {!loadError && rows?.map((p) => (
+        {profile && !loadError && rows && rows.length > 0 ? <FolderBar me={profile.id} filing={filing} /> : null}
+        {rows && rows.length > 0 && !rows.some((p) => filing.keeps(p.id)) ? <p className="meta" style={{ padding: "16px" }}>Ce dossier est vide. Range une publication depuis « Tout ».</p> : null}
+
+        {!loadError && rows?.filter((p) => filing.keeps(p.id)).map((p) => (
+          <Fragment key={p.id}>
           <PostCard
-            key={p.id}
             post={p}
             meId={profile?.id ?? null}
             {...propsFor(p.id)}
@@ -175,6 +180,8 @@ export default function BookmarksPage() {
             onOpenProfile={(pseudo) => router.push(`/u/${pseudo}`)}
             onOpenComments={(id) => router.push(`/post/${id}`)}
           />
+          {profile ? <FolderPick me={profile.id} post={p.id} filing={filing} /> : null}
+          </Fragment>
         ))}
       </div>
     </AppShell>

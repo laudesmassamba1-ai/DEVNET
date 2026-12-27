@@ -147,6 +147,7 @@ export function EventSheet({
               </li>
             ) : null}
           </ul>
+          {event.kind === "hackathon" ? <Link className="ev-b" href={`/hackathons/${event.id}`}><FxIcon name="users" size={18} /> Voir les équipes</Link> : null}
           {event.description ? <p className="ev-d__txt">{event.description}</p> : null}
           {task ? null : <p className="ev-d__n">
             {event.attendees.length === 0

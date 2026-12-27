@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Avatar, EmptyState, Loading } from "@/components/Avatar";
 import { Icon, asIconName } from "@/components/Icon";
+import { ProjectRights } from "@/components/projects/ProjectExtras";
 import { useToast } from "@/components/Toast";
 import {
   addProjectMember,
@@ -508,6 +509,8 @@ export function ProjectSettingsPanel({ project, me, canAdmin, onChanged, onDelet
           </div>
         )}
       </section>
+
+      <ProjectRights project={project} creator={isCreator} onChanged={onChanged} />
 
       {/* ── Zone dangereuse : réservée au créateur ── */}
       {isCreator && (

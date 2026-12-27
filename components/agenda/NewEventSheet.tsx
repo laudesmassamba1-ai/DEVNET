@@ -42,7 +42,7 @@ export function NewEventSheet({
   const [slot] = useState(nextSlot);
   const [date, setDate] = useState(day ?? slot.date);
   const [time, setTime] = useState(day && day !== slot.date ? "18:00" : slot.time);
-  const [minutes, setMinutes] = useState(60);
+  const [minutes, setMinutes] = useState(preset.kind === "hackathon" ? 1440 : 60);
   const [place, setPlace] = useState("");
   const [url, setUrl] = useState("");
   const [description, setDescription] = useState("");
@@ -144,6 +144,8 @@ export function NewEventSheet({
             <option value={240}>Une demi-journée</option>
             <option value={1440}>24 heures</option>
             <option value={2880}>48 heures</option>
+            <option value={4320}>3 jours</option>
+            <option value={10080}>Une semaine</option>
           </select>
         </div>
         {kind === "direct" ? (

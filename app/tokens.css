@@ -38,6 +38,9 @@
   --mu: #4A4642;
   --tx-4: #635E58;
 
+/* Un QR code se lit sombre sur clair, quel que soit le thème. */
+  --qr-clair: #FFFFFF;
+  --qr-sombre: #14110F;
   --or: #FF7A45;
   --or-hover: #F2672F;
   --or-tx: #B83C0A;

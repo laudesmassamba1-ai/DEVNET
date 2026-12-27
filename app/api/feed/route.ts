@@ -13,6 +13,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { FeedRepositoryError, readFeedQuery } from "@/modules/feed";
 import { currentUserId } from "@/lib/api/server";
+import { publishDueDrafts } from "@/lib/feed/scheduled";
 import { getServerFeedRepository } from "@/platform/server-container";
 
 export const runtime = "nodejs";
@@ -22,6 +23,11 @@ const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const query = readFeedQuery(request.nextUrl.searchParams);
+
+  // Un envoi programmé en échec ne prive personne du fil.
+  await publishDueDrafts().catch((error) =>
+    console.error("[brouillons] passage impossible", error instanceof Error ? error.message : String(error)),
+  );
 
   try {
     const page = await getServerFeedRepository().fetchPage({

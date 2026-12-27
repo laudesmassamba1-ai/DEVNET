@@ -1,3 +1,4 @@
+import { fetchQuiet, isMuted } from "@/lib/quiet";
 import { api } from "@/lib/api/client";
 import { loadAuthorXp } from "@/lib/author-xp";
 import { challengeAlertGroup } from "@/lib/challengeAlert";
@@ -182,6 +183,8 @@ export async function fetchUnreadSummary(me: string): Promise<UnreadSummary> {
     mention: 0,
     comment: 0,
     message: 0,
+    demande: 0,
+    reponse: 0,
     live: 0,
     moderation: 0,
     appeal: 0,
@@ -192,13 +195,18 @@ export async function fetchUnreadSummary(me: string): Promise<UnreadSummary> {
   const { data } = await api
     .from("notifications")
     .select(
-      "id, recipient_id, actor_id, kind, post_id, comment_id, conversation_id, sanction_id, code_mention_id, mention_message, project_id, code_path, code_line, created_at, read_at",
+      "id, recipient_id, actor_id, kind, post_id, comment_id, conversation_id, sanction_id, code_mention_id, mention_message, link_path, project_id, code_path, code_line, created_at, read_at",
     )
     .eq("recipient_id", me)
     .is("read_at", null)
     .limit(UNREAD_CAP);
 
-  const groups = foldNotifications((data as NotificationWithActor[]) ?? []);
+  const rows = (data as NotificationWithActor[]) ?? [];
+  // Une conversation en sourdine ne sonne pas et ne compte pas dans la cloche.
+  const muted = rows.some((row) => row.conversation_id)
+    ? new Set((await fetchQuiet()).conversations.filter((one) => isMuted(one.muted_until)).map((one) => one.id))
+    : new Set<string>();
+  const groups = foldNotifications(rows.filter((row) => !row.conversation_id || !muted.has(row.conversation_id)));
 
   // Un `kind` inconnu (ligne plus récente que ce client) ne doit pas
   // produire `NaN` : on le compte sous sa clé plutôt que de casser le
@@ -405,6 +413,10 @@ export function notificationHref(group: NotificationGroup): string {
       return n.conversation_id ? `/messages?c=${encodeURIComponent(n.conversation_id)}` : "/messages";
     case "follow":
       return n.actor?.pseudo ? `/u/${n.actor.pseudo}` : "/search";
+    case "demande":
+    case "reponse":
+      // L'adresse vient de la base ; on n'ouvre jamais ailleurs que chez nous.
+      return n.link_path && /^\/(?!\/)/.test(n.link_path) ? n.link_path : "/notifications";
     case "moderation":
     case "appeal":
       return "/settings/protection";

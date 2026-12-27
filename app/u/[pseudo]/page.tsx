@@ -3,6 +3,7 @@
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AddToList } from "@/components/lists/ListSheet";
 import { AppShell } from "@/components/AppShell";
 import { EmptyState, Loading } from "@/components/Avatar";
 import { ProfileHead, ProfileTabs } from "@/components/profile/ProfileHead";
@@ -251,6 +252,7 @@ export default function PublicProfilePage({
                 targetId={user.id}
                 targetPseudo={user.pseudo}
                 defaultFollowing={following}
+                isPrivate={user.is_private}
                 onChanged={(next, previous) => {
                   setFollowing(next);
                   if (previous === undefined) return;
@@ -283,6 +285,8 @@ export default function PublicProfilePage({
               targetAuthorId={user.id}
               className="btn"
             />
+            <Link href={`/u/${user.pseudo}/cv`} className="btn">CV</Link>
+            {profile ? <AddToList me={profile.id} target={user.id} pseudo={user.pseudo} /> : null}
             {profile && (
               <ProtectionMenu
                 targetId={user.id}
@@ -303,7 +307,9 @@ export default function PublicProfilePage({
         ]}
       />
 
-      {blockedByMe ? (
+      {user?.is_private && !isMe && following === false ? (
+        <EmptyState title="Compte privé" art="dort" hint={`Suis ${user.prenom} pour voir ses publications. Ta demande doit être acceptée.`} />
+      ) : blockedByMe ? (
         <div style={{ padding: "12px 16px" }}>
           <EmptyState
             title="Compte bloqué" art="mot-stop"

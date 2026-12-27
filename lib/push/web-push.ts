@@ -32,11 +32,14 @@
  * Ce module n'est importé que par des routes serveur : la bibliothèque de
  * push et le pool PostgreSQL n'ont rien à faire dans un bundle client.
  */
+import { acceptPush, type PushTopic } from "./allowed";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { openProtectedValue } from "@/lib/security/fields";
 import { getPostgresPool, hasDatabaseUrl } from "@/platform/infrastructure/postgres/pool";
 
 export type PushPayload = {
+  /** Le sujet : il décide si la bannière est voulue. Absent, elle part toujours. */
+  about?: PushTopic;
   title: string;
   body: string;
   /** Adresse ouverte au clic — toujours une route interne. */
@@ -161,13 +164,16 @@ export async function sendPushToUsers(
     return;
   }
 
+  const targets = payload.about ? await acceptPush(userIds, payload.about) : userIds;
+  if (targets.length === 0) return;
+
   let rows: SubscriptionRow[];
   try {
     const result = await getPostgresPool().query<SubscriptionRow>(
       `select id, endpoint, p256dh, auth
          from public.push_subscriptions
         where user_id = any($1::uuid[])`,
-      [userIds],
+      [targets],
     );
     rows = await Promise.all(
       result.rows.map(async (row) => ({

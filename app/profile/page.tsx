@@ -11,6 +11,8 @@ import { AvatarEditor } from "@/components/AvatarEditor";
 import { useToast } from "@/components/Toast";
 import { Icon } from "@/components/Icon";
 import { Shift180Card } from "@/components/shift180/Shift180Card";
+import { FollowRequests } from "@/components/profile/FollowRequests";
+import { BannerField, OpenToField, PrivacySwitch } from "@/components/profile/ProfileFields";
 import { ProfileHead, ProfileTabs } from "@/components/profile/ProfileHead";
 import { ProfilePosts } from "@/components/profile/ProfilePosts";
 import { ShareSheet } from "@/components/ShareSheet";
@@ -523,6 +525,7 @@ export default function ProfilePage() {
                     </>
                   }
                 />
+                <FollowRequests me={profile.id} />
                 {completionMissing.length > 0 ? (
                   <button type="button" className="pfh-todo" onClick={() => setEditing(true)}>
                     <FxIcon name="todo" size={22} />
@@ -613,6 +616,7 @@ export default function ProfilePage() {
                     <div><dt>E-mail</dt><dd>{profile.email}</dd></div>
                     <div><dt>Type</dt><dd>{accountLabel(profile.account_type)}</dd></div>
                   </dl>
+                  <PrivacySwitch me={profile.id} value={profile.is_private === true} onSaved={() => void refresh()} />
                   <p className="dsec-l">Changer de type ne vérifie pas ton compte. Le badge vérifié se demande plus bas.</p>
                   <button
                     type="button"
@@ -710,6 +714,12 @@ export default function ProfilePage() {
                   </Section>
                 )}
 
+                <Section icon="file" title="Mon CV" tone={6} lead="Ton profil, tes projets publics et tes certificats sur une page à imprimer ou à envoyer.">
+                  <div className="dsec-rows">
+                    <SectionLink href={`/u/${profile.pseudo}/cv`} icon="download" label="Ouvrir mon CV" />
+                  </div>
+                </Section>
+
                 <Section icon="download" title="Mes données" tone={5} lead="Un fichier avec tes publications, tes commentaires et tes signets.">
                   <button type="button" disabled={exporting} onClick={exportData} className="btn soft dsec-wide">
                     {exporting ? "Export en cours…" : "Exporter mes données"}
@@ -731,6 +741,7 @@ export default function ProfilePage() {
           url={`${window.location.origin}/u/${profile.pseudo}`}
           title={`${profile.prenom} sur DevNet`}
           text={`${profile.prenom} sur DevNet`}
+          qr
         />
       ) : null}
       {/* La célébration se monte avec la page : le palier franchi entre
@@ -763,6 +774,8 @@ function EditForm({
   const [color, setColor] = useState<AvatarColor>(profile.avatar_color);
   const [links, setLinks] = useState<ProfileLink[]>(profile.links ?? []);
   const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url ?? "");
+  const [banner, setBanner] = useState(profile.banner_url ?? "");
+  const [openTo, setOpenTo] = useState<string[]>(profile.open_to ?? []);
   const [editingAvatar, setEditingAvatar] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -798,6 +811,8 @@ function EditForm({
       langages,
       avatar_color: color,
       avatar_url: avatarUrl,
+      banner_url: banner,
+      open_to: openTo,
       links: cleanLinks,
     });
 
@@ -869,6 +884,8 @@ function EditForm({
           }}
         />
       )}
+
+      <BannerField value={banner} onChange={setBanner} />
 
       <div className="mb-4">
         <label className={label}>Couleur d&apos;avatar</label>
@@ -982,6 +999,8 @@ function EditForm({
           })}
         </div>
       </div>
+
+      <OpenToField value={openTo} onChange={setOpenTo} />
 
       <div className="mb-5">
         <label className={label}>Liens</label>

@@ -55,6 +55,8 @@ async function main() {
 
   let handler: (sql: string, params: unknown[] | undefined) => { rows: Row[] } = () => ({ rows: [] });
   let subscriptions: Row[] = [];
+  /** Réglages d'un membre : silence, heures calmes, sourdine. Vide : il accepte tout. */
+  let wishes: Record<string, Row> = {};
 
   pg.Pool.prototype.query = async function (sql: string, params?: unknown[]) {
     if (sql.includes("from public.push_subscriptions")) {
@@ -62,6 +64,13 @@ async function main() {
       return { rows: subscriptions.filter((row) => wanted.includes(String(row.user_id))) };
     }
     if (sql.includes("delete from public.push_subscriptions")) return { rows: [] };
+    if (sql.includes("public.notification_preferences")) {
+      return {
+        rows: ((params?.[0] as string[] | undefined) ?? []).map((id) => ({
+          id, quiet_kinds: null, muted_kinds: null, quiet_from: null, quiet_to: null, timezone: null, muted: false, ...wishes[id],
+        })),
+      };
+    }
     return handler(sql, params);
   };
 
@@ -80,6 +89,7 @@ async function main() {
   function reset(rows: Row[] = []) {
     sent.length = 0;
     subscriptions = rows;
+    wishes = {};
     handler = () => ({ rows: [] });
   }
 
@@ -291,6 +301,25 @@ async function main() {
     check("appel : tag", sent[0]?.payload.tag === `call-${callId}`, sent[0]?.payload);
     check("appel : marqueur", sent[0]?.payload.kind === "call", sent[0]?.payload);
     check("appel : identifiant", sent[0]?.payload.callId === callId, sent[0]?.payload);
+
+    // 6 bis. Les réglages du destinataire décident de la bannière.
+    const { isQuiet, localHour } = await import("../lib/push/allowed");
+    const tryLike = async (wish: Row) => {
+      reset([device("https://push.test/post", other)]);
+      wishes = { [other]: wish };
+      handler = (sql) => (sql.includes("from public.posts") ? { rows: [{ author_id: other, text: "hello" }] } : { rows: [] });
+      await dispatchActivityPush(author, "post_likes", null, { post_id: post, user_id: author });
+      return sent.length;
+    };
+    const hour = localHour("Europe/Paris");
+    check("j'aime en silence : pas de bannière", (await tryLike({ quiet_kinds: ["like"] })) === 0);
+    check("autre genre en silence : bannière", (await tryLike({ quiet_kinds: ["message"] })) === 1);
+    check("heures calmes : pas de bannière", (await tryLike({ quiet_from: hour, quiet_to: (hour + 2) % 24 })) === 0);
+    check("hors des heures calmes : bannière", (await tryLike({ quiet_from: (hour + 3) % 24, quiet_to: (hour + 5) % 24 })) === 1);
+    check("sourdine : pas de bannière", (await tryLike({ muted: true })) === 0);
+    check("nuit qui passe minuit", isQuiet(22, 7, 23) && isQuiet(22, 7, 3) && !isQuiet(22, 7, 7) && !isQuiet(22, 7, 12));
+    check("plage vide ou absente", !isQuiet(8, 8, 8) && !isQuiet(null, 7, 3));
+    check("fuseau inconnu : heure de Paris", localHour("Nulle/Part") === localHour("Europe/Paris"));
 
     // 7. Cas muets : table neutre, ligne sans identifiant.
     reset([device("https://push.test/other", other)]);

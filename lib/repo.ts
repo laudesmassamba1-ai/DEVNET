@@ -67,7 +67,7 @@ export interface RepoFileState {
  * qu'aucun écran ne les lit, puis qui les casse tous d'un coup.
  */
 export const PROJECT_FIELDS =
-  "id, group_id, created_by, name, slug, description, emoji, language, visibility, default_branch, stage, seeking, demand_languages, demand_roles, created_at";
+  "id, group_id, created_by, name, slug, description, emoji, language, visibility, default_branch, stage, seeking, demand_languages, demand_roles, created_at, license, archived_at";
 
 /**
  * Les projets d'un compte : ceux qu'il a créés, plus ceux dont il est
@@ -252,6 +252,8 @@ export interface ProjectSettingsPatch {
   seeking?: boolean;
   demand_languages?: string[];
   demand_roles?: SeekingRole[];
+  license?: string;
+  archived_at?: string | null;
 }
 
 /**

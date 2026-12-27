@@ -1,0 +1,81 @@
+/** Accès, invitations, exclusions et statistiques d'un salon (migration 127). */
+import { api, usingDemoData } from "@/lib/api/client";
+import { call } from "@/lib/api/call";
+import { AUTHOR_COLUMNS } from "@/lib/post-projections";
+import type { UserLite } from "@/lib/types";
+
+export const ACCESS = [
+  { id: "public", label: "Ouvert", hint: "Tout le monde peut entrer." },
+  { id: "demande", label: "Sur demande", hint: "Tu acceptes chaque personne." },
+  { id: "secret", label: "Secret", hint: "Invisible. On entre avec une invitation." },
+] as const;
+export type Access = (typeof ACCESS)[number]["id"];
+export type GroupRequest = { user_id: string; note: string; created_at: string; person: UserLite | null };
+export type GroupInvite = { id: string; code: string; uses: number; max_uses: number | null; expires_at: string | null };
+export type GroupBan = { user_id: string; reason: string; person: UserLite | null };
+export type GroupEntry = { id: string; action: string; detail: string; created_at: string; actor: UserLite | null; target: UserLite | null };
+export type GroupStats = {
+  members: number; joined: number; messages: number; writers: number; days: number[];
+  channels: { name: string; messages: number }[]; top: (UserLite & { messages: number })[];
+};
+export type InvitePreview = { id: string; name: string; description: string; emoji: string; member_count: number; rules: string; member: boolean };
+
+export async function fetchKeeping(group: string) {
+  const who = (key: string) => `users!${key}(${AUTHOR_COLUMNS})`;
+  const [requests, invites, bans, log] = await Promise.all([
+    api.from("group_join_requests").select(`user_id, note, created_at, person:${who("group_join_requests_user_id_fkey")}`).eq("group_id", group).order("created_at", { ascending: true }),
+    api.from("group_invites").select("id, code, uses, max_uses, expires_at").eq("group_id", group).order("created_at", { ascending: false }).limit(30),
+    api.from("group_bans").select(`user_id, reason, person:${who("group_bans_user_id_fkey")}`).eq("group_id", group).order("created_at", { ascending: false }),
+    api.from("group_log").select(`id, action, detail, created_at, actor:${who("group_log_actor_id_fkey")}, target:${who("group_log_target_id_fkey")}`).eq("group_id", group).order("created_at", { ascending: false }).limit(60),
+  ]);
+  return {
+    requests: (requests.data as GroupRequest[] | null) ?? [],
+    invites: ((invites.data as GroupInvite[] | null) ?? []).filter((one) => (!one.expires_at || Date.parse(one.expires_at) > Date.now()) && (!one.max_uses || one.uses < one.max_uses)),
+    bans: (bans.data as GroupBan[] | null) ?? [],
+    log: (log.data as GroupEntry[] | null) ?? [],
+    error: requests.error?.message ?? invites.error?.message ?? null,
+  };
+}
+export type Keeping = Awaited<ReturnType<typeof fetchKeeping>>;
+
+/** As-tu déjà demandé à entrer ? */
+export async function hasRequested(group: string, me: string): Promise<boolean> {
+  if (usingDemoData()) return false;
+  const { data } = await api.from("group_join_requests").select("user_id").eq("group_id", group).eq("user_id", me).maybeSingle();
+  return Boolean(data);
+}
+export async function dropRequest(group: string, me: string): Promise<string | null> {
+  const { error } = await api.from("group_join_requests").delete().eq("group_id", group).eq("user_id", me);
+  return error?.message ?? null;
+}
+export async function createInvite(group: string, me: string, days: number, uses: number | null): Promise<string | null> {
+  const { error } = await api.from("group_invites").insert({ group_id: group, created_by: me, max_uses: uses, expires_at: days ? new Date(Date.now() + days * 86_400_000).toISOString() : null });
+  return error?.message ?? null;
+}
+export async function dropInvite(id: string): Promise<string | null> {
+  const { error } = await api.from("group_invites").delete().eq("id", id);
+  return error?.message ?? null;
+}
+export async function saveGroup(id: string, values: { name: string; description: string; visibility: string; rules: string }): Promise<string | null> {
+  const { error } = await api.from("groups").update(values).eq("id", id);
+  return error?.message ?? null;
+}
+export const inviteUrl = (code: string) => `${window.location.origin}/groups/rejoindre/${code}`;
+export const requestGroup = (group: string, note: string) => call("request_group", { p_group: group, p_note: note });
+export const answerGroupRequest = (group: string, user: string, accept: boolean) => call("answer_group_request", { p_group: group, p_user: user, p_accept: accept });
+export const invitePreview = (code: string) => call<InvitePreview>("group_invite_preview", { p_code: code });
+export const joinByCode = (code: string) => call<string>("join_group_by_code", { p_code: code });
+export const inviteMember = (group: string, user: string) => call("invite_to_group", { p_group: group, p_user: user });
+export const banMember = (group: string, user: string, reason: string) => call("ban_group_member", { p_group: group, p_user: user, p_reason: reason });
+export const unbanMember = (group: string, user: string) => call("unban_group_member", { p_group: group, p_user: user });
+export const fetchGroupStats = (group: string) => call<GroupStats>("group_stats", { p_group: group });
+
+const SAID: Record<string, string> = {
+  entree: "est entré", accepte: "a été accepté", refuse: "a été refusé", exclu: "a été retiré", banni: "a été exclu", debanni: "peut revenir", role: "a changé de rôle", message_supprime: "a eu un message supprimé",
+};
+/** Une ligne du journal, en une phrase. */
+export function entryText(one: GroupEntry): string {
+  if (one.action === "reglages") return `${one.actor?.prenom ?? "Quelqu'un"} a changé les réglages`;
+  const by = one.actor && one.actor.id !== one.target?.id && one.action !== "entree" ? ` par ${one.actor.prenom}` : "";
+  return `${one.target?.prenom ?? "Un compte supprimé"} ${SAID[one.action] ?? one.action}${by}`;
+}

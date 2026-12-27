@@ -28,6 +28,13 @@ const ROUTES = [
   "/projects/p-1",
   "/notifications",
   "/signets",
+  "/decouvrir",
+  "/offres",
+  "/hackathons",
+  "/mentorat",
+  "/classement",
+  "/listes",
+  "/autour?langage=Rust",
   "/aide",
 ];
 const WIDTHS = [320, 360, 390, 430, 768, 1024];

@@ -5,13 +5,15 @@ import { useRef, type CSSProperties, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { FxIcon, type FxIconName } from "@/components/flamme/FxIcon";
 import type { LevelState } from "@/lib/gamification";
+import { aroundCity, aroundLang } from "@/lib/search-more";
+import { openToPhrase } from "@/lib/profile-extras";
 import { normalizeUrl } from "@/lib/link-preview";
 import type { PublicProfile, User } from "@/lib/types";
 import { toneFor } from "@/lib/ui/tone";
 import { SlideMark } from "@/components/flamme/SlideMark";
 
 type Person = Pick<User, "prenom" | "pseudo" | "avatar_color" | "avatar_url" | "bio" | "ville" | "pays" | "filiere" | "niveau" | "langages" | "followers" | "following"> &
-  Partial<Pick<PublicProfile, "links">> & { created_at?: string };
+  Partial<Pick<PublicProfile, "links" | "is_private" | "banner_url" | "open_to">> & { created_at?: string };
 
 /**
  * L'en-tête d'un profil, le même chez soi et chez les autres.
@@ -48,6 +50,7 @@ export function ProfileHead({
     const url = normalizeUrl(link.url);
     return url ? [{ ...link, url }] : [];
   });
+  const looking = openToPhrase(person.open_to);
   const count = (n: number, one: string, many: string) => (
     <><b>{n.toLocaleString("fr-FR")}</b> {n > 1 ? many : one}</>
   );
@@ -74,17 +77,19 @@ export function ProfileHead({
 
   return (
     <section className="pfh" style={{ "--bgc": tone.bg, "--fgc": tone.fg } as CSSProperties} aria-label={`Profil de ${person.prenom}`}>
-      <div className="pfh-band" aria-hidden="true" />
+      <div className="pfh-band" aria-hidden="true" data-image={person.banner_url ? "" : undefined} style={person.banner_url ? { backgroundImage: `url("${person.banner_url}")` } : undefined} />
       <div className="pfh-row">
         <Avatar name={person.prenom} handle={person.pseudo} src={person.avatar_url} color={person.avatar_color} px={96} />
         <div className="pfh-acts">{actions}</div>
       </div>
-      <h2 className="pfh-name">{person.prenom}{badge}</h2>
+      <h2 className="pfh-name">{person.prenom}{badge}{person.is_private ? <span role="img" aria-label="Compte privé"><FxIcon name="lock" size={20} /></span> : null}</h2>
       <p className="pfh-at">@{person.pseudo}{role ? ` · ${role}` : ""}</p>
       {person.bio ? <p className="pfh-bio">{person.bio}</p> : null}
 
+      {looking ? <p className="pfh-open"><FxIcon name="target" size={19} />{looking}</p> : null}
+
       <ul className="pfh-facts">
-        {place ? <li><FxIcon name="pin" size={18} />{place}</li> : null}
+        {place ? <li>{person.ville ? <Link href={aroundCity(person.ville)}><FxIcon name="pin" size={18} />{place}</Link> : <><FxIcon name="pin" size={18} />{place}</>}</li> : null}
         {study ? <li><FxIcon name="cap" size={18} />{study}</li> : null}
         {github ? (
           <li>
@@ -108,7 +113,7 @@ export function ProfileHead({
 
       {(person.langages ?? []).length > 0 ? (
         <p className="pfh-langs" aria-label="Langages">
-          {person.langages.map((lang) => <span key={lang}>{lang}</span>)}
+          {person.langages.map((lang) => <span key={lang}><Link href={aroundLang(lang)}>{lang}</Link></span>)}
         </p>
       ) : null}
 

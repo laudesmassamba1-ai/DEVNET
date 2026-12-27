@@ -77,6 +77,7 @@ async function push(
       body: text.length > BODY_MAX ? `${text.slice(0, BODY_MAX - 1)}…` : text,
       url: `/messages?c=${encodeURIComponent(conversationId)}`,
       tag: `dm-${conversationId}`,
+      about: { kind: "message", conversationId },
     });
   } catch (error) {
     console.error(
