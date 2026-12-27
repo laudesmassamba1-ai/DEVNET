@@ -439,9 +439,13 @@ export default function MessagesPage() {
 
   // Temps réel sur la conversation ouverte
   useEffect(() => {
-    if (!active) return;
+    if (!active) {
+      loadStateRef.current = null;
+      return;
+    }
 
     const cid = active.conv.id;
+    const opened = loadStateRef.current?.cid !== cid;
     let alive = true;
     // Le chargement repart de zéro : tant qu'il n'est pas fini, les
     // messages reçus vont dans le buffer au lieu de se perdre dans une
@@ -449,6 +453,17 @@ export default function MessagesPage() {
     // conversation.
     loadStateRef.current = { cid, ready: false };
     pendingRef.current = [];
+
+    // Un texte ou une correction commencés dans le fil qu'on quitte ne
+    // doivent pas partir dans celui-ci. On vide **à l'ouverture**, pas
+    // après le chargement : sur un réseau lent, ce qu'on tape en
+    // attendant l'historique disparaissait.
+    if (opened) {
+      setReplyTo(null);
+      setEditing(null);
+      setAsCode(false);
+      clearDraft();
+    }
 
     (async () => {
       // Du plus récent au plus ancien, puis retourné : on charge les
@@ -478,15 +493,6 @@ export default function MessagesPage() {
       if (outgoing?.size === 0) pendingOutgoingRef.current.delete(cid);
       setMessages(sortMessages(merged));
       loadStateRef.current = { cid, ready: true };
-      setReplyTo(null);
-      // Un brouillon de correction appartient au fil qu'on vient de
-      // quitter : le garder l'appliquerait au message d'un autre fil.
-      // Le champ est vidé pour la même raison — un texte commencé ici ne
-      // doit pas partir dans la conversation suivante sans qu'on l'ait
-      // demandé.
-      setEditing(null);
-      setAsCode(false);
-      clearDraft();
 
       // Réactions et épingles en **deux requêtes** pour toute la
       // conversation : une par bulle rendrait l'ouverture de l'écran
@@ -567,7 +573,7 @@ export default function MessagesPage() {
       // instance, déjà abonnée, et `.on()` lèverait à nouveau.
       void api.removeChannel(channel);
     };
-  }, [active, profileId, refresh]);
+  }, [active, profileId, refresh, clearDraft]);
 
   // Les prénoms des pairs qui tapent : on résout les identifiants
   // reçus par le canal en noms affichables, sinon la ligne dirait «
