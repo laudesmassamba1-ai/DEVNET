@@ -60,7 +60,7 @@ const ACTION_TEXT: Record<string, string> = {
   "aucun-changement": "Rien à faire",
   push: "Des commits à envoyer",
   pull: "GitHub a des commits en avance",
-  divergence: "Divergence — à réconcilier à la main",
+  divergence: "Les deux versions sont différentes, à corriger à la main",
 };
 
 /** Ce que la boucle live est en train de faire, en un mot. */
@@ -625,8 +625,7 @@ function LinkedView({
 
       <p className="max-w-[62ch] text-sm leading-relaxed text-chalk-4">
         La poussée copie les fichiers de la branche locale vers GitHub. Si GitHub
-        a avancé depuis la dernière synchro, elle est refusée — DevNet
-        n&apos;écrase pas.
+        a avancé depuis la dernière synchro, l&apos;envoi est refusé pour ne rien écraser.
       </p>
 
       <div className="flex flex-wrap gap-2">

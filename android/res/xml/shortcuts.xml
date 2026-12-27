@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="messages" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/go_messages">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.devnet.twa" android:targetClass="app.devnet.MainActivity" android:data="https://devnet-brown.vercel.app/messages" />
+    </shortcut>
+    <shortcut android:shortcutId="ecrire" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/go_write">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.devnet.twa" android:targetClass="app.devnet.MainActivity" android:data="https://devnet-brown.vercel.app/feed?compose=1" />
+    </shortcut>
+    <shortcut android:shortcutId="alertes" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/go_alerts">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.devnet.twa" android:targetClass="app.devnet.MainActivity" android:data="https://devnet-brown.vercel.app/notifications" />
+    </shortcut>
+    <shortcut android:shortcutId="cours" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/go_learn">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.devnet.twa" android:targetClass="app.devnet.MainActivity" android:data="https://devnet-brown.vercel.app/shift180" />
+    </shortcut>
+</shortcuts>

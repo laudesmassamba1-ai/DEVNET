@@ -12,7 +12,7 @@ test("A11 : le consentement est demandé, conservé et modifiable", async ({ pag
 
   const dialog = page.getByRole("dialog", { name: /cookies et stockage local/i });
   await expect(dialog).toBeVisible({ timeout: 15_000 });
-  await expect(dialog).toContainText(/aucun cookie publicitaire/i);
+  await expect(dialog).toContainText(/pas de publicité/i);
 
   await dialog.getByRole("button", { name: /tout refuser/i }).click();
   await expect(dialog).toBeHidden();

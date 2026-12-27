@@ -150,7 +150,7 @@ export default function ResetPasswordPage() {
   return (
     <AuthMasthead
       title={["Nouveau", "mot de passe"]}
-      lede="Saisis et confirme ton nouveau mot de passe. Après validation, tu pourras te connecter avec celui-ci."
+      lede="Tu l’utiliseras à ta prochaine connexion."
       aside={null}
     >
 
@@ -205,7 +205,7 @@ export default function ResetPasswordPage() {
               value={pw2}
               onChange={setPw2}
               showCriteria={false}
-              hint="Le même mot de passe, une seconde fois."
+              hint="Écris-le une deuxième fois."
             />
             {error && <p className="text-xs text-warn">{error}</p>}
             <button

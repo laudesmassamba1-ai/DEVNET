@@ -1,18 +1,17 @@
 "use client";
 
-import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { PostShareButton } from "@/components/PostShareButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { FxIcon } from "@/components/flamme/FxIcon";
+import { Swap } from "@/components/flamme/Swap";
 import { Sticker, type StickerTone } from "@/components/flamme/Sticker";
 import { badgeFor } from "@/lib/verification";
 import { timeAgo } from "@/lib/utils";
 import type { PostWithAuthor } from "@/lib/types";
 
-/** Une couleur et une inclinaison par nature de publication. */
-const KIND_TONE: Record<string, StickerTone> = { Code: 2, Projet: 1, Trouvaille: 5, Texte: 4 };
-const KIND_TILT: Record<string, number> = { Code: 4, Projet: -4, Trouvaille: 3, Texte: -3 };
+/** Une couleur par nature de publication. */
+const KIND_TONE: Record<string, StickerTone> = { Code: 2, Projet: 1, Trouvaille: 5 };
 
 /**
  * L'en-tête et la rangée d'actions d'une publication sous le thème
@@ -67,9 +66,9 @@ export function FxPostHead({
               {timeAgo(post.created_at)}
             </span>
           </div>
-          <Sticker tone={KIND_TONE[kindLabel] ?? 4} tilt={KIND_TILT[kindLabel] ?? 3}>
-            {kindLabel}
-          </Sticker>
+          {/* « Texte » ne disait rien qu'on ne voie : seules les natures qui
+              apprennent quelque chose gardent leur étiquette. */}
+          {kindLabel === "Texte" ? null : <Sticker tone={KIND_TONE[kindLabel] ?? 4}>{kindLabel}</Sticker>}
           <button
             type="button"
             onClick={onMenu}
@@ -116,9 +115,6 @@ export function FxPostActs({
   onRepost?: (id: string) => void;
   onBookmark?: (id: string) => void;
 }) {
-  /* Le « +1 » qui jaillit à chaque vote donné (pas au retrait). La clé
-     relance l'animation à chaque nouveau vote. */
-  const [burst, setBurst] = useState(0);
   /* Le bas de la maquette : `.vote.down` — fond cramoisi doux, score et
      geste en encre rouge, icône pleine avec le même pop que le haut. */
   const down = voteDirection === -1;
@@ -130,21 +126,16 @@ export function FxPostActs({
               type="button"
               className="fx-vote__u"
               onClick={() => {
-                if (onVoteDirection) {
-                  onVoteDirection(1);
-                  if (!liked && !down) setBurst((n) => n + 1);
-                  return;
-                }
-                if (!liked) setBurst((n) => n + 1);
-                onVote();
+                if (onVoteDirection) onVoteDirection(1);
+                else onVote();
               }}
               aria-pressed={up}
               aria-label={up ? "Retirer mon vote" : "Voter pour"}
             >
-              <FxIcon name="up" size={19} />
+              <FxIcon name="up" size={19} full={up} />
             </button>
             <span className="fx-vote__sc tnum">
-              <span key={likes}>{likes}</span>
+              <Swap>{likes}</Swap>
             </span>
             {/* Le bas de la maquette : meme pastille, geste a droite du
                 score, etat `.down` — fond cramois doux, encre rouge. */}
@@ -156,13 +147,8 @@ export function FxPostActs({
                 aria-pressed={down}
                 aria-label={down ? "Retirer mon vote négatif" : "Voter contre"}
               >
-                <FxIcon name="down" size={19} />
+                <FxIcon name="down" size={19} full={down} from="top" />
               </button>
-            ) : null}
-            {burst > 0 && up ? (
-              <span key={burst} className="fx-xp" aria-hidden="true">
-                +1
-              </span>
             ) : null}
           </div>
           <button
@@ -172,7 +158,7 @@ export function FxPostActs({
             aria-label={`${comments} commentaire${comments === 1 ? "" : "s"}`}
           >
             <FxIcon name="msg" size={19} />
-            {comments}
+            <Swap>{comments}</Swap>
           </button>
           <button
             type="button"
@@ -192,7 +178,7 @@ export function FxPostActs({
             aria-pressed={bookmarked}
             aria-label={bookmarked ? "Retirer des signets" : "Enregistrer"}
           >
-            <FxIcon name="bookmark" size={19} />
+            <FxIcon name="bookmark" size={19} full={bookmarked} />
           </button>
           <PostShareButton
             flamme

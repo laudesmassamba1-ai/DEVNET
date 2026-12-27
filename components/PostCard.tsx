@@ -9,7 +9,7 @@ import { natureDe } from "@/lib/ui/nature";
 import { CodeBlock } from "./CodeBlock";
 import { DiffBlock } from "./DiffBlock";
 import { Icon, asIconName } from "./Icon";
-import { Motion, useCount, useInView } from "./Motion";
+import { Motion, useInView } from "./Motion";
 import { ReportButton } from "./ReportButton";
 import { MENU_ROW, InlineVideo } from "./feed/PostCardMedia";
 import { FxPostActs, FxPostHead } from "./flamme/FxPost";
@@ -210,8 +210,8 @@ function PostCardInner({
   const titre = titreExplicite ?? sujet;
   const corps = titreExplicite ? post.text : texte;
 
-  const likes = useCount(post.likes ?? 0);
-  const comments = useCount(post.comments ?? 0);
+  const likes = post.likes ?? 0;
+  const comments = post.comments ?? 0;
 
   /* L'entrée de la carte est déclenchée à l'approche du regard, pas au
      chargement : un fil de quarante publications ne doit pas déclencher

@@ -96,7 +96,7 @@ export function StdinBubble({
 
           <p className="mb-2 text-12 leading-snug text-chalk-2">
             Il lit l&apos;entrée standard (<code>input()</code>, <code>gets</code>,
-            <code>scanf</code>…). Donnez une valeur par ligne — Entrée pour lancer.
+            <code>scanf</code>…). Écris une valeur par ligne, puis appuie sur Entrée.
           </p>
 
           <textarea

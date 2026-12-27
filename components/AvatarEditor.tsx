@@ -163,7 +163,7 @@ export function AvatarEditor({
   }
 
   return (
-    <div className="fixed inset-0 z-[8000] flex items-center justify-center bg-void/80 px-4 py-6">
+    <div className="fixed inset-0 z-[8000] flex items-center justify-center bg-void/80 px-4 pb-[calc(1.5rem+var(--sa-b))] pt-[calc(1.5rem+var(--sa-t))]">
       <div
         role="dialog"
         aria-modal="true"

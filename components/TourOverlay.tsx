@@ -269,19 +269,6 @@ export function TourOverlay({
           </h2>
           <p className="mt-2.5 text-13 leading-[1.65] text-chalk-2">{slide.body}</p>
 
-          {slide.points && (
-            <ul className="mt-4 flex flex-col gap-2">
-              {slide.points.map((pt) => (
-                <li key={pt} className="flex items-start gap-2 text-13 leading-snug text-chalk-2">
-                  <span className="mt-[3px] text-signal">
-                    <Icon name="check" size={12} strokeWidth={2.4} />
-                  </span>
-                  {pt}
-                </li>
-              ))}
-            </ul>
-          )}
-
           {/* Les quatre actions ne tiennent pas sur une ligne à 390 px.
               On laisse le groupe se replier, et chaque cible garde 44 px :
               « Quitter » n'avait que 22 px de haut, donc difficile à viser. */}

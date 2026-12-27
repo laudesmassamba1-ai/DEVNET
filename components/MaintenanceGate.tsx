@@ -70,7 +70,7 @@ export function MaintenanceGate({ children }: { children: React.ReactNode }) {
         {state.message || "DevNet revient dans un instant."}
       </h1>
       <p className="max-w-prose text-13 leading-relaxed text-chalk-2">
-        Tes données sont intactes. La lecture reprend dès la réouverture.
+        Une maintenance est en cours. Tes données ne sont pas touchées.
       </p>
       <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
         <button

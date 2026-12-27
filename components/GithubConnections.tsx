@@ -79,8 +79,7 @@ export function ConnectionsSection({ me }: { me: string }) {
     <section className="rounded-(--radius-card) border border-line-2/60 bg-surface p-4">
       <h3 className="prompt-label mb-2 text-chalk-2">Autres connexions</h3>
       <p className="mb-3 max-w-[62ch] text-sm leading-relaxed text-chalk-2">
-        Un tunnel VS Code, une API à prévenir. Le secret de chaque destination
-        vit au coffre : on n&apos;en garde ici que le nom.
+        Les services reliés à ce projet. Leurs clés sont chiffrées et ne s&apos;affichent jamais.
       </p>
 
       <div className="flex flex-col gap-3">

@@ -286,7 +286,7 @@ export function PullRequestPanel({
         {apport !== null && (
           <p className="mb-3 font-mono text-12 text-chalk-4">
             {apport.length === 0
-              ? "aucun changement — enregistrez d'abord un commit."
+              ? "Aucun changement. Enregistre d'abord un commit."
               : `cette branche apporte ${apport.length} fichier(s), +${apport.reduce((n, d) => n + d.insertions, 0)} −${apport.reduce((n, d) => n + d.deletions, 0)}`}
           </p>
         )}
@@ -311,7 +311,7 @@ export function PullRequestPanel({
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           aria-label="Description de la demande"
-          placeholder="pourquoi, et comment vérifier"
+          placeholder="Explique tes changements"
           rows={4}
           className="mb-4 w-full card-raised p-3
             text-13 leading-relaxed text-chalk focus:border-signal"
@@ -473,8 +473,7 @@ export function PullRequestPanel({
                     {/* ── Le diff ── */}
                     {brancheAbsente ? (
                       <p className="mb-3 font-mono text-12 text-chalk-4">
-                        la branche « {pull.source_branch} » a été supprimée — son
-                        travail est dans « {pull.target_branch} ».
+                        la branche « {pull.source_branch} »  a été supprimée. Son code est dans « {pull.target_branch} ».
                       </p>
                     ) : (
                       diff.length === 0 && (

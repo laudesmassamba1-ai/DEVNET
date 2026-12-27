@@ -5,7 +5,16 @@
   "windows": [
     "main"
   ],
+  "remote": {
+    "urls": ["https://devnet-brown.vercel.app", "http://localhost:*"]
+  },
   "permissions": [
+    "allow-desktop-info",
+    "allow-open-external",
+    "allow-notify-native",
+    "allow-set-taskbar-badge",
+    "allow-focus-window",
+    "allow-set-window-fullscreen",
     "core:default",
     "notification:default",
     "shell:allow-open"

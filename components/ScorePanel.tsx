@@ -366,8 +366,7 @@ function ScoreHistoryCard({ projectId, branch }: { projectId?: string; branch?: 
 
       {current && !current.failed && points.length < 2 && (
         <p className="mt-3 text-12 leading-snug text-chalk-2">
-          Une révision enregistrée : une courbe a besoin d&apos;au moins deux points pour
-          dire quelque chose.
+          La courbe s&apos;affichera à partir de deux révisions.
         </p>
       )}
 
@@ -417,8 +416,7 @@ function CoverageWarning({ coverage }: { coverage: HistoryCoverage }) {
 
         {coverage.missing > 0 && (
           <p className="text-12 leading-snug text-chalk-2">
-            {coverage.missing} révision(s) de la période n&apos;ont pas d&apos;instantané :
-            elles sont absentes du tracé, et une absence n&apos;est pas un zéro.
+            {coverage.missing} révision(s) de la période n&apos;ont pas d&apos;instantané : elles ne sont pas sur la courbe.
           </p>
         )}
 
@@ -431,8 +429,8 @@ function CoverageWarning({ coverage }: { coverage: HistoryCoverage }) {
 
         <p className="text-12 leading-snug text-chalk-4">
           {coverage.missing > 0
-            ? "Un écart entre deux points peut donc couvrir plusieurs révisions : c'est ce que la courbe ne dit pas."
-            : "Le début du dépôt n'est donc pas dans le dessin."}
+            ? "Un écart entre deux points peut couvrir plusieurs révisions."
+            : "Le début du dépôt n'apparaît pas sur la courbe."}
         </p>
       </div>
     </div>
@@ -867,8 +865,8 @@ function DistributionCard({ repo }: { repo: RepoScore }) {
         <GuideLegend label="médiane" value={geo.median} tone={MEDIAN_TONE} dash={MEDIAN_DASH} />
         <p className="mt-2 text-12 leading-snug text-chalk-4">
           {Math.abs(geo.mean - geo.median) < 25
-            ? "Moyenne et médiane se confondent : les fichiers se valent, la note du dépôt ne tient pas à quelques cas extrêmes."
-            : "Moyenne et médiane s'écartent : des fichiers extrêmes tirent la note, et la médiane dit mieux où se situe le dépôt."}
+            ? "Les fichiers ont des notes proches."
+            : "Quelques fichiers très différents faussent la moyenne. Regarde plutôt la médiane."}
         </p>
       </div>
     </section>

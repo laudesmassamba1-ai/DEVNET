@@ -17,8 +17,13 @@ import { CommentsPanel } from "@/components/CommentsPanel";
    avec la page, c'était faire payer des centaines de kilo-octets de JS
    avant même le premier clic : sur mobile, l'écran restait muet pendant
    l'hydratation (les boutons ne répondaient pas). Chargés à la demande,
-   le fil devient interactif presque tout de suite. */
-const GifPicker = dynamic(() => import("@/components/GifPicker").then((m) => m.GifPicker));
+   le fil devient interactif presque tout de suite.
+
+   `loading` est obligatoire ici : sans lui, `dynamic` suspend la page
+   entière, et le premier clic sur « Publier » remplaçait le fil par ses
+   blocs d'attente. */
+const nothing = () => null;
+const GifPicker = dynamic(() => import("@/components/GifPicker").then((m) => m.GifPicker), { loading: nothing });
 import { Icon, asIconName } from "@/components/Icon";
 import { Motion } from "@/components/Motion";
 import { LinkPreviewCard } from "@/components/LinkPreviewCard";
@@ -26,6 +31,7 @@ import { useMentionSuggest } from "@/components/MentionSuggest";
 import { PostCard } from "@/components/PostCard";
 import { PostOwnerTools } from "@/components/PostOwnerTools";
 import { Sheet } from "@/components/Sheet";
+import { Shift180Card } from "@/components/shift180/Shift180Card";
 import { groupStoriesByAuthor, StoryRail } from "@/components/StoryRail";
 import { LiveSheet } from "@/components/live/LiveSheet";
 import { fetchLives } from "@/lib/lives";
@@ -43,9 +49,11 @@ import { useVoteQueue } from "@/hooks/useVoteQueue";
 const StoryViewer = dynamic(() => import("@/components/story/StoryViewer").then((mod) => mod.StoryViewer), { ssr: false });
 const StatusComposer = dynamic(() =>
   import("@/components/StatusComposer").then((m) => m.StatusComposer),
+  { loading: nothing },
 );
 const FeedImageEditor = dynamic(() =>
   import("@/components/FeedImageEditor").then((m) => m.FeedImageEditor),
+  { loading: nothing },
 );
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { postPoints } from "@/lib/gamification";
@@ -332,7 +340,11 @@ function FeedScreen() {
     };
     window.addEventListener(OPEN_POST_COMPOSER_EVENT, openComposer);
 
-    if (new URLSearchParams(window.location.search).get("compose") === "1") {
+    const asked = new URLSearchParams(window.location.search);
+    // « Partager vers DevNet », depuis une autre application.
+    const shared = ["titre", "texte", "lien"].map((key) => asked.get(key)?.trim()).filter(Boolean).join("\n");
+    if (shared) setText(shared.slice(0, 2000));
+    if (asked.get("compose") === "1") {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- action lancée depuis la navigation mobile
       setOpen(true);
       router.replace("/feed");
@@ -1356,6 +1368,24 @@ function FeedScreen() {
       alive = false;
     };
   }, [profile?.id]);
+  /* Le fil est là et rien ne presse : on va chercher les ateliers, pour que
+     leur ouverture soit immédiate au premier clic. */
+  const settled = posts !== null;
+  useEffect(() => {
+    if (!settled) return;
+    const fetchAhead = () => {
+      void import("@/components/StatusComposer");
+      void import("@/components/story/StoryViewer");
+      void import("@/components/GifPicker");
+    };
+    const idle = window.requestIdleCallback?.(fetchAhead, { timeout: 6000 });
+    const timer = idle === undefined ? setTimeout(fetchAhead, 2500) : undefined;
+    return () => {
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      clearTimeout(timer);
+    };
+  }, [settled]);
+
   useEffect(() => {
     if (!profile?.id) return;
     let alive = true;
@@ -1494,6 +1524,10 @@ function FeedScreen() {
          <span className="btn pri" aria-hidden="true">Publier</span>
        </button>
 
+       {/* Sur téléphone, le panneau de droite n'existe pas : le jour en cours
+           se retrouve ici. */}
+       <div className="s18-feed"><Shift180Card me={profile?.id ?? null} /></div>
+
 
         {/* Une ligne, pas une carte : la notice dit un état du jeu de
             données, ce n'est pas un objet à manier. Elle prend la
@@ -1503,8 +1537,7 @@ function FeedScreen() {
           <Motion role="none" delay={420}>
             <p className="da-notice">
               <span>
-                Publications d&apos;exemple, pour découvrir. Elles ne comptent
-                pas dans ta progression.
+                Ce sont des publications d&apos;exemple.
               </span>
               <button type="button" onClick={unseed} disabled={seeding} className="da-notice__acte">
                 Tout retirer
@@ -1556,7 +1589,7 @@ function FeedScreen() {
         {posts?.length === 0 && emptyScope && (
           <Motion role="none" delay={200}>
             <EmptyState
-              title="Tu ne suis personne" art="canard-coin"
+              title="Tu ne suis personne" art="coucou"
               action={
                 <PrimaryButton icon="search" onClick={() => router.push("/search")}>
                   Trouver des gens
@@ -1569,7 +1602,7 @@ function FeedScreen() {
         {posts?.length === 0 && !emptyScope && (
           <Motion role="none" delay={200}>
             <EmptyState
-              title="Le fil est vide" art="fusee"
+              title="Le fil est vide" art="etincelles"
               action={
                 <div className="flex flex-wrap justify-center gap-2">
                   <PrimaryButton icon="send" onClick={() => setOpen(true)}>
@@ -1718,7 +1751,7 @@ function FeedScreen() {
             onChange={(event) => setTitle(event.target.value)}
             maxLength={120}
             aria-describedby={title.length > 0 ? "post-title-count" : undefined}
-            placeholder="Une ligne qui situe la publication."
+            placeholder="De quoi parle ta publication ?"
             className="h-(--h-tap) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5
             font-display text-15 font-semibold tracking-tight placeholder:font-sans
             placeholder:font-normal placeholder:tracking-normal placeholder:text-chalk-4
@@ -1737,7 +1770,7 @@ function FeedScreen() {
             }}
             rows={Math.min(12, Math.max(4, text.split("\n").length))}
             aria-label="Texte de la publication"
-            placeholder="Partage une question, un extrait ou une avancée."
+            placeholder="Écris quelque chose…"
             className="w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
               text-[16px] leading-[1.6] placeholder:text-chalk-4"
           />
@@ -1902,12 +1935,11 @@ function FeedScreen() {
             </div>
             {linkError ? (
               <p role="alert" className="mt-2 text-12 leading-[1.5] text-danger">
-                {linkError} — le lien peut quand même être publié tel quel.
+                {linkError} . Tu peux publier le lien sans aperçu.
               </p>
             ) : (
               <p className="mt-2 text-12 leading-[1.5] text-chalk-4">
-                Facultatif. Sans aperçu, l’adresse reste un lien cliquable
-                dans le texte.
+                Facultatif.
               </p>
             )}
           </div>
@@ -2055,8 +2087,7 @@ function FeedScreen() {
                 ) : (
                   <p className="rounded-(--radius-input) border border-line-2 bg-surface-2
                     px-3 py-2.5 text-13 text-chalk-3">
-                    Lance l’exécution avec « Exécuter » : la console recopiera son
-                    texte ici. Rien n’est inventé à ta place.
+                    Appuie sur « Exécuter » pour afficher ici le résultat de ton code.
                   </p>
                 )}
               </div>
@@ -2081,8 +2112,7 @@ function FeedScreen() {
                 shadow-sh-1 placeholder:text-chalk-4"
             />
             <p className="mt-1.5 text-12 text-chalk-4">
-              Colle le patch produit par <span className="font-mono">git diff</span>. Il
-              s’affiche en lignes ajoutées et retirées, pas en image.
+              Colle le patch produit par <span className="font-mono">git diff</span>.
             </p>
           </div>
         )}
@@ -2220,7 +2250,7 @@ function FeedScreen() {
  */
 export default function FeedPage() {
   return (
-    <Suspense fallback={<main className="flex min-h-[calc(100dvh-var(--h-banner,0px))] items-center justify-center"><Loading label="Chargement du fil" /></main>}>
+    <Suspense fallback={null}>
       <FeedScreen />
     </Suspense>
   );

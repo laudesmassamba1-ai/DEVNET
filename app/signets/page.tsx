@@ -120,8 +120,7 @@ export default function BookmarksPage() {
           <div className="rcard">
             <h3 className="disp">Confidentialité</h3>
             <p className="t2" style={{ fontSize: 14, lineHeight: 1.5 }}>
-              Un signet reste privé : il n&apos;apparaît ni sur ton profil, ni
-              dans le fil de l&apos;auteur, ni dans ses compteurs.
+              Toi seul vois tes signets. L&apos;auteur n&apos;est pas prévenu.
             </p>
           </div>
         </div>
@@ -129,7 +128,7 @@ export default function BookmarksPage() {
     >
       <div data-tour="signets-list">
         <p className="meta" style={{ padding: "0 16px 12px" }}>
-          Tes publications gardées, privées.
+          Les publications que tu as enregistrées.
         </p>
 
         {rows === null && !loadError && (
@@ -153,7 +152,7 @@ export default function BookmarksPage() {
 
         {!loadError && rows !== null && rows.length === 0 && (
           <div className="dn-empty">
-            <HouseArt file="disquette" />
+            <HouseArt file="livres" />
             <b>Aucun signet</b>
             <p>Garde une publication pour la relire plus tard.</p>
             <div className="dn-empty__act">

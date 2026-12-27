@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { createPortal } from "react-dom";
 import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
+import { PresentSheet } from "@/components/PresentSheet";
+import { goDark, native } from "@/lib/native";
 import type { CallParticipant, CallSession } from "@/lib/calls/types";
 import { ParticipantsSheet, useDialogEscape } from "./ParticipantsSheet";
 import { useCall } from "./CallContext";
@@ -39,6 +41,13 @@ function useElapsed(startedAt: number | null): string {
 function otherParticipants(call: CallSession | null, meId: string | undefined): CallParticipant[] {
   return (call?.participants ?? []).filter((participant) => participant.userId !== meId);
 }
+
+/** Un anneau à douze lobes : il tourne lentement tant que ça sonne. */
+const RING = Array.from({ length: 145 }, (_, i) => {
+  const angle = (i / 144) * Math.PI * 2;
+  const reach = 90 + Math.cos(angle * 12) * 5;
+  return `${i ? "L" : "M"}${(100 + Math.cos(angle) * reach).toFixed(2)} ${(100 + Math.sin(angle) * reach).toFixed(2)}`;
+}).join("") + "Z";
 
 function Control({
   label,
@@ -79,10 +88,12 @@ function Tile({
   video,
   micOn,
   camOn,
+  sharing,
   mirror,
   speaking,
   connection,
   awaiting,
+  onFlip,
 }: {
   participant: CallParticipant;
   stream: MediaStream | null;
@@ -90,10 +101,13 @@ function Tile({
   video: boolean;
   micOn: boolean;
   camOn: boolean;
+  /** Un écran ou un fichier : l'image se montre entière. */
+  sharing: boolean;
   mirror: boolean;
   speaking: boolean;
   connection?: RTCPeerConnectionState;
   awaiting?: boolean;
+  onFlip?: () => void;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [hasVideo, setHasVideo] = useState(false);
@@ -148,12 +162,13 @@ function Tile({
     }
   }, []);
 
-  const showVideo = video && Boolean(stream) && hasVideo && camOn;
+  const showVideo = Boolean(stream) && hasVideo && (sharing || (video && camOn));
 
   return (
     <div
       className="call-tile"
-      data-audio={!video}
+      data-audio={!video && !sharing}
+      data-sharing={sharing}
       data-speaking={speaking}
       data-local={local}
     >
@@ -169,9 +184,17 @@ function Tile({
       />
       {!showVideo ? (
         <div className="call-tile__fallback">
-          <Avatar name={participant.name} color={participant.avatarColor} src={participant.avatarUrl} size="xl" />
+          <span className={awaiting ? "call-ringing" : undefined}>
+            {awaiting ? <svg viewBox="0 0 200 200" aria-hidden="true"><path d={RING} /></svg> : null}
+            <Avatar name={participant.name} color={participant.avatarColor} src={participant.avatarUrl} px={awaiting ? 128 : 104} />
+          </span>
           {awaiting ? <span className="call-tile__status">Appel en cours…</span> : null}
         </div>
+      ) : null}
+      {onFlip && showVideo ? (
+        <button type="button" className="call-flip" aria-label="Changer de caméra" data-haptic="medium" onClick={onFlip}>
+          <Icon name="refresh" size={17} />
+        </button>
       ) : null}
       {!local && playBlocked ? (
         <button type="button" className="call-tile__sound" onClick={() => void enableSound()}>
@@ -182,7 +205,7 @@ function Tile({
       <div className="call-tile__shade">
         <span className="call-tile__name">
           {participant.name}
-          {local ? " (toi)" : ""}
+          {sharing ? " · partage" : local ? " (toi)" : ""}
         </span>
         <span className={`call-tile__status ${micOn ? "" : "call-warn"}`}>
           {local ? (
@@ -225,6 +248,7 @@ function Incoming({ call, kind }: { call: CallSession; kind: "audio" | "video" }
         {group ? "Appel de groupe entrant" : kind === "video" ? "Appel vidéo entrant" : "Appel audio entrant"}
       </p>
       <div className="call-ringing">
+        <svg viewBox="0 0 200 200" aria-hidden="true"><path d={RING} /></svg>
         <Avatar
           name={group ? call.title : peer?.name ?? call.title}
           color={peer?.avatarColor}
@@ -338,8 +362,7 @@ function Lobby() {
         </div>
 
         <p className="call-muted mt-4 text-12 leading-relaxed">
-          Les flux restent entre les participants (pair-à-pair). Aucun enregistrement, aucune
-          sauvegarde : couper le micro ou la caméra arrête réellement la capture.
+          L’appel n’est pas enregistré.
         </p>
 
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -466,9 +489,13 @@ function ActiveCall() {
     toggleMic,
     toggleCam,
     toggleShare,
+    facing,
+    flipCamera,
     hangUp,
     minimize,
   } = useCall();
+  const [speaker, setSpeaker] = useState(kind === "video");
+  const app = native();
   const elapsed = useElapsed(startedAt);
   const [sheet, setSheet] = useState<"participants" | "devices" | null>(null);
   const others = otherParticipants(call, me?.userId).filter(
@@ -479,6 +506,9 @@ function ActiveCall() {
       ? [...(me ? [me] : []), ...others]
       : [...others, ...(me ? [me] : [])];
   const video = kind === "video";
+  // Un écran partagé prend la place, les visages passent en bande.
+  const shown = others.find((participant) => remoteMedia[participant.userId]?.sharing)?.userId;
+  const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
   const activeCount = others.filter((participant) => participant.state === "joined").length + (me ? 1 : 0);
 
   return (
@@ -510,7 +540,7 @@ function ActiveCall() {
         </button>
       </header>
 
-      <div className="call-grid flex-1" data-count={tiles.length} data-kind={kind}>
+      <div className="call-grid flex-1" data-count={tiles.length} data-kind={kind} data-focus={shown ? true : undefined}>
         {tiles.map((participant) => {
           const local = participant.userId === me?.userId;
           return (
@@ -522,7 +552,9 @@ function ActiveCall() {
               video={video}
               micOn={local ? micOn : remoteMedia[participant.userId]?.micOn ?? true}
               camOn={local ? camOn : remoteMedia[participant.userId]?.camOn ?? true}
-              mirror={local && !screenStream}
+              sharing={local ? sharing : remoteMedia[participant.userId]?.sharing ?? false}
+              mirror={local && !screenStream && facing === "user"}
+              onFlip={local && video && touch && !sharing ? () => void flipCamera() : undefined}
               speaking={
                 speaking.includes(participant.userId) &&
                 (local || (remoteMedia[participant.userId]?.micOn ?? true))
@@ -551,17 +583,27 @@ function ActiveCall() {
             off={!camOn}
           />
         ) : null}
-        {video ? (
+        <Control
+          label={sharing ? "Arrêter" : "Partager"}
+          icon="screen"
+          onClick={() => void toggleShare()}
+          pressed={sharing}
+          off={sharing}
+        />
+        {app ? (
           <Control
-            label={sharing ? "Arrêter le partage" : "Partager l’écran"}
-            icon="screen"
-            onClick={() => void toggleShare()}
-            pressed={sharing}
-            off={sharing}
+            label="Haut-parleur"
+            icon={speaker ? "volume" : "volume-off"}
+            pressed={speaker}
+            off={speaker}
+            onClick={() => {
+              app.hautParleur(!speaker);
+              setSpeaker(!speaker);
+            }}
           />
-        ) : null}
-        <Control label="Participants" icon="users" onClick={() => setSheet("participants")} />
-        <Control label="Appareils" icon="settings" onClick={() => setSheet("devices")} />
+        ) : (
+          <Control label="Appareils" icon="settings" onClick={() => setSheet("devices")} />
+        )}
         <Control label="Quitter" icon="phone-off" onClick={hangUp} danger />
       </div>
 
@@ -597,6 +639,12 @@ export function CallStage() {
     hangUp,
     declineIncoming,
     restore,
+    picking,
+    closePicker,
+    shareFile,
+    facing,
+    flipCamera,
+    localStream,
   } = useCall();
   const mounted = useMounted();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -615,6 +663,8 @@ export function CallStage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [declineIncoming, hangUp, minimized, phase, restore]);
+
+  useEffect(() => (phase === "idle" || minimized ? undefined : goDark()), [phase, minimized]);
 
   useEffect(() => {
     if (phase === "idle" || minimized) return;
@@ -644,7 +694,7 @@ export function CallStage() {
     content = <ActiveCall />;
   }
 
-  return createPortal(
+  const stage = createPortal(
     <div
       ref={stageRef}
       className="call-stage"
@@ -679,5 +729,17 @@ export function CallStage() {
       {content}
     </div>,
     document.body,
+  );
+
+  return (
+    <>
+      {stage}
+      <PresentSheet
+        open={picking}
+        onClose={closePicker}
+        onFile={(file) => void shareFile(file)}
+        onRearCamera={facing === "user" && localStream?.getVideoTracks().length ? () => void flipCamera() : undefined}
+      />
+    </>
   );
 }

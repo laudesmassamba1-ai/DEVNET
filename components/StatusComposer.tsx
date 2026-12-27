@@ -131,9 +131,9 @@ function EditorShell({
   const hasSticker = layers.some((layer) => layer.kind === "sticker");
   const canPublish = Boolean(gif || source || hasContent(layers));
   const mediaReason = isVideo
-    ? "Une vidéo part sans retouche : pas de dessin, de sticker ni de filtre."
+    ? "Tu ne peux pas ajouter de dessin, de sticker ou de filtre sur une vidéo."
     : gif
-      ? "Un GIF part animé, sans retouche."
+      ? "Un GIF ne peut pas être modifié."
       : undefined;
 
   /* La taille du média est lue dès qu'il arrive : elle sert à poser la

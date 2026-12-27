@@ -29,14 +29,6 @@
   initial-value: 0deg;
 }
 
-@keyframes flamme-spin {
-  to { --flamme-angle: 360deg; }
-}
-
-@keyframes flamme-shimmer {
-  to { background-position: 300% 0; }
-}
-
 [data-theme="flamme"] {
   /* La flamme garde son dégradé et tourne : anneaux des stories, carte
      de progression, barre de niveau. Les simples boutons, eux, restent
@@ -167,7 +159,6 @@
   background: var(--s2);
   transition: background-color 0.2s, transform 0.15s;
 }
-[data-theme="flamme"] .feed-post__vote:active { transform: scale(0.92); }
 [data-theme="flamme"] .feed-post__vote[aria-pressed="true"] { background: var(--flame-soft); }
 [data-theme="flamme"] .feed-post__vote-heart { display: inline-block; color: var(--or); }
 [data-theme="flamme"] .feed-post__vote-tri { display: none; }
@@ -198,7 +189,6 @@
 [data-theme="flamme"] .bg-level {
   background-image: var(--flamme-lin);
   background-size: 300% 100%;
-  animation: flamme-shimmer 4s linear infinite;
 }
 [data-theme="flamme"] .text-level { color: var(--or-tx); }
 
@@ -217,7 +207,6 @@
    de niveau, la série qui vacille, la barre d'XP qui coule, les trois
    défis du jour et le repère de la semaine.
    ══════════════════════════════════════════════════════════════════ */
-@keyframes flamme-breathe { 50% { opacity: .75; } }
 @keyframes flamme-pop { from { opacity: .4; } }
 
 .fl-prog {
@@ -229,7 +218,6 @@
     linear-gradient(var(--s1), var(--s1)) padding-box,
     var(--flamme) border-box;
   box-shadow: 0 14px 32px -16px rgb(255 61 127 / 45%);
-  animation: flamme-spin 9s linear infinite;
 }
 .fl-prog--wait {
   height: 220px;
@@ -300,7 +288,6 @@
 .fl-prog__streak small { font-size: 12px; font-weight: 700; }
 .fl-prog__streak svg {
   transform-origin: 50% 90%;
-  animation: flamme-breathe 1.6s ease-in-out infinite;
 }
 .fl-prog__streak--off {
   background: var(--s2);
@@ -320,7 +307,6 @@
   border-radius: 6px;
   background-image: var(--flamme-lin);
   background-size: 300% 100%;
-  animation: flamme-shimmer 4s linear infinite;
   transform: scaleX(var(--w, 0));
   transform-origin: left center;
   transition: transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);

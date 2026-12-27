@@ -125,7 +125,7 @@ export function TeamChat({
         />
         {profile && (
           <p className="mt-1 px-0.5 text-12 text-chalk-4">
-            {profile.pseudo} — fil volatil, non conservé
+            {profile.pseudo} , les messages ne sont pas gardés
           </p>
         )}
       </div>

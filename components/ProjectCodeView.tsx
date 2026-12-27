@@ -361,7 +361,7 @@ export function ProjectCodeView({
 
         {files?.length === 0 && (
           <p className="px-1 font-mono text-12 text-chalk-4">
-            aucun fichier — créez-en un.
+            Aucun fichier. Crée le premier.
           </p>
         )}
 
@@ -404,8 +404,7 @@ export function ProjectCodeView({
                 {remote.path} a changé pendant que tu l&apos;éditais.
               </p>
               <p className="mt-0.5 text-12 leading-snug text-chalk-2">
-                Rien n&apos;est écrasé : relisez le fichier avant
-                d&apos;écrire.
+                Relis le fichier avant d&apos;enregistrer.
               </p>
             </div>
             <button
@@ -431,9 +430,7 @@ export function ProjectCodeView({
               <span className="font-bold text-warn">
                 {peerOnMyFile.user?.prenom ?? "Un autre membre"}
               </span>{" "}
-              a ce même fichier ouvert. Écrivez puis relisez, ou attendez
-              qu&apos;il ait terminé — deux écritures concurrentes ne sont
-              pas fusionnées.
+               a aussi ouvert ce fichier. Attends la fin de ses modifications avant d&apos;enregistrer.
             </p>
           </div>
         )}
@@ -611,7 +608,7 @@ afficherait une promesse permanente pour une action momentanée. */}
 
         {!current && (
           <EmptyState
-            title="Aucun fichier ouvert" art="pc-heureux"
+            title="Aucun fichier ouvert" art="ordinateur"
             hint="Sélectionne un fichier dans l'arborescence."
             action={
               <button
@@ -668,7 +665,7 @@ afficherait une promesse permanente pour une action momentanée. */}
                 id="commit-msg"
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="Ce que ce changement fait, en une ligne."
+                placeholder="Décris ce changement."
                 className="mb-3 h-(--h-input) w-full rounded-(--radius-input)
                   border border-line-3 bg-surface-2 px-3.5 font-mono text-13
                   outline transition-[transform,box-shadow]
@@ -682,7 +679,7 @@ afficherait une promesse permanente pour une action momentanée. */}
                 disabled={busy || !message.trim() || unsaved}
                 title={
                   unsaved
-                    ? "Écrivez d'abord le fichier ouvert : une révision ne prend que ce qui est sur le disque."
+                    ? "Enregistre d'abord le fichier ouvert."
                     : undefined
                 }
                 className="mo-press flex h-(--h-tap) w-full items-center justify-center gap-2
@@ -749,7 +746,7 @@ afficherait une promesse permanente pour une action momentanée. */}
                     {diff === null && <Loading label="Comparaison" />}
                     {diff?.length === 0 && (
                       <p className="text-13 text-chalk-4">
-                        aucune différence — première révision.
+                        Première version, rien à comparer.
                       </p>
                     )}
                     {diff?.map((d) => (

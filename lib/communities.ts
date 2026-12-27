@@ -50,9 +50,9 @@ export const VISIBILITY_LABEL: Record<CommunityVisibility, string> = {
  * qu'on choisisse en connaissance de cause.
  */
 export const VISIBILITY_HELP: Record<CommunityVisibility, string> = {
-  public: "Visible par tous, on publie sans adhérer.",
-  restricted: "Visible par tous, on publie après avoir rejoint.",
-  private: "Réservée aux membres : invisible hors de la communauté.",
+  public: "Tout le monde peut la voir et y publier.",
+  restricted: "Tout le monde peut la voir. Il faut la rejoindre pour publier.",
+  private: "Seuls ses membres peuvent la voir.",
 };
 
 /** L'équipe — les deux rôles qui modèrent. Même liste que la RLS (028). */

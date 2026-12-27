@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 
 import { Icon } from "@/components/Icon";
@@ -31,6 +32,7 @@ export default async function DesktopAuthPage({
   searchParams: Promise<{ state?: string; reason?: string }>;
 }) {
   const { state, reason } = await searchParams;
+  const phone = /android/i.test((await headers()).get("user-agent") ?? "");
   const failed = state === "failed" || state === "expired";
   const detail = failed
     ? state === "expired"
@@ -41,7 +43,7 @@ export default async function DesktopAuthPage({
   return (
     <AuthMasthead
       title={failed ? ["Connexion", "interrompue"] : ["C’est bon,", "tu es connecté"]}
-      lede={failed ? "Reviens dans l’application pour réessayer." : "L’application DevNet reprend la main."}
+      lede={failed ? "Reviens dans l’application pour réessayer." : "Retourne dans l’application DevNet."}
       aside={null}
     >
         <div className="flex items-start gap-3 rounded-(--radius-input)
@@ -65,14 +67,18 @@ export default async function DesktopAuthPage({
                   Ton compte est connecté dans l&apos;application DevNet.
                 </p>
                 <p className="mt-2 text-chalk-3">
-                  Tu peux fermer cet onglet : la fenêtre DevNet reprend la main
-                  toute seule.
+                  Tu peux fermer cet onglet.
                 </p>
               </>
             )}
           </div>
         </div>
 
+        {phone ? (
+          <a className="btn-primary mt-5 flex w-full items-center justify-center" href="devnet://retour">
+            Revenir dans DevNet
+          </a>
+        ) : null}
         <Link
           href="/feed"
           className="lift-press mt-5 flex h-(--h-tap) items-center justify-center gap-2

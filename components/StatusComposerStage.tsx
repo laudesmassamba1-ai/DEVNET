@@ -205,7 +205,7 @@ export function StatusComposerStage(props: StageProps) {
               <span className="status-empty__prompt-caret" aria-hidden="true" />
             </button>
             <p className="status-empty__hint">
-              Touche pour écrire, ou pose une photo, un dessin, un sticker.
+              Touche l’écran pour écrire.
             </p>
           </div>
         </div>

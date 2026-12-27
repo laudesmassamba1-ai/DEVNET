@@ -220,7 +220,7 @@ export function MonacoCodeEditor({
       await navigator.clipboard.writeText(value);
       toast("Code copié", "ok");
     } catch {
-      toast("Le presse-papiers est indisponible : copiez-le par la sélection", "err");
+      toast("Sélectionne le texte, puis copie-le avec Ctrl+C", "err");
     }
   }, [toast, value]);
 
@@ -239,7 +239,7 @@ export function MonacoCodeEditor({
         }
       }
     } catch {
-      toast("Le presse-papiers ne peut pas être lu ici — utilisez Ctrl+V", "err");
+      toast("Utilise Ctrl+V pour coller", "err");
     }
   }, [toast]);
 

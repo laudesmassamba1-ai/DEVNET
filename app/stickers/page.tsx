@@ -104,7 +104,7 @@ export default function StickerStudioPage() {
           builtin={sticker.builtin}
           dataUrl={sticker.dataUrl}
           size={92}
-          motion="hover"
+          motion="play"
         />
         <span>
           <FxIcon name="star" size={14} />
@@ -123,10 +123,10 @@ export default function StickerStudioPage() {
     <AppShell path="~/stickers">
       <div className="stkpage">
         <header className="stkpage-head">
-          <StickerFace kind="image" builtin="oka-etoiles" glyph="" fg="" bg="" assetId="" size={104} motion="play" />
+          <StickerFace kind="image" builtin="etoiles-yeux" glyph="" fg="" bg="" assetId="" size={104} motion="play" />
           <div>
             <h2 className="disp">Fais le tien</h2>
-            <p>Une photo, un GIF ou juste un mot. Touche un sticker de la page pour le garder sous la main.</p>
+            <p>À partir d’une photo, d’un GIF ou d’un mot. Touche un sticker de cette page pour l’ajouter à tes favoris.</p>
           </div>
           <button type="button" onClick={() => setCreatorOpen(true)} disabled={!profile}>
             Créer un sticker

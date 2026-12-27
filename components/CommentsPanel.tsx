@@ -12,6 +12,7 @@ import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { addComment, deleteComment, fetchComments } from "@/lib/social";
 import { MessageAttachmentButtons, MessageAttachmentView } from "@/components/MessageAttachments";
 import { canSendMessage, type MessageAttachment } from "@/lib/message-media";
+import { stickerById } from "@/lib/sticker-catalog";
 import { fetchStickers, type StickerRowView } from "@/lib/stickers";
 import { badgeFor, xpOf } from "@/lib/verification";
 import { splitContent } from "@/lib/text";
@@ -206,7 +207,7 @@ function ThreadedComment({
         canModerate={canModerate}
         leaving={leavingId === comment.id}
         busy={busy}
-        sticker={comment.sticker_id ? stickerCatalog.get(comment.sticker_id) ?? null : null}
+        sticker={stickerById(stickerCatalog, comment.sticker_id)}
         onReply={onReply}
         onRemove={onRemove}
       />

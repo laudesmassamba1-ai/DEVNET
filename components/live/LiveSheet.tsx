@@ -3,16 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sheet } from "@/components/Sheet";
-import { FxIcon, type FxIconName } from "@/components/flamme/FxIcon";
+import { FxIcon } from "@/components/flamme/FxIcon";
+import { SceneMark } from "@/components/live/SceneMark";
 import { startLive } from "@/lib/lives";
+import { LIVE_SCENES, needsScreen, stageOf, startWith, type LiveScene } from "@/lib/live-studio";
 import { MAX_VIEWERS } from "@/lib/live-stream";
-import type { LiveStage } from "@/lib/types";
-
-const CHOICES: { stage: LiveStage; icon: FxIconName; label: string; tone: number }[] = [
-  { stage: "voix", icon: "mic", label: "Voix", tone: 1 },
-  { stage: "camera", icon: "video", label: "Caméra", tone: 3 },
-  { stage: "ecran", icon: "screen", label: "Écran", tone: 2 },
-];
 
 /** Lancer un direct tout de suite, ou passer à l'agenda pour le programmer. */
 export function LiveSheet({
@@ -26,7 +21,7 @@ export function LiveSheet({
 }) {
   const router = useRouter();
   const [title, setTitle] = useState("");
-  const [stage, setStage] = useState<LiveStage>("voix");
+  const [scene, setScene] = useState<LiveScene>("voix");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -35,11 +30,12 @@ export function LiveSheet({
     if (busy) return;
     if (title.trim().length < 3) return setError("Donne un titre d'au moins 3 caractères");
     setBusy(true);
-    const { live, error: failed } = await startLive(me, title, stage);
+    const { live, error: failed } = await startLive(me, title, stageOf(scene));
     if (failed || !live) {
       setBusy(false);
       return setError("Le direct n'a pas pu s'ouvrir. Réessaie.");
     }
+    startWith(scene);
     router.push(`/live/${live.id}`);
   }
 
@@ -65,22 +61,16 @@ export function LiveSheet({
           <label htmlFor="lv-title" className="label mb-1.5 block text-chalk">De quoi vas-tu parler ?</label>
           <input id="lv-title" className="skc-field" value={title} maxLength={90} onChange={(e) => setTitle(e.target.value)} placeholder="Je débogue mon API en Go" />
         </div>
-        <div className="lvs" role="group" aria-label="Ce que tu montres">
-          {CHOICES.map((c) => (
-            <button
-              key={c.stage}
-              type="button"
-              aria-pressed={stage === c.stage}
-              onClick={() => setStage(c.stage)}
-              style={{ "--bgc": `var(--av-${c.tone})`, "--fgc": `var(--av-${c.tone}-fg)` } as React.CSSProperties}
-            >
-              <FxIcon name={c.icon} size={30} />
-              {c.label}
+        <div className="lvs" role="group" aria-label="Ta première scène">
+          {LIVE_SCENES.filter((item) => item.scene !== "pause").map((item) => (
+            <button key={item.scene} type="button" aria-pressed={scene === item.scene} onClick={() => setScene(item.scene)}>
+              <SceneMark scene={item.scene} />
+              <span><b>{item.label}</b><small>{item.note}</small></span>
             </button>
           ))}
         </div>
         <p className="lvs-note">
-          Tu pourras changer pendant le direct. Jusqu&apos;à {MAX_VIEWERS} personnes t&apos;entendent en même temps, les autres suivent par le chat.
+          {needsScreen(scene) ? "Tu choisiras quoi montrer une fois dans la salle. " : ""}Tu peux changer de scène pendant le direct. Jusqu&apos;à {MAX_VIEWERS} personnes t&apos;entendent en même temps, les autres suivent par le chat.
         </p>
       </form>
     </Sheet>

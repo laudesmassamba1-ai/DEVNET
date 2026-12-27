@@ -14,7 +14,7 @@ import { redirect } from "next/navigation";
 export const metadata: Metadata = {
   title: "Créer un compte — DevNet",
   description:
-    "Rejoins DevNet : publie ce que tu construis, prouve ce que tu sais faire et rencontre les développeurs africains.",
+    "DevNet est un réseau social pour les développeurs africains.",
   alternates: { canonical: "/register" },
   robots: { index: false, follow: false },
 };

@@ -16,6 +16,9 @@ const backRoutes: Array<[string, string | null]> = [
   ["/u/awa/posts", "/u/awa"],
   ["/admin/settings", "/admin"],
   ["/settings", "/feed"],
+  ["/shift180", "/feed"],
+  ["/shift180/examen/3", "/shift180"],
+  ["/shift180/jour/12", "/shift180"],
 ];
 
 for (const [pathname, expected] of backRoutes) {

@@ -608,7 +608,7 @@ export default function IdePage() {
     return (
       <AppShell path="~/ide" immersive>
         <EmptyState
-          title="Projet introuvable" art="canard-detective"
+          title="Projet introuvable" art="loupe"
               surface="éditeur"
           action={
             <button
@@ -722,8 +722,7 @@ export default function IdePage() {
               {(files ?? []).length === 0 && (
                 <div className="px-3 py-4 text-center">
                   <p className="text-12 leading-relaxed text-chalk-4">
-                    Dépôt vide. Créez le premier fichier — il sera écrit sur
-                    la branche <span className="font-mono text-chalk-3">{branch}</span>.
+                    Aucun fichier. Crée le premier, sur la branche <span className="font-mono text-chalk-3">{branch}</span>.
                   </p>
                   <button
                     type="button"
@@ -1000,8 +999,7 @@ export default function IdePage() {
               spellCheck={false}
             />
             <p className="text-12 leading-relaxed text-chalk-4">
-              Le dossier est créé au besoin. Si ce chemin existe déjà, rien
-              n’est écrasé.
+              Tu peux écrire un dossier dans le nom, par exemple src/index.js.
             </p>
           </div>
           <div className="flex justify-end gap-2">
@@ -1037,8 +1035,7 @@ export default function IdePage() {
             la branche <span className="font-mono text-chalk-2">{branch}</span>.
           </p>
           <p className="text-12 leading-relaxed text-chalk-4">
-            Le fichier disparaît de l’état de travail. Les commits déjà
-            enregistrés le conservent.
+            Tu pourras le retrouver dans les anciens commits.
           </p>
           <div className="flex justify-end gap-2">
             <button

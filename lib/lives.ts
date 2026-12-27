@@ -43,7 +43,19 @@ export async function fetchLives(): Promise<LiveWithHost[] | null> {
     .gt("host_seen_at", new Date(Date.now() - HOST_LOST_MS).toISOString())
     .order("started_at", { ascending: false });
   if (error) return null;
-  return (data as LiveWithHost[]) ?? [];
+  const lives = (data as LiveWithHost[] | null) ?? [];
+  if (lives.length === 0) return lives;
+  const present = await api
+    .from("live_viewers")
+    .select("live_id, user_id")
+    .in("live_id", lives.map((live) => live.id))
+    .gt("seen_at", new Date(Date.now() - VIEWER_FRESH_MS).toISOString());
+  if (present.error) return lives;
+  const rows = (present.data as { live_id: string; user_id: string }[] | null) ?? [];
+  return lives.map((live) => ({
+    ...live,
+    listeners: rows.filter((row) => row.live_id === live.id && row.user_id !== live.host_id).length,
+  }));
 }
 
 /** Un live par son identifiant, hôte résolu — `null` si absent. */

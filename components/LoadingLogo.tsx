@@ -1,7 +1,8 @@
 import { Logo } from "@/components/Logo";
 
 /**
- * Le chargement montre la marque : le signe respire. En mouvement réduit, elle reste posée.
+ * Le chargement montre la marque : un trait en parcourt le contour, sans
+ * fin ni clignotement. En mouvement réduit, elle reste posée.
  */
 export function LoadingLogo({
   size = "md",

@@ -107,7 +107,7 @@ export function Loading({ label = "Chargement" }: { label?: string }) {
 export function EmptyState({
   title,
   hint,
-  art = "canard-ecoute",
+  art = "regards",
   action,
   surface,
 }: {

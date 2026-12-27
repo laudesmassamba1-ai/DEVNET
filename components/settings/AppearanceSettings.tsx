@@ -17,9 +17,9 @@ type Props = {
 const MODES: [Mode, string][] = [["sombre", "Noir"], ["clair", "Clair"]];
 
 const LEVELS: [MotionLevel, string, string][] = [
-  ["standard", "Complet", "Toutes les transformations."],
-  ["essentiel", "Essentiel", "Seulement celles qui répondent à un geste."],
-  ["sobre", "Aucun", "L’interface reste fixe."],
+  ["standard", "Complet", "Toutes les animations."],
+  ["essentiel", "Essentiel", "Moins d’animations."],
+  ["sobre", "Aucun", "Aucune animation."],
 ];
 
 /** Apparence et mouvement : deux réglages gardés sur l'appareil. */
@@ -29,7 +29,7 @@ export function AppearanceSettings({ mode, onMode, motionLevel, onMotionLevel, m
       icon="contrast"
       title="Apparence"
       tone={4}
-      lead="Le noir fait ressortir les couleurs. Le clair se lit mieux en plein soleil. Le choix reste sur cet appareil."
+      lead="Le thème clair se lit mieux en plein soleil."
     >
       <div className="dsec-modes">
         {MODES.map(([value, label]) => (

@@ -101,9 +101,7 @@ export function FeedbackCenter() {
         Signaler un bug, proposer une idée
       </h1>
       <p className="mt-2 max-w-[62ch] text-sm leading-relaxed text-chalk-2">
-        Un écran qui casse, un bouton qui ne répond pas, une fonction qui
-        manque : dis-le ici. Le message est enregistré sur cet appareil
-        d&apos;abord, puis envoyé — une coupure réseau ne l&apos;efface pas.
+        Dis-nous ce qui ne marche pas ou ce qui manque. Sans connexion, ton message partira plus tard.
       </p>
 
       <section

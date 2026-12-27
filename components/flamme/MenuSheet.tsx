@@ -19,12 +19,13 @@ import type { User } from "@/lib/types";
  * chaque page ouvre cette feuille.
  */
 const PLACES: { href: string; label: string; icon: FxIconName; tone: number; count?: "notification" }[] = [
-  { href: "/notifications", label: "Notifications", icon: "bell", tone: 3, count: "notification" },
+  { href: "/notifications", label: "Notifications", icon: "bell", tone: 6, count: "notification" },
   { href: "/communities", label: "Communautés", icon: "users", tone: 4 },
   { href: "/projects", label: "Projets", icon: "fork", tone: 2 },
   { href: "/github", label: "Code", icon: "code", tone: 1 },
+  { href: "/shift180", label: "Shift180", icon: "course", tone: 3 },
   { href: "/signets", label: "Signets", icon: "bookmark", tone: 5 },
-  { href: "/stickers", label: "Stickers", icon: "sticker", tone: 6 },
+  { href: "/stickers", label: "Stickers", icon: "sticker", tone: 4 },
 ];
 
 export function MenuSheet({

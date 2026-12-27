@@ -123,8 +123,8 @@ export default function Register() {
 
   return (
     <AuthMasthead
-      title={["Rejoins DevNet.", "Trois étapes, et tu écris."]}
-      lede="Un compte, une filière, et le fil s'ouvre à toi."
+      title={["Créer un compte"]}
+      lede="Quelques informations sur toi, puis tu accèdes au fil."
       aside={
         <p>
           Déjà un compte ? <Link href="/login">Se connecter</Link>
@@ -307,7 +307,7 @@ export default function Register() {
               <label htmlFor="pw2" className="label mb-1.5 block text-chalk">Confirmer le mot de passe</label>
               <Motion role="none" delay={475} as="div">
                 <input id="pw2" type="password" autoComplete="new-password" value={pw2}
-                  onChange={(e) => setPw2(e.target.value)} placeholder="Répète ton mot de passe"
+                  onChange={(e) => setPw2(e.target.value)} placeholder="Le même mot de passe"
                   aria-invalid={error ? true : undefined}
                   aria-describedby={error ? "register-error" : undefined}
                   className={inputCls} />

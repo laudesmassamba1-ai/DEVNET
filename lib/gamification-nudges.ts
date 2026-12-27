@@ -47,26 +47,19 @@ import { streakGrace } from "./gamification";
 export const REFUSED = {
   /** « Plus que 3 personnes… » : fabrique une rareté pour accélérer une décision. */
   fausseRareté:
-    "Un compteur de rareté qui ne vient pas d'une contrainte réelle pousse à décider vite, " +
-    "pas à décider juste. Les défis sont réellement quotidiens : on dit cette vraie fin, " +
-    "on n'ajoute pas un « il ne reste que » qui n'existe pas.",
+    "On n'affiche jamais « il ne reste que quelques places » si ce n'est pas vrai.",
   /** Notifier quand la personne a coupé les notifications, ou la nuit. */
   relanceNonVoulue:
-    "Un rappel qui ignore un réglage n'est pas un rappel, c'est un contournement. " +
-    "Le créneau et le canal viennent de `quietHours`, et une demande de silence gagne toujours.",
+    "On ne t'envoie pas de rappel si tu as coupé les notifications ou pendant la nuit.",
   /** Une série qui s'affiche « en danger » sans délai réel derrière. */
   fauxCompteÀRebours:
-    "Un minuteur qui survit à minuit apprend à ignorer nos compteurs. " +
-    "`streakGrace()` et `challengeDeadline()` dérivent leur échéance du même calcul que " +
-    "la progression : si la série est morte, aucun décompte n'est affiché.",
+    "Un compte à rebours affiche toujours le vrai temps restant.",
   /** Classement par XP total, qui fige les premiers arrivés en tête pour toujours. */
   classementDéfinitif:
-    "Un classement cumulatif récompense l'ancienneté, pas le travail, et décourage " +
-    "d'entrer. La fenêtre reste glissante (7 jours), donc tout le monde peut y apparaître.",
+    "Le classement ne compte que les 7 derniers jours.",
   /** « Ton ami t'a dépassé » : la comparaison sociale adressée à une personne. */
   pressionSocialeNominative:
-    "Comparer deux personnes nommément fabrique de la honte, et la honte fait quitter " +
-    "un produit, pas qu'on y revient. On montre un repère de groupe, jamais un adversaire.",
+    "On ne te dit jamais qu'un autre membre t'a dépassé.",
 } as const;
 
 export type RefusedLever = keyof typeof REFUSED;

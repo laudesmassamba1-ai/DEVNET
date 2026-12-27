@@ -7,6 +7,8 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Override default ignores of eslint-config-next.
   globalIgnores([
+    // Moteur des exercices, compilé par `scripts/build-cours.ts`.
+    "public/cours/atelier.js",
     // Default ignores of eslint-config-next:
     ".next/**",
     ".next-*/**",

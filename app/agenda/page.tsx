@@ -270,7 +270,7 @@ export default function AgendaPage() {
                         <button type="button" className="ev-row" onClick={() => setOpenId(e.id)}>
                           <span
                             className="ev-row__art"
-                            style={{ "--bgc": `var(--av-${kind.tone})`, "--fgc": `var(--av-${kind.tone}-fg)`, "--r": `${kind.tilt}deg` } as React.CSSProperties}
+                            style={{ "--bgc": `var(--av-${kind.tone})`, "--fgc": `var(--av-${kind.tone}-fg)` } as React.CSSProperties}
                           >
                             <FxIcon name={kind.icon} size={30} />
                           </span>

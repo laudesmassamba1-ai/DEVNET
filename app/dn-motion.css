@@ -1,78 +1,152 @@
 /*
- * Le mouvement de DevNet : calme, et fait de transformations.
+ * Le mouvement de DevNet : le trait.
  *
- * Une chose ne se déplace pas pour attirer l'œil : elle change de forme, de
- * teinte ou d'opacité, là où elle est. Rien ne bouge au survol, rien ne
- * rebondit, rien ne penche. Seul le repère d'une barre voyage, parce qu'il
- * dit où l'on est passé.
+ * Une seule idée, tenue partout : les choses se dessinent, se transforment et
+ * laissent un sillage. Le logo se trace, une icône devient l'autre point par
+ * point, un mot garde ses lettres communes, un bouton répond par un trait qui
+ * fait le tour de sa forme, et le passage d'une section à l'autre laisse la
+ * trace du chevron de la marque.
  *
- * Règles : `d`, clip-path, opacité, couleur, échelle proche de 1 ; aucune
- * boucle hors chargement ; tout se tait en mouvement réduit.
+ * Ce qu'on ne trouve pas ici : clignotement, secousse, rebond, enfoncement,
+ * inclinaison, boucle décorative.
+ *
+ * Ce qui court pendant une navigation n'anime que `transform` et `opacity` :
+ * le fil principal est occupé à monter la page, le compositeur non.
  */
 :root {
-  --mo-out: cubic-bezier(.25, .6, .3, 1);
+  --mo-out: cubic-bezier(.22, .8, .25, 1);
   --mo-inout: cubic-bezier(.45, .05, .25, 1);
 }
 
-/* ══ 1. Le repère qui voyage (`SlideMark`) ══════════════════════════ */
+/* ══ 1. Le repère et sa traînée (`SlideMark`) ═══════════════════════ */
 :where([data-mark]) { position: relative; }
-.slide-mark { position: absolute; top: 0; left: 0; z-index: 0; background-color: var(--p, var(--or)); opacity: 0; pointer-events: none; }
+.slide-mark { position: absolute; inset: 0 auto auto 0; z-index: 0; width: 0; height: 0; opacity: 0; pointer-events: none; }
+.slide-mark > i { position: absolute; top: 0; left: 0; display: block; visibility: hidden; height: var(--h); background: var(--tone); transform-origin: 0 0; }
+[data-moving] > .slide-mark > i, [data-mark="line"] > .slide-mark > i:not(.slide-mark__wake) { visibility: visible; }
+.slide-mark__cap { width: var(--cap); border-radius: var(--cap) 0 0 var(--cap); }
+.slide-mark__cap--end { border-radius: 0 var(--cap) var(--cap) 0; }
+.slide-mark__mid { width: 1px; }
+.slide-mark > .slide-mark__wake { width: var(--w); height: var(--hw); background: var(--was); opacity: 0; }
+[data-mark="line"] .slide-mark__wake { display: none; }
+/* Plein sous la tête, il s'effile et se dissout vers le départ. */
+.slide-mark__wake[data-dir="down"] { background: linear-gradient(to top, var(--was), transparent); clip-path: polygon(0 100%, 100% 100%, 95% 60%, 86% 0, 14% 0, 5% 60%); }
+.slide-mark__wake[data-dir="up"] { background: linear-gradient(to bottom, var(--was), transparent); clip-path: polygon(0 0, 100% 0, 95% 40%, 86% 100%, 14% 100%, 5% 40%); }
+.slide-mark__wake[data-dir="right"] { background: linear-gradient(to left, var(--was), transparent); clip-path: polygon(100% 0, 100% 100%, 60% 92%, 0 74%, 0 26%, 60% 8%); }
+.slide-mark__wake[data-dir="left"] { background: linear-gradient(to right, var(--was), transparent); clip-path: polygon(0 0, 0 100%, 40% 92%, 100% 74%, 100% 26%, 40% 8%); }
 [data-mark] > :not(.slide-mark) { position: relative; z-index: 1; }
 /* L'onglet ouvert porte son fond ; il le confie au repère pendant le trajet. */
 [data-mark="fill"] > :is([aria-selected="true"], [aria-current="page"], [aria-pressed="true"], [aria-checked="true"]) { background: var(--mark, transparent) !important; border-color: transparent !important; box-shadow: none !important; }
 [data-mark="fill"][data-moving] > * { transition-property: color; }
 [data-mark="fill"][data-moving] > :is([aria-selected="true"], [aria-current="page"], [aria-pressed="true"], [aria-checked="true"]) { background: transparent !important; }
-[data-mark="line"] > .slide-mark { background-color: var(--p, var(--or)); }
 [data-mark="line"] > [aria-selected="true"]::after { display: none; }
 [data-mark="line"] > [aria-selected="true"] { border-color: transparent; }
-[data-mark] > :is(a, button) { transition: color .22s, background-color .15s, border-color .22s, transform .16s var(--mo-out); }
+[data-mark] > :is(a, button) { transition: color .22s, background-color .15s, border-color .22s; }
 
 [data-theme="flamme"] .da-tabs__list > .da-tabs__item { flex: 1; min-width: 0; }
 .dn .tabs button[aria-selected="true"] { color: var(--onp); }
-.dn .ev-days button[aria-pressed="true"] { rotate: none; }
-.dn .ev-chips > .slide-mark { background-color: var(--tx); }
 /* La colonne de gauche : la section ouverte prend sa couleur, la même que
    dans la barre basse du téléphone. */
 .dn .side .nav[aria-current="page"] { color: var(--fgc); }
 .dn .side .nav:not([aria-current="page"]):hover { background: var(--raised); }
 .dn .side .nav[aria-current="page"] .badge { background: var(--fgc); color: var(--bgc); }
+.dn .dock { position: relative; }
+.dn .dock > .dock__t[aria-current="page"] { background: none !important; }
+.dn .dock__t[aria-current="page"] .dock__ic { rotate: none; box-shadow: none; animation: none; }
+.dn .dock[data-moving] .dock__t[aria-current="page"] .dock__ic { background: none; }
+.dn .dock__ic { transition: color .2s ease; }
 
-/* ══ 2. Les icônes ══════════════════════════════════════════════════
-   Au repos et au survol, elles ne bougent pas. Quand leur sens change, elles
-   se transforment : point par point dans une même famille (`MorphIcon`),
-   sinon par un fondu sur place. */
+/* ══ 2. Le sillage entre deux sections (`Sillage`) ══════════════════ */
+.sillage { position: absolute; inset: 0; z-index: 8; overflow: hidden; pointer-events: none; contain: strict; }
+.sillage > i { position: absolute; top: 0; bottom: 0; left: 0; display: block; width: 46%; opacity: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bgc) 34%, transparent) 88%, var(--bgc)); clip-path: polygon(0 0, 72% 0, 100% 50%, 72% 100%, 0 100%, 28% 50%); }
+.sillage > i:nth-child(2) { width: 26%; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--p) 46%, transparent)); clip-path: polygon(0 0, 50% 0, 100% 50%, 50% 100%, 0 100%, 50% 50%); }
+.sillage > i:nth-child(3) { width: 16%; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tx) 26%, transparent)); clip-path: polygon(18% 0, 22% 0, 100% 50%, 22% 100%, 18% 100%, 96% 50%); }
+.dn .screen .wrap > :not(.hdr) { animation: mo-fade .26s ease backwards; }
+
+/* ══ 3. Les icônes ══════════════════════════════════════════════════
+   Quand leur sens change, elles se transforment point par point (`FxIcon`,
+   `MorphIcon`). Quand leur section s'ouvre, elles se redessinent. */
+.fx-ic path:not([d]) { display: none; }
 .mx path { transition: d .36s var(--mo-inout); }
 .fx-ic { transition: fill .3s ease, color .3s ease; }
-.fx-ic[data-live] > g {
-  transition: opacity .28s ease;
-  @starting-style { opacity: 0; }
-}
+@keyframes ic-trace { from { stroke-dasharray: 1.02 1.02; stroke-dashoffset: 1.02; } to { stroke-dasharray: 1.02 1.02; stroke-dashoffset: 0; } }
+:is(.nav, .dock__t)[aria-current="page"] .fx-ic > g > *, .fx-ic[data-draw] > g > * { animation: ic-trace .62s var(--mo-inout) backwards; }
+:is(.nav, .dock__t)[aria-current="page"] .fx-ic > g > :nth-child(2), .fx-ic[data-draw] > g > :nth-child(2) { animation-delay: .12s; }
+:is(.nav, .dock__t)[aria-current="page"] .fx-ic > g > :nth-child(3), .fx-ic[data-draw] > g > :nth-child(3) { animation-delay: .2s; }
+:is(.nav, .dock__t)[aria-current="page"] .fx-ic > g > :nth-child(n + 4), .fx-ic[data-draw] > g > :nth-child(n + 4) { animation-delay: .26s; }
 
-/* ══ 3. La marque ═══════════════════════════════════════════════════
-   Au chargement, le `>` se referme puis se rouvre dans le « D ». */
-@keyframes lg-loading { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
-@keyframes lg-open { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+/* ══ 4. La marque se dessine ════════════════════════════════════════
+   Le contour du « D » se trace, la matière le remplit, puis le `>` se
+   découpe. Au chargement, le trait court sans fin le long du contour : il
+   avance, il ne clignote pas. */
+.da-logo__line { fill: none; stroke: currentColor; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; opacity: 0; }
+@keyframes lg-line { 0% { opacity: 1; stroke-dashoffset: 1; } 62% { opacity: 1; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: 0; } }
+@keyframes lg-fill { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes lg-cut { from { transform: translateX(-34px); } to { transform: none; } }
+@keyframes lg-run { to { stroke-dashoffset: -1; } }
+:is(.acces, .da-logo--draw) .da-logo__line { stroke-dasharray: 1 1; animation: lg-line 1.15s var(--mo-inout) both; }
+:is(.acces, .da-logo--draw) .da-logo__d { animation: lg-fill .72s .52s var(--mo-inout) backwards; }
+:is(.acces, .da-logo--draw) .da-logo__gt { animation: lg-cut .6s .86s var(--mo-out) backwards; }
+.loading-logo .da-logo__d { opacity: .16; }
+.loading-logo .da-logo__line { opacity: 1; stroke-width: 4; stroke-dasharray: .3 .7; animation: lg-run 1.5s linear infinite; }
+/* Dans la colonne, le `>` avance d'un cran quand on change de section. */
+.side .da-logo--step .da-logo__gt { animation: lg-cut .62s var(--mo-out); }
+
+/* ══ 5. La réponse au toucher (`Trace`) et les mots (`Swap`) ════════ */
+.trace { position: fixed; z-index: var(--z-toast, 400); overflow: visible; pointer-events: none; }
+.trace path { fill: none; stroke: var(--trace, var(--or)); stroke-width: 2; stroke-linecap: round; }
+.dn-host ~ .trace, .trace { --trace: color-mix(in srgb, var(--or) 82%, #fff); }
+.swap { position: relative; display: inline-block; white-space: nowrap; }
+.swap__fly { position: absolute; inset: 0; }
+.swap__fly > span { position: absolute; top: 0; }
+/* La copie qui se referme ne rejoue aucune entrée. */
+.bloom-out, .bloom-out *, .bloom-out *::before, .bloom-out *::after { animation: none !important; transition: none !important; }
+.bloom-tint { position: absolute; inset: 0; z-index: 9; background: var(--card, var(--color-surface)); pointer-events: none; }
+
+/* La matière : un état retenu se remplit depuis son bord, et se vide pareil. */
+.fx-ic__fill { clip-path: inset(100% 0 0 0); transition: clip-path .46s var(--mo-inout); }
+.fx-ic__fill[data-from="top"] { clip-path: inset(0 0 100% 0); }
+.fx-ic__fill[data-full="true"] { clip-path: inset(0); }
+.fx-vote { position: relative; overflow: hidden; }
+.fx-vote::before, .fx-vote::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--p); transform: translateX(-101%); transition: transform .46s var(--mo-inout); }
+.fx-vote::after { background: var(--csoft); transform: translateX(101%); }
+.fx-vote--up::before, .fx-vote--down::after { transform: none; }
+/* La vraie couleur de fond suit le remplissage : le chiffre reste lisible même
+   si le trait ne se peint pas (contraste élevé, impression, outils). */
+.fx-vote.fx-vote--up { background-color: var(--p); transition: background-color 0s .46s; }
+.fx-vote.fx-vote--down { background-color: var(--csoft); transition: background-color 0s .46s; }
+.fx-vote > * { position: relative; z-index: 1; }
+
+/* L'appui : la matière s'éclaircit, la forme ne bouge pas. */
+.dn :is(button, a, [role="button"]), :is(.ev-cta, .lv-cta, .lv-ib) { -webkit-tap-highlight-color: transparent; }
+:is(.btn, .ib, .chip, .ev-cta, .lv-cta, .fab):not(:disabled):active { filter: brightness(1.1); }
+
+/* ══ 5 bis. Entrées ═════════════════════════════════════════════════ */
 @keyframes mo-fade { from { opacity: 0; } }
-.loading-logo .da-logo { animation: none; }
-.loading-logo .da-logo__gt { animation: lg-loading 2.2s var(--mo-inout) infinite; }
-.acces .da-logo__d { animation: lg-open .7s var(--mo-inout) backwards; }
-.acces .da-logo__gt { animation: mo-fade .5s .5s ease backwards; }
-
-/* ══ 4. Clair / sombre : un fondu ═══════════════════════════════════ */
 :root[data-vt="mode"]::view-transition-old(root), :root[data-vt="mode"]::view-transition-new(root) { animation-duration: .4s; animation-timing-function: ease; }
-
-/* ══ 5. Entrées et changements d'état ═══════════════════════════════ */
-.dn .screen .wrap > :not(.hdr) { animation: mo-fade .24s ease backwards; }
 .casc > * { animation: mo-fade .32s ease backwards; }
 .dn .hdr .badge { top: 0; right: -3px; box-shadow: 0 0 0 2px var(--canvas); }
 .badge--pop { animation: mo-fade .4s ease; }
 
+/* L'attente d'une page : des blocs calmes, seulement si elle dure. */
+.pw { display: grid; gap: 12px; padding: 4px 16px; animation: mo-fade .3s .18s ease backwards; }
+.pw > div { display: grid; grid-template-columns: 42px 1fr; align-items: center; gap: 9px 12px; padding: 16px; border-radius: 24px; background: var(--card); }
+.pw i { grid-row: span 2; width: 42px; height: 42px; border-radius: 50%; background: var(--raised); }
+.pw b { height: 12px; border-radius: 6px; background: var(--raised); }
+.pw b + b { width: 62%; }
+.pw--cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.pw--cards > div { min-height: 168px; align-content: end; }
+.pw--split { max-width: 380px; padding-top: 64px; }
+
+/* La coque permanente : emplacements vides, panneau rangé. */
+.dn .dn-hdr-action:empty, .dn .hdr[hidden], .dn .rail[hidden] { display: none; }
+.dn-rail-slot { display: contents; }
+
 @media (prefers-reduced-motion: reduce) {
-  .mx path, .fx-ic > g { transition: none !important; }
-  .acces .da-logo *, .casc > *, .badge--pop, .dn .screen .wrap > :not(.hdr) { animation: none !important; }
+  .mx path { transition: none !important; }
+  :is(.acces, .da-logo--draw, .side) .da-logo *, .loading-logo .da-logo__line, .fx-ic > g > *, .casc > *, .pw, .badge--pop, .dn .screen .wrap > :not(.hdr) { animation: none !important; }
 }
-:root[data-reduce-motion="true"] :is(.mx path, .fx-ic > g) { transition: none !important; }
-:root[data-reduce-motion="true"] :is(.acces .da-logo *, .casc > *, .badge--pop) { animation: none !important; }
+:root[data-reduce-motion="true"] .mx path { transition: none !important; }
+:root[data-reduce-motion="true"] :is(.da-logo *, .fx-ic > g > *, .casc > *, .pw, .badge--pop) { animation: none !important; }
 
 /* ══ 6. Messagerie ══════════════════════════════════════════════════ */
 /* La rangée tient dans l'écran : sans cette borne, une longue conversation
@@ -130,7 +204,6 @@
 .dn .m.them:not(.dm-last) .bub { border-bottom-left-radius: 8px; }
 .dn .m.me.dm-last .bub { border-bottom-right-radius: 5px; }
 .dn .m.them.dm-last .bub { border-bottom-left-radius: 5px; }
-.dn .bub:active { transform: none; scale: .985; }
 .dn .m.me .bub .tm, .dn .m.me .bub .tm * { color: color-mix(in srgb, var(--metx) 74%, transparent); }
 /* Un message neuf se forme à sa place, depuis son coin. */
 @keyframes dm-form { from { opacity: 0; transform: scale(.95); } }
@@ -175,14 +248,14 @@
 .dn .chat-composer-field .chat-composer-code[data-active="true"] { background: var(--av-1); color: var(--av-1-fg); }
 .dn .chat-composer-send { display: grid; flex: none; place-items: center; width: 50px; height: 50px; border: 0; border-radius: 50%; background: var(--p); color: var(--onp); box-shadow: none; transition: background .32s ease, color .32s ease, opacity .25s ease; }
 .dn .chat-composer-send[data-talk="true"] { background: var(--raised); color: var(--tx); }
-.dn .chat-composer-send:active { transform: none; opacity: .75; }
+.dn .chat-composer-send:active { opacity: .75; }
 .dn .chat-composer-send:disabled { background: var(--raised); color: var(--tx3); opacity: 1; }
 .dn .chat-composer-send[aria-busy="true"] { opacity: .55; }
 @media (max-width: 640px) {
   .dn .chat-composer-row[data-writing="true"] .message-attach--media { display: none; }
   .dn .chat-composer-row[data-writing="true"] textarea { padding-left: 14px; }
 }
-.dn .msgs .compo { padding: 8px 12px max(12px, env(safe-area-inset-bottom)); border-top: 0; }
+.dn .msgs .compo { padding: 8px 12px max(12px, var(--sa-b)); border-top: 0; }
 
 /* ── Note vocale : la même barre, le temps de parler ── */
 .dn .vb { position: relative; align-items: center; min-height: 50px; animation: mo-fade .28s ease; }
@@ -230,7 +303,7 @@
 .dm-duo i { height: 8px; border-radius: 4px; background: var(--tx3); opacity: .55; }
 .dm-duo__a i:last-child { width: 62%; }
 .dm-duo__b i { background: var(--onp); }
-.house-art { display: block; object-fit: contain; -webkit-user-drag: none; user-select: none; }
+.house-art { display: block; }
 .dn-empty > * { animation: mo-fade .4s ease backwards; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -300,8 +373,6 @@
 
 /* ── Suivre → Suivi : le mot se fond dans l'autre ── */
 .dn .fw { gap: 5px; transition: background .32s ease, color .32s ease; }
-.dn .fw > span { transition: opacity .3s ease; }
-@starting-style { .dn .fw > span { opacity: 0; } }
 
 /* ══ 8. Le calme, sur les feuilles plus anciennes ═══════════════════
    Mêmes noms, mêmes déclencheurs : ce qui sautait, tournait ou retombait se
@@ -310,22 +381,13 @@
 @keyframes dn-pop { from { opacity: .4; } }
 @keyframes dn-rise { from { opacity: 0; } }
 @keyframes dn-stick { from { opacity: 0; } to { transform: rotate(var(--r, -4deg)); } }
-@keyframes dn-shake { from { opacity: .5; } }
-@keyframes dn-shake-nudge { from { opacity: .5; } }
 @keyframes dn-loading-dot { 0%, 60%, 100% { opacity: .35; } 30% { opacity: 1; } }
 @keyframes dn-pop2 { from { opacity: 0; transform: scale(.97); } }
-@keyframes dn-pulse-ripple { from { opacity: .5; } to { opacity: 0; } }
-@keyframes dn-pulse-flick { 50% { opacity: .75; } }
 @keyframes dn-xpup { 0%, 100% { opacity: 0; transform: translate(-50%, -50%); } 25%, 70% { opacity: 1; transform: translate(-50%, -50%); } }
 @keyframes dn-spark { from { opacity: 1; transform: translate(-50%, -50%); } to { opacity: 0; transform: translate(-50%, -50%) scale(1.6); } }
 @keyframes dn-fall { to { opacity: 0; } }
 @keyframes dn-flyup { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-70px); } }
-@keyframes dn-tick { 50% { opacity: .7; } }
-@keyframes dn-ftime-tick { 50% { opacity: .7; } }
-@keyframes etq-slap { from { opacity: 0; } }
-@keyframes etq-fly { 0%, 100% { opacity: 0; transform: translate(-50%, 0) scale(.97); } 25%, 70% { opacity: 1; transform: translate(-50%, 0); } }
 @keyframes ev-in { from { opacity: 0; } }
-@keyframes stkp-in { from { opacity: 0; } }
 @keyframes lv-fly { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-90px); } }
 @keyframes sv-av { from { opacity: 0; } }
 @keyframes sv-ar { from { opacity: 0; } }
@@ -338,19 +400,20 @@
 @keyframes msgInRight { from { opacity: 0; } to { opacity: 1; } }
 @keyframes msgInLeft { from { opacity: 0; } to { opacity: 1; } }
 @keyframes exitSlide { from { opacity: 1; } to { opacity: 0; } }
-@keyframes pressDown { from { opacity: 1; } to { opacity: .8; } }
+@keyframes pressDown { from, to { opacity: 1; } }
 @keyframes hoverPop { 0% { opacity: .5; } 100% { opacity: 1; } }
 @keyframes burstPop { from { opacity: 0; } to { opacity: 1; } }
-@keyframes shakeDeny { 50% { opacity: .5; } }
+@keyframes shakeDeny { from { opacity: 0; } }
 @keyframes sheetRise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@keyframes dn-scan-code { from, to { transform: none; } }
+/* Rien ne clignote : une attente se lit à sa forme, un état à sa couleur.
+   Le trait qui défile (`mo-scan`) et l'anneau (`mo-spin`) restent les seuls
+   mouvements continus, pour ce qui travaille vraiment. */
+@keyframes pulse { from, to { opacity: 1; } }
+@keyframes breathe { from, to { opacity: 1; } }
+@keyframes liveBeat { from, to { opacity: 1; } }
+@keyframes caretBlink { from, to { opacity: 1; } }
 @keyframes da-monte { from { opacity: 0; } }
 
 /* Au survol : une teinte, jamais un déplacement. */
-.dn :is(.show, .dn-door > span, .fab, .bdg .bi, .rpick button):hover, .dn .dn-door:hover > span, .dn .bdg:hover .bi { transform: none; }
-.dn .show, .dn .dn-door > span, .dn .rpick button { transition: filter .25s ease, background .25s ease; }
-.dn .show:hover, .dn .dn-door:hover > span { filter: brightness(1.06); }
-.dn .fab:hover, .dn .fab:active { rotate: 5deg; }
-.etq-btn:not(:disabled):hover, .dm-emojis button:hover, .stkp-one:hover img, .dn .ev-row:hover .ev-row__art, .dn .ev-row:active .ev-row__art { scale: none; rotate: none; }
-.dm-emojis button:hover, .stkp-one:hover { background: var(--raised); }
-.feed-post:hover .feed-post__vote :is(.chev, .n), .mo-lift:hover { transform: none; }
+.dn .show, .dn .dn-door, .dn .rpick button { transition: filter .25s ease, background .25s ease; }
+.dn .show:hover, .dn .dn-door:hover { filter: brightness(1.06); }

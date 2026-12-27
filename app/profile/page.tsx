@@ -10,6 +10,7 @@ import { ProfileWorkPanel } from "@/components/ProfileWorkPanel";
 import { AvatarEditor } from "@/components/AvatarEditor";
 import { useToast } from "@/components/Toast";
 import { Icon } from "@/components/Icon";
+import { Shift180Card } from "@/components/shift180/Shift180Card";
 import { ProfileHead, ProfileTabs } from "@/components/profile/ProfileHead";
 import { ProfilePosts } from "@/components/profile/ProfilePosts";
 import { ShareSheet } from "@/components/ShareSheet";
@@ -102,7 +103,7 @@ function WeeklyGoalCard({ profileId }: { profileId: string }) {
       icon="flag"
       title="Objectif de la semaine"
       tone={1}
-      lead={reached ? "Objectif atteint. Le fil t'attend pour la suite." : `Encore ${target - count} publication${target - count > 1 ? "s" : ""} pour tenir ta semaine.`}
+      lead={reached ? "Objectif atteint cette semaine." : `Encore ${target - count} publication${target - count > 1 ? "s" : ""} pour tenir ta semaine.`}
       aside={
         <select
           value={target}
@@ -555,7 +556,7 @@ export default function ProfilePage() {
                 onReload={reloadPosts}
                 empty={
                   <EmptyState
-                    title="Rien de publié pour l'instant" art="cafe-vivant"
+                    title="Rien de publié pour l'instant" art="cafe"
                     surface="profil"
                     action={<Link href="/feed" className="btn pri">Aller au fil</Link>}
                   />
@@ -565,6 +566,7 @@ export default function ProfilePage() {
 
             {tab === "progress" && (
               <div className="pfh-panel">
+                <Shift180Card me={profile.id} />
                 {contribCells.length > 0 && (
                   <Section icon="cal" title="Présence" tone={6} aside={`${activeDayCount} jour${activeDayCount > 1 ? "s" : ""} en 6 mois`}>
                     <div className="cgrid mt-4">
@@ -611,7 +613,7 @@ export default function ProfilePage() {
                     <div><dt>E-mail</dt><dd>{profile.email}</dd></div>
                     <div><dt>Type</dt><dd>{accountLabel(profile.account_type)}</dd></div>
                   </dl>
-                  <p className="dsec-l">Le type dit qui tu es, il ne vérifie rien. Le cachet, lui, se demande plus bas.</p>
+                  <p className="dsec-l">Changer de type ne vérifie pas ton compte. Le badge vérifié se demande plus bas.</p>
                   <button
                     type="button"
                     disabled={switchingType}
@@ -634,13 +636,13 @@ export default function ProfilePage() {
                 <Section icon="verified" title="Vérification" tone={1} aside={VERIFY_STATUS_LABEL[verifyStatus]}>
                   <p className="dsec-l mb-3">
                     {verifyStatus === "none" &&
-                      "Le cachet atteste du nom affiché. Une demande, un examen : il ne s'obtient pas seul."}
+                      "Le badge confirme que ton nom est le bon. Un administrateur examine ta demande."}
                     {verifyStatus === "attente" &&
                       "Un administrateur va l'examiner. Tu peux encore la retirer."}
                     {verifyStatus === "refusee" &&
                       "Demande refusée. Tu peux en soumettre une nouvelle en précisant ce qui manque."}
                     {verifyStatus === "acceptee" &&
-                      "Compte vérifié. Le palier affiché suit ton XP ; il ne se retire pas en changeant de type de compte."}
+                      "Ton compte est vérifié. Tu gardes ce badge même si tu changes de type de compte."}
                   </p>
 
                   {verifyStatus === "attente" && profile.verification_note && (
@@ -657,7 +659,7 @@ export default function ProfilePage() {
                       onChange={(e) => setVerifyNote(e.target.value)}
                       rows={3}
                       maxLength={400}
-                      placeholder="Nom réel, lien GitHub ou professionnel, pourquoi ce cachet…"
+                      placeholder="Nom réel, lien GitHub ou professionnel, pourquoi tu le demandes…"
                       className="mb-2 w-full resize-none rounded-(--radius-input)
                         border border-line-2 bg-base px-3 py-2 text-13 text-chalk
                         placeholder:text-chalk-4 focus:border-signal"
@@ -708,7 +710,7 @@ export default function ProfilePage() {
                   </Section>
                 )}
 
-                <Section icon="download" title="Mes données" tone={5} lead="Tes publications, commentaires, signets et abonnements dans un seul fichier.">
+                <Section icon="download" title="Mes données" tone={5} lead="Un fichier avec tes publications, tes commentaires et tes signets.">
                   <button type="button" disabled={exporting} onClick={exportData} className="btn soft dsec-wide">
                     {exporting ? "Export en cours…" : "Exporter mes données"}
                   </button>
@@ -904,7 +906,7 @@ function EditForm({
         <label className={label}>Pseudo</label>
         <input value={profile.pseudo} aria-label="Pseudonyme" disabled className={`${inputCls} cursor-not-allowed opacity-60`} />
         <p className="mt-1.5 text-12 text-chalk-4">
-          Identifiant public (URL, mentions) — non modifiable.
+          Ton pseudo ne peut pas être modifié.
         </p>
       </div>
 

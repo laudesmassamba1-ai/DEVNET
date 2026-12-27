@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import { Sticker } from "@/components/flamme/Sticker";
+import { Swap } from "@/components/flamme/Swap";
 import { haptic } from "@/lib/haptics";
-import { POST_REACTIONS, stickerFor } from "@/lib/reactions";
+import { POST_REACTIONS } from "@/lib/reactions";
 import { fetchReactionsOf } from "@/lib/social";
+import { settle, stillness } from "@/lib/ui/motion";
 
 /**
  * Réagir à une publication en y collant un sticker.
@@ -27,8 +29,33 @@ export function StickerReactions({
 }) {
   const [others, setOthers] = useState<Record<string, number>>({});
   const [open, setOpen] = useState(false);
-  /** Le grand sticker qui claque sur la carte ; la clé rejoue le geste. */
-  const [slap, setSlap] = useState<{ emoji: string; key: number } | null>(null);
+  const row = useRef<HTMLDivElement>(null);
+  /** D'où part le sticker choisi : il vole du plateau à sa place. */
+  const flight = useRef<{ emoji: string; from: DOMRect } | null>(null);
+
+  useLayoutEffect(() => {
+    const trip = flight.current;
+    const home = trip && row.current?.querySelector<HTMLElement>(`[data-posed="${trip.emoji}"] > span`);
+    if (!trip || !home) return;
+    flight.current = null;
+    if (stillness()) return;
+    const to = home.getBoundingClientRect();
+    const dx = trip.from.left + trip.from.width / 2 - (to.left + to.width / 2);
+    const dy = trip.from.top + trip.from.height / 2 - (to.top + to.height / 2);
+    const scale = trip.from.height / to.height;
+    // Une courbe, pas une ligne : il se soulève avant de se poser.
+    const lift = Math.min(46, 18 + Math.abs(dx) * 0.12);
+    home.parentElement?.animate([{ position: "relative", zIndex: 5 }, { position: "relative", zIndex: 5 }], { duration: 520 });
+    home.animate(
+      Array.from({ length: 21 }, (_, i) => {
+        const t = settle(i / 20);
+        return {
+          transform: `translate(${(dx * (1 - t)).toFixed(1)}px, ${(dy * (1 - t) - Math.sin(Math.PI * t) * lift).toFixed(1)}px) scale(${(scale + (1 - scale) * t).toFixed(3)})`,
+        };
+      }),
+      { duration: 520, easing: "linear" },
+    );
+  }, [mine, open]);
 
   useEffect(() => {
     let alive = true;
@@ -51,32 +78,34 @@ export function StickerReactions({
     count: (others[r.emoji] ?? 0) + (mine === r.emoji ? 1 : 0),
   })).filter((r) => r.count > 0);
 
-  const pick = (emoji: string) => {
+  const pick = (emoji: string, from?: HTMLElement) => {
     const next = mine === emoji ? null : emoji;
     haptic(next ? "medium" : "light");
-    if (next) setSlap((s) => ({ emoji: next, key: (s?.key ?? 0) + 1 }));
+    flight.current = next && from ? { emoji: next, from: from.getBoundingClientRect() } : null;
     onReact?.(postId, next);
     setOpen(false);
   };
 
   if (!can && posed.length === 0) return null;
-  const flying = slap ? stickerFor(slap.emoji) : null;
 
   return (
-    <div className="etq-row relative z-1">
+    <div ref={row} className="etq-row relative z-1">
       {posed.map((r) => (
         <button
           key={r.emoji}
           type="button"
           className="etq-btn"
+          data-posed={r.emoji}
           disabled={!can}
           aria-pressed={mine === r.emoji}
           aria-label={`${r.label}, ${r.count} — ${mine === r.emoji ? "décoller mon sticker" : "coller le même"}`}
           onClick={() => pick(r.emoji)}
         >
-          <Sticker tone={r.tone} tilt={r.tilt}>
+          <Sticker tone={r.tone}>
             {r.word}
-            <b>{r.count}</b>
+            <b>
+              <Swap>{r.count}</Swap>
+            </b>
           </Sticker>
         </button>
       ))}
@@ -103,22 +132,14 @@ export function StickerReactions({
               aria-pressed={mine === r.emoji}
               aria-label={r.label}
               style={{ "--i": i } as React.CSSProperties}
-              onClick={() => pick(r.emoji)}
+              onClick={(event) => pick(r.emoji, event.currentTarget.firstElementChild as HTMLElement)}
             >
-              <Sticker tone={r.tone} tilt={r.tilt} size="md" slap>
+              <Sticker tone={r.tone} size="md" slap>
                 {r.word}
               </Sticker>
             </button>
           ))}
         </div>
-      ) : null}
-
-      {flying && slap ? (
-        <span key={slap.key} className="etq-fly" aria-hidden="true" onAnimationEnd={() => setSlap(null)}>
-          <Sticker tone={flying.tone} tilt={flying.tilt} size="lg">
-            {flying.word}
-          </Sticker>
-        </span>
       ) : null}
     </div>
   );

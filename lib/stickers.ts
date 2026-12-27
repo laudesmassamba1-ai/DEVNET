@@ -111,7 +111,7 @@ async function call<T>(body: unknown): Promise<StickerResult<T>> {
     }
     return { ok: true, value: (data ?? {}) as T };
   } catch {
-    return { ok: false, error: "Connexion interrompue. Réessaie dans un instant." };
+    return { ok: false, error: "Connexion interrompue. Réessaie." };
   }
 }
 

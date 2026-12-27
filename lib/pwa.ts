@@ -85,6 +85,13 @@ export const PWA_SPLASHES: ReadonlyArray<{ url: string; media: string }> = [
   [1620, 2160, 2, 810, 1080],
   [1668, 2224, 2, 834, 1112],
   [2048, 2732, 2, 1024, 1366],
+  [1206, 2622, 3, 402, 874],
+  [1260, 2736, 3, 420, 912],
+  [1488, 2266, 2, 744, 1133],
+  [1640, 2360, 2, 820, 1180],
+  [1668, 2388, 2, 834, 1194],
+  [1668, 2420, 2, 834, 1210],
+  [2064, 2752, 2, 1032, 1376],
 ].map(([width, height, ratio, cssWidth, cssHeight]) => ({
   url: `/splash/splash-${width}x${height}.png`,
   media: `(device-width: ${cssWidth}px) and (device-height: ${cssHeight}px) and (-webkit-device-pixel-ratio: ${ratio})`,

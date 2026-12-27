@@ -11,39 +11,39 @@ export const metadata: Metadata = {
 const FEATURES = [
   {
     title: "Fil et stories",
-    text: "Publie des posts — texte ou code —, réagis, commente et repartage. Les stories rappellent qui a publié dans les dernières 24 heures.",
+    text: "Publie du texte ou du code. Les stories restent visibles 24 heures.",
   },
   {
     title: "Communautés",
-    text: "Rejoins des communautés ouvertes ou crée la tienne, et retrouve les publications qui s’y rattachent.",
+    text: "Rejoins une communauté ou crée la tienne.",
   },
   {
     title: "Groupes et canaux",
-    text: "Organise une équipe en groupes, avec des canaux de discussion séparés et des rôles de membres.",
+    text: "Discute à plusieurs, avec un canal par sujet.",
   },
   {
     title: "Messages privés",
-    text: "Échange en direct : accusés de lecture, réponses citées, réactions et messages épinglés.",
+    text: "Écris à un membre, envoie une photo, une note vocale ou un sticker.",
   },
   {
     title: "Projets et dépôt",
-    text: "Crée un projet et travaille dans un dépôt conforme à git : branches, commits, diffs, issues, demandes de fusion, wiki, tâches et forks.",
+    text: "Travaille à plusieurs sur le même code, avec un vrai dépôt git.",
   },
   {
     title: "IDE dans le navigateur",
-    text: "Écris et exécute du code dans huit langages, directement dans le navigateur, sans serveur distant.",
+    text: "Écris et lance du code dans huit langages, même sans connexion.",
   },
   {
     title: "GitHub",
-    text: "Relie un projet à un dépôt GitHub, importe un dépôt existant et synchronise tes commits dans les deux sens.",
+    text: "Relie un projet à ton dépôt GitHub et synchronise tes commits.",
   },
   {
     title: "Progression et score",
-    text: "Gagne des paliers, des séries, des défis et des badges, et suis un score indicatif de la qualité de ton code.",
+    text: "Des défis chaque jour, et une note indicative sur la qualité de ton code.",
   },
   {
     title: "Recherche et signets",
-    text: "Trouve des personnes, des posts et des mots-clés, et garde ce que tu veux relire dans des signets privés.",
+    text: "Cherche un membre ou une publication, et enregistre celles que tu veux relire.",
   },
 ];
 
@@ -52,13 +52,12 @@ export default function AboutPage() {
     <PublicShell>
       <article className="dn-prose">
         <h1>
-          Les développeurs d’Afrique, réunis.
+          À propos de DevNet
         </h1>
         <p className="mt-4 text-sm leading-relaxed text-chalk-2">
-          DevNet rassemble étudiants et professionnels du numérique autour d’un
-          même endroit : publier, apprendre, construire à plusieurs et montrer
-          ce qu’on sait faire. Tout ce qu’on y écrit du code est exécutable et
-          peut être relié à un vrai dépôt GitHub.
+          DevNet est un réseau social pour les étudiants et les professionnels
+          du numérique en Afrique. On y publie, on y apprend et on y travaille
+          sur des projets de code.
         </p>
 
         {/*
@@ -81,8 +80,7 @@ export default function AboutPage() {
             alt="L’éditeur de DevNet ouvert sur un projet : arborescence des fichiers à gauche, code au centre, sortie de l’exécution sous l’éditeur."
           />
           <figcaption className="mt-2 text-13 text-chalk-3">
-            L’éditeur et la sortie de l’exécution, dans le même onglet. Le code
-            tourne dans le navigateur, pas chez nous.
+            L’éditeur de code. Les programmes s’exécutent dans ton navigateur.
           </figcaption>
         </figure>
 
@@ -98,11 +96,10 @@ export default function AboutPage() {
         <section className="mt-10">
           <h2>Étudiant ou professionnel</h2>
           <p className="mt-2 text-sm leading-relaxed text-chalk-2">
-            Le type de compte n’est pas une étiquette mais une échelle de
-            capacités. Un compte étudiant se crée en quelques secondes et peut
-            publier, commenter et rejoindre des groupes. Un compte professionnel
-            peut en plus être visible des recruteurs, porter un badge vérifié et
-            recevoir un message privé d’un étudiant.
+            Avec un compte étudiant, tu peux publier, commenter et rejoindre des
+            groupes. Avec un compte professionnel, tu peux aussi être trouvé par
+            les recruteurs et demander le badge vérifié. Un étudiant ne peut pas
+            écrire en premier à un professionnel.
           </p>
         </section>
 
@@ -117,64 +114,52 @@ export default function AboutPage() {
           />
           <figcaption className="min-w-0 flex-1">
             <span className="block font-display text-xl font-bold text-chalk">
-              Pensé pour le téléphone d’abord
+              Sur téléphone
             </span>
             <span className="mt-2 block text-sm leading-relaxed text-chalk-2">
-              La majorité des membres arrivent depuis un appareil mobile, souvent
-              avec une connexion limitée. Le fil, l’éditeur et la preuve tiennent
-              sur 390 px ; l’exécution fonctionne hors ligne, et les ressources
-              (délai, taille de sortie, nombre de fichiers) sont bornées.
+              Tu peux installer DevNet sur ton téléphone. Si la connexion coupe, tu
+              peux relire les pages déjà ouvertes et lancer du code.
             </span>
           </figcaption>
         </figure>
 
         <section className="mt-8">
-          <h2>Le dépôt et l’exécution</h2>
+          <h2>Projets et code</h2>
           <p className="mt-2 text-sm leading-relaxed text-chalk-2">
-            Chaque projet contient un dépôt qui suit le modèle d’objets de git :
-            l’identité d’un fichier, d’un arbre ou d’un commit est le hachage de
-            son contenu, exactement comme dans git. On y crée des branches, on
-            enregistre des commits, on ouvre des issues et des demandes de
-            fusion, et l’on documente le projet dans un wiki. Deux personnes qui
-            modifient le même fichier doivent le voir : rien n’est fusionné
-            automatiquement.
+            Chaque projet est un dépôt git, avec ses branches, ses commits et ses
+            demandes de fusion. Si deux personnes modifient le même fichier,
+            DevNet les prévient au lieu de fusionner tout seul.
           </p>
           <p className="mt-3 text-sm leading-relaxed text-chalk-2">
-            Le code s’exécute <span className="text-chalk">dans ton navigateur</span>,
-            jamais sur un serveur à nous : Python, JavaScript, TypeScript, C,
-            C++, Ruby, PHP et SQL. Aucun code d’un membre ne tourne chez DevNet,
-            et l’exécution fonctionne hors ligne — utile quand la connexion est
-            le premier obstacle. Les ressources (délai, taille de sortie,
-            nombre de fichiers) sont bornées.
+            Tu peux lancer du Python, du JavaScript, du TypeScript, du C, du C++,
+            du Ruby, du PHP et du SQL. Les programmes s’exécutent dans ton
+            navigateur. Rien n’est envoyé sur nos serveurs.
           </p>
         </section>
 
         <section className="mt-8">
           <h2>GitHub</h2>
           <p className="mt-2 text-sm leading-relaxed text-chalk-2">
-            Un projet peut être relié à un dépôt GitHub avec ton propre compte :
-            importe un dépôt existant, affiche ses fichiers et son historique,
-            puis synchronise tes commits. La connexion est personnelle — personne
-            ne pousse avec le jeton d’un autre — et le jeton n’est jamais
-            conservé en clair. Le projet DevNet reste la source de vérité, et
-            rien n’est envoyé vers GitHub sans une action explicite de ta part.
+            Tu peux importer un dépôt GitHub dans un projet et synchroniser tes
+            commits. Chacun utilise son propre compte GitHub, et rien n’est envoyé
+            sur GitHub sans ton accord.
           </p>
         </section>
 
         <section className="mt-8">
           <h2>Le score</h2>
           <p className="mt-2 text-sm leading-relaxed text-chalk-2">
-            Le score analyse le code (Halstead, McCabe, Campbell, Oman-Hagemeister) et ajoute
-            15 % d’hygiène (README, licence, tests détectés, CI). Les tests ne sont pas exécutés.
-            Ces indicateurs ne certifient ni les compétences ni la qualité du code.
+            Chaque projet reçoit une note calculée à partir de son code : la
+            complexité, le README, la licence, les tests. Elle est donnée à titre
+            indicatif.
           </p>
         </section>
 
         <section className="mt-8">
-          <h2>Données et démonstration</h2>
+          <h2>Version de démonstration</h2>
           <p className="mt-2 text-sm leading-relaxed text-chalk-2">
-            En démonstration, profils et contenus sont fictifs et stockés dans le navigateur.
-            Ne publie jamais de secrets ni de données personnelles.
+            Dans la version de démonstration, les membres et leurs publications sont
+            fictifs. Ne publie pas de mot de passe ni d’informations personnelles.
           </p>
         </section>
 
@@ -186,7 +171,7 @@ export default function AboutPage() {
           Contact : <a href="mailto:kichub404@gmail.com" className="lk">kichub404@gmail.com</a>
         </p>
         <p className="mt-5 text-xs text-chalk-4">
-          DevNet est un prototype présenté dans le cadre d’un hackathon.
+          DevNet est un prototype créé pour un hackathon. Les stickers animés viennent de Noto Animated Emoji (Google, licence CC BY 4.0) et ont été redimensionnés.
         </p>
       </article>
     </PublicShell>

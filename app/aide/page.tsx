@@ -30,7 +30,7 @@ const FAQ: { theme: string; items: { q: string; a: string }[] }[] = [
       },
       {
         q: "Comment installer la version Android en APK ?",
-        a: "Télécharge le fichier sur https://devnet-brown.vercel.app/downloads/devnet.apk, puis ouvre-le. Android demande d’autoriser l’installation depuis ton navigateur ou ton gestionnaire de fichiers : accepte « Installer quand même » ou « Autoriser depuis cette source ». L’APK s’installe comme une application classique et affiche le même DevNet que le site. Pour recevoir les appels et messages en arrière-plan, autorise DevNet et Chrome à tourner en arrière-plan (désactive leur optimisation de batterie).",
+        a: "Télécharge le fichier sur https://devnet-brown.vercel.app/downloads/devnet.apk, puis ouvre-le. Android demande d’autoriser l’installation depuis ton navigateur ou ton gestionnaire de fichiers : accepte « Installer quand même » ou « Autoriser depuis cette source ». Si tu avais déjà l’ancienne version, celle-ci la remplace. Elle partage tout ton écran pendant un appel ou un direct, ce que Chrome ne sait pas faire sur un téléphone. Pour qu’elle sonne une fois fermée, active les notifications dans Réglages, puis retire DevNet de l’optimisation de batterie du téléphone.",
       },
       {
         q: "Comment installer DevNet sur iPhone ou iPad ?",
@@ -41,8 +41,8 @@ const FAQ: { theme: string; items: { q: string; a: string }[] }[] = [
         a: "C’est le mode autonome du manifeste : la fenêtre est celle de l’application, pas celle du navigateur. L’encoche et la barre d’accueil de l’iPhone sont prises en compte (marges de sécurité), et la barre d’état adopte la couleur de l’interface.",
       },
       {
-        q: "Comment mise à jour l’application installée ?",
-        a: "Elle se met à jour toute seule ; une bannière « Mise à jour prête » propose de recharger quand une nouvelle version attend. Rien à désinstaller.",
+        q: "Comment mettre à jour l’application installée ?",
+        a: "Elle se met à jour toute seule ; une bannière « Mise à jour prête » s’affiche quand une nouvelle version est disponible.",
       },
     ],
   },
@@ -51,7 +51,7 @@ const FAQ: { theme: string; items: { q: string; a: string }[] }[] = [
     items: [
       {
         q: "Comment publier du code ?",
-        a: "Dans le composeur du fil, active le bloc de code : un post avec code rapporte plus de points, et c’est ce qu’on relit six mois plus tard.",
+        a: "Dans le composeur du fil, active le bloc de code : un post avec du code rapporte plus de points.",
       },
       {
         q: "Qui peut m’envoyer un message privé ?",
@@ -107,8 +107,7 @@ export default function HelpPage() {
           Aide
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-chalk-2">
-          Les questions les plus courantes, et où trouver le reste. Si ta question
-          n’est pas ici, écris-nous.
+          Si ta question n’est pas ici, écris-nous.
         </p>
 
         <div className="mt-9 space-y-9">

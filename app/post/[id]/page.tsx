@@ -104,7 +104,7 @@ export default function PostPage() {
         {missing && (
           <div className="rcard" style={{ margin: "8px 16px", display: "grid", gap: 10, justifyItems: "start" }}>
             <h3 className="disp">Publication introuvable</h3>
-            <p className="meta">Supprimée, ou lien invalide.</p>
+            <p className="meta">Elle a été supprimée, ou le lien est incorrect.</p>
             <button
               type="button"
               onClick={() => router.push("/feed")}

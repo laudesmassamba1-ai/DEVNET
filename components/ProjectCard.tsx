@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { Icon, asIconName } from "./Icon";
-import { Motion, Tilt } from "./Motion";
+import { Motion } from "./Motion";
 import { timeAgo } from "@/lib/utils";
 import type { ProjectCard as ProjectCardData } from "@/lib/repo";
 
@@ -40,11 +40,6 @@ export function ProjectCard({
 }) {
   return (
     <Motion role="none" delay={Math.min(index * 55, 320)} as="article">
-      {/* La carte s'incline vers le pointeur : elle prend une épaisseur
-          qu'on sent au mouvement, sans dégradé ni verre dépoli — la DA
-          refuse les deux. L'inclinaison est sur un élément à part car
-          l'animation d'entrée possède déjà le `transform` (voir `Tilt`). */}
-      <Tilt>
       <Link
         href={`/projects/${project.id}`}
         className="group mb-2 flex items-start gap-3 rounded-(--radius-card) border border-line-2 bg-surface
@@ -125,7 +120,6 @@ export function ProjectCard({
           </span>
         </span>
       </Link>
-      </Tilt>
     </Motion>
   );
 }

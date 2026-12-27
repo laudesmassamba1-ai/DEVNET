@@ -245,9 +245,9 @@ export default function GroupsPage() {
 
         {groups !== null && visible.length === 0 && (
           <div className="dn-empty" role="status">
-            <HouseArt file="canard-ecoute" />
-            <b>{q ? "Aucun salon sous ce nom" : "Pas encore de salon"}</b>
-            <p>{q ? "Essaie un autre mot, ou ouvre le tien." : "Ouvre le premier et invite du monde."}</p>
+            <HouseArt file="coucou" />
+            <b>{q ? "Aucun résultat" : "Pas encore de salon"}</b>
+            <p>{q ? "Essaie un autre nom, ou crée ce salon." : "Tu peux créer le premier et inviter des membres."}</p>
           </div>
         )}
 

@@ -1,6 +1,6 @@
 [package]
 name = "devnet-desktop"
-version = "1.0.0"
+version = "2.0.0"
 description = "DevNet — le client de bureau"
 authors = ["DevNet"]
 edition = "2021"
@@ -25,6 +25,10 @@ tauri-plugin-single-instance = "2"
 url = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+# Le micro des notes vocales : WebKit le laisse éteint par défaut.
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = "3.1"
 
 [features]
 default = ["custom-protocol"]

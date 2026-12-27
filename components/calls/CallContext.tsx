@@ -55,6 +55,13 @@ export type CallValue = {
   toggleMic: () => void;
   toggleCam: () => void;
   toggleShare: () => Promise<void>;
+  /** Montre une photo ou une vidéo de l'appareil à la place de l'écran. */
+  shareFile: (file: File) => Promise<void>;
+  /** Ce téléphone ne filme pas son écran : la feuille propose autre chose. */
+  picking: boolean;
+  closePicker: () => void;
+  facing: "user" | "environment";
+  flipCamera: () => Promise<void>;
   minimize: () => void;
   restore: () => void;
   selectDevice: (kind: "mic" | "cam", deviceId: string) => Promise<void>;

@@ -29,9 +29,6 @@ export const INK_LABEL = ["Blanc", "Encre", "Ambre", "Menthe"] as const;
 export const STROKE_WIDTHS = [0.012, 0.024, 0.045] as const;
 export const STROKE_LABEL = ["Fin", "Moyen", "Épais"] as const;
 
-/** Émojis proposés en complément des stickers d'image. */
-export const STICKER_GLYPHS = ["😂", "🔥", "❤️", "😍", "🎉", "👏", "😮", "💯", "🌿", "📍"] as const;
-
 /**
  * Choix de cadrage de la photo dans la scène 9:16.
  *

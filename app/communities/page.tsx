@@ -150,9 +150,9 @@ export default function CommunitiesPage() {
 
         {communities !== null && visible.length === 0 && (
           <div className="dn-empty" role="status">
-            <HouseArt file="canard-detective" />
-            <b>{q ? "Rien sous ce nom" : "Pas encore de communauté"}</b>
-            <p>{q ? "Essaie un autre mot, ou crée-la." : "Crée la première autour de ton sujet."}</p>
+            <HouseArt file="loupe" />
+            <b>{q ? "Aucun résultat" : "Pas encore de communauté"}</b>
+            <p>{q ? "Essaie un autre nom, ou crée cette communauté." : "Tu peux créer la première."}</p>
           </div>
         )}
 

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Swap } from "@/components/flamme/Swap";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import { Icon, asIconName } from "@/components/Icon";
 import { Skeleton } from "@/components/Skeleton";
@@ -75,7 +76,7 @@ export function SpaceCard({
           }}
         >
           <FxIcon name={busy ? "check" : "plus"} size={16} />
-          Rejoindre
+          <Swap>{busy ? "Rejoint" : "Rejoindre"}</Swap>
         </button>
       </span>
     </div>

@@ -32,6 +32,8 @@ import {
   subscribeToPush,
   type PushState,
 } from "@/lib/device-notify";
+import { isNativeApp } from "@/lib/native";
+import { wishAnswer } from "@/lib/calls/answer";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -73,6 +75,7 @@ function subscribeStandalone(onChange: () => void) {
 
 function getStandalone() {
   return (
+    isNativeApp() ||
     window.matchMedia("(display-mode: standalone)").matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true
   );
@@ -283,6 +286,33 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  /* Une notification touchée change d'écran sans recharger l'application. */
+  useEffect(() => {
+    // Même chose pour l'application Android, qui n'a pas de service worker à elle.
+    const onOpen = (event: Event) => {
+      const path = String((event as CustomEvent<string>).detail);
+      if (!path.startsWith("/") || path.startsWith("//")) return;
+      event.preventDefault();
+      router.push(path);
+    };
+    window.addEventListener("devnet:ouvrir", onOpen);
+    return () => window.removeEventListener("devnet:ouvrir", onOpen);
+  }, [router]);
+
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type !== "OUVRIR") return;
+      const url = new URL(String(event.data.url), window.location.origin);
+      if (url.origin !== window.location.origin) return;
+      if (event.data.repondre) wishAnswer(String(event.data.repondre));
+      event.ports[0]?.postMessage(true);
+      router.push(`${url.pathname}${url.search}${url.hash}`);
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [router]);
+
   useEffect(() => {
     if (!mounted || installed || installDismissed) return;
     if (!canInstall && !isIos) return;
@@ -467,7 +497,7 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
         <PwaBanner
           icon="download"
           title="Mise à jour prête"
-          description="Une nouvelle version de DevNet attend d'être chargée."
+          description="Une nouvelle version de DevNet est disponible."
           action={{ label: "Recharger", onClick: applyUpdate }}
           secondary={{ label: "Plus tard", onClick: () => setUpdateReady(false) }}
           dismiss={{ label: "Plus tard", onClick: () => setUpdateReady(false) }}
@@ -503,9 +533,7 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
           icon="plus"
           title="Installer DevNet"
           description={
-            isIos
-              ? "Plein écran, démarrage immédiat, comme une application."
-              : "Accès direct, plein écran et démarrage plus rapide."
+            "Elle s'ouvre en plein écran, sans la barre du navigateur, et sonne quand on t'appelle."
           }
           action={
             canInstall
@@ -536,16 +564,16 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
               className="size-14 rounded-[var(--radius-card)] border border-line-2"
             />
             <p className="text-sm leading-relaxed text-chalk-2">
-              DevNet s&apos;ajoute à l&apos;écran d&apos;accueil, sans passer par l&apos;App Store.
+              Ajoute DevNet à ton écran d&apos;accueil depuis Safari.
             </p>
           </div>
 
-          <ol className="flex flex-col gap-3">
+          <ol className="prs-list">
             {[
               {
                 icon: "share" as IconName,
                 title: "Ouvre Partager",
-                body: "Dans Safari, appuie sur l'icône Partager de la barre du bas.",
+                body: "Dans Safari, touche l'icône Partager. Sur les iPhone récents, elle est dans le menu « … ».",
               },
               {
                 icon: "plus" as IconName,
@@ -558,20 +586,12 @@ export function PwaManager({ children }: { children: React.ReactNode }) {
                 body: "Confirme avec « Ajouter » : l'icône apparaît à côté de tes apps.",
               },
             ].map((step, index) => (
-              <li key={step.title} className="flex gap-3">
-                <span
-                  className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-pill)]
-                    border border-line-3 bg-surface text-xs font-bold text-signal"
-                >
-                  {index + 1}
+              <li key={step.title} className="prs">
+                <Icon name={step.icon} size={24} strokeWidth={2} />
+                <span>
+                  <b>{index + 1}. {step.title}</b>
+                  <small>{step.body}</small>
                 </span>
-                <div className="min-w-0">
-                  <p className="flex items-center gap-1.5 text-sm font-bold text-chalk">
-                    <Icon name={step.icon} size={14} strokeWidth={2} />
-                    {step.title}
-                  </p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-chalk-2">{step.body}</p>
-                </div>
               </li>
             ))}
           </ol>
@@ -616,7 +636,7 @@ function PwaBanner({
       attrs={{ role: "status", "aria-live": "polite" }}
       className="pwa-toast pointer-events-none fixed inset-x-3 mx-auto max-w-md
         shell:inset-x-auto shell:right-4 shell:bottom-6 shell:w-96"
-      style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+      style={{ paddingBottom: "var(--sa-b)" }}
     >
       <div className="pointer-events-auto flex items-start gap-3 rounded-(--radius-card) border
         border-edge bg-surface-2 p-3.5 text-chalk shadow-(--shadow-sh-1)">

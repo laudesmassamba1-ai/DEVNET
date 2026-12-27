@@ -5,7 +5,7 @@ import { isDesktop } from "@/lib/desktop";
 import { PermissionCenter } from "./PermissionCenter";
 
 const PACKAGES = [
-  ["devnet.apk", "Android", "Fichier .apk"],
+  ["devnet.apk", "Android", "Partage tout ton écran, sonne même fermée"],
   ["devnet-linux.deb", "Linux", "Paquet .deb"],
   ["devnet-windows-x64.zip", "Windows", "Archive .zip, sans installation"],
 ] as const;
@@ -17,10 +17,10 @@ export function PwaInstallSection() {
   return (
     <Section icon="device" title="Application" tone={2}>
       {installed ? (
-        <p className="dsec-l">DevNet est installée sur cet appareil et s’ouvre en plein écran.</p>
+        <p className="dsec-l">DevNet est installée sur cet appareil.</p>
       ) : canInstall ? (
         <>
-          <p className="dsec-l">Installe DevNet pour l’ouvrir en plein écran et la lancer plus vite.</p>
+          <p className="dsec-l">Installée, DevNet s’ouvre en plein écran et sonne quand on t’appelle.</p>
           <button type="button" onClick={() => void install()} className="btn pri dsec-wide">Installer DevNet</button>
         </>
       ) : isIos ? (
@@ -28,7 +28,7 @@ export function PwaInstallSection() {
           <p>Pour installer DevNet sur ton iPhone ou iPad :</p>
           <ol className="mt-2 list-decimal space-y-1 pl-5">
             <li>Ouvre cette page dans Safari.</li>
-            <li>Appuie sur le bouton Partager.</li>
+            <li>Touche le bouton Partager. Sur les iPhone récents, il est dans le menu « … ».</li>
             <li>Choisis « Sur l’écran d’accueil ».</li>
           </ol>
         </div>

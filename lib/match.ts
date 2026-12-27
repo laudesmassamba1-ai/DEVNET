@@ -40,11 +40,11 @@ export interface StageSpec {
  * demandent pas la même disponibilité.
  */
 export const PROJECT_STAGES: StageSpec[] = [
-  { id: "idea", label: "Idée", hint: "Rien n'est écrit. On cherche des gens pour décider ensemble." },
-  { id: "prototype", label: "Prototype", hint: "Ça tourne à moitié, l'architecture bouge encore." },
-  { id: "mvp", label: "MVP", hint: "Le cœur fonctionne. On comble les trous." },
-  { id: "production", label: "Production", hint: "Des gens l'utilisent. On livre sans casser." },
-  { id: "maintenance", label: "Maintenance", hint: "Stable. On corrige et on transmet." },
+  { id: "idea", label: "Idée", hint: "Le projet n'a pas encore commencé." },
+  { id: "prototype", label: "Prototype", hint: "Une première version existe." },
+  { id: "mvp", label: "MVP", hint: "L'essentiel fonctionne." },
+  { id: "production", label: "Production", hint: "Le projet a déjà des utilisateurs." },
+  { id: "maintenance", label: "Maintenance", hint: "Le projet est terminé, on corrige les bugs." },
 ];
 
 export const STAGE_ORDER: ProjectStage[] = [

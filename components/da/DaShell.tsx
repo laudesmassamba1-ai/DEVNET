@@ -1,51 +1,45 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CommandPalette } from "@/components/da/CommandPalette";
 import { FlammeShell } from "@/components/flamme/FlammeShell";
 import { useSession } from "@/hooks/useSession";
 import { fetchUnreadSummary } from "@/lib/notifications";
+import { announce } from "@/lib/alerts";
 import { OPEN_POST_COMPOSER_EVENT } from "@/lib/ui-events";
+import { isDesktop } from "@/lib/desktop";
+import type { ShellSlot } from "@/lib/ui/shell-slots";
 
-/** Gardés d'une page à l'autre : la coque est remontée à chaque navigation, et
- *  les pastilles repassaient par zéro le temps de la relecture. */
+/** Gardés si la coque se démonte (visite d'une page publique). */
 let lastUnread = { total: 0, message: 0 };
+const UNREAD_MS = 30_000;
 
-export function DaShell({
-  title,
-  rail,
-  action,
-  wide,
-  immersive,
-  children,
-}: {
-  /** Titre propre à l'écran, quand la route ne le dit pas (projet, dépôt). */
-  title?: string;
-  /** Contenu large : consoles et tableaux. */
-  wide?: boolean;
-  /** L'éditeur : toute la fenêtre, sans barre basse. */
-  immersive?: boolean;
-  rail?: React.ReactNode;
-  /** L'action propre à la page (nouveau projet, nouvelle conversation…).
-     Elle existe donc reste visible : c'est ce qui manquait quand la DA
-     était imposée sans reprendre la barre d'actions classique. */
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) {
+export function DaShell({ slot }: { slot: ShellSlot | null }) {
   /* La palette s'ouvre au clavier, partout où la coque est là. */
   const [paletteOpen, setPaletteOpen] = useState(false);
   const { profile } = useSession();
   const router = useRouter();
   /* Le composeur vit dans le fil. Ailleurs, on y va et il s'ouvre : sans
      cela, « Publier » ne faisait rien hors de /feed. */
+  const ready = slot !== null;
+  const waiting = useRef(false);
   const compose = useCallback(() => {
-    if (window.location.pathname === "/feed") {
+    if (window.location.pathname === "/feed" && !ready) {
+      // Le fil arrive encore : le geste est retenu, pas perdu.
+      waiting.current = true;
+    } else if (window.location.pathname === "/feed") {
       window.dispatchEvent(new Event(OPEN_POST_COMPOSER_EVENT));
     } else {
       router.push("/feed?compose=1");
     }
-  }, [router]);
+  }, [router, ready]);
+  useEffect(() => {
+    if (!ready || !waiting.current) return;
+    waiting.current = false;
+    const soon = setTimeout(() => window.dispatchEvent(new Event(OPEN_POST_COMPOSER_EVENT)), 0);
+    return () => clearTimeout(soon);
+  }, [ready]);
   /** Non-lus réels, une seule requête : la cloche de la barre du haut. */
   const [unread, setUnread] = useState(lastUnread);
   useEffect(() => {
@@ -92,7 +86,10 @@ export function DaShell({
     const load = async () => {
       try {
         const summary = await fetchUnreadSummary(profile.id);
-        if (alive) setUnread({ total: summary.total, message: summary.byKind.message });
+        if (!alive) return;
+        const next = { total: summary.total, message: summary.byKind.message };
+        announce(profile.id, next);
+        setUnread(next);
       } catch {
         /* sans non-lus, la colonne reste silencieuse */
       }
@@ -102,8 +99,18 @@ export function DaShell({
     // sans ce signal, la cloche gardait le chiffre du chargement.
     const onChanged = () => void load();
     window.addEventListener("devnet:unread-changed", onChanged);
+    // Un onglet caché laisse les alertes au service worker ou à l'application.
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible" || isDesktop()) void load();
+    }, UNREAD_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("devnet:unread-changed", onChanged);
     };
   }, [profile?.id]);
@@ -139,8 +146,6 @@ export function DaShell({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-
-
 
   // Le clavier virtuel réduit le viewport visuel, mais iOS peut laisser la
   // barre fixe dans sa position d'origine. Le dock disparaît seulement quand
@@ -198,18 +203,7 @@ export function DaShell({
 
   return (
     <>
-      <FlammeShell
-        title={title}
-        profile={profile}
-        unread={unread}
-        rail={rail}
-        action={action}
-        wide={wide}
-        immersive={immersive}
-        onCompose={compose}
-      >
-        {children}
-      </FlammeShell>
+      <FlammeShell slot={slot} profile={profile} unread={unread} onCompose={compose} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </>
   );

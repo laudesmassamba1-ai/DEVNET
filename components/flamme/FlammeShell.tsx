@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { Logo as BrandMark } from "@/components/Logo";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { FlammeRail } from "@/components/flamme/FlammeRail";
+import { PullLine } from "@/components/flamme/PullLine";
 import { FxIcon, type FxIconName } from "@/components/flamme/FxIcon";
 import { MenuSheet } from "@/components/flamme/MenuSheet";
 import { StripScroller } from "@/components/flamme/StripScroller";
@@ -16,6 +17,8 @@ import { haptic } from "@/lib/haptics";
 import { fetchCommunities, fetchMyCommunityIds } from "@/lib/communities";
 import type { Community, User } from "@/lib/types";
 import { SlideMark } from "@/components/flamme/SlideMark";
+import { Sillage } from "@/components/flamme/Sillage";
+import { setOutlet, useGoing, type ShellSlot } from "@/lib/ui/shell-slots";
 
 /**
  * La coque du thème « flamme » : le balisage de la maquette validée
@@ -28,6 +31,9 @@ import { SlideMark } from "@/components/flamme/SlideMark";
  *     .dn     ← les jetons (sombre par défaut ; clair via data-mode="clair")
  *       .body → aside.side · main.main > section.screen > .wrap · aside.rail
  *       nav.tabbar
+ *
+ * Elle est montée une fois (`ShellHost`) et ne se démonte pas d'une page à
+ * l'autre : les pages posent leur contenu dans ses emplacements.
  *
  * Elle ne porte aucune logique propre : `DaShell` garde les compteurs, la
  * palette de commandes, le composeur et les raccourcis.
@@ -44,6 +50,7 @@ const SIDE: Dest[] = [
   { href: "/messages", label: "Messages", icon: "msg", match: ["/messages"], tone: 5, count: "message" },
   { href: "/groups", label: "Salons", icon: "hash", match: ["/groups"], tone: 1 },
   { href: "/communities", label: "Communautés", icon: "users", match: ["/communities"], tone: 2 },
+  { href: "/shift180", label: "Shift180", icon: "course", match: ["/shift180"], tone: 3 },
   { href: "/projects", label: "Projets", icon: "fork", match: ["/projects"], tone: 6 },
   { href: "/github", label: "Code", icon: "code", match: ["/github", "/ide", "/preview-code"], tone: 1 },
   { href: "/signets", label: "Signets", icon: "bookmark", match: ["/signets"], tone: 4 },
@@ -59,7 +66,13 @@ const PUBLISH_ON = ["/feed", "/communities"];
 
 /** Sur ordinateur, ces écrans en une colonne gardent le panneau de droite
  *  du fil : recherche, directs, tendances, personnes à suivre. */
-const RAIL_ON = ["/agenda", "/groups", "/communities", "/signets", "/search", "/github", "/stickers", "/post", "/u"];
+const RAIL_ON = ["/agenda", "/groups", "/communities", "/signets", "/search", "/github", "/stickers", "/post", "/u", "/shift180"];
+
+/** Les pages qui apportent leur propre panneau, et celles qui s'étalent :
+ *  la coque leur garde la place avant qu'elles arrivent, sans quoi tout se
+ *  décalait à leur arrivée. */
+const BRINGS_RAIL = ["/feed", "/decouvrir", "/search", "/notifications", "/profile", "/signets"];
+const SPREADS = ["/projects", "/admin"];
 
 /** Le titre de l'en-tête, page par page (sur ordinateur ; le téléphone
  *  montre le logo sur l'accueil). */
@@ -106,8 +119,8 @@ function titleOf(pathname: string) {
   return TITLES.find(([m]) => pathname === m || pathname.startsWith(`${m}/`))?.[1] ?? "DevNet";
 }
 
-/** Dernier compte affiché par pastille : la coque est remontée à chaque page,
- *  et une pastille ne saute que si son nombre a changé. */
+/** Dernier compte affiché par pastille : elle ne réagit que si son nombre a
+ *  changé, même après la visite d'une page hors de la coque. */
 const shown = new Map<string, number>();
 
 function Badge({ n, of }: { n: number; of: string }) {
@@ -123,44 +136,50 @@ function Badge({ n, of }: { n: number; of: string }) {
  *  remplissait à chaque changement de page. */
 let joinedCache: { me: string; list: Community[] } | null = null;
 
-export function Logo({ href = "/feed" }: { href?: string }) {
+export function Logo({ href = "/feed", step }: { href?: string; step?: number }) {
   return (
     <Link href={href} className="logo" aria-label="DevNet, accueil">
-      <BrandMark size={34} />
+      <BrandMark key={step} size={34} className={step ? "da-logo--step" : ""} />
       <span className="dn-word">devnet</span>
     </Link>
   );
 }
 
 export function FlammeShell({
-  title,
-  wide = false,
-  immersive = false,
+  slot,
   profile,
   unread,
-  rail,
-  action,
   onCompose,
-  children,
 }: {
-  /** Nom de l'écran quand la route ne suffit pas (projet, dépôt, réglage). */
-  title?: string;
-  wide?: boolean;
-  immersive?: boolean;
+  /** Ce que la page montée déclare ; `null` le temps qu'elle arrive. */
+  slot: ShellSlot | null;
   profile: User | null;
   unread: { total: number; message: number };
-  rail?: React.ReactNode;
-  action?: React.ReactNode;
   onCompose: () => void;
-  children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  /** La section touchée compte tout de suite, sa page suit. */
+  const aimed = useGoing() ?? pathname;
+  const { title, wide, immersive, hasRail } = slot ?? {
+    title: undefined,
+    wide: SPREADS.includes(pathname),
+    immersive: false,
+    hasRail: BRINGS_RAIL.includes(pathname),
+  };
   const [mode, setMode] = useMode();
   const [menuOpen, setMenuOpen] = useState(false);
   const dark = mode === "sombre";
   const counts = { message: unread.message, notification: unread.total };
   const home = pathname === "/feed";
-  const here = SIDE.find((dest) => isOn(dest, pathname));
+  const here = SIDE.find((dest) => isOn(dest, aimed));
+  const section = SIDE.findIndex((dest) => isOn(dest, pathname));
+  /** Combien de fois on a changé de section : la marque avance d'un cran. */
+  const [steps, setSteps] = useState(0);
+  const [stood, setStood] = useState(here);
+  if (here !== stood) {
+    setStood(here);
+    if (stood && here) setSteps((n) => n + 1);
+  }
   /* « Tes communautés » — la liste du rail gauche de la maquette. Elle
      n'est là que si l'utilisateur en a rejoint : aucune ligne inventée,
      aucun compteur vide. */
@@ -196,11 +215,15 @@ export function FlammeShell({
   /* Monté sur grand écran seulement : ses lectures ne servent à rien sur un
      téléphone, où le panneau est caché. */
   const roomy = useMediaQuery("(min-width: 1180px)");
-  const side =
-    rail ??
-    (roomy && !wide && profile && RAIL_ON.some((root) => pathname === root || pathname.startsWith(`${root}/`)) ? (
-      <FlammeRail me={profile.id} />
-    ) : null);
+  const ownRail =
+    !hasRail && roomy && !wide && profile && RAIL_ON.some((root) => pathname === root || pathname.startsWith(`${root}/`))
+      ? <FlammeRail me={profile.id} />
+      : null;
+  const railOn = !bare && (hasRail || ownRail !== null);
+  const mainRef = useCallback((node: HTMLElement | null) => setOutlet("main", node), []);
+  const actionRef = useCallback((node: HTMLElement | null) => setOutlet("action", node), []);
+  const railRef = useCallback((node: HTMLElement | null) => setOutlet("rail", node), []);
+  const screen = useScrollMemory(pathname);
   const router = useRouter();
   const deep = pathname.split("/").filter(Boolean).length > 1;
   const heading = deep && title ? title.replace(/^~\//, "@") : titleOf(pathname);
@@ -223,11 +246,11 @@ export function FlammeShell({
   return (
     <div className="dn-host">
       <div className="dn">
-        <div className={`body${side && !bare ? "" : " dn-norail"}${editor ? " dn-editor" : ""}`}>
+        <div className={`body${railOn ? "" : " dn-norail"}${editor ? " dn-editor" : ""}`}>
           <aside className="side" aria-label="Navigation">
-            <Logo />
+            <Logo step={steps} />
             <div className="dn-side-in">
-            <SlideMark id="side" on={here?.href} tone={here ? `var(--av-${here.tone})` : undefined} />
+            <SlideMark id="side" on={here?.href} />
             {SIDE.map((dest) => (
               <Link
                 key={dest.href}
@@ -286,65 +309,60 @@ export function FlammeShell({
           </aside>
 
           <main className="main" id="main-content">
-            <section className={`screen active${bare ? " dn-bare" : ""}`}>
-              {bare ? (
-                <>
-                  {immersive && deep && !pathname.startsWith("/groups/") ? (
-                    <header className="hdr">
-                      <button type="button" className="ib" aria-label="Retour" onClick={goBack}>
-                        <FxIcon name="back" size={24} />
-                      </button>
-                      <h1 className="disp dn-hdr-title">{heading}</h1>
-                      {action ? <div className="dn-hdr-action">{action}</div> : null}
-                    </header>
-                  ) : (
-                    <h1 className="sr-only">{heading}</h1>
-                  )}
-                  <div className="dn-bare-body">{children}</div>
-                </>
-              ) : (
-                <div className={`wrap${wide ? " dn-wide" : ""}`}>
-                  <header className={`hdr${home ? " home" : ""}`}>
-                    {home ? (
-                      <span className="m-only dn-hdr-logo">
-                        <Logo />
-                      </span>
-                    ) : null}
-                    {backTo && !home ? (
-                      <button type="button" className={`ib dn-back${deep ? "" : " m-only"}`} aria-label="Retour" onClick={goBack}>
-                        <FxIcon name="back" size={24} />
-                      </button>
-                    ) : null}
-                    <h1 className={`disp dn-hdr-title${home ? " d-only" : ""}`}>{heading}</h1>
-                    {action ? <div className="dn-hdr-action">{action}</div> : null}
-                    {home ? (
-                      <Link href="/notifications" className="ib m-only" aria-label="Notifications">
-                        <FxIcon name="bell" size={24} />
-                        <Badge n={counts.notification} of="hdr" />
-                      </Link>
-                    ) : null}
-                    <button
-                      type="button"
-                      className="ib m-only"
-                      aria-label="Menu : profil, réglages et autres sections"
-                      aria-haspopup="dialog"
-                      aria-expanded={menuOpen}
-                      onClick={() => setMenuOpen(true)}
-                    >
-                      {me}
+            {bare ? null : <PullLine screen={screen} />}
+            <section ref={screen} className={`screen active${bare ? " dn-bare" : ""}`}>
+              {bare && immersive && deep && !pathname.startsWith("/groups/") ? (
+                <header className="hdr">
+                  <button type="button" className="ib" aria-label="Retour" onClick={goBack}>
+                    <FxIcon name="back" size={24} />
+                  </button>
+                  <h1 className="disp dn-hdr-title">{heading}</h1>
+                </header>
+              ) : bare ? (
+                <h1 className="sr-only">{heading}</h1>
+              ) : null}
+              {/* Le contenu de la page arrive ici par un portail, après
+                  l'en-tête : celui-ci reste donc toujours dans l'arbre. */}
+              <div key="out" ref={mainRef} className={bare ? "dn-bare-body" : `wrap${wide ? " dn-wide" : ""}`}>
+                <header className={`hdr${home ? " home" : ""}`} hidden={bare}>
+                  {home ? (
+                    <span className="m-only dn-hdr-logo">
+                      <Logo />
+                    </span>
+                  ) : null}
+                  {backTo && !home ? (
+                    <button type="button" className={`ib dn-back${deep ? "" : " m-only"}`} aria-label="Retour" onClick={goBack}>
+                      <FxIcon name="back" size={24} />
                     </button>
-                  </header>
-                  {children}
-                </div>
-              )}
+                  ) : null}
+                  {bare ? null : <h1 className={`disp dn-hdr-title${home ? " d-only" : ""}`}>{heading}</h1>}
+                  <div className="dn-hdr-action" ref={actionRef} />
+                  {home ? (
+                    <Link href="/notifications" className="ib m-only" aria-label="Notifications">
+                      <FxIcon name="bell" size={24} />
+                      <Badge n={counts.notification} of="hdr" />
+                    </Link>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="ib m-only"
+                    aria-label="Menu : profil, réglages et autres sections"
+                    aria-haspopup="dialog"
+                    aria-expanded={menuOpen}
+                    onClick={() => setMenuOpen(true)}
+                  >
+                    {me}
+                  </button>
+                </header>
+              </div>
             </section>
+            <Sillage section={section} tone={section < 0 ? 3 : SIDE[section].tone} />
           </main>
 
-          {side && !bare ? (
-            <aside className="rail" aria-label="À côté">
-              {side}
-            </aside>
-          ) : null}
+          <aside className="rail" aria-label="À côté" hidden={!railOn}>
+            {ownRail}
+            <div className="dn-rail-slot" ref={railRef} />
+          </aside>
           {PUBLISH_ON.includes(pathname) ? (
             <button
               type="button"
@@ -367,20 +385,66 @@ export function FlammeShell({
           notifications={counts.notification}
         />
         <StripScroller />
-        {editor ? null : <Dock pathname={pathname} messages={counts.message} />}
+        {editor ? null : <Dock pathname={aimed} messages={counts.message} />}
       </div>
     </div>
   );
 }
 
 /**
+ * L'écran défilant ne se démonte plus : on retient sa hauteur page par page.
+ * Aller ailleurs part du haut, revenir en arrière retrouve sa place.
+ */
+const depths = new Map<string, number>();
+
+function useScrollMemory(pathname: string) {
+  const ref = useRef<HTMLElement>(null);
+  const back = useRef(false);
+  useEffect(() => {
+    const onPop = () => {
+      back.current = true;
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const target = back.current ? (depths.get(pathname) ?? 0) : 0;
+    back.current = false;
+    el.scrollTop = target;
+    let watch: ResizeObserver | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (target > 0 && el.scrollTop < target - 2) {
+      // Le contenu revient par morceaux : on suit sa hauteur un court instant.
+      const inner = el.lastElementChild;
+      watch = new ResizeObserver(() => {
+        el.scrollTop = target;
+        if (el.scrollTop >= target - 2) watch?.disconnect();
+      });
+      if (inner) watch.observe(inner);
+      timer = setTimeout(() => watch?.disconnect(), 1500);
+    }
+    const onScroll = () => depths.set(pathname, el.scrollTop);
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      watch?.disconnect();
+      clearTimeout(timer);
+      el.removeEventListener("scroll", onScroll);
+    };
+  }, [pathname]);
+  return ref;
+}
+
+/**
  * La barre basse : noire, pleine largeur, soudée au bas de l'écran — le
  * contenu est une feuille aux coins ronds posée dessus. L'onglet ouvert
- * se colle comme un sticker, de travers, dans sa couleur.
+ * prend la couleur de sa section.
  */
 function Dock({ pathname, messages }: { pathname: string; messages: number }) {
   return (
     <nav className="dock" aria-label="Navigation mobile">
+      <SlideMark on={TABS.find((dest) => isOn(dest, pathname))?.href} within=".dock__ic" />
       {TABS.map((dest) => (
         <Link
           key={dest.href}

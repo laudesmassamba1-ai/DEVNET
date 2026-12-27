@@ -102,7 +102,7 @@ export const CHALLENGE_POOL: ChallengeSpec[] = [
   { id: "c-code",    kind: "post_code",     label: "Montrer du code",        hint: "Publie un post avec du code",            icon: "code",    difficulty: 1.5, xp: 40, target: 1 },
   { id: "c-group",   kind: "group_message", label: "Répondre en groupe",     hint: "Écris dans un groupe",                   icon: "groups",  difficulty: 1,   xp: 25, target: 1 },
   { id: "c-gcode",   kind: "group_code",    label: "Dépanner en groupe",     hint: "Réponds avec du code en groupe",         icon: "code",    difficulty: 1.5, xp: 45, target: 1 },
-  { id: "c-project", kind: "project",       label: "Faire avancer le chantier", hint: "Pousse un commit sur un projet",      icon: "branch",  difficulty: 2,   xp: 60, target: 1 },
+  { id: "c-project", kind: "project",       label: "Envoyer un commit", hint: "Pousse un commit sur un projet",      icon: "branch",  difficulty: 2,   xp: 60, target: 1 },
   { id: "c-fork",    kind: "fork",          label: "Greffon du jour",        hint: "Forke un projet de la communauté",       icon: "fork",    difficulty: 2,   xp: 65, target: 1 },
   { id: "c-review",  kind: "review",        label: "Œil neuf",               hint: "Propose une correction de relecture",    icon: "eye",     difficulty: 1.5, xp: 50, target: 1 },
   { id: "c-rating",  kind: "rating",        label: "Jury du jour",           hint: "Note le projet d'un autre dev",          icon: "star",    difficulty: 1,   xp: 30, target: 1 },

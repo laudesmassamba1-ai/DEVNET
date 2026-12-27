@@ -140,9 +140,7 @@ if (demo) {
       <section className="px-4 py-5">
         <h2 className="font-display text-display-m font-semibold">Protection</h2>
         <p className="mt-2 max-w-prose text-13 leading-relaxed text-chalk-2">
-          Bloquer coupe les interactions croisées ; mettre en sourdine masque les
-          publications sans notifier la personne. Une sanction se conteste ici,
-          une seule fois à la fois.
+          Une personne bloquée ne peut plus te contacter. Une personne en sourdine ne sait pas que tu ne vois plus ses publications.
         </p>
         {error && (
           <p role="alert" className="mt-3 border-l-2 border-danger pl-3 text-13 text-danger">

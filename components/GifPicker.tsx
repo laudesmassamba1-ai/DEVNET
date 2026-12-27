@@ -21,7 +21,7 @@ import { focusOnMount } from "@/lib/focus-on-mount";
  * Le contenu est séparé de la feuille : le sélecteur unifié stickers /
  * GIF l'affiche dans son propre onglet, sans empiler deux feuilles.
  */
-export function GifPickerContent({ onPick }: { onPick: (gif: Gif) => void }) {
+export function GifPickerContent({ onPick, focus = true }: { onPick: (gif: Gif) => void; /** Faux sous une conversation : le clavier recouvrirait le panneau. */ focus?: boolean }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Gif[]>([]);
   const [provider, setProvider] = useState<GifProvider>("tenor");
@@ -76,7 +76,7 @@ export function GifPickerContent({ onPick }: { onPick: (gif: Gif) => void }) {
         onChange={(event) => setQuery(event.target.value)}
         aria-label="Rechercher un GIF"
         placeholder="Chercher un GIF…"
-        ref={focusOnMount}
+        ref={focus ? focusOnMount : undefined}
         className="mb-3 h-(--h-input) w-full rounded-(--radius-input)
           border border-line-3 bg-surface px-3.5 text-base shadow-sh-1
           placeholder:text-chalk-4"

@@ -318,9 +318,9 @@ export default function NotificationsPage() {
 
         {emptyAll && (
           <div className="dn-empty" role="status" key={filter}>
-            <HouseArt file="canard-dodo" />
+            <HouseArt file="dort" />
             <b>{filter === "all" ? "Rien à signaler" : EMPTY_TITLE[filter]}</b>
-            <p>{filter === "challenge" ? "Le tirage change à minuit." : "Ce qui te concerne apparaîtra ici."}</p>
+            <p>{filter === "challenge" ? "De nouveaux défis arrivent à minuit." : "Tu verras ici les réponses, les mentions et les nouveaux abonnés."}</p>
           </div>
         )}
 
@@ -371,7 +371,7 @@ export default function NotificationsPage() {
                     <>
                       <b>Défis du jour</b>
                       <span className="meta">
-                        Trois défis t’attendent aujourd’hui. Relève-les sur ton profil.
+                        Tu as trois défis aujourd’hui. Ils sont sur ton profil.
                       </span>
                     </>
                   ) : (

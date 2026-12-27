@@ -93,7 +93,7 @@ export const PROOF_KINDS: Record<ProofKind, ProofKindSpec> = {
     label: "Fork",
     weight: 3,
     icon: "fork",
-    certifies: "Tu as greffé un dépôt de la communauté pour t'en servir de base — ton travail s'appuie sur celui d'un autre.",
+    certifies: "Tu as forké un projet d'un autre membre.",
   },
   project: {
     kind: "project",
@@ -114,7 +114,7 @@ export const PROOF_KINDS: Record<ProofKind, ProofKindSpec> = {
     label: "Commit GitHub",
     weight: 4,
     icon: "globe",
-    certifies: "Ton travail a été poussé sur GitHub — il existe hors de DevNet.",
+    certifies: "Tu as envoyé ton travail sur GitHub.",
   },
   task: {
     kind: "task",

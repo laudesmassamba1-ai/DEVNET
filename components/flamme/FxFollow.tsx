@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { FxIcon } from "@/components/flamme/FxIcon";
+import { Swap } from "@/components/flamme/Swap";
 import { useToast } from "@/components/Toast";
 import { isFollowing, toggleFollow } from "@/lib/social";
 
@@ -72,8 +73,8 @@ export function FxFollow({
           : { height: 34, padding: "0 14px", fontSize: 13, flex: "none" }
       }
     >
-      {following && !label ? <FxIcon name="check" size={15} /> : null}
-      <span key={following ? "on" : "off"}>{label ?? (following ? "Suivi" : "Suivre")}</span>
+      <FxIcon name={following ? "check" : "plus"} size={big ? 18 : 15} />
+      <Swap>{following ? "Suivi" : (label ?? "Suivre")}</Swap>
     </button>
   );
 }

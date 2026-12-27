@@ -1,0 +1,57 @@
+Shift180 Source-Available License
+Version 1.0 — 1 December 2026
+
+Copyright (c) 2026 Enflesh / Shift180
+Project: https://github.com/ENFLESHHQ/Shift180
+
+This license is NOT an OSI-approved open-source license. The source code is
+publicly available so that people can read it, learn from it, run it and reuse
+it under the conditions below.
+
+1. NON-COMMERCIAL USE
+   Permission is granted, free of charge, to any person obtaining a copy of
+   this software and its source code to view, copy and use it, in whole or in
+   part, for personal, educational or other non-commercial purposes only.
+
+2. ATTRIBUTION
+   Any copy, derivative work or substantial portion of this software must keep
+   this license notice and clearly credit "Enflesh / Shift180", including a link
+   to https://github.com/ENFLESHHQ/Shift180. You may not remove, hide or alter
+   the Enflesh / Shift180 name or branding in a way that suggests the project is
+   yours.
+
+3. MODIFICATIONS
+   You may modify the software for your own private, non-commercial use.
+   You may NOT publish, distribute, sublicense or deploy a modified version to
+   third parties. Modifications must be proposed to the original repository
+   through a pull request on GitHub:
+   https://github.com/ENFLESHHQ/Shift180/pulls
+   Only the copyright holder may merge and publish modified versions.
+
+4. COMMERCIAL USE
+   Any commercial use is forbidden without prior written permission from the
+   copyright holder. Commercial use includes, without limitation, selling the
+   software or a service based on it, paid courses or training built on it,
+   SaaS hosting, and monetising it through advertising or subscriptions.
+
+5. TRADEMARKS
+   This license grants no right to use the "Enflesh" or "Shift180" names, logos
+   or trade dress as trademarks, except for the attribution required in
+   section 2.
+
+6. NO WARRANTY
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+
+7. TERMINATION
+   Any breach of this license automatically terminates the permissions granted
+   above. On termination you must stop using the software and destroy all
+   copies in your possession.
+
+For commercial licensing or any question: open an issue at
+https://github.com/ENFLESHHQ/Shift180/issues

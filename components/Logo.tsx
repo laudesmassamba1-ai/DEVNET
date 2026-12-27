@@ -13,8 +13,9 @@ const PROMPT = mark.body.slice(cut);
  * voisin. Le tracé vit dans `lib/brand-mark.json`, partagé avec le générateur
  * d'icônes.
  *
- * Le `>` est un masque : il laisse voir le vrai fond, et se referme puis se
- * rouvre pendant un chargement (`app/dn-motion.css`).
+ * Le `>` est un masque : il laisse voir le vrai fond. Le contour, invisible au
+ * repos, sert à dessiner la marque : tracée à l'ouverture, parcourue pendant
+ * un chargement (`app/dn-motion.css`).
  */
 export function Logo({
   size = 32,
@@ -43,6 +44,7 @@ export function Logo({
       <g className="da-logo__d">
         <path fill="currentColor" d={SHAPE} mask={`url(#${id})`} />
       </g>
+      <path className="da-logo__line" d={SHAPE} pathLength={1} />
     </svg>
   );
 }

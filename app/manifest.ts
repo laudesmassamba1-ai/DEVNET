@@ -11,7 +11,10 @@ import {
   PWA_THEME_COLOR,
 } from "@/lib/pwa";
 
-export default function manifest(): MetadataRoute.Manifest {
+/** Une clé que Next ne connaît pas encore, prise en charge par Chrome. */
+type Manifest = MetadataRoute.Manifest & { handle_links?: "auto" | "preferred" | "not-preferred" };
+
+export default function manifest(): Manifest {
   return {
     id: PWA_SCOPE,
     name: PWA_NAME,
@@ -31,6 +34,14 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ["social", "developer", "education", "productivity"],
     prefer_related_applications: false,
     launch_handler: { client_mode: "navigate-existing" },
+    handle_links: "preferred",
+    // DevNet apparaît dans le menu Partager du téléphone.
+    share_target: {
+      action: "/feed?compose=1",
+      method: "GET",
+      enctype: "application/x-www-form-urlencoded",
+      params: { title: "titre", text: "texte", url: "lien" },
+    },
     icons: [
       { src: PWA_ICONS.icon48, sizes: "48x48", type: "image/png", purpose: "any" },
       { src: PWA_ICONS.icon72, sizes: "72x72", type: "image/png", purpose: "any" },

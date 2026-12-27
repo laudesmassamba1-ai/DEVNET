@@ -49,7 +49,6 @@
   transition: background-color 0.15s, transform 0.12s;
 }
 .fx-ib:hover { background: var(--raised); }
-.fx-ib:active { transform: scale(0.94); }
 
 /* Boutons */
 .fx-btn {
@@ -65,7 +64,6 @@
   white-space: nowrap;
   transition: transform 0.12s, background-color 0.2s, color 0.2s;
 }
-.fx-btn:active { transform: scale(0.96); }
 .fx-btn--pri { background: var(--p); color: var(--onp); }
 
 /* Avatar : disque vif et initiales */
@@ -169,29 +167,9 @@
   color: var(--tx2);
   transition: color 0.15s, background-color 0.15s;
 }
-.fx-vote button:hover { background: var(--line); }
-.fx-vote__sc {
-  position: relative;
-  min-width: 22px;
-  height: 20px;
-  overflow: hidden;
-  text-align: center;
-  font-size: 13.5px;
-  font-weight: 800;
-}
-.fx-vote__sc span {
-  position: absolute;
-  inset: 0;
-  animation: fx-roll 0.28s var(--e-out);
-}
-@keyframes fx-roll { from { opacity: 0; } }
-.fx-vote--up { background: var(--psoft); }
-.fx-vote--up .fx-vote__sc,
-.fx-vote--up .fx-vote__u { color: var(--ptx); }
-.fx-vote--up .fx-vote__u svg {
-  fill: currentColor;
-  animation: flamme-pop 0.32s var(--e-out);
-}
+.fx-vote:not(.fx-vote--up, .fx-vote--down) button:hover { background: var(--line); }
+.fx-vote--up .fx-vote__d { color: color-mix(in srgb, var(--onp) 62%, transparent); }
+.fx-vote__sc { min-width: 22px; font-size: 13.5px; font-weight: 800; line-height: 20px; text-align: center; transition: color .3s; }
 .fx-act,
 [data-theme="flamme"] .fx-acts .feed-post__act {
   display: flex;
@@ -213,15 +191,7 @@
 [data-theme="flamme"] .fx-acts .feed-post__act:hover { background: var(--raised); color: var(--tx); }
 [data-theme="flamme"] .fx-acts .da-rempli::before { display: none; }
 .fx-act--on { color: var(--gd); }
-.fx-act--on svg { fill: currentColor; animation: flamme-pop 0.32s var(--e-out); }
 .fx-act--rp.fx-act--on { color: var(--ptx); }
-.fx-act--rp.fx-act--on svg { fill: none; }
-
-@media (prefers-reduced-motion: reduce) {
-  .fx-vote__sc span,
-  .fx-vote--up .fx-vote__u svg,
-  .fx-act--on svg { animation: none; }
-}
 
 /* ══════════════════════════════════════════════════════════════════
    LES ONGLETS — la pastille qui glisse (`DaTabs`)
@@ -287,83 +257,23 @@
 
 /* Une couleur par bouton. */
 .fx-btn--pri { background: var(--p); color: var(--onp); }
-.fx-vote--up { background: var(--p); }
 .fx-vote--up .fx-vote__sc,
 .fx-vote--up .fx-vote__u { color: var(--onp); }
 .fx-act--on { color: var(--a); }
 .fx-act--rp.fx-act--on { color: var(--g); }
 
-/* Le ressort : on enfonce, ça rebondit. */
-.fx-btn,
-.fx-ib,
-.fx-t,
-.fx-act,
-.fx-vote button {
-  transition: transform 0.32s var(--e-spring), background-color 0.15s, color 0.15s;
-}
-.fx-btn:active,
-.fx-ib:active,
-.fx-act:active,
-.fx-vote button:active,
-.fx-t:active { opacity: .7; }
-
-@keyframes fx-boing { from { opacity: .4; } }
-.fx-vote--up .fx-vote__u svg,
-.fx-act--on svg { animation: fx-boing 0.5s var(--e-spring); }
-
-@media (prefers-reduced-motion: reduce) {
-  .fx-btn:active,
-  .fx-ib:active,
-  .fx-act:active,
-  .fx-vote button:active,
-  .fx-t:active { transform: none; }
-  .fx-vote--up .fx-vote__u svg,
-  .fx-act--on svg { animation: none; }
-}
-
-/* Le bouton clair / sombre : l'astre fait un tour en changeant. */
+.fx-btn, .fx-ib, .fx-t, .fx-act, .fx-vote button { transition: background-color .2s, color .3s; }
 
 /* ══════════════════════════════════════════════════════════════════
-   LES ICÔNES PLEINES — l'onglet ouvert remplit son icône et rebondit,
-   comme sur Instagram ; les autres restent au trait.
+   LES ICÔNES PLEINES — l'onglet ouvert remplit son icône ; les autres
+   restent au trait.
    ══════════════════════════════════════════════════════════════════ */
 .fx-t[aria-current="page"] svg {
   fill: currentColor;
   fill-opacity: 0.18;
   color: var(--p);
-  animation: fx-boing 0.4s var(--e-spring);
 }
 .fx-t[aria-current="page"] { color: var(--tx); }
-
-/* ══════════════════════════════════════════════════════════════════
-   LE JAILLISSEMENT D'XP — façon Duolingo : on vote, un « +1 » saute
-   au-dessus de la pilule et retombe.
-   ══════════════════════════════════════════════════════════════════ */
-.fx-vote { position: relative; }
-.fx-xp {
-  position: absolute;
-  left: 50%;
-  bottom: 100%;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--flame-3);
-  color: var(--flame-ink);
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 800;
-  white-space: nowrap;
-  pointer-events: none;
-  animation: fx-xp-jump 0.9s var(--e-out) forwards;
-}
-@keyframes fx-xp-jump {
-  0%, 100% { transform: translate(-50%, -8px); opacity: 0; }
-  25%, 70% { transform: translate(-50%, -8px); opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fx-t[aria-current="page"] svg { animation: none; }
-  .fx-xp { animation-duration: 0.01s; }
-}
 
 /* ══════════════════════════════════════════════════════════════════
    LA COLONNE « À CÔTÉ » — les cartes `.rcard` du prototype : blanches,
@@ -373,19 +283,10 @@
    négatives) : ici elles rentrent dans la carte. */
 [data-theme="flamme"] .fx-av { border-radius: 50%; }
 
-/* ── Le vote a deux sens de la maquette (migration 036) ───────────────
-   `.vote.down` : fond cramois doux, score et geste en encre rouge,
-   icone pleine avec le meme pop que le haut. */
-[data-theme="flamme"] .fx-vote--down { background: var(--csoft); }
+/* ── Le vote a deux sens (migration 036) : fond cramoisi doux, score et
+   geste en encre rouge, matière qui descend dans la flèche. */
 [data-theme="flamme"] .fx-vote--down .fx-vote__sc,
 [data-theme="flamme"] .fx-vote--down .fx-vote__d { color: var(--ctx); }
-[data-theme="flamme"] .fx-vote--down .fx-vote__d svg {
-  fill: currentColor;
-  animation: flamme-pop 0.32s var(--e-out);
-}
 [data-theme="flamme"] .fx-vote__d {
   position: relative;
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-theme="flamme"] .fx-vote--down .fx-vote__d svg { animation: none; }
 }

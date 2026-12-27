@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { FxIcon } from "./flamme/FxIcon";
-import { StickerGifPicker } from "./StickerGifPicker";
+import { ComposerDock } from "./ChatComposer";
+import { MorphIcon } from "./flamme/MorphIcon";
+import { StickerGifPanel, StickerGifPicker } from "./StickerGifPicker";
 import { OfflineVideoButton } from "./OfflineVideoButton";
 import { StickerFace } from "./StickerFace";
 import { VoiceNotePlayer } from "./VoiceNotePlayer";
@@ -35,22 +38,36 @@ export function MessageAttachmentButtons({
   /** Le fichier est téléversé par l'appelant, qui connaît le destinataire. */
   onMedia?: (file: File) => void;
 }) {
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  /* Dans une conversation, le panneau s'ouvre sous la barre et reste ouvert :
+     on peut en envoyer plusieurs. Ailleurs (commentaires), c'est une feuille. */
+  const dock = useContext(ComposerDock);
+  const docked = Boolean(dock?.open);
+
+  useEffect(() => {
+    if (!dock?.open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") dock.setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [dock]);
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setPickerOpen(true)}
-        disabled={disabled}
-        aria-label="Envoyer un sticker ou un GIF"
-        aria-haspopup="dialog"
-        title="Stickers et GIFs"
+        onClick={() => (dock ? dock.setOpen(!docked) : setSheetOpen(true))}
+        disabled={disabled && !docked}
+        aria-label={docked ? "Revenir au clavier" : "Envoyer un sticker ou un GIF"}
+        aria-haspopup={dock ? undefined : "dialog"}
+        aria-expanded={dock ? docked : undefined}
+        title={docked ? "Clavier" : "Stickers et GIF"}
         className="message-attach message-attach--gif mo-press flex size-(--h-input) shrink-0 items-center
           justify-center rounded-(--radius-pill) border border-line-3 bg-surface
           text-chalk-4 transition-colors hover:text-signal disabled:opacity-40"
       >
-        <FxIcon name="sticker" size={21} />
+        <MorphIcon name={docked ? "keyboard" : "sticker"} size={22} />
       </button>
 
       {onMedia && (
@@ -78,9 +95,16 @@ export function MessageAttachmentButtons({
         </label>
       )}
 
+      {dock?.slot && docked
+        ? createPortal(
+            <StickerGifPanel onGif={onGif} onSticker={(sticker) => onSticker?.(sticker)} />,
+            dock.slot,
+          )
+        : null}
+
       <StickerGifPicker
-        open={pickerOpen}
-        onClose={() => setPickerOpen(false)}
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
         onGif={onGif}
         onSticker={(sticker) => onSticker?.(sticker)}
       />

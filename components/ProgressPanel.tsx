@@ -67,10 +67,10 @@ function Levers() {
       icon="info"
       title="D'où viennent ces chiffres"
       tone={2}
-      lead="Ils sont calculés à partir de ce que tu publies réellement. Aucun score stocké, aucune progression inventée."
+      lead="Ils sont calculés à partir de tes publications."
     >
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="btn soft dsec-wide">
-        {open ? "Masquer nos refus" : "Voir ce que nous refusons de faire"}
+        {open ? "Masquer nos refus" : "Voir ce qui ne compte pas"}
       </button>
 
       {open && (
@@ -174,8 +174,7 @@ function StreakCard({ stats }: { stats: ProgressStats }) {
           <><strong className="text-chalk">Série sécurisée.</strong> Reviens demain
             pour la prolonger.</>
         ) : streak.atRisk ? (
-          <><strong className="text-danger">Série en sursis.</strong> Une seule
-            action aujourd&apos;hui la relance.</>
+          <><strong className="text-danger">Série en sursis.</strong> Publie ou commente aujourd&apos;hui pour la relancer.</>
         ) : streak.freezes > 0 ? (
           <>Série rompue. {streak.freezes} gel{streak.freezes > 1 ? "s" : ""}
             en réserve.</>
@@ -306,17 +305,17 @@ function BadgeCard({ stats }: { stats: ProgressStats }) {
 
 function badgeStory(b: { id: string; earned: boolean; hint: string; progress: number; target: number; label: string }) {
   const base = {
-    "first-post": "Tu l'as obtenu en publiant ton premier post, ce qui marque le début de ton activité visible dans le fil.",
-    "code-singer": "Tu l'as obtenu en publiant plusieurs posts avec du code, ce qui démontre que tu partages aussi ta pratique.",
-    "streak-3": "Tu l'as obtenu en restant actif pendant trois jours d'affilée, sans perdre le rythme.",
-    "streak-7": "Tu l'as obtenu en faisant preuve de régularité sur une semaine complète d'activité.",
-    "streak-30": "Tu l'as obtenu avec une série longue, ce qui montre une présence soutenue dans la communauté.",
-    "helper": "Tu l'as obtenu en répondant à des personnes dans les groupes et en aidant la discussion avancer.",
-    "magnetic": "Tu l'as obtenu en recevant beaucoup de votes, c'est-à-dire en créant des contributions qui intéressent les autres.",
-    "nocturnal": "Tu l'as obtenu en contribuant de nuit, quand la plupart des gens sont à l'arrêt.",
-    "polyglot": "Tu l'as obtenu en déclarant plusieurs langages, ce qui montre une base technique plus large.",
-    "identity": "Tu l'as obtenu en remplissant ta bio, ce qui rend ton profil plus lisible et plus crédible.",
-    "architect": "Tu l'as obtenu en atteignant un palier élevé de progression, signe que ton niveau de contribution est solide.",
+    "first-post": "Tu l'as obtenu en publiant ton premier post.",
+    "code-singer": "Tu l'as obtenu en publiant des posts avec du code.",
+    "streak-3": "Tu l'as obtenu en étant actif trois jours de suite.",
+    "streak-7": "Tu l'as obtenu en étant actif sept jours de suite.",
+    "streak-30": "Tu l'as obtenu en étant actif trente jours de suite.",
+    "helper": "Tu l'as obtenu en répondant dans les groupes.",
+    "magnetic": "Tu l'as obtenu grâce aux votes sur tes publications.",
+    "nocturnal": "Tu l'as obtenu en publiant la nuit.",
+    "polyglot": "Tu l'as obtenu en déclarant plusieurs langages.",
+    "identity": "Tu l'as obtenu en remplissant ta bio.",
+    "architect": "Tu l'as obtenu en atteignant un palier élevé.",
   } as const;
 
   const message = base[b.id as keyof typeof base] ?? `Tu peux l'obtenir en ${b.hint.toLowerCase()}.`;

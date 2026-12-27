@@ -1,9 +1,15 @@
+"use client";
+
+import { Children, cloneElement, useLayoutEffect, useRef, type ReactElement } from "react";
+import { drawPairs, linesOf, pairs, type Shape } from "@/lib/ui/morph";
+import { smooth, stillness } from "@/lib/ui/motion";
+
 /**
  * Les icônes du thème « flamme » — celles du prototype validé, à
  * l'identique (tracés Lucide, trait 1,9, bouts arrondis). Générées depuis
  * `.impeccable/mocks/prototype/index.html` (objet `I`).
  */
-export type FxIconName = "house" | "cal" | "search" | "plus" | "users" | "user" | "bell" | "msg" | "send" | "up" | "down" | "repost" | "bookmark" | "share" | "more" | "phone" | "phoneoff" | "video" | "mic" | "micoff" | "smile" | "sticker" | "image" | "camera" | "file" | "code" | "poll" | "pin" | "play" | "pause" | "back" | "chev" | "x" | "hash" | "vol" | "screen" | "checks" | "check" | "inl" | "outr" | "star" | "fork" | "settings" | "link" | "edit" | "heart" | "award" | "git" | "head" | "sun" | "moon" | "flame" | "zap" | "eye" | "timer" | "lock" | "trend" | "help" | "flag" | "shield" | "logout" | "live" | "calplus" | "trash" | "copy" | "volx" | "todo" | "crown" | "reply" | "download" | "target" | "trophy" | "layers" | "cap" | "key" | "bulb" | "contrast" | "package" | "globe" | "info" | "verified" | "news" | "offline" | "inbox" | "device" | "book";
+export type FxIconName = "house" | "cal" | "search" | "plus" | "users" | "user" | "bell" | "msg" | "send" | "up" | "down" | "repost" | "bookmark" | "share" | "more" | "phone" | "phoneoff" | "video" | "mic" | "micoff" | "smile" | "sticker" | "image" | "camera" | "file" | "code" | "poll" | "pin" | "play" | "pause" | "back" | "chev" | "x" | "hash" | "vol" | "screen" | "checks" | "check" | "inl" | "outr" | "star" | "fork" | "settings" | "link" | "edit" | "heart" | "award" | "git" | "head" | "sun" | "moon" | "flame" | "zap" | "eye" | "timer" | "lock" | "trend" | "course" | "help" | "flag" | "shield" | "logout" | "live" | "calplus" | "trash" | "copy" | "volx" | "todo" | "crown" | "reply" | "download" | "target" | "trophy" | "layers" | "cap" | "key" | "bulb" | "contrast" | "package" | "globe" | "info" | "verified" | "news" | "offline" | "inbox" | "device" | "book";
 
 const PATHS: Record<FxIconName, React.ReactNode> = {
   house: (
@@ -210,6 +216,9 @@ const PATHS: Record<FxIconName, React.ReactNode> = {
   crown: (
     <><path d="m3 7 4.500 4L12 4l4.500 7L21 7l-1.800 11H4.800z"/></>
   ),
+  course: (
+    <><path d="M4 15a7.500 7.500 0 0 1 15 0"/><path d="m15.500 11.700 3.500 3.500 3.500-3.500"/><path d="M4 19.500h.01"/><path d="M8.500 19.500h11"/></>
+  ),
   trend: (
     <><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></>
   ),
@@ -266,15 +275,67 @@ const PATHS: Record<FxIconName, React.ReactNode> = {
   ),
 };
 
+/** Chaque trait mesure 1 : une icône se trace d'un seul réglage CSS. */
+const DRAWN = {} as Record<FxIconName, ReactElement[]>;
+const SHAPES = {} as Record<FxIconName, Shape[]>;
+for (const name of Object.keys(PATHS) as FxIconName[]) {
+  const strokes = Children.toArray((PATHS[name] as ReactElement<{ children: React.ReactNode }>).props.children) as ReactElement<Record<string, string>>[];
+  DRAWN[name] = strokes.map((stroke) => cloneElement(stroke, { pathLength: "1" }));
+  SHAPES[name] = strokes.map((stroke) => ({ tag: stroke.type as string, attrs: stroke.props }));
+}
+
+const MORPH = 340;
+
+/**
+ * Une icône. Quand son dessin change (menu et croix, copier et copié), les
+ * traits de l'ancien deviennent ceux du nouveau, point par point
+ * (`lib/ui/morph.ts`). Aucune icône ne se remplace d'un coup.
+ */
 export function FxIcon({
   name,
   size = 22,
   className,
+  full,
+  from = "bottom",
 }: {
   name: FxIconName;
   size?: number;
   className?: string;
+  /** L'état retenu : la matière monte dans le dessin (vote, signet, cœur). */
+  full?: boolean;
+  /** Le bord d'où la matière arrive. */
+  from?: "bottom" | "top";
 }) {
+  const strokes = useRef<SVGGElement>(null);
+  const ghost = useRef<SVGPathElement>(null);
+  const before = useRef(name);
+
+  useLayoutEffect(() => {
+    const old = before.current;
+    before.current = name;
+    const real = strokes.current;
+    const path = ghost.current;
+    if (old === name || !real || !path || stillness()) return;
+    const list = pairs(linesOf(old, SHAPES[old]), linesOf(name, SHAPES[name]));
+    let frame = 0;
+    const start = performance.now();
+    real.style.visibility = "hidden";
+    path.setAttribute("d", drawPairs(list, 0));
+    const step = (now: number) => {
+      const t = Math.max(0, now - start) / MORPH;
+      if (t >= 1) return rest();
+      path.setAttribute("d", drawPairs(list, smooth(t)));
+      frame = requestAnimationFrame(step);
+    };
+    const rest = () => {
+      cancelAnimationFrame(frame);
+      real.style.visibility = "";
+      path.removeAttribute("d");
+    };
+    frame = requestAnimationFrame(step);
+    return rest;
+  }, [name]);
+
   return (
     <svg
       className={className ? `fx-ic ${className}` : "fx-ic"}
@@ -289,9 +350,13 @@ export function FxIcon({
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {/* La clé remonte le dessin quand il change : le nouveau peut entrer
-          (`@starting-style`), le `svg` reste le même. */}
-      <g key={name}>{PATHS[name]}</g>
+      <g ref={strokes}>{DRAWN[name]}</g>
+      {full === undefined ? null : (
+        <g className="fx-ic__fill" data-full={full} data-from={from} fill="currentColor">
+          {DRAWN[name]}
+        </g>
+      )}
+      <path ref={ghost} />
     </svg>
   );
 }

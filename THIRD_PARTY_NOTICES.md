@@ -27,6 +27,13 @@ découlent. Il est **généré** par `npm run sbom` à partir du
 - **CC-BY-4.0** (`caniuse-lite`, données de compatibilité navigateurs) :
   attribution « caniuse.com » aux termes de CC-BY-4.0.
 
+## Stickers
+
+- **Noto Animated Emoji** (Google), 164 stickers de `public/stickers/animes` :
+  CC-BY-4.0, https://googlefonts.github.io/noto-emoji-animation/. Fichiers
+  modifiés : réduits à 224 px, cadence divisée par deux, transparence
+  simplifiée, une image fixe extraite de chacun. Crédit visible : `/a-propos`.
+
 ## Binaires natifs embarqués
 
 - `@napi-rs/image` : binaire Rust. Codecs sous MIT/Apache-2.0 (`image`,

@@ -7,6 +7,8 @@ import {
   type MutableRefObject,
   type SetStateAction,
 } from "react";
+import { openCamera, openMic } from "@/lib/media-kit/capture";
+import { senderOf, setCeilings } from "@/lib/media-kit/quality";
 import type { CallMediaState } from "@/lib/calls/types";
 import type { PermissionState } from "./CallContext";
 
@@ -53,6 +55,7 @@ export function useCallDevices({
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedMic, setSelectedMic] = useState("");
   const [selectedCam, setSelectedCam] = useState("");
+  const [facing, setFacing] = useState<"user" | "environment">("user");
   const [permission, setPermission] = useState<PermissionState>("unknown");
   const [cameraPermission, setCameraPermission] = useState<PermissionState>("unknown");
 
@@ -117,43 +120,60 @@ export function useCallDevices({
     broadcastMedia();
   }, [broadcastMedia, camOn, localRef, mediaStateRef, setCamOn, toastRef]);
 
+  /** Pose une piste neuve à la place de l'ancienne, chez soi et chez les autres. */
+  const adopt = useCallback(
+    async (track: MediaStreamTrack) => {
+      const current = localRef.current;
+      if (!current) return track.stop();
+      const kind = track.kind as "audio" | "video";
+      for (const old of current.getTracks()) {
+        if (old.kind !== kind) continue;
+        track.enabled = old.enabled;
+        current.removeTrack(old);
+        old.stop();
+      }
+      current.addTrack(track);
+      // Pendant un partage, la régie reprend elle-même la nouvelle caméra.
+      if (!sharing || kind === "audio") {
+        if (kind === "video") outboundVideoRef.current = track;
+        for (const pc of pcRef.current.values()) {
+          await senderOf(pc, kind)?.replaceTrack(track).catch(() => undefined);
+          void setCeilings(pc, { peers: pcRef.current.size });
+        }
+      }
+      if (kind === "audio") speakingRef.current.watch(meRef.current?.userId ?? "me", current);
+      setLocalStream(new MediaStream(current.getTracks()));
+    },
+    [localRef, meRef, outboundVideoRef, pcRef, setLocalStream, sharing, speakingRef],
+  );
+
   const selectDevice = useCallback(
     async (target: "mic" | "cam", deviceId: string) => {
       if (!deviceId) return;
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: target === "mic" ? { deviceId: { exact: deviceId } } : false,
-          video:
-            target === "cam"
-              ? { deviceId: { exact: deviceId }, width: { ideal: 1280 } }
-              : false,
-        });
-        const track = target === "mic" ? stream.getAudioTracks()[0] : stream.getVideoTracks()[0];
-        if (!track) return;
-        const current = localRef.current;
-        if (!current) return;
-        const old = target === "mic" ? current.getAudioTracks()[0] : current.getVideoTracks()[0];
-        if (old) {
-          current.removeTrack(old);
-          old.stop();
-        }
-        current.addTrack(track);
-        for (const pc of pcRef.current.values()) {
-          const sender = pc.getSenders().find((item) => item.track?.kind === track.kind);
-          if (sender) await sender.replaceTrack(track).catch(() => undefined);
-          else if (target === "cam" && !sharing) pc.addTrack(track, current);
-        }
-        if (target === "cam" && !sharing) outboundVideoRef.current = track;
-        if (target === "mic") speakingRef.current.watch(meRef.current?.userId ?? "me", current);
-        setLocalStream(new MediaStream(current.getTracks()));
+        await adopt(target === "mic" ? await openMic(deviceId) : await openCamera("user", deviceId));
         if (target === "mic") setSelectedMic(deviceId);
         else setSelectedCam(deviceId);
       } catch {
         toastRef.current("Impossible de basculer sur cet appareil.", "err");
       }
     },
-    [localRef, meRef, outboundVideoRef, pcRef, setLocalStream, sharing, speakingRef, toastRef],
+    [adopt, toastRef],
   );
+
+  /** Caméra avant ou arrière. Un téléphone n'en ouvre qu'une : l'ancienne s'arrête d'abord. */
+  const flipCamera = useCallback(async () => {
+    const next = facing === "user" ? "environment" : "user";
+    const old = localRef.current?.getVideoTracks()[0];
+    old?.stop();
+    try {
+      await adopt(await openCamera(next));
+      setFacing(next);
+    } catch {
+      toastRef.current("Impossible de changer de caméra.", "err");
+      if (old) await openCamera(facing).then(adopt).catch(() => undefined);
+    }
+  }, [adopt, facing, localRef, toastRef]);
 
   return {
     devices,
@@ -167,5 +187,7 @@ export function useCallDevices({
     toggleMic,
     toggleCam,
     selectDevice,
+    facing,
+    flipCamera,
   };
 }

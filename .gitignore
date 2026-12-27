@@ -135,3 +135,12 @@ __pycache__/
 /desktop/node_modules/
 /desktop/src-tauri/target/
 /desktop/src-tauri/gen/
+
+# Application Android native : résultats de compilation.
+/android/build/
+
+# Restent sur cet ordinateur : mot de passe de travail, notes et documents reçus
+# d'Enflesh, qui ne sont pas à nous de publier.
+/.supabase-new-pw
+/.perch/plans/
+/docs_integration_shift180/

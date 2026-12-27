@@ -62,10 +62,10 @@ const ROLE_LABELS: Record<ProjectRole, string> = {
 };
 
 const ROLE_HINTS: Record<ProjectRole, string> = {
-  owner: "Le projet est à lui : il le supprime, il nomme les autres.",
-  maintainer: "Admet, règle les rôles, fusionne. Ne supprime pas le projet.",
-  editor: "Écrit du code et commite. N'administre pas l'équipe.",
-  viewer: "Peut lire, ne peut pas écrire.",
+  owner: "Peut tout faire, y compris supprimer le projet.",
+  maintainer: "Gère les membres et les fusions. Ne peut pas supprimer le projet.",
+  editor: "Peut modifier le code.",
+  viewer: "Peut seulement lire.",
 };
 
 const VISIBILITY_LABELS: Record<ProjectVisibility, string> = {
@@ -249,7 +249,7 @@ export function ProjectSettingsPanel({ project, me, canAdmin, onChanged, onDelet
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={3}
-            placeholder="En une phrase, ce que fait le projet."
+            placeholder="À quoi sert ce projet ?"
             className="w-full rounded-(--radius-input) border border-line-3 bg-surface
               px-3.5 py-3 text-15 shadow-sh-1 placeholder:text-chalk-4"
           />
@@ -517,8 +517,7 @@ export function ProjectSettingsPanel({ project, me, canAdmin, onChanged, onDelet
             Supprimer le projet
           </h2>
           <p className="mb-3 text-sm leading-relaxed text-chalk-2">
-            Le dépôt, ses commits, ses issues et ses tâches disparaissent. C&apos;est
-            définitif : il n&apos;y a pas de corbeille.
+            Le dépôt, ses commits, ses issues et ses tâches  seront supprimés définitivement.
           </p>
 
           {confirmDelete ? (

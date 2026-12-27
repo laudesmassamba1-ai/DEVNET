@@ -12,9 +12,7 @@
  *    — elle n'existe que si la personne a dit oui. Sur iOS, seul le
  *    service worker peut en afficher, et seulement depuis une application
  *    ajoutée à l'écran d'accueil.
- * 3. **Le son** — un court carillon synthétisé, sans fichier à charger.
- *    iOS n'autorise l'audio qu'après un geste : on débloque le contexte
- *    au premier appui, et on ne promet pas de son avant.
+ * 3. **Le son** vit dans `lib/sounds.ts`.
  *
  * Rien ici ne ment sur ce qui est possible : chaque fonction échoue
  * silencieusement si l'appareil ou la permission ne suivent pas, et
@@ -26,6 +24,7 @@
    taches. Sur le web, `isDesktop()` est faux et ces deux fonctions
    retombent sur les API du navigateur, sans branche morte a l'ecran. */
 import { isDesktop, notifyNative, setTaskbarBadge } from "@/lib/desktop";
+import { native } from "@/lib/native";
 
 const BADGE_SUPPORTED = typeof navigator !== "undefined" && "setAppBadge" in navigator;
 
@@ -40,6 +39,8 @@ export async function syncBadge(count: number): Promise<void> {
     await setTaskbarBadge(count);
     return;
   }
+  const app = native();
+  if (app) return app.badge(count);
   if (!BADGE_SUPPORTED) return;
   const nav = navigator as NavigatorWithBadge;
   try {
@@ -52,7 +53,7 @@ export async function syncBadge(count: number): Promise<void> {
 
 /** Les notifications sont-elles demandables sur cet appareil ? */
 export function notificationsSupported(): boolean {
-  if (isDesktop()) return true;
+  if (isDesktop() || native()) return true;
   return typeof window !== "undefined" && "Notification" in window;
 }
 
@@ -62,6 +63,8 @@ export function notificationState(): "unsupported" | "default" | "granted" | "de
   // coquille n'en demande jamais une autre, et son refus est un refus
   // de la machine entière que le web ne saurait pas lire.
   if (isDesktop()) return "granted";
+  const app = native();
+  if (app) return app.notificationsPermises() ? "granted" : "default";
   if (!notificationsSupported()) return "unsupported";
   return Notification.permission as "default" | "granted" | "denied";
 }
@@ -72,6 +75,19 @@ export function notificationState(): "unsupported" | "default" | "granted" | "de
  */
 export async function requestNotifications(): Promise<NotificationPermission | "unsupported"> {
   if (isDesktop()) return "granted";
+  const app = native();
+  if (app) {
+    app.demanderNotifications();
+    // La réponse du système arrive dans l'application : on la relit.
+    for (let i = 0; i < 60; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      if (app.notificationsPermises()) {
+        app.veille(true);
+        return "granted";
+      }
+    }
+    return "default";
+  }
   if (!notificationsSupported()) return "unsupported";
   try {
     return await Notification.requestPermission();
@@ -99,6 +115,8 @@ export async function showNotification(input: {
     await notifyNative(input.title, input.body);
     return;
   }
+  const app = native();
+  if (app) return app.notifier(input.title, input.body, input.url ?? "/messages", input.tag ?? "devnet");
   const options: NotificationOptions & { renotify?: boolean } = {
     body: input.body,
     // Une notification de message remplace celle du même tag : dix
@@ -164,6 +182,11 @@ export async function subscribeToPush(): Promise<PushState> {
   // Le push web n'existe pas dans la coquille : les notifications du
   // bureau passent par le système, pas par un abonnement au serveur.
   if (isDesktop()) return "unsupported";
+  const app = native();
+  if (app) {
+    app.veille(true);
+    return "on";
+  }
   if (!notificationsSupported() || !("serviceWorker" in navigator)) return "unsupported";
   if (notificationState() !== "granted") return "denied";
 
@@ -195,6 +218,11 @@ export async function subscribeToPush(): Promise<PushState> {
 
 export async function unsubscribeFromPush(): Promise<PushState> {
   if (isDesktop()) return "unsupported";
+  const app = native();
+  if (app) {
+    app.veille(false);
+    return "off";
+  }
   if (!("serviceWorker" in navigator)) return "unsupported";
   try {
     const registration = await navigator.serviceWorker.ready;
@@ -221,6 +249,8 @@ export async function unsubscribeFromPush(): Promise<PushState> {
  */
 export async function currentPushState(): Promise<PushState> {
   if (isDesktop()) return "unsupported";
+  const app = native();
+  if (app) return app.veilleActive() ? "on" : "off";
   if (!("serviceWorker" in navigator)) return "unsupported";
   const config = await pushConfig();
   if (!config.configured) return "unsupported";
@@ -235,60 +265,5 @@ export async function currentPushState(): Promise<PushState> {
     return subscription ? "on" : "off";
   } catch {
     return "error";
-  }
-}
-
-let audio: AudioContext | null = null;
-
-/**
- * Le contexte débloqué au premier geste. La sonnerie d'appel le réutilise
- * au lieu d'en créer un second : sur iOS, un contexte né loin d'un geste
- * reste suspendu, et l'appel resterait muet alors que les messages sonnent.
- */
-export function unlockedAudioContext(): AudioContext | null {
-  return audio;
-}
-
-/** Débloque l'audio au premier geste — iOS l'exige. */
-export function unlockAudio(): void {
-  if (typeof window === "undefined") return;
-  if (audio) {
-    if (audio.state === "suspended") void audio.resume();
-    return;
-  }
-  const Ctor =
-    window.AudioContext ??
-    (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctor) return;
-  try {
-    audio = new Ctor();
-  } catch {
-    audio = null;
-  }
-}
-
-/**
- * Le carillon d'un message : deux notes courtes, synthétisées.
- *
- * Pas de fichier : un son de notification est un signal, pas un contenu,
- * et un `.mp3` de plus serait un octet de plus à télécharger sur un
- * réseau mobile. Les deux notes montent — c'est ce qui rend le son
- * audible sans être agressif.
- */
-export function playChime(): void {
-  if (!audio || audio.state !== "running") return;
-  const now = audio.currentTime;
-  for (const [index, frequency] of [880, 1174.7].entries()) {
-    const oscillator = audio.createOscillator();
-    const gain = audio.createGain();
-    oscillator.type = "sine";
-    oscillator.frequency.value = frequency;
-    const start = now + index * 0.09;
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(0.12, start + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
-    oscillator.connect(gain).connect(audio.destination);
-    oscillator.start(start);
-    oscillator.stop(start + 0.24);
   }
 }

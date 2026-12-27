@@ -23,6 +23,10 @@ const ROUTES = [
   { path: "/feed", label: "fil", session: true },
   { path: "/messages", label: "messages", session: true },
   { path: "/profile", label: "profil", session: true },
+  { path: "/shift180", label: "shift180", session: true },
+  { path: "/shift180/jour/1", label: "shift180 jour", session: true },
+  { path: "/shift180/examen/1", label: "shift180 examen", session: true },
+  { path: "/diplome/DN-AAAAA-AAAAA", label: "certificat introuvable", session: false },
 ];
 
 for (const route of ROUTES) {

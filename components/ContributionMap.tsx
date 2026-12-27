@@ -199,7 +199,7 @@ export function ContributionMap({
                 day: "numeric",
                 month: "long",
               })} — ${hover.count} action${hover.count > 1 ? "s" : ""}`
-            : "Chaque case est un jour de ta vie"}
+            : "Chaque case représente un jour"}
         </span>
         <span className="flex shrink-0 items-center gap-[3px]">
           <span className="label-micro mr-1 text-chalk-4">moins</span>

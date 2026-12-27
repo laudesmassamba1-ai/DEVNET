@@ -27,10 +27,12 @@ import { SpaceCard } from "@/components/flamme/SpaceCard";
 
 /** Les portes du réseau : une couleur franche par destination. */
 const DOORS: { href: string; label: string; icon: FxIconName; tone: number }[] = [
+  { href: "/shift180", label: "Shift180", icon: "course", tone: 3 },
   { href: "/communities", label: "Communautés", icon: "users", tone: 4 },
   { href: "/projects", label: "Projets", icon: "fork", tone: 2 },
   { href: "/github", label: "Code", icon: "code", tone: 1 },
   { href: "/signets", label: "Signets", icon: "bookmark", tone: 5 },
+  { href: "/stickers", label: "Stickers", icon: "sticker", tone: 6 },
 ];
 const TAG_TONES = [4, 2, 1, 3, 5];
 
@@ -129,7 +131,7 @@ export default function DiscoverPage() {
             className="dn-door"
             style={{ "--bgc": `var(--av-${d.tone})`, "--fgc": `var(--av-${d.tone}-fg)` } as React.CSSProperties}
           >
-            <span><FxIcon name={d.icon} size={26} /></span>
+            <span><FxIcon name={d.icon} size={30} /></span>
             {d.label}
           </Link>
         ))}
@@ -254,7 +256,7 @@ function ShowCard({ post }: { post: PostWithAuthor }) {
     >
       <pre aria-hidden="true">{code + "\n".repeat(6) + code}</pre>
       <span className="tp">
-        <Sticker tone={2} tilt={-4}>Code</Sticker>
+        <Sticker tone={2}>Code</Sticker>
         <span className="viewers">
           <FxIcon name="heart" size={13} />
           {post.likes}

@@ -7,21 +7,21 @@ import { AppShell } from "@/components/AppShell";
 import { ApiTokens } from "@/components/settings/ApiTokens";
 import { PwaInstallSection } from "@/components/settings/PwaInstallSection";
 import { AppearanceSettings } from "@/components/settings/AppearanceSettings";
+import { SenseSettings } from "@/components/settings/SenseSettings";
 import { useSession } from "@/hooks/useSession";
 import { useMode } from "@/hooks/useMode";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import { Section, SectionLink } from "@/components/Section";
-import { Shift180Entry } from "@/components/Shift180Entry";
 import { Loading } from "@/components/Avatar";
 import {
   currentPushState,
   notificationState,
   requestNotifications,
   subscribeToPush,
-  unlockAudio,
   unsubscribeFromPush,
   type PushState,
 } from "@/lib/device-notify";
+import { unlockAudio } from "@/lib/sounds";
 import { asVerificationStatus, VERIFY_STATUS_LABEL } from "@/lib/verification";
 import { PasswordField } from "@/components/PasswordField";
 import {
@@ -349,7 +349,7 @@ export default function SettingsPage() {
     <AppShell title="Paramètres" path="~/settings">
       <div style={{ padding: "0 16px 32px" }}>
         <p className="meta" style={{ paddingBottom: 14 }}>
-          Gère ton compte, ta sécurité et tes préférences.
+          Tout ce que tu peux régler sur ton compte.
         </p>
 
         <div style={{ display: "grid", gap: 14 }}>
@@ -386,7 +386,7 @@ export default function SettingsPage() {
                 onChange={setPw2}
                 error={pw2.length > 0 && pw2 !== pw ? "Les deux saisies diffèrent." : null}
                 showCriteria={false}
-                hint="Le même mot de passe, une seconde fois."
+                hint="Écris-le une deuxième fois."
               />
               <div className="sm:col-span-2">
                 {pwErr && <p role="alert" className="text-13 text-warn">{pwErr}</p>}
@@ -412,7 +412,7 @@ export default function SettingsPage() {
             icon="bell"
             title="Notifications"
             tone={3}
-            lead="Un son, une bannière et un chiffre sur l’icône signalent ce que tu reçois. Sur iPhone, ajoute d’abord DevNet à l’écran d’accueil."
+            lead="Appels, messages et activité. Sur iPhone, DevNet doit d’abord être sur l’écran d’accueil."
           >
             {notifyState === "granted" ? (
               <div className="mt-4 space-y-3">
@@ -467,6 +467,7 @@ export default function SettingsPage() {
                 {notifyBusy ? "Demande…" : "Activer les notifications"}
               </button>
             )}
+            <SenseSettings />
             <div className="dsec-rows">
               <SectionLink href="/notifications" icon="inbox" label="Centre de notifications" hint="Tout ce que tu as reçu" />
             </div>
@@ -494,8 +495,6 @@ export default function SettingsPage() {
             )}
           </Section>
 
-          <Shift180Entry />
-
           <PwaInstallSection />
 
           <ApiTokens />
@@ -508,7 +507,7 @@ export default function SettingsPage() {
               <SectionLink href="/cgu" icon="file" label="Conditions d’utilisation" />
               <SectionLink href="/a-propos" icon="info" label="À propos" />
               <SectionLink href="/settings/developpeur" icon="code" label="Console développeur" hint="Gestes mesurés, erreurs et lenteurs de cet appareil" />
-              <SectionLink href="/setup" icon="zap" label="Diagnostic" hint="Vérifier que tout répond" />
+              <SectionLink href="/setup" icon="zap" label="Diagnostic" hint="Voir si les services fonctionnent" />
             </div>
           </Section>
 
@@ -517,7 +516,7 @@ export default function SettingsPage() {
             title="Supprimer mon compte"
             tone={3}
             danger
-            lead="Ce n’est pas immédiat : tu déposes une demande, l’équipe la vérifie, puis supprime le compte. Tant qu’elle attend, tu peux l’annuler depuis l’aide."
+            lead="L’équipe vérifie ta demande avant de supprimer le compte. Tu peux l’annuler depuis l’aide tant qu’elle n’est pas traitée."
           >
             {usingDemoData() ? (
               <p className="dsec-note">Mode démonstration : aucune demande réelle ne peut être déposée.</p>

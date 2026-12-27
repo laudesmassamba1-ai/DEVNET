@@ -27,15 +27,15 @@ mérité).
 | `soft` | hiérarchie | Émergence par le flou, surfaces uniques (héros, en-tête). |
 | `rotate` | plaisir | Entrée à 4°, marques et prompts. |
 | `exit` | feedback | Retrait d'un élément qui disparaît. |
-| `pop` | feedback | Rebond d'un compteur quand sa valeur change. |
+| `pop` | feedback | Fondu d'un compteur quand sa valeur change. |
 | `lift` | feedback | Élévation au survol. |
-| `press` | feedback | Compression au clic. |
+| `press` | feedback | Aucun déplacement : la réponse vient de `Trace`. |
 | `spin` | feedback | Rotation continue : chargement uniquement. |
 | `pulse` | feedback | Opacité pulsée : chargement et présence. |
 | `breathe` | hiérarchie | Respiration discrète d'un état actif. |
 | `scan` | feedback | Balayage vertical : chargement. |
 | `burst` | plaisir | Éclat d'une réaction ou d'un sticker posé. |
-| `deny` | feedback | Refus : deux secousses, sans déplacement final. |
+| `deny` | feedback | Refus : un fondu bref. |
 | `sheet` | orientation | Montée d'une feuille depuis le bas. |
 | `veil` | hiérarchie | Assombrissement du voile derrière une feuille. |
 
@@ -45,7 +45,7 @@ mérité).
 |---|---|---|
 | `mo-exit` | feedback | Sortie. |
 | `mo-pop` | feedback | Valeur qui change. |
-| `mo-press` | feedback | Cible tactile : compression de 1 px. |
+| `mo-press` | feedback | Cible tactile, sans déplacement. |
 | `mo-lift` | feedback | Survol d'une surface actionnable. |
 | `mo-burst` | plaisir | Média qui se pose (sticker, GIF). |
 | `mo-deny` | feedback | Refus. |
@@ -61,26 +61,34 @@ mérité).
 | `mo-pre` | — | Neutralise l'animation avant hydratation. |
 | `mo-tab-mark` | orientation | Repère de l'onglet actif dans la barre du bas : il se dresse une fois, puis reste. |
 
-## `app/dn-motion.css` : calme, par transformation
+## Le trait : le système de mouvement de l'application
 
-Une chose ne se déplace pas pour attirer l'œil : elle change de forme, de
-teinte ou d'opacité, là où elle est. Rien ne bouge au survol, rien ne rebondit,
-rien ne penche. Seul le repère d'une barre voyage, parce qu'il dit où l'on est.
+Une seule idée, tirée du logo : **un trait**. Il se dessine, il change de forme,
+il laisse un sillage. Une chose ne clignote pas, ne tremble pas, ne s'enfonce
+pas et ne penche pas pour attirer l'œil : elle devient ce qu'elle doit être,
+puis se pose.
 
-| Geste | But | Ce qu'il fait |
-|---|---|---|
-| `SlideMark` | orientation | Le repère d'une barre glisse jusqu'à l'onglet choisi, en 380 ms, sans dépassement. `clip-path`. |
-| `MorphIcon` | feedback | Une icône devient l'autre point par point (`d`) : micro et flèche d'envoi, lecture et pause. 360 ms. |
-| `IconMotion` (`data-live`) | feedback | Une icône dont le dessin change après un clic se fond sur place. 280 ms. |
-| `lg-loading`, `lg-open` | orientation | Le `>` du logo s'efface et revient pendant un chargement ; il se découvre une fois à la connexion. |
-| `data-vt="mode"` | orientation | Clair et sombre se fondent l'un dans l'autre. 400 ms. |
-| `casc`, `badge--pop` | orientation, feedback | Une liste ou un compteur apparaît par opacité seule. |
-| `dm-form` | feedback | Un message neuf se forme depuis son coin, échelle .95 à 1. |
-| `.vw__row--on` | feedback | L'onde d'une note vocale se remplit à mesure qu'on l'écoute, à la position réelle du son. |
-| `.fw` | feedback | « Suivre » se fond dans « Suivi ». |
+| Geste | But | Ce qu'il fait | Où |
+|---|---|---|---|
+| `SlideMark` | orientation | Le repère d'une barre court jusqu'à l'onglet choisi et laisse un sillage qui s'affine. Il part au clic, avant la page. | `components/flamme/SlideMark.tsx` |
+| `Sillage` | orientation | Un trait traverse l'écran dans le sens de la section ouverte. | `components/flamme/Sillage.tsx` |
+| `Trace` | feedback | Un trait part du point touché et fait le tour du bouton. Le bouton ne bouge pas ; s'il change de largeur, le trait suit. | `components/flamme/Trace.tsx` |
+| `Swap` | feedback | Un libellé devient le suivant : les lettres communes voyagent, les chiffres roulent dans le sens du compte. | `components/flamme/Swap.tsx` |
+| `bloomIn`, `bloomOut` | orientation | Un bouton devient la feuille, ou la salle, qu'il ouvre ; elle y retourne en se fermant. | `lib/ui/bloom.ts` |
+| Morphing d'icône | feedback | Une icône devient l'autre point par point : plus et coche, micro et envoi. | `lib/ui/morph.ts` |
+| Remplissage (`.fx-ic__fill`) | feedback | Voter ou garder remplit l'icône depuis le bas ou le haut. | `components/flamme/FxIcon.tsx` |
+| Logo | orientation | Le contour du « D » se trace, la matière le remplit, le chevron se découpe. | `components/Logo.tsx`, `LoadingLogo.tsx` |
+| `VoiceLine` | feedback | La ligne d'un direct prend la forme de l'onde réellement entendue. Droite quand personne ne parle. | `components/live/VoiceLine.tsx` |
+| `Chemin` | feedback | Valider un jour de cours allonge le trait jusqu'au suivant. | `components/shift180/Chemin.tsx` |
+| Coche d'un exercice (`s18-trace`) | feedback | Le trait de la coche se dessine quand un contrôle réussit. | `components/shift180/Results.tsx` |
+| `Diplome` | plaisir | Le motif du certificat, unique pour chaque code, se trace anneau par anneau à l'ouverture. | `components/shift180/Diplome.tsx` |
+| `Courbe` | feedback | Les jours validés se tracent de gauche à droite, puis se parcourent. | `components/shift180/Courbe.tsx` |
+| Réactions d'un direct | plaisir | Elles montent en ondulant, sans grossir ni tourner. | `app/dn-plus.css` |
+| `PullLine` | feedback | Tirer vers le bas plie une corde sous le doigt ; elle épaissit et vibre à bout de course, puis oscille deux fois quand on lâche. | `components/flamme/PullLine.tsx` |
+| Appel qui sonne | état | Un contour à lobes tourne lentement autour de l'avatar. Il ne bat pas et ne clignote pas. | `components/calls/CallStage.tsx` |
 
-La section 8 du fichier redéfinit, sous leur nom, les anciennes images clés
-(`dn-pop`, `dn-rise`, `sv-*`, `msgIn*`…) pour qu'elles se fondent elles aussi.
+Ce qui joue pendant une navigation n'anime que `transform` et `opacity` : la
+page suivante se charge au même moment.
 
 Tous s'effacent sous `prefers-reduced-motion` et `data-reduce-motion`.
 

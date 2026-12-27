@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon, type IconName } from "./Icon";
 import { Loading } from "./Avatar";
 import { useSession } from "@/hooks/useSession";
 import { PublicShell } from "@/components/flamme/PublicShell";
-import { DaShell } from "@/components/da/DaShell";
+import { claimShell, releaseShell, useOutlet } from "@/lib/ui/shell-slots";
 
 /** Navigation par clavier, comme dans un terminal : une touche, un écran. */
 const KEY_FOCUS: Record<string, string> = {
@@ -39,7 +40,8 @@ function isTypingTarget(el: HTMLElement): boolean {
 
 /**
  * La porte commune des pages protégées : session, raccourcis clavier, puis
- * la coque de la maquette (`components/flamme/FlammeShell.tsx`).
+ * leur place dans la coque. La coque elle-même est montée une fois pour
+ * toutes par `ShellHost` ; la page y pose son contenu.
  */
 export function AppShell({
   title,
@@ -101,9 +103,45 @@ export function AppShell({
   if (!session) return null;
 
   return (
-    <DaShell title={title} rail={rail} action={action} wide={wide} immersive={immersive}>
+    <InPlace title={title} rail={rail} action={action} wide={wide} immersive={immersive}>
       {children}
-    </DaShell>
+    </InPlace>
+  );
+}
+
+/** Déclare la page à la coque, puis en remplit les trois emplacements. */
+function InPlace({
+  title,
+  action,
+  wide,
+  immersive,
+  rail,
+  children,
+}: {
+  title?: string;
+  action?: React.ReactNode;
+  wide: boolean;
+  immersive: boolean;
+  rail?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const [me] = useState(() => Symbol("page"));
+  const main = useOutlet("main");
+  const top = useOutlet("action");
+  const side = useOutlet("rail");
+  const hasRail = Boolean(rail);
+
+  useLayoutEffect(() => {
+    claimShell(me, { title, wide, immersive, hasRail });
+  }, [me, title, wide, immersive, hasRail]);
+  useLayoutEffect(() => () => releaseShell(me), [me]);
+
+  return (
+    <>
+      {main ? createPortal(children, main) : null}
+      {top && action ? createPortal(action, top) : null}
+      {side && rail ? createPortal(rail, side) : null}
+    </>
   );
 }
 
