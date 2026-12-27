@@ -366,8 +366,8 @@ function SearchScreen() {
 
       {tab === "people" && !peopleBusy && !peopleError && term !== "" && people.length === 0 && (
         <div className="dn-empty" role="status">
-          <HouseArt file="canard-detective" />
-          <b>Personne à ce nom</b>
+          <HouseArt file="loupe" />
+          <b>Aucun résultat</b>
           <p>Aucun membre ne correspond à « {term} ».</p>
         </div>
       )}
@@ -418,7 +418,7 @@ function SearchScreen() {
 
       {tab === "posts" && !postsBusy && !postsError && (term !== "" || tag) && posts.length === 0 && (
         <div className="dn-empty" role="status">
-          <HouseArt file="bug-loupe" />
+          <HouseArt file="loupe" />
           <b>Aucune publication</b>
           <p>{tag ? `Aucune publication ne porte encore #${tag}.` : `Aucune publication ne contient « ${term} ».`}</p>
         </div>

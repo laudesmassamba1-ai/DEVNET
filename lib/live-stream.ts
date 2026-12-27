@@ -8,25 +8,36 @@
  * intervalle court et efface ce qu'il a lu ; aucun serveur ne reste allumé.
  *
  * Les candidats réseau partent dans la description elle-même (pas d'échange
- * au fil de l'eau) : trois écritures suffisent par spectateur. Passer de la
- * voix à la caméra ou à l'écran remplace la piste vidéo, sans rien
- * renégocier.
+ * au fil de l'eau) : trois écritures suffisent par spectateur. Changer de
+ * scène remplace la piste vidéo, sans rien renégocier (`lib/live-studio.ts`).
  *
  * Limite assumée : la connexion montante de l'hôte porte tous les
  * spectateurs. Au-delà de `MAX_VIEWERS`, on suit le salon par son chat.
  */
 import { api } from "@/lib/api/client";
-import { capSenders, iceServers, iceTransportPolicy, loadTurnServers } from "@/lib/calls/media";
-import type { LiveSignal, LiveStage } from "@/lib/types";
+import { isDemoMode } from "@/lib/backend";
+import { iceServers, iceTransportPolicy, loadTurnServers } from "@/lib/calls/media";
+import { setCeilings, tuned } from "@/lib/media-kit/quality";
+import type { LiveSignal } from "@/lib/types";
 
 export const MAX_VIEWERS = 12;
-const HOST_POLL_MS = 1800;
-const VIEWER_POLL_MS = 1200;
+const HOST_POLL_MS = 1200;
+const VIEWER_POLL_MS = 700;
+/** L'hôte ne diffuse pas encore : la demande l'attend, on repasse voir. */
+const VIEWER_WAIT_MS = 3000;
 /** Une fois connecté, le spectateur n'attend plus qu'un éventuel « fin ». */
 const VIEWER_IDLE_MS = 12_000;
 const GATHER_MS = 2500;
+/** Plus rien de neuf depuis ce délai : la liste des chemins est bonne. */
+const GATHER_QUIET_MS = 450;
 /** Sans offre dans ce délai, l'hôte ne diffuse pas (encore). */
-const OFFER_WAIT_MS = 14_000;
+const OFFER_WAIT_MS = isDemoMode() ? 2_500 : 6_000;
+/** Une offre reçue qui n'aboutit pas dans ce délai se redemande. */
+const CONNECT_WAIT_MS = 15_000;
+/** Salle pleine ou réseaux fermés : on retente en silence. */
+const QUIET_RETRY_MS = 20_000;
+/** Une coupure plus longue que ce délai se répare en redemandant le flux. */
+const LOST_MS = 4_000;
 const RETRIES = 3;
 
 async function send(
@@ -55,15 +66,25 @@ async function gathered(pc: RTCPeerConnection): Promise<string> {
   if (pc.iceGatheringState !== "complete") {
     await new Promise<void>((resolve) => {
       const timer = setTimeout(done, GATHER_MS);
+      let quiet: ReturnType<typeof setTimeout> | undefined;
       function done() {
         clearTimeout(timer);
+        clearTimeout(quiet);
         pc.removeEventListener("icegatheringstatechange", check);
+        pc.removeEventListener("icecandidate", found);
         resolve();
+      }
+      // Un chemin public suffit à se joindre : inutile d'attendre les serveurs muets.
+      function found({ candidate }: RTCPeerConnectionIceEvent) {
+        if (!candidate || candidate.type === "host") return;
+        clearTimeout(quiet);
+        quiet = setTimeout(done, GATHER_QUIET_MS);
       }
       function check() {
         if (pc.iceGatheringState === "complete") done();
       }
       pc.addEventListener("icegatheringstatechange", check);
+      pc.addEventListener("icecandidate", found);
     });
   }
   return JSON.stringify(pc.localDescription);
@@ -125,9 +146,14 @@ export class LiveBroadcast {
       [...this.peers.values()].map(async (peer) => {
         await peer.audio.replaceTrack(audio).catch(() => undefined);
         await peer.video.replaceTrack(video).catch(() => undefined);
-        await capSenders(peer.pc);
       }),
     );
+    this.share();
+  }
+
+  /** La liaison montante se partage entre ceux qui regardent vraiment. */
+  private share(): void {
+    for (const { pc } of this.peers.values()) void setCeilings(pc, { peers: this.peers.size, wide: true });
   }
 
   private async offer(signal: LiveSignal): Promise<void> {
@@ -145,6 +171,10 @@ export class LiveBroadcast {
     pc.addEventListener("connectionstatechange", () => {
       if (pc.connectionState === "failed" || pc.connectionState === "closed") this.drop(viewer, signal.session);
     });
+    // Une personne partie avant de répondre ne garde pas sa place.
+    setTimeout(() => {
+      if (pc.connectionState !== "connected") this.drop(viewer, signal.session);
+    }, CONNECT_WAIT_MS + 5_000);
     await audio.replaceTrack(this.audio);
     await video.replaceTrack(this.video);
     await pc.setLocalDescription(await pc.createOffer());
@@ -154,8 +184,8 @@ export class LiveBroadcast {
   private async accept(signal: LiveSignal): Promise<void> {
     const peer = this.peers.get(signal.from_id);
     if (!peer || peer.session !== signal.session || peer.pc.signalingState !== "have-local-offer") return;
-    await peer.pc.setRemoteDescription(JSON.parse(signal.payload) as RTCSessionDescriptionInit);
-    await capSenders(peer.pc);
+    await peer.pc.setRemoteDescription(tuned(JSON.parse(signal.payload) as RTCSessionDescriptionInit, true));
+    this.share();
   }
 
   private drop(viewer: string, session?: string): void {
@@ -163,6 +193,7 @@ export class LiveBroadcast {
     if (!peer || (session && peer.session !== session)) return;
     this.peers.delete(viewer);
     peer.pc.close();
+    this.share();
   }
 
   close(): void {
@@ -187,6 +218,7 @@ export class LiveReceiver {
   private session = "";
   private askedAt = 0;
   private tries = 0;
+  private lost: ReturnType<typeof setTimeout> | null = null;
   private state: ReceiverState = "attente";
   private stop: () => void;
 
@@ -208,12 +240,13 @@ export class LiveReceiver {
   }
 
   /** Demande le flux, ou le redemande. */
-  async ask(): Promise<void> {
+  async ask(quietly = false): Promise<void> {
+    if (this.lost) clearTimeout(this.lost);
     this.pc?.close();
     this.pc = null;
     this.session = crypto.randomUUID();
     this.askedAt = Date.now();
-    this.set("attente");
+    if (!quietly) this.set("attente");
     await send({ live_id: this.liveId, from_id: this.me, to_id: this.hostId, session: this.session, kind: "demande" });
   }
 
@@ -232,15 +265,22 @@ export class LiveReceiver {
         if (signal.kind === "offre") await this.answer(signal).catch(() => this.retry());
         if (signal.kind === "fin") this.set("complet");
       }
-      if (this.state === "attente" && Date.now() - this.askedAt > OFFER_WAIT_MS) this.retry("muet");
-      return this.state === "attente" ? VIEWER_POLL_MS : VIEWER_IDLE_MS;
+      const waited = Date.now() - this.askedAt;
+      // La demande reste dans la boîte de l'hôte : il y répondra en ouvrant
+      // son micro, sans que personne n'ait à réessayer.
+      if (this.state === "attente" && !this.pc && waited > OFFER_WAIT_MS) this.set("muet");
+      if (this.state === "attente" && this.pc && waited > CONNECT_WAIT_MS) this.retry();
+      if ((this.state === "complet" || this.state === "perdu") && waited > QUIET_RETRY_MS) void this.ask(true);
+      if (this.state === "attente") return VIEWER_POLL_MS;
+      return this.state === "direct" ? VIEWER_IDLE_MS : VIEWER_WAIT_MS;
     });
   }
 
-  private retry(outcome: ReceiverState = "perdu"): void {
+  private retry(): void {
     this.tries += 1;
     if (this.tries >= RETRIES) {
-      this.set(outcome);
+      this.askedAt = Date.now();
+      this.set("perdu");
       return;
     }
     void this.ask();
@@ -259,10 +299,18 @@ export class LiveReceiver {
         this.tries = 0;
         this.set("direct");
       }
+      if (this.lost) clearTimeout(this.lost);
       if (pc.connectionState === "failed") this.retry();
+      if (pc.connectionState === "disconnected") {
+        this.lost = setTimeout(() => {
+          if (this.pc === pc && pc.connectionState !== "connected") void this.ask();
+        }, LOST_MS);
+      }
     });
     await pc.setRemoteDescription(JSON.parse(signal.payload) as RTCSessionDescriptionInit);
-    await pc.setLocalDescription(await pc.createAnswer());
+    // La réponse annonce la stéréo : sans elle, une musique arrive en mono.
+    const reply = await pc.createAnswer();
+    await pc.setLocalDescription(tuned(reply, true)).catch(() => pc.setLocalDescription(reply));
     await send({
       live_id: this.liveId,
       from_id: this.me,
@@ -275,32 +323,21 @@ export class LiveReceiver {
 
   close(notify = true): void {
     this.stop();
+    if (this.lost) clearTimeout(this.lost);
     this.pc?.close();
     this.pc = null;
-    if (notify && this.state === "direct") {
+    if (!notify) return;
+    if (this.state === "direct") {
       void send({ live_id: this.liveId, from_id: this.me, to_id: this.hostId, session: this.session, kind: "fin" });
+      return;
     }
+    // La demande restée sans réponse prendrait une place pour personne.
+    void api
+      .from("live_signals")
+      .delete()
+      .eq("live_id", this.liveId)
+      .eq("from_id", this.me)
+      .eq("session", this.session)
+      .then(() => undefined);
   }
-}
-
-/** Ouvre la source vidéo d'une scène ; `null` pour la voix seule. */
-export async function openStage(stage: LiveStage): Promise<MediaStreamTrack | null> {
-  if (stage === "voix") return null;
-  const stream =
-    stage === "camera"
-      ? await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 }, facingMode: "user" },
-        })
-      : await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 30 } }, audio: false });
-  const track = stream.getVideoTracks()[0] ?? null;
-  // Un écran montre du texte : la netteté passe avant la fluidité.
-  if (track) track.contentHint = stage === "ecran" ? "detail" : "motion";
-  return track;
-}
-
-export async function openMic(): Promise<MediaStreamTrack | null> {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-  });
-  return stream.getAudioTracks()[0] ?? null;
 }

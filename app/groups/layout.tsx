@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Groupes — DevNet",
-  description: "Tes groupes de travail et leurs canaux de discussion.",
+  description: "Tes salons de discussion.",
 };
 
 export default function GroupsLayout({

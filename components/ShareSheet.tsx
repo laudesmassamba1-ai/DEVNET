@@ -102,7 +102,7 @@ export function ShareSheet({ open, onClose, url, title, text }: ShareSheetProps)
 
   async function copy(value: string, message: string) {
     const copied = await copyValue(value);
-    toast(copied ? message : "Copie impossible — sélectionne le lien à la main", copied ? "ok" : "err");
+    toast(copied ? message : "Copie impossible. Sélectionne le lien, puis copie-le.", copied ? "ok" : "err");
     if (copied) onClose();
   }
 

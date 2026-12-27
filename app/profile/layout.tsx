@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Profil — DevNet",
   description:
-    "Ton profil, ta progression, tes dépôts et tes preuves sur DevNet.",
+    "Ton profil DevNet.",
 };
 
 export default function ProfileLayout({

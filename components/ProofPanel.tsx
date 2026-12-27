@@ -62,8 +62,7 @@ export function ProofPanel({
     return (
       <div className="rounded-(--radius-card) border border-line-3 bg-surface-2 p-4">
         <p className="text-sm leading-snug text-chalk-2 outline">
-          Aucune preuve pour l&apos;instant. Une preuve n&apos;est pas une
-          déclaration : elle apparaît quand un commit est écrit, un snippet
+          Aucune preuve pour l&apos;instant. Une preuve apparaît quand un commit est écrit, un snippet
           exécuté et publié, une correction acceptée, une tâche terminée, ou
           une candidature acceptée.
         </p>

@@ -111,8 +111,9 @@ export class PostgresStickersRepository implements StickersRepository {
             from public.stickers s
             left join public.sticker_collections c
               on c.sticker_id = s.id and c.owner_id = $1
-            order by (s.owner_id = $1) desc, s.created_at desc
-            limit 400`,
+            where s.status = 'actif' or s.owner_id = $1
+            order by (s.owner_id = $1) desc, (s.owner_id is null) desc, s.created_at desc
+            limit 600`,
           [readerId],
         ),
       );

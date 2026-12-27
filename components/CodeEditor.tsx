@@ -473,7 +473,7 @@ export function CodeEditor({
               // Permettre le dépôt de texte brut depuis ailleurs.
               setSuggest(null);
             }}
-            className={`${LAYER} [grid-area:1/1] block w-full resize-none overflow-hidden
+            className={`code-field ${LAYER} [grid-area:1/1] block w-full resize-none overflow-hidden
               border-0 bg-transparent text-transparent caret-signal outline
               placeholder:text-(--color-code-comment)`}
           />

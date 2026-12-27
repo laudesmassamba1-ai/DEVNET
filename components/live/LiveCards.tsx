@@ -28,20 +28,27 @@ export function useLives(): LiveWithHost[] | null {
   return lives;
 }
 
+const STAGE = { voix: ["mic", "Voix"], camera: ["video", "Caméra"], ecran: ["screen", "Écran"] } as const;
+
 export function LiveCard({ live }: { live: LiveWithHost }) {
+  const [icon, stage] = STAGE[live.stage ?? "voix"];
   const tone = toneFor(live.host?.pseudo ?? live.id, live.host?.avatar_color);
   return (
     <Link href={`/live/${live.id}`} className="lvc" style={{ "--bgc": tone.bg, "--fgc": tone.fg } as React.CSSProperties}>
       <span>
         <span className="lvc-top">
           <span className="lv-on">Direct</span>
-          <FxIcon name={live.stage === "ecran" ? "screen" : live.stage === "camera" ? "video" : "mic"} size={22} />
+          <span className="lvc-stage"><FxIcon name={icon} size={18} /> {stage}</span>
         </span>
         <b>{live.title}</b>
       </span>
       <span className="lvc-host">
-        <Avatar name={live.host?.prenom} handle={live.host?.pseudo} color={live.host?.avatar_color} src={live.host?.avatar_url} px={32} />
-        {live.host?.prenom ?? "Compte supprimé"}
+        <Avatar name={live.host?.prenom} handle={live.host?.pseudo} color={live.host?.avatar_color} src={live.host?.avatar_url} px={40} />
+        <span>
+          {live.host?.prenom ?? "Compte supprimé"}
+          {live.listeners ? <small>{live.listeners} à l&apos;écoute</small> : null}
+        </span>
+        <span className="lvc-go"><FxIcon name="head" size={18} /> Écouter</span>
       </span>
     </Link>
   );
@@ -65,7 +72,9 @@ export function LiveSection({ me }: { me: string | null }) {
           {lives.map((live) => <LiveCard key={live.id} live={live} />)}
         </div>
       ) : (
-        <p className="meta" style={{ padding: "0 16px 14px" }}>Personne n&apos;est en direct pour le moment.</p>
+        <p className="lvc-none">
+          {me ? "Personne n'est en direct. Ouvre un salon, parle de ce que tu construis." : "Personne n'est en direct pour le moment."}
+        </p>
       )}
       {launching && me ? (
         <LiveSheet me={me} onClose={() => setLaunching(false)} onSchedule={() => router.push("/agenda?nouveau=direct")} />

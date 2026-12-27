@@ -469,8 +469,7 @@ export function MediaCropper({
               />
             </div>
             <p className="text-12 text-chalk-4">
-              Le début et la fin se règlent sur la piste. Le son se coupe d&apos;un
-              bouton.
+              Fais glisser les deux bords pour choisir le début et la fin.
             </p>
           </div>
         ) : null}

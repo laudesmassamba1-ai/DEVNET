@@ -362,7 +362,7 @@ export default function GithubRepoPage() {
                   </div>
                   {file.truncated ? (
                     <p className="px-4 py-8 text-center text-12 text-warn">
-                      Fichier binaire ou trop volumineux — contenu non affiché.
+                      Ce fichier ne peut pas être affiché ici.
                     </p>
                   ) : (
                     <pre className="max-h-[60vh] overflow-auto px-4 py-3 font-mono text-12

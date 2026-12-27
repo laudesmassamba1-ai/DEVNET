@@ -22,7 +22,6 @@ export interface TourSlide {
   eyebrow: string;
   title: string;
   body: string;
-  points?: string[];
 }
 
 export interface TourStop {
@@ -38,40 +37,19 @@ export interface TourStop {
   body: string;
 }
 
-/** L'intro illustrée — trois écrans avant la visite des vraies pages. */
+/** L'intro illustrée — deux écrans avant la visite des vraies pages. */
 export const INTRO_SLIDES: TourSlide[] = [
   {
     icon: "compass",
     eyebrow: "Bienvenue",
-    title: "DevNet, le réseau des développeurs africains",
-    body: "Ici, on ne partage pas seulement des publications : on montre son travail, on lit du code, et on progresse ensemble.",
-    points: [
-      "Étudiants et professionnels, un même fil",
-      "Du post au dépôt, puis à l'IDE",
-      "Une progression mesurée, jamais déclarée",
-    ],
-  },
-  {
-    icon: "terminal",
-    eyebrow: "La logique",
-    title: "Un espace de travail, pas un fil de plus",
-    body: "Chaque écran répond à une question précise : quoi lire, qui suivre, quoi construire, où on en est.",
-    points: [
-      "Le fil, pour lire et publier",
-      "Les groupes pour discuter, les communautés pour publier par thème",
-      "Les projets et l'IDE, pour construire et montrer",
-    ],
+    title: "Bienvenue sur DevNet",
+    body: "Un réseau social pour les développeurs africains. Tu peux publier du texte ou du code, écrire aux autres membres, suivre les cours de Shift180 et travailler sur des projets.",
   },
   {
     icon: "target",
-    eyebrow: "Prise en main",
-    title: "Deux minutes, écran par écran",
-    body: "Nous vous guidons dans chaque section et mettons en évidence l'élément à connaître. Vous pouvez passer à tout moment.",
-    points: [
-      "Suivant et Précédent, à votre rythme",
-      "Échap pour quitter",
-      "Pour la revoir : Profil → Revoir la visite",
-    ],
+    eyebrow: "Visite",
+    title: "On te montre où tout se trouve ?",
+    body: "La visite dure environ deux minutes. Tu peux la quitter quand tu veux et la relancer depuis ton profil.",
   },
 ];
 
@@ -88,8 +66,8 @@ export const TOUR_STOPS: TourStop[] = [
     target: "nav-main",
     placement: "auto",
     icon: "menu",
-    title: "La navigation",
-    body: "Six onglets sur mobile, un explorateur sur grand écran : le fil, la recherche, les messages, les notifications, le profil, les signets.",
+    title: "Le menu",
+    body: "Il est en bas de l'écran sur téléphone, à gauche sur ordinateur.",
   },
   {
     id: "fil",
@@ -97,7 +75,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "feed-scope",
     icon: "feed",
     title: "Le fil",
-    body: "« Tout » lit l'ensemble du réseau, « Abonnements » ne lit que les personnes que vous suivez, « Communautés » ne lit que les fils thématiques.",
+    body: "« Tout » montre les publications de tout le monde. « Abonnements » montre seulement celles des personnes que tu suis.",
   },
   {
     id: "stories",
@@ -105,7 +83,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "feed-stories",
     icon: "bolt",
     title: "Les stories",
-    body: "Des nouvelles brèves, disparues au bout de 24 h. Le rail montre qui a quelque chose à dire maintenant.",
+    body: "Elles disparaissent au bout de 24 heures. Touche une photo de profil pour la regarder.",
   },
   {
     id: "composer",
@@ -113,7 +91,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "composer",
     icon: "edit",
     title: "Publier",
-    body: "La bulle de rédaction ouvre le composeur : du texte, un extrait de code coloré, et le rattachement — facultatif — à l'un de vos projets.",
+    body: "Touche ici pour écrire. Tu peux joindre une photo, une vidéo ou du code.",
   },
   {
     id: "search",
@@ -121,7 +99,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "search-input",
     icon: "search",
     title: "La recherche",
-    body: "Un seul champ pour tout : un pseudo, une idée, ou un #hashtag. Les résultats portent sur les personnes, les publications et les étiquettes.",
+    body: "Cherche un membre, une publication ou un #hashtag.",
   },
   {
     id: "search-tabs",
@@ -129,8 +107,8 @@ export const TOUR_STOPS: TourStop[] = [
     target: "search-tabs",
     placement: "bottom",
     icon: "hash",
-    title: "Filtrer",
-    body: "Trois onglets pour la même recherche : Gens, Publications, Tags. On change de vue sans retaper la requête.",
+    title: "Les onglets",
+    body: "Choisis ce que tu cherches : des personnes, des publications ou des tags.",
   },
   {
     id: "groups",
@@ -138,7 +116,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "groups-list",
     icon: "groups",
     title: "Les groupes",
-    body: "Des espaces de discussion par promo, filière ou club. On rejoint un groupe parce qu'on le veut — personne n'y est inscrit d'office.",
+    body: "Des salons pour discuter à plusieurs, par exemple avec ta promo. Tu choisis ceux que tu rejoins.",
   },
   {
     id: "group-new",
@@ -147,7 +125,7 @@ export const TOUR_STOPS: TourStop[] = [
     placement: "auto",
     icon: "plus",
     title: "Créer un groupe",
-    body: "Un nom, une description, une catégorie et une icône : de quoi ouvrir un espace à votre promotion ou à votre club en deux minutes.",
+    body: "Donne-lui un nom, puis invite des membres.",
   },
   {
     id: "messages",
@@ -155,7 +133,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "messages-list",
     icon: "messages",
     title: "Les messages",
-    body: "Vos conversations privées. Sur grand écran, la liste et le fil cohabitent ; sur mobile, on entre dans la conversation, puis on revient.",
+    body: "Tes conversations privées. Tu peux envoyer du texte, des photos, des notes vocales et des stickers.",
   },
   {
     id: "signets",
@@ -163,23 +141,23 @@ export const TOUR_STOPS: TourStop[] = [
     target: "signets-list",
     icon: "bookmark",
     title: "Les signets",
-    body: "Ce que vous gardez pour plus tard. Un signet est privé : personne ne voit ce que vous enregistrez.",
+    body: "Les publications que tu as enregistrées. Personne d'autre ne les voit.",
   },
   {
     id: "profil",
     route: "/profile",
     target: "profile-header",
     icon: "profile",
-    title: "Votre profil",
-    body: "Votre identité et votre parcours, réunis. C'est aussi ce que voient les autres.",
+    title: "Ton profil",
+    body: "C'est la page que les autres membres voient.",
   },
   {
     id: "profil-tabs",
     route: "/profile",
     target: "profile-tabs",
     icon: "layers",
-    title: "Vos espaces",
-    body: "Publications, Projets, Progrès : ce que vous publiez, ce que vous construisez, et le chemin parcouru. La roue, en haut, ouvre votre compte.",
+    title: "Les onglets du profil",
+    body: "Tes publications, tes projets et ta progression. Les réglages sont dans la roue, en haut.",
   },
   {
     id: "projets",
@@ -187,7 +165,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "projects-list",
     icon: "package",
     title: "Les projets",
-    body: "Chaque projet est un dépôt : ses fichiers, son historique, ses forks. Ceux qui recrutent y lisent votre compatibilité et votre régularité.",
+    body: "Chaque projet contient des fichiers de code et leur historique. Tu peux y inviter d'autres membres.",
   },
   {
     id: "ide",
@@ -195,8 +173,8 @@ export const TOUR_STOPS: TourStop[] = [
     target: "projects-new",
     placement: "bottom",
     icon: "code",
-    title: "L'IDE intégré",
-    body: "Ouvrir un projet mène à l'IDE dans le navigateur : éditeur, exécution, branches et arbre de forks — sans rien installer.",
+    title: "L'éditeur de code",
+    body: "Ouvre un projet pour modifier son code et le lancer. Tu n'as rien à installer.",
   },
   {
     id: "communautes",
@@ -204,7 +182,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "communities-list",
     icon: "globe",
     title: "Les communautés",
-    body: "Des fils publics par thème : on y publie des posts et on s'y abonne par sujet. Pour discuter en direct, préférez un groupe.",
+    body: "Des espaces publics par thème, comme Python ou le web. Rejoins-en une pour voir ses publications.",
   },
   {
     id: "notifications",
@@ -212,7 +190,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "notifications-list",
     icon: "notifications",
     title: "Les notifications",
-    body: "Tout ce qui vous concerne, groupé par type : mentions, abonnements, réponses — et les défis du jour.",
+    body: "Les réponses, les mentions, les nouveaux abonnés et les défis du jour.",
   },
   {
     id: "bell",
@@ -221,13 +199,13 @@ export const TOUR_STOPS: TourStop[] = [
     placement: "bottom",
     icon: "notifications",
     title: "La cloche",
-    body: "Elle vit dans la barre de titre, sur tous les écrans. Son compteur est un plancher : il ne promet jamais plus que ce que la liste montre.",
+    body: "Le chiffre indique tes notifications non lues.",
   },
   {
     id: "fin",
     route: "/feed",
     icon: "check-double",
-    title: "Vous êtes prêt",
-    body: "La progression se gagne en publiant, en aidant et en construisant. Bonne route — et pour revoir cette visite : Profil → Revoir la visite.",
+    title: "C'est tout",
+    body: "Tu peux revoir cette visite depuis ton profil, avec « Revoir la visite ».",
   },
 ];

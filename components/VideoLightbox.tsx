@@ -132,13 +132,13 @@ export function VideoLightboxHost() {
     >
       <div
         ref={panelRef}
-        className="mx-auto flex h-full w-full max-w-[1180px] flex-col px-3 pb-3 pt-2 sm:px-6 sm:pb-6"
+        className="mx-auto flex h-full w-full max-w-[1180px] flex-col px-3 pb-[calc(0.75rem+var(--sa-b))] pt-[calc(0.5rem+var(--sa-t))] sm:px-6"
       >
         <header className="flex shrink-0 items-center gap-2 py-2">
           <div className="min-w-0 flex-1">
             <p className="truncate text-13 font-semibold text-chalk">{label}</p>
             <p className="mt-0.5 text-11 text-chalk-4">
-              Échap pour fermer · la vidéo reste dans l’app
+              Échap pour fermer
             </p>
           </div>
           {/* La source, elle, est une sortie assumée : ce lien est le seul

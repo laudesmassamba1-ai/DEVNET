@@ -8,6 +8,8 @@
  * plateformes.
  */
 
+import { native } from "@/lib/native";
+
 type DesktopGlobals = {
   platform: string;
   version: string;
@@ -60,6 +62,11 @@ export async function desktopInfo(): Promise<DesktopInfo | null> {
 
 /** Ouvre une adresse dans le navigateur du système. */
 export async function openExternal(url: string): Promise<boolean> {
+  const app = native();
+  if (app) {
+    app.ouvrir(url);
+    return true;
+  }
   const result = await invoke<null>("open_external", { url });
   return result.ok;
 }
@@ -97,6 +104,14 @@ export async function focusWindow(): Promise<void> {
 export async function setWindowFullscreen(fullscreen: boolean): Promise<boolean> {
   const result = await invoke<null>("set_window_fullscreen", { fullscreen });
   return result.ok;
+}
+
+/**
+ * Le moteur web de Linux ne sait pas encore passer d'appels (pas de
+ * `RTCPeerConnection`). L'appel ou le direct s'ouvre alors dans le navigateur.
+ */
+export function callsWork(): boolean {
+  return typeof RTCPeerConnection !== "undefined";
 }
 
 /** Badge de la barre des tâches (Windows) ou du dock (Linux). */

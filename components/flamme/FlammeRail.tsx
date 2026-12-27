@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
 import { FxFollow } from "@/components/flamme/FxFollow";
 import { FxIcon } from "@/components/flamme/FxIcon";
+import { LiveCard } from "@/components/live/LiveCards";
+import { Shift180Card } from "@/components/shift180/Shift180Card";
 import { fetchLives } from "@/lib/lives";
 import { fetchFollowSuggestions } from "@/lib/social";
 import { cachedQuery } from "@/lib/queryCache";
@@ -43,6 +45,7 @@ export function FlammeRail({
   lives?: LiveWithHost[];
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const act = useChallengeAction();
   const [ownLives, setOwnLives] = useState<LiveWithHost[] | null>(null);
   const [ownTags, setOwnTags] = useState<{ tag: string; count: number }[] | null>(null);
@@ -103,37 +106,10 @@ export function FlammeRail({
       </form>
 
       {lives.length > 0 ? (
-        <div className="live" style={{ width: "auto" }}>
-          <span className="lt">
-            <i aria-hidden="true" />
-            En direct
-          </span>
-          <h4>{lives[0].title}</h4>
-          {lives[0].community?.name ? (
-            <span className="where">
-              <i aria-hidden="true" style={{ "--bgc": "var(--p)" } as React.CSSProperties} />
-              {lives[0].community.name}
-            </span>
-          ) : null}
-          <div className="lf">
-            <span className="stack">
-              {lives[0].host ? (
-                <Avatar
-                  handle={lives[0].host.pseudo}
-                  name={lives[0].host.prenom}
-                  src={lives[0].host.avatar_url}
-                  color={lives[0].host.avatar_color}
-                  px={28}
-                />
-              ) : null}
-            </span>
-            <button type="button" className="btn pri" onClick={() => router.push(`/live/${lives[0].id}`)}>
-              <FxIcon name="head" size={16} />
-              Rejoindre
-            </button>
-          </div>
-        </div>
+        <LiveCard live={lives[0]} />
       ) : null}
+
+      {pathname === "/shift180" ? null : <Shift180Card me={me} />}
 
       {level && (
         <div className="rcard">

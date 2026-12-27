@@ -1,28 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FxIcon } from "@/components/flamme/FxIcon";
-import { StickerFace } from "@/components/StickerFace";
+import { SlideMark } from "@/components/flamme/SlideMark";
+import { frugal, StickerFace } from "@/components/StickerFace";
 import { useToast } from "@/components/Toast";
 import { haptic } from "@/lib/haptics";
-import { houseStickerUrl, STICKER_PACKS } from "@/lib/sticker-catalog";
+import { houseStickerUrl, matchesSticker, STICKER_PACKS } from "@/lib/sticker-catalog";
 import { fetchStickers, saveSticker, type StickerRowView } from "@/lib/stickers";
-import { SlideMark } from "@/components/flamme/SlideMark";
 
 /**
- * La planche de stickers.
+ * Les planches de stickers, sur le modèle d'une messagerie.
  *
- * Toucher un sticker l'envoie, tout de suite : c'est un geste, pas un
- * formulaire. Le garder est l'autre geste, plus rare — un appui long, un
- * clic droit, ou l'étoile de la vignette au survol et au clavier.
- *
- * Les planches vont des plus proches aux plus générales : les récents, les
- * gardés, les siens, puis la maison.
+ * Tout est dans une seule liste qui défile : récents, favoris, créés, puis les
+ * planches de DevNet. La rangée d'icônes suit le défilement et y saute.
+ * Toucher un sticker l'envoie ; un appui long, ou l'étoile au survol et au
+ * clavier, le met en favori.
  */
 const RECENT_KEY = "devnet:stickers:recents:v1";
 const LONG_PRESS_MS = 420;
 
-type Tab = "recents" | "gardes" | "miens" | (typeof STICKER_PACKS)[number]["id"];
+type Section = { id: string; label: string; icon?: "timer" | "star" | "edit"; cover?: string; list: StickerRowView[] };
 
 function readRecents(): string[] {
   try {
@@ -35,65 +33,93 @@ function readRecents(): string[] {
 
 export function StickerGrid({
   onPick,
-  onSavedChange,
   onCreate,
   reloadKey = 0,
-  kinds,
 }: {
   onPick: (sticker: StickerRowView) => void;
-  /** Le parent veut savoir ce qui a changé, pour rafraîchir sa propre liste. */
-  onSavedChange?: (sticker: StickerRowView, saved: boolean) => void;
-  /** Ouvre le créateur, depuis la planche « Les miens ». */
+  /** Ouvre le créateur, depuis la première case. */
   onCreate?: () => void;
-  /** Changer cette valeur recharge la planche — après une création. */
+  /** Changer cette valeur recharge la planche, après une création. */
   reloadKey?: number;
-  /** Types proposés. Par défaut : tous. */
-  kinds?: StickerRowView["kind"][];
 }) {
   const toast = useToast();
   const [rows, setRows] = useState<StickerRowView[] | null>(null);
+  /* Lus à l'ouverture : un envoi ne déplace pas les cases sous le doigt. */
   const [recents, setRecents] = useState<string[]>([]);
-  const [tab, setTab] = useState<Tab>("okapi");
+  const [query, setQuery] = useState("");
+  const [current, setCurrent] = useState("");
+  const scroller = useRef<HTMLDivElement>(null);
+  /** Un saut est en cours : la rangée reste sur la planche demandée. */
+  const jump = useRef(0);
   const press = useRef<{ timer: number; long: boolean } | null>(null);
 
   useEffect(() => {
     let alive = true;
     void fetchStickers().then((next) => {
       if (!alive) return;
-      const usable = next.filter((row) => row.status === "actif" && (!kinds || kinds.includes(row.kind)));
-      const last = readRecents().filter((id) => usable.some((row) => row.id === id));
-      setRows(usable);
-      setRecents(last);
-      if (reloadKey > 0) setTab("miens");
-      else if (last.length >= 4) setTab("recents");
+      setRows(next.filter((row) => row.status === "actif"));
+      setRecents(readRecents());
     });
     return () => {
       alive = false;
     };
-    // `kinds` est une liste littérale chez l'appelant : elle ne change pas.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reloadKey]);
 
-  const all = rows ?? [];
-  const shown =
-    tab === "recents"
-      ? recents.flatMap((id) => all.find((row) => row.id === id) ?? [])
-      : tab === "gardes"
-        ? all.filter((row) => row.saved)
-        : tab === "miens"
-          ? all.filter((row) => row.mine || (!row.builtin && row.visibility === "public"))
-          : all.filter((row) => row.builtin && row.pack === tab);
+  /* Les images fixes sont légères (660 Ko en tout) : on les charge d'avance,
+     pour qu'un saut de planche ne tombe pas sur des cases vides. */
+  useEffect(() => {
+    if (!rows || frugal()) return;
+    const files = rows.flatMap((row) => row.builtin ?? []);
+    const timer = window.setInterval(() => {
+      for (const file of files.splice(0, 12)) new Image().src = houseStickerUrl(file);
+      if (files.length === 0) window.clearInterval(timer);
+    }, 80);
+    return () => window.clearInterval(timer);
+  }, [rows]);
 
-  const tabs: { id: Tab; label: string; icon?: "timer" | "star" | "edit"; cover?: string }[] = [
-    ...(recents.length > 0 ? [{ id: "recents" as const, label: "Récents", icon: "timer" as const }] : []),
-    { id: "gardes", label: "Gardés", icon: "star" },
-    { id: "miens", label: "Créés", icon: "edit" },
-    ...STICKER_PACKS.map((pack) => ({ id: pack.id, label: pack.label, cover: pack.cover })),
-  ];
+  const sections = useMemo<Section[]>(() => {
+    const all = rows ?? [];
+    const byId = new Map(all.map((row) => [row.id, row]));
+    return [
+      { id: "recents", label: "Récents", icon: "timer" as const, list: recents.flatMap((id) => byId.get(id) ?? []).slice(0, 16) },
+      { id: "favoris", label: "Favoris", icon: "star" as const, list: all.filter((row) => row.saved) },
+      { id: "crees", label: "Créés", icon: "edit" as const, list: all.filter((row) => row.mine || (!row.builtin && row.visibility === "public")) },
+      ...STICKER_PACKS.map((pack) => ({ ...pack, list: all.filter((row) => row.builtin && row.pack === pack.id) })),
+    ].filter((section) => section.list.length > 0);
+  }, [rows, recents]);
+
+  const asked = query.trim();
+  const found = asked ? (rows ?? []).filter((row) => matchesSticker(row, asked)) : null;
+  const open = sections.some((section) => section.id === current) ? current : (sections[0]?.id ?? "");
+
+  function follow() {
+    const box = scroller.current;
+    if (!box || jump.current) return;
+    let at = "";
+    for (const node of box.querySelectorAll<HTMLElement>("[data-pack]")) {
+      if (node.offsetTop - box.scrollTop <= 24) at = node.dataset.pack ?? "";
+    }
+    // Tout en bas, la dernière planche peut être trop courte pour monter.
+    if (box.scrollTop + box.clientHeight >= box.scrollHeight - 4) at = sections.at(-1)?.id ?? at;
+    if (at) setCurrent(at);
+  }
+
+  function goTo(id: string) {
+    const box = scroller.current;
+    const node = box?.querySelector<HTMLElement>(`[data-pack="${id}"]`);
+    if (!box || !node) return;
+    setCurrent(id);
+    window.clearTimeout(jump.current);
+    jump.current = window.setTimeout(() => {
+      jump.current = 0;
+    }, 150);
+    // Sans défilement : traverser mille stickers pour en voir douze serait long.
+    box.scrollTop = node.offsetTop;
+  }
 
   function pick(sticker: StickerRowView) {
     haptic("medium");
-    const next = [sticker.id, ...recents.filter((id) => id !== sticker.id)].slice(0, 20);
+    const next = [sticker.id, ...readRecents().filter((id) => id !== sticker.id)].slice(0, 24);
     try {
       localStorage.setItem(RECENT_KEY, JSON.stringify(next));
     } catch {
@@ -114,114 +140,140 @@ export function StickerGrid({
       toast(result.error, "err");
       return;
     }
-    toast(next ? "Gardé dans tes stickers" : "Retiré de tes stickers gardés");
-    onSavedChange?.(sticker, result.value.saved);
+    toast(next ? "Ajouté aux favoris" : "Retiré des favoris");
   }
 
   const endPress = () => {
     if (press.current) window.clearTimeout(press.current.timer);
   };
 
+  const cell = (sticker: StickerRowView) => (
+    <li key={sticker.id}>
+      <button
+        type="button"
+        className="stkp-one"
+        aria-label={sticker.name}
+        title={sticker.name}
+        onPointerDown={() => {
+          endPress();
+          const state = { long: false, timer: 0 };
+          state.timer = window.setTimeout(() => {
+            state.long = true;
+            void keep(sticker);
+          }, LONG_PRESS_MS);
+          press.current = state;
+        }}
+        onPointerUp={endPress}
+        onPointerLeave={endPress}
+        onPointerCancel={endPress}
+        onContextMenu={(event) => event.preventDefault()}
+        onClick={() => {
+          if (press.current?.long) {
+            press.current = null;
+            return;
+          }
+          pick(sticker);
+        }}
+      >
+        <StickerFace
+          kind={sticker.kind}
+          glyph={sticker.glyph}
+          fg={sticker.fg}
+          bg={sticker.bg}
+          assetId={sticker.id}
+          builtin={sticker.builtin}
+          dataUrl={sticker.dataUrl}
+          size={72}
+          motion="play"
+        />
+      </button>
+      <button
+        type="button"
+        className="stkp-keep"
+        aria-pressed={sticker.saved}
+        aria-label={sticker.saved ? `Retirer ${sticker.name} des favoris` : `Mettre ${sticker.name} en favori`}
+        onClick={() => void keep(sticker)}
+      >
+        <FxIcon name="star" size={15} />
+      </button>
+    </li>
+  );
+
   return (
     <div className="stkp">
-      <div className="stkp-tabs" role="tablist" aria-label="Planches de stickers" data-overflow-ok>
-          <SlideMark on={tab} tone="var(--s2)" />
-        {tabs.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            aria-label={item.label}
-            title={item.label}
-            onClick={() => setTab(item.id)}
-          >
-            {item.cover ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={houseStickerUrl(item.cover)} alt="" width={30} height={30} />
-            ) : (
-              <FxIcon name={item.icon ?? "star"} size={21} />
-            )}
+      <div className="stkp-find">
+        <FxIcon name="search" size={18} />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          aria-label="Chercher un sticker"
+          placeholder="Chercher un sticker"
+          enterKeyHint="search"
+        />
+        {query ? (
+          <button type="button" aria-label="Effacer la recherche" onClick={() => setQuery("")}>
+            <FxIcon name="x" size={16} />
           </button>
-        ))}
+        ) : null}
       </div>
 
-      {rows === null ? (
-        <div className="stkp-grid" aria-hidden="true">
-          {Array.from({ length: 12 }, (_, i) => (
-            <span key={i} className="stkp-wait" />
-          ))}
-        </div>
-      ) : shown.length === 0 ? (
-        <div className="stkp-empty">
-          <p>
-            {tab === "gardes"
-              ? "Appuie longtemps sur un sticker pour le garder ici."
-              : tab === "miens"
-                ? "Tu n'as pas encore créé de sticker."
-                : "Cette planche n'est pas disponible."}
-          </p>
-          {tab === "miens" && onCreate ? (
-            <button type="button" className="btn-flamme" onClick={onCreate}>
-              Créer un sticker
+      {found ? null : (
+        <div className="stkp-tabs" role="group" aria-label="Planches de stickers" data-overflow-ok>
+          <SlideMark on={open} tone="var(--s2)" />
+          {sections.map((section) => (
+            <button
+              key={section.id}
+              type="button"
+              aria-pressed={open === section.id}
+              aria-label={section.label}
+              title={section.label}
+              onClick={() => goTo(section.id)}
+            >
+              {section.cover ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={houseStickerUrl(section.cover)} alt="" width={26} height={26} />
+              ) : (
+                <FxIcon name={section.icon ?? "star"} size={20} />
+              )}
             </button>
-          ) : null}
-        </div>
-      ) : (
-        <ul className="stkp-grid" key={tab}>
-          {shown.map((sticker, i) => (
-            <li key={sticker.id} style={{ "--i": Math.min(i, 15) } as React.CSSProperties}>
-              <button
-                type="button"
-                className="stkp-one"
-                aria-label={sticker.name}
-                title={sticker.name}
-                onPointerDown={() => {
-                  endPress();
-                  const state = { long: false, timer: 0 };
-                  state.timer = window.setTimeout(() => {
-                    state.long = true;
-                    void keep(sticker);
-                  }, LONG_PRESS_MS);
-                  press.current = state;
-                }}
-                onPointerUp={endPress}
-                onPointerLeave={endPress}
-                onPointerCancel={endPress}
-                onContextMenu={(event) => event.preventDefault()}
-                onClick={() => {
-                  if (press.current?.long) {
-                    press.current = null;
-                    return;
-                  }
-                  pick(sticker);
-                }}
-              >
-                <StickerFace
-                  kind={sticker.kind}
-                  glyph={sticker.glyph}
-                  fg={sticker.fg}
-                  bg={sticker.bg}
-                  assetId={sticker.id}
-                  builtin={sticker.builtin}
-                  dataUrl={sticker.dataUrl}
-                  size={84}
-                  motion="hover"
-                />
-              </button>
-              <button
-                type="button"
-                className="stkp-keep"
-                aria-pressed={sticker.saved}
-                aria-label={sticker.saved ? `Ne plus garder ${sticker.name}` : `Garder ${sticker.name}`}
-                onClick={() => void keep(sticker)}
-              >
-                <FxIcon name="star" size={15} />
-              </button>
-            </li>
           ))}
-        </ul>
+        </div>
       )}
+
+      {/* Le geste de fermeture de la feuille ne doit pas prendre le défilement. */}
+      <div className="stkp-scroll" ref={scroller} onScroll={follow} onTouchStart={(event) => event.stopPropagation()}>
+        {rows === null ? (
+          <div className="stkp-grid" aria-hidden="true">
+            {Array.from({ length: 12 }, (_, i) => (
+              <span key={i} className="stkp-wait" />
+            ))}
+          </div>
+        ) : found ? (
+          found.length > 0 ? (
+            <ul className="stkp-grid">{found.map(cell)}</ul>
+          ) : (
+            <p className="stkp-empty" role="status">Aucun sticker pour « {asked} ».</p>
+          )
+        ) : (
+          sections.map((section, index) => (
+            <section key={section.id} data-pack={section.id} aria-label={section.label}>
+              <h3>{section.label}</h3>
+              <ul className="stkp-grid">
+                {index === 0 && onCreate ? (
+                  <li>
+                    <button type="button" className="stkp-one stkp-add" onClick={onCreate}>
+                      <FxIcon name="plus" size={22} />
+                      Créer
+                    </button>
+                  </li>
+                ) : null}
+                {section.list.map(cell)}
+              </ul>
+            </section>
+          ))
+        )}
+      </div>
     </div>
   );
 }

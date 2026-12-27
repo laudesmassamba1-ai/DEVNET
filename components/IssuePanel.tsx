@@ -188,7 +188,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
 
       {issues.length === 0 && (
         <EmptyState
-          title="Aucune issue" art="bug-dodo"
+          title="Aucune issue" art="coche"
           action={
             <button
               type="button"
@@ -411,7 +411,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
           value={body}
           onChange={(e) => setBody(e.target.value)}
           rows={5}
-          placeholder="Comment on l'a vu, ce qu'on attend."
+          placeholder="Décris le problème."
           className="mb-5 w-full resize-y rounded-(--radius-input) border
             border-line-3 bg-surface px-3.5 py-2.5 text-13 leading-relaxed
             shadow-sh-1 transition-[transform,box-shadow]

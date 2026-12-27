@@ -12,6 +12,7 @@ import { AuthMasthead } from "@/components/AuthMasthead";
 import { Logo } from "@/components/Logo";
 import { api } from "@/lib/api/client";
 import { isDesktop } from "@/lib/desktop";
+import { isNativeApp } from "@/lib/native";
 import {
   startDesktopOAuth,
   type DesktopOAuthProvider,
@@ -203,8 +204,8 @@ function LoginForm() {
 
   return (
     <AuthMasthead
-      title={isDemo ? ["Entre,", "regarde autour"] : ["Content de", "te revoir"]}
-      lede={isDemo ? "Choisis un profil pour visiter DevNet." : "Du code, des salons et des gens qui répondent."}
+      title={isDemo ? ["Version de démonstration"] : ["Connexion"]}
+      lede={isDemo ? "Choisis un profil de démonstration." : "Connecte-toi pour retrouver ton fil et tes messages."}
       aside={
         isDemo ? null : (
           <p>
@@ -232,7 +233,8 @@ function LoginForm() {
                       // pose la session dans ce navigateur, et tout est dit.
                       // Dans la coquille de bureau, il faut ouvrir dehors et
                       // attendre le retour — c'est ce que fait ce gestionnaire.
-                      if (!isDesktop()) return;
+                      // Google refuse aussi de s'ouvrir dans une application Android.
+                      if (!isDesktop() && !isNativeApp()) return;
                       event.preventDefault();
                       void signInWithProvider(provider);
                     }}

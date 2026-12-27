@@ -19,6 +19,8 @@ import { badgeFor, xpOf } from "@/lib/verification";
 import { loadAuthorXp } from "@/lib/author-xp";
 import { api } from "@/lib/api/client";
 import { uploadMedia } from "@/lib/media";
+import { haptic } from "@/lib/haptics";
+import { play } from "@/lib/sounds";
 import { useSession } from "@/hooks/useSession";
 import { useTyping } from "@/hooks/useTyping";
 import { listTime } from "@/lib/utils";
@@ -71,7 +73,7 @@ import {
 import { SlideMark } from "@/components/flamme/SlideMark";
 import Link from "next/link";
 import { ConversationSkeleton, InboxEmpty, ThreadSkeleton, WelcomeArt } from "@/components/messages/InboxParts";
-import { HOUSE_STICKERS } from "@/lib/sticker-catalog";
+import { HOUSE_STICKERS, stickerById } from "@/lib/sticker-catalog";
 
 /**
  * Pastille non-lue d'une conversation.
@@ -104,7 +106,7 @@ function UnreadBadge({ count }: { count: number }) {
 }
 
 /** Le sticker maison qui part avec « Dire bonjour ». */
-const HELLO_STICKER = HOUSE_STICKERS.find((sticker) => sticker.builtin === "bug-coucou")?.id ?? HOUSE_STICKERS[0].id;
+const HELLO_STICKER = HOUSE_STICKERS.find((sticker) => sticker.builtin === "coucou")?.id ?? HOUSE_STICKERS[0].id;
 
 /** Deux messages du même auteur, à moins de cinq minutes : une seule suite. */
 function follows(a: MessageRow, b: MessageRow): boolean {
@@ -1251,6 +1253,8 @@ export default function MessagesPage() {
     outgoing.set(message.id, message);
     pendingOutgoingRef.current.set(message.conversation_id, outgoing);
     setMessages((current) => sortMessages([...(current ?? []), message]));
+    play("envoi");
+    haptic("light");
     stopTyping();
     clearDraft();
     setReplyTo(null);
@@ -1569,7 +1573,7 @@ export default function MessagesPage() {
                         message={m}
                         mine={mine}
                         parent={m.reply_to_id ? messages?.find((x) => x.id === m.reply_to_id) ?? null : null}
-                        sticker={m.sticker_id ? stickerCatalog.get(m.sticker_id) ?? null : null}
+                        sticker={stickerById(stickerCatalog, m.sticker_id)}
                         story={m.story_id ? storyCards[m.story_id] ?? null : undefined}
                         receipt={mine ? receiptFor(m.created_at, readMarks, profile?.id ?? "").state : null}
                         latest={i === messages.length - 1}
@@ -1646,8 +1650,7 @@ export default function MessagesPage() {
               <WelcomeArt />
               <h2 className="disp">Choisis une conversation</h2>
               <p className="meta">
-                Tes échanges restent privés. Ouvre un fil à gauche ou commence une nouvelle
-                conversation.
+                Ouvre une conversation à gauche, ou commences-en une nouvelle.
               </p>
               <div className="dn-welcome-cta">
                 <button type="button" className="btn pri" onClick={() => setOpenNew(true)}>

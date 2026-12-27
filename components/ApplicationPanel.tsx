@@ -95,8 +95,8 @@ export function ApplicationPanel({ projectId, meId, canDecide }: Props) {
     if (!mine) {
       return (
         <EmptyState
-          title="Tu n'as pas postulé" art="fusee"
-          hint="Postulez depuis la liste des projets."
+          title="Tu n'as pas postulé" art="paquet"
+          hint="Tu peux postuler depuis la liste des projets."
         />
       );
     }

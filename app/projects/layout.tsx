@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Projets — DevNet",
   description:
-    "Les dépôts de la communauté : découvre, filtre et rejoins un projet selon tes preuves.",
+    "Les projets des membres de DevNet.",
 };
 
 export default function ProjectsLayout({

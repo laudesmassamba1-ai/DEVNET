@@ -137,8 +137,7 @@ export default function GithubPage() {
     >
       <div>
         <p className="meta" style={{ padding: "0 16px 12px", lineHeight: 1.5 }}>
-          Le code, les commits et les branches de tes dépôts GitHub, lisibles ici. Un dépôt se
-          copie vers un projet, historique compris.
+          Consulte tes dépôts GitHub ici. Tu peux en copier un dans un projet DevNet, avec son historique.
         </p>
 
         {repos === null && !error ? (

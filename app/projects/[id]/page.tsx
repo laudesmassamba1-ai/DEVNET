@@ -597,7 +597,7 @@ const [openPulls, setOpenPulls] = useState(0);
     // `<textarea>` afficherait des octets illisibles et inviterait à les
     // sauvegarder, ce qui les corromprait.
     if (looksBinary(path)) {
-      toast("Fichier binaire — pas d'éditeur texte.", "err");
+      toast("Ce fichier ne peut pas être modifié ici.", "err");
       return;
     }
 
@@ -763,7 +763,7 @@ const [openPulls, setOpenPulls] = useState(0);
     // rendez-vous manqué.
     if (diverged) {
       setRemote({ path: current.path, by: "" });
-      return toast("Le fichier a changé sous toi — relis-le avant d'écrire.", "err");
+      return toast("Quelqu'un a modifié ce fichier. Relis-le avant d'enregistrer.", "err");
     }
     if (error) return toast(`Erreur : ${error}`, "err");
 
@@ -804,7 +804,7 @@ const [openPulls, setOpenPulls] = useState(0);
     });
     setBusy(false);
 
-    if (diverged) return toast("Un fichier porte déjà ce chemin — relisez le dépôt.", "err");
+    if (diverged) return toast("Un fichier existe déjà à cet endroit.", "err");
     if (error) return toast(error, "err");
 
     setCreating(false);
@@ -917,7 +917,7 @@ async function showDiff(sha: string) {
     return (
       <AppShell path="~/projets">
         <EmptyState
-          title="Projet introuvable" art="canard-detective"
+          title="Projet introuvable" art="loupe"
               surface="projet"
           action={
             <button

@@ -423,7 +423,7 @@ export default function ProjectsPage() {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={2}
-          placeholder="Ce que ce dépôt fait, en une phrase."
+          placeholder="À quoi sert ce projet ?"
           className="mb-4 w-full rounded-(--radius-input) border border-line-3
             bg-surface px-3.5 py-3 text-15 shadow-sh-1
             transition-[transform,box-shadow] placeholder:text-chalk-4"
@@ -581,7 +581,7 @@ export default function ProjectsPage() {
               value={applyMessage}
               onChange={(e) => setApplyMessage(e.target.value)}
               rows={3}
-              placeholder="Ce que tu apportes, en deux phrases."
+              placeholder="Présente-toi et dis pourquoi tu veux participer."
               className="mb-5 w-full rounded-(--radius-input) border border-line-3
                 bg-surface px-3.5 py-3 text-15 shadow-sh-1
                 placeholder:text-chalk-4"

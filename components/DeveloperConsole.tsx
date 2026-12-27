@@ -196,8 +196,7 @@ export function DeveloperConsole() {
           </h2>
           <p className="mt-1 max-w-[68ch] text-13 leading-relaxed text-chalk-2">
             DevNet n&apos;enregistre aucun geste sans la case « mesure
-            d&apos;audience » de la bannière cookies. C&apos;est volontaire :
-            pas de collecte silencieuse, pas de tampon caché.
+            d&apos;audience » de la bannière cookies.
           </p>
           <button
             type="button"

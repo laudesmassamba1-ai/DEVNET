@@ -109,16 +109,16 @@ export const LEVELS: Level[] = [
      vaut. Pas de « Légende », pas de « Ambassadeur » : ces mots
      flattent sans rien mesurer, et c'est exactement la signature des
      interfaces générées. Le mot d'appui, lui, renvoie à une mesure. */
-  { level: 1,  min: 0,    title: "Compte neuf",    motto: "Rien de publié pour l'instant." },
-  { level: 2,  min: 60,   title: "Premier jet",    motto: "Une publication au compteur." },
-  { level: 3,  min: 150,  title: "Lecteur",        motto: "Tu lis, tu votes, tu signales." },
-  { level: 4,  min: 320,  title: "Auteur",         motto: "Tes publications sont lues." },
-  { level: 5,  min: 600,  title: "Contributeur",   motto: "Tu déposes du code dans le dépôt." },
+  { level: 1,  min: 0,    title: "Compte neuf",    motto: "Tu viens d'arriver." },
+  { level: 2,  min: 60,   title: "Premier jet",    motto: "Tu as publié pour la première fois." },
+  { level: 3,  min: 150,  title: "Lecteur",        motto: "Tu réagis aux publications." },
+  { level: 4,  min: 320,  title: "Auteur",         motto: "Tu publies régulièrement." },
+  { level: 5,  min: 600,  title: "Contributeur",   motto: "Tu partages du code." },
   { level: 6,  min: 1050, title: "Répondant",      motto: "Tu réponds aux questions du fil." },
-  { level: 7,  min: 1700, title: "Correcteur",     motto: "Tes relectures sont retenues." },
-  { level: 8,  min: 2700, title: "Formateur",      motto: "Une de tes réponses a débloqué quelqu'un." },
-  { level: 9,  min: 4200, title: "Mainteneur",     motto: "Tu tiens ce que tu as ouvert." },
-  { level: 10, min: 6500, title: "Ancien",         motto: "Le palier le plus haut ; il vient avec la durée." },
+  { level: 7,  min: 1700, title: "Correcteur",     motto: "Tu relis le code des autres." },
+  { level: 8,  min: 2700, title: "Formateur",      motto: "Tes réponses aident les autres membres." },
+  { level: 9,  min: 4200, title: "Mainteneur",     motto: "Tu fais vivre tes projets." },
+  { level: 10, min: 6500, title: "Ancien",         motto: "C'est le palier le plus haut." },
 ];
 
 export interface LevelState extends Level {

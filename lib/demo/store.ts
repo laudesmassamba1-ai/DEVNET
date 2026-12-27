@@ -152,6 +152,14 @@ export interface DemoStore {
   /** Rendez-vous et inscriptions (migration 112). */
   events: Row[];
   event_attendees: Row[];
+  /** Cours Shift180 suivis et avancement (migration 117). */
+  shift180_courses: Row[];
+  shift180_days: Row[];
+  shift180_chapters: Row[];
+  shift180_accounts: Row[];
+  shift180_exercises: Row[];
+  shift180_exams: Row[];
+  shift180_certificates: Row[];
   /** Réactions sur un message, privé ou de groupe. */
   message_reactions: Row[];
   /** Épingles : comme les signets, elles sont privées. */
@@ -198,6 +206,7 @@ export interface DemoStore {
  * fonctionnalité est cassée.
  *
  * À monter dès que le seed change de contenu, pas seulement de forme.
+ * v22 : les cours Shift180 (migration 117).
  * v21 : tâches, présences et signaux des directs (migration 113).
  * v20 : l'agenda (`events`, `event_attendees`, migration 112).
  * v15 : les stories de démonstration se datent par rapport à maintenant —
@@ -206,7 +215,7 @@ export interface DemoStore {
  * v11 : les tables `communities` et `community_members` (migration 028) et
  * la colonne `posts.community_id`.
  */
-const KEY = "devnet.demo.v21";
+const KEY = "devnet.demo.v22";
 
 const TABLES: (keyof DemoStore)[] = [
   "users", "posts", "groups",
@@ -221,7 +230,7 @@ const TABLES: (keyof DemoStore)[] = [
   "pull_requests",
   "project_pages",
   "reactions", "reposts",
-  "bookmarks", "community_pinned_posts", "community_post_votes", "group_message_pins", "stories", "lives", "live_messages", "live_reactions", "live_viewers", "live_signals", "events", "event_attendees", "message_reactions", "message_pins",
+  "bookmarks", "community_pinned_posts", "community_post_votes", "group_message_pins", "stories", "lives", "live_messages", "live_reactions", "live_viewers", "live_signals", "events", "event_attendees", "shift180_courses", "shift180_days", "shift180_chapters", "shift180_accounts", "shift180_exercises", "shift180_exams", "shift180_certificates", "message_reactions", "message_pins",
   "proofs", "snippets", "review_corrections",
   "project_tasks", "project_applications",
   "project_forks", "project_ratings",
@@ -290,6 +299,13 @@ function seed(): DemoStore {
     live_signals: [],
     events: structuredClone(DEMO_EVENTS) as unknown as Row[],
     event_attendees: structuredClone(DEMO_EVENT_ATTENDEES) as unknown as Row[],
+    shift180_courses: [],
+    shift180_days: [],
+    shift180_chapters: [],
+    shift180_accounts: [],
+    shift180_exercises: [],
+    shift180_exams: [],
+    shift180_certificates: [],
     message_reactions: structuredClone(DEMO_MESSAGE_REACTIONS) as unknown as Row[],
     message_pins: structuredClone(DEMO_MESSAGE_PINS) as unknown as Row[],
     // Les réponses en fil vivent dans `comments`, pas dans une table à

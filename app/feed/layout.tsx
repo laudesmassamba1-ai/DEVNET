@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Fil — DevNet",
   description:
-    "Le fil chronologique des développeurs africains : du code, des preuves, des projets.",
+    "Les publications des membres de DevNet.",
 };
 
 export default function FeedLayout({

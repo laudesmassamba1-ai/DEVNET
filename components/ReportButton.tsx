@@ -98,7 +98,7 @@ export function ReportButton({
       <Sheet open={open} onClose={() => setOpen(false)} title="Signaler">
         <div className="px-(--gutter) pb-2">
           <p className="mb-3 text-12 leading-relaxed text-chalk-4">
-            Transmis à son auteur — ton identité reste inconnue.
+            Signalement envoyé. Ton nom n’est pas communiqué.
           </p>
 
           {/* Un groupe de **choix mutuellement exclusifs**.
@@ -189,7 +189,7 @@ export function ReportButton({
                 onChange={(e) => setDetails(e.target.value)}
                 rows={3}
                 maxLength={1000}
-                placeholder="Ce que tu as vu, sans interprétation."
+                placeholder="Décris le problème."
                 className="w-full resize-none border border-line-2 bg-surface px-2.5 py-2
                   text-13 leading-relaxed text-chalk outline
                   duration-(--d-fast) placeholder:text-chalk-4/60 focus:border-signal"

@@ -218,7 +218,7 @@ export default function PublicProfilePage({
     return (
       <AppShell publicView path={`~/u/${pseudo}`}>
         <EmptyState
-          title="Profil introuvable" art="canard-detective"
+          title="Profil introuvable" art="loupe"
           surface="profil"
           hint={`Aucun compte : « ${pseudo} ».`}
         />
@@ -329,7 +329,7 @@ export default function PublicProfilePage({
               posts={posts}
               onChange={setPosts}
               onReload={load}
-              empty={<EmptyState title="Rien de publié pour l'instant" art="cafe-vivant" surface="profil" />}
+              empty={<EmptyState title="Rien de publié pour l'instant" art="cafe" surface="profil" />}
             />
           )}
 
@@ -346,7 +346,7 @@ export default function PublicProfilePage({
               )}
               {projects?.length === 0 && (
                 <EmptyState
-                  title="Aucun projet" art="fusee"
+                  title="Aucun projet" art="ordinateur"
                   surface="profil"
                   hint={isMe ? undefined : "Pas de dépôt public."}
                   action={

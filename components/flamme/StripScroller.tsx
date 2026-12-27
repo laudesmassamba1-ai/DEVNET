@@ -44,7 +44,8 @@ export function StripScroller() {
         const node = strip.current;
         if (!node?.isConnected) return setHover(null);
         const box = node.getBoundingClientRect();
-        const child = node.firstElementChild?.getBoundingClientRect() ?? box;
+        /* Le repère glissant des onglets est le premier enfant, mais pas un onglet. */
+        const child = node.querySelector(":scope > :not(.slide-mark)")?.getBoundingClientRect() ?? box;
         const max = node.scrollWidth - node.clientWidth;
         if (max <= 8) return setHover(null);
         setHover({

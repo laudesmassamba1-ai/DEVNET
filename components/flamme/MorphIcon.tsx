@@ -19,7 +19,13 @@ const TALK = {
   send: ["M12 6.6C12 6.6 12 6.6 12 6.6L12 19C12 19 12 19 12 19Z", "M5.5 12C12 4.8 12 4.8 18.5 12", "M12 12L12 19"],
 } as const;
 
-const SHAPES = { ...MEDIA, ...TALK } as const;
+/** Le bouton des stickers rend le clavier quand le panneau est ouvert. */
+const BOARD = {
+  sticker: ["M15.5 3L5 3C3.9 3 3 3.9 3 5L3 19C3 20.1 3.9 21 5 21L19 21C20.1 21 21 20.1 21 19L21 8.5Z", "M14 3L14 7C14 8.1 14.9 9 16 9L20 9", "M8 13L8.01 13", "M16 13L16.01 13", "M10 16C10 16 10.8 17 12 17C13.3 17 14 16 14 16"],
+  keyboard: ["M20 5L4 5C2.9 5 2 5.9 2 7L2 17C2 18.1 2.9 19 4 19L20 19C21.1 19 22 18.1 22 17L22 7Z", "M12 9.5L12 9.5C12 9.5 12 9.5 12 9.5L12.01 9.5", "M7 9.5L7.01 9.5", "M17 9.5L17.01 9.5", "M8 14.5C8 14.5 10 14.5 12 14.5C14 14.5 16 14.5 16 14.5"],
+} as const;
+
+const SHAPES = { ...MEDIA, ...TALK, ...BOARD } as const;
 export type MorphName = keyof typeof SHAPES;
 
 export function MorphIcon({ name, size = 20 }: { name: MorphName; size?: number }) {

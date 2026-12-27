@@ -478,6 +478,8 @@ export type LiveWithHost = Live & {
   host: UserLite | null;
   /** Communauté d'accueil, jointe pour l'afficher dans le rail. */
   community?: { name: string } | null;
+  /** Personnes présentes dans la salle, hôte exclu ; absent = non lu. */
+  listeners?: number;
 };
 
 /** Une story avec son auteur résolu, pour le rail et le lecteur. */

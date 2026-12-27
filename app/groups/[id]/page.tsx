@@ -49,6 +49,7 @@ import {
 import type { Group, GroupMessage, GroupRole, Project } from "@/lib/types";
 import { canSendMessage, attachmentColumns, type MessageAttachment } from "@/lib/message-media";
 import { noteFields, type RecordedNote } from "@/lib/voice/note";
+import { stickerById } from "@/lib/sticker-catalog";
 import { fetchStickers, type StickerRowView } from "@/lib/stickers";
 import { fetchSharedGroupPinnedIds, toggleSharedGroupPin } from "@/lib/group-pins";
 import { fetchProjectsForGroup } from "@/lib/repo";
@@ -860,7 +861,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                 créer le premier canal à la place. */}
             {channels !== null && ordered.length === 0 && (
               <EmptyState
-                title="Aucun canal dans ce groupe" art="canard-coin"
+                title="Aucun canal dans ce groupe" art="coucou"
               surface="canal"
                 action={
                   <PrimaryButton icon="plus" onClick={() => setOpenNew(true)}>
@@ -943,7 +944,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                       />
                     )}
                     <div
-                      className={`dn-bub${mine ? " me" : ""}${m.is_code ? " code" : ""}`}
+                      className={`dn-bub${mine ? " me" : ""}${m.is_code ? " code" : ""}${m.sticker_id && !m.text ? " bare" : ""}`}
                     >
                       <MessageAttachmentView
                         gifUrl={m.gif_url}
@@ -952,9 +953,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                         mediaType={m.media_type}
                         mediaWaveform={m.media_waveform}
                         mediaDurationMs={m.media_duration_ms}
-                        sticker={
-                          m.sticker_id ? stickerCatalog.get(m.sticker_id) ?? null : null
-                        }
+                        sticker={stickerById(stickerCatalog, m.sticker_id)}
                       />
                       {m.text}
                     </div>

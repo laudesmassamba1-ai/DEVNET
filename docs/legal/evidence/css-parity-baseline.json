@@ -4553,11 +4553,6 @@
       "font-size:var(--text-xs)",
       "line-height:var(--tw-leading,var(--text-xs--line-height))"
     ],
-    ".tilt-3d": [
-      "transform-style:preserve-3d",
-      "transition:transformvar(--tilt-d,var(--d-base))var(--ease-spring)",
-      "will-change:transform"
-    ],
     ".tnum": [
       "font-variant-numeric:tabular-nums"
     ],

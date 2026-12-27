@@ -26,7 +26,7 @@ test("HY-01 : /login s'hydrate sans écart serveur/client", async ({ page }) => 
 
   await page.goto("/login", { waitUntil: "domcontentloaded" });
   await expect(
-    page.getByRole("heading", { name: /te revoir|regarde autour/ }),
+    page.getByRole("heading", { name: /^Connexion$|Version de démonstration/ }),
   ).toBeVisible();
   await page.waitForTimeout(1_500);
 

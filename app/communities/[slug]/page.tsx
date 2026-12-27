@@ -28,6 +28,7 @@ import {
 import type { Community, CommunityRole } from "@/lib/types";
 import { MemberRow, SettingsSheet } from "@/components/communities/CommunityAdmin";
 import { SlideMark } from "@/components/flamme/SlideMark";
+import { Swap } from "@/components/flamme/Swap";
 
 export default function CommunityPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
@@ -48,6 +49,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [invite, setInvite] = useState("");
 
   const role = myRole(members, profile?.id ?? null);
@@ -239,16 +241,21 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
     await loadPosts(community.id);
   }
 
+  /* Le compte vient de la liste elle-même : ajouter un à la main comptait deux
+     fois quand le temps réel avait déjà relu les membres. */
+  async function refreshMembers(id: string) {
+    const rows = await fetchCommunityMembers(id);
+    setMembers(rows);
+    setCommunity((prev) => (prev ? { ...prev, member_count: rows.length } : prev));
+  }
+
   async function join() {
     if (!community || !profile) return;
     const { error } = await joinCommunity(community.id, profile.id);
     if (error && !/duplicate|unique/i.test(error)) {
       return toast(`Erreur : ${error}`, "err");
     }
-    setMembers(await fetchCommunityMembers(community.id));
-    setCommunity((prev) =>
-      prev ? { ...prev, member_count: (prev.member_count || 0) + 1 } : prev,
-    );
+    await refreshMembers(community.id);
     toast("Communauté rejointe");
   }
 
@@ -256,22 +263,29 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
     if (!community || !profile) return;
     const { error } = await leaveCommunity(community.id, profile.id);
     if (error) return toast(`Erreur : ${error}`, "err");
-    setMembers(await fetchCommunityMembers(community.id));
+    await refreshMembers(community.id);
     toast("Tu as quitté la communauté");
+  }
+
+  /* Un seul bouton pour entrer et sortir : il change d'état sur place. Fermé
+     pendant l'envoi, un double clic ne fait pas entrer puis ressortir. */
+  async function toggleMembership(leaving: boolean) {
+    setMoving(true);
+    await (leaving ? leave() : join()).finally(() => setMoving(false));
   }
 
   async function changeRole(member: CommunityMemberRow, next: CommunityRole) {
     if (!community) return;
     const { error } = await setCommunityMemberRole(community.id, member.user_id, next);
     if (error) return toast(`Erreur : ${error}`, "err");
-    setMembers(await fetchCommunityMembers(community.id));
+    await refreshMembers(community.id);
   }
 
   async function remove(member: CommunityMemberRow) {
     if (!community) return;
     const { error } = await removeCommunityMember(community.id, member.user_id);
     if (error) return toast(`Erreur : ${error}`, "err");
-    setMembers(await fetchCommunityMembers(community.id));
+    await refreshMembers(community.id);
   }
 
   if (community === undefined) {
@@ -286,7 +300,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
     return (
       <AppShell title="Communauté" path="~/communautés">
         <EmptyState
-          title="Communauté introuvable" art="canard-detective"
+          title="Communauté introuvable" art="loupe"
           action={<PrimaryButton icon="grid" onClick={() => router.push("/communities")}>Voir les communautés</PrimaryButton>}
         />
       </AppShell>
@@ -334,15 +348,19 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
             )}
           </div>
           <div className="dn-hero-acts">
-            {!amMember && (
-              <button type="button" onClick={join} className="btn">Rejoindre</button>
+            {!(amMember && community.created_by === profile?.id) && (
+              <button
+                type="button"
+                disabled={moving}
+                onClick={() => void toggleMembership(amMember)}
+                className={amMember ? "btn out" : "btn"}
+              >
+                <Swap>{amMember ? "Quitter" : "Rejoindre"}</Swap>
+              </button>
             )}
             <button type="button" onClick={() => setMembersOpen(true)} className={amMember ? "btn" : "btn out"}>
               Voir les membres
             </button>
-            {amMember && community.created_by !== profile?.id && (
-              <button type="button" onClick={leave} className="btn out">Quitter</button>
-            )}
           </div>
         </header>
 
@@ -481,7 +499,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
                   className={`dn-cvote-pin${p.is_pinned ? " on" : ""}`}
                 >
                   <FxIcon name="pin" size={15} />
-                  {p.is_pinned ? "Épinglé" : "Épingler"}
+                  <Swap>{p.is_pinned ? "Épinglé" : "Épingler"}</Swap>
                 </button>
               )}
             </div>
@@ -575,7 +593,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
       .insert({ community_id: community.id, user_id: user.id, role: "member" });
     if (error) return toast(`Erreur : ${error.message}`, "err");
     setInvite("");
-    setMembers(await fetchCommunityMembers(community.id));
+    await refreshMembers(community.id);
     toast("Membre ajouté");
   }
 }

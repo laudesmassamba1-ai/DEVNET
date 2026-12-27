@@ -116,8 +116,7 @@ export function ProtectionMenu({
         }
       >
         <p className="text-13 leading-relaxed text-chalk-2">
-          Choisis ce que tu ne veux plus voir. Ces gestes sont réversibles et
-          ne préviennent pas la personne.
+          La personne n&apos;est pas prévenue. Tu peux revenir en arrière à tout moment.
         </p>
 
         {!loaded ? (

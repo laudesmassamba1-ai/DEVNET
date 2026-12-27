@@ -1,0 +1,65 @@
+# Stickers retirés : ancien fichier | nom | remplaçant. Un message déjà envoyé
+# garde son identifiant ; il affiche le remplaçant.
+oka-salut|Mbote !|coucou
+oka-mdr|Mort de rire|rire-larmes
+oka-amour|Trop d’amour|visage-coeurs
+oka-pleure|En larmes|pleure-fort
+oka-colere|Très énervé|colere
+oka-choc|Sous le choc|cri
+oka-reflechit|Je réfléchis|reflechit
+oka-dodo|Dodo|dort
+oka-cool|Trop cool|lunettes
+oka-pouce|Validé|pouce
+oka-pouce-bas|Refusé|pouce-bas
+oka-casque|En mode focus|notes
+oka-code|Je code|ordinateur
+oka-malade|Pas bien|sonne
+oka-feu|En feu|feu
+oka-roi|Le boss|couronne
+oka-noel|Joyeuses fêtes|cadeau
+oka-gene|Gêné|rire-gene
+oka-clin|Clin d’œil|clin-oeil
+oka-bisou|Bisou|bisou
+oka-etoiles|Émerveillé|etoiles-yeux
+oka-ko|K.-O.|sonne
+oka-suspect|Suspect|sourcil
+oka-prof|C’est noté|intello
+oka-popcorn|Je regarde|regards
+oka-triste|Déçu|decu
+oka-priere|S’il te plaît|supplie
+oka-cafe|Pause café|cafe
+oka-ok|OK pour moi|parfait
+oka-non|C’est non|pouce-bas
+canard-ecoute|Le canard t’écoute|reflechit
+canard-coin|Coin !|coucou
+canard-detective|J’enquête|loupe
+canard-cool|Canard cool|lunettes
+canard-colere|Canard vexé|colere
+canard-amour|Canard amoureux|yeux-coeurs
+canard-dodo|Canard fatigué|dort
+canard-pirate|Pirate du code|crane
+canard-pluie|Il pleut des bugs|pleure
+canard-fete|On fête ça|visage-fete
+bug-coucou|Coucou, c’est le bug|chenille
+bug-ruse|C’est une fonctionnalité|sourire-coin
+bug-ecrase|Bug écrasé|coccinelle
+bug-prod|Bug en prod|alerte
+bug-peur|Ne me corrige pas|supplie
+bug-dodo|Bug qui dort|dort
+bug-amour|Bug adopté|visage-coeurs
+bug-loupe|Trouvé !|loupe
+cafe-nerveux|Sixième café|fou
+pc-heureux|Ça compile|ordinateur
+pc-amour|Il marche du premier coup|yeux-coeurs
+ampoule|J’ai une idée|idee
+fusee|On déploie|fusee-decolle
+disquette|Sauvegarde d’abord|paquet
+groupe|Délestage|prise
+taxi|J’arrive|eclair
+coeur-code|Cœur de dev|coeur
+cent|Cent pour cent|cent-pour-cent
+trophee|Bien joué|coupe
+manette|On joue ?|cible
+pizza|Pizza et code|gateau
+cle|Accès accordé|cadenas
+poubelle|Supprimé|corbeille

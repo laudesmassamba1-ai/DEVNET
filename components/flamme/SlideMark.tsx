@@ -1,56 +1,44 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
+import { settle, smooth, stillness } from "@/lib/ui/motion";
 
 /**
- * Le repère d'une barre d'onglets : un aplat qui voyage de l'onglet quitté à
- * l'onglet ouvert.
+ * Le repère d'une barre : un aplat qui file de l'onglet quitté à l'onglet
+ * ouvert, en laissant un sillage de la couleur qu'il quitte.
  *
  * Il se pose en premier enfant de la barre et cherche lui-même l'élément
- * retenu (`aria-selected`, `aria-current` ou `aria-pressed`). Il occupe toute
- * la barre et n'en montre qu'une fenêtre (`clip-path`) : le bord de tête a une
- * courte avance, la pastille s'allonge à peine puis reprend sa
- * forme — sans jamais écraser ses coins, ce qu'un `scaleX` ferait.
+ * retenu (`aria-selected`, `aria-current` ou `aria-pressed`).
+ *
+ * Il est fait de trois pièces (deux bouts ronds et un milieu) et d'une
+ * traînée, déplacées par `transform` seulement : le compositeur les anime
+ * sans le fil principal. Le trajet reste fluide pendant que la page suivante
+ * se construit, et les coins ne s'écrasent jamais, ce qu'un `scaleX` de
+ * l'ensemble ferait.
  *
  * Au repos, l'onglet ouvert peint lui-même son fond (`--mark`) : son mot ne
  * dépend jamais d'un voisin pour être lisible. Le repère ne le relaie que le
- * temps du trajet (`data-moving`).
- *
- * Tant qu'il n'a pas mesuré, la barre garde son style d'onglet actif
- * habituel (`[data-mark]` n'est posé qu'après) : sans script, rien ne manque.
+ * temps du trajet (`data-moving`). Sans script, rien ne manque.
  */
 
-type Box = { l: number; t: number; r: number; b: number; round: number; color: string };
+type Box = { l: number; t: number; w: number; h: number; round: number; color: string };
 
 const SELECTED = '[aria-selected="true"],[aria-current="page"],[aria-pressed="true"],[aria-checked="true"]';
-const TRAVEL = 380;
-/** Dernière place connue d'un repère dont la barre est remontée à chaque page. */
+const STEPS = 24;
+/** Dernière place connue d'un repère dont la barre peut être remontée. */
 const memory = new Map<string, Box>();
 
-/** Départ et arrivée doux, sans dépassement : le bord de tête a une courte avance. */
-const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (t * (6 * t - 15) + 10));
-const lead = (t: number) => ease(Math.min(1, t * 1.16));
-const trail = (t: number) => ease(Math.max(0, t * 1.16 - 0.16));
+/** Le bord de tête a une avance ; le bord de queue rattrape. */
+const lead = (t: number) => settle(Math.min(1, t * 1.12));
+const trail = (t: number) => smooth(Math.max(0, t * 1.2 - 0.2));
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 function between(from: Box, to: Box, t: number): Box {
-  const right = to.l + to.r >= from.l + from.r;
-  const down = to.t + to.b >= from.t + from.b;
-  const mix = (a: number, b: number, first: boolean) => a + (b - a) * (first ? lead(t) : trail(t));
-  return {
-    l: mix(from.l, to.l, !right),
-    r: mix(from.r, to.r, right),
-    t: mix(from.t, to.t, !down),
-    b: mix(from.b, to.b, down),
-    round: from.round + (to.round - from.round) * Math.min(1, t * 2),
-    color: to.color,
-  };
-}
-
-function reduced() {
-  return (
-    document.documentElement.dataset.reduceMotion === "true" ||
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
+  const right = to.l >= from.l;
+  const l = mix(from.l, to.l, right ? trail(t) : lead(t));
+  const r = mix(from.l + from.w, to.l + to.w, right ? lead(t) : trail(t));
+  // D'une ligne à l'autre, la pastille garde sa hauteur : elle glisse.
+  return { ...to, l, w: r - l, t: mix(from.t, to.t, settle(t)) };
 }
 
 export function SlideMark({
@@ -58,24 +46,28 @@ export function SlideMark({
   id,
   line = 0,
   tone,
+  within,
 }: {
   /** L'onglet ouvert : tout changement fait voyager le repère. */
   on: string | number | boolean | null | undefined;
-  /** Nomme une barre remontée à chaque page (la colonne de gauche). */
+  /** Nomme une barre qui peut être remontée (la colonne de gauche). */
   id?: string;
   /** Épaisseur du trait, pour des onglets soulignés au lieu de pastilles. */
   line?: number;
-  /** Couleur de l'aplat, si ce n'est pas celle de la marque. */
+  /** Couleur de l'aplat, si ce n'est pas celle de l'onglet ou de la marque. */
   tone?: string;
+  /** Pièce de l'onglet à suivre, si ce n'est pas l'onglet entier. */
+  within?: string;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const trip = useRef<{ from: Box; to: Box; at: number } | null>(null);
+  const trip = useRef<{ from: Box; to: Box; at: number; ms: number } | null>(null);
 
   useLayoutEffect(() => {
     const el = ref.current;
     const host = el?.parentElement;
     if (!el || !host) return;
     host.dataset.mark = line ? "line" : "fill";
+    const [wake, left, middle, right] = el.children as unknown as HTMLElement[];
 
     const offset = (node: HTMLElement) => {
       let l = 0;
@@ -89,37 +81,40 @@ export function SlideMark({
       return { l, t };
     };
 
+    const pieces = (box: Box) => {
+      const cap = Math.max(1, Math.min(box.round, box.w / 2));
+      return {
+        left: `translate(${box.l.toFixed(2)}px, ${box.t.toFixed(2)}px)`,
+        middle: `translate(${(box.l + cap - 0.5).toFixed(2)}px, ${box.t.toFixed(2)}px) scaleX(${Math.max(0, box.w - cap * 2 + 1).toFixed(2)})`,
+        right: `translate(${(box.l + box.w - cap).toFixed(2)}px, ${box.t.toFixed(2)}px)`,
+      };
+    };
+
+    const stop = () => {
+      for (const piece of [wake, left, middle, right]) for (const run of piece.getAnimations()) run.cancel();
+    };
+
     const place = (travel: boolean) => {
-      const target = host.querySelector<HTMLElement>(SELECTED);
+      const tab = host.querySelector<HTMLElement>(SELECTED);
+      const target = (within && tab?.querySelector<HTMLElement>(within)) || tab;
       if (!target || !target.offsetWidth) {
         el.style.opacity = "0";
         trip.current = null;
         return;
       }
-      let w = host.clientWidth;
-      let h = host.clientHeight;
-      for (const child of host.children) {
-        if (child === el || !(child instanceof HTMLElement)) continue;
-        w = Math.max(w, child.offsetLeft + child.offsetWidth);
-        h = Math.max(h, child.offsetTop + child.offsetHeight);
-      }
-      el.style.width = `${w}px`;
-      el.style.height = `${h}px`;
       el.style.opacity = "1";
-
       const { l, t } = offset(target);
-      const b = t + target.offsetHeight;
+      const own = getComputedStyle(target);
+      const h = line || target.offsetHeight;
       const to: Box = {
         l,
-        r: l + target.offsetWidth,
-        t: line ? b - line : t,
-        b,
-        round: line ? line : Math.min(parseFloat(getComputedStyle(target).borderTopLeftRadius) || 0, target.offsetHeight / 2),
-        color: getComputedStyle(el).backgroundColor,
+        t: line ? t + target.offsetHeight - line : t,
+        w: target.offsetWidth,
+        h,
+        round: line ? line / 2 : Math.min(parseFloat(own.borderTopLeftRadius) || 0, h / 2, target.offsetWidth / 2),
+        color: tone ?? (own.getPropertyValue("--bgc").trim() || "var(--p, var(--or))"),
       };
-      const css = (box: Box) =>
-        `inset(${box.t.toFixed(1)}px ${(w - box.r).toFixed(1)}px ${(h - box.b).toFixed(1)}px ${box.l.toFixed(1)}px round ${box.round.toFixed(1)}px)`;
-      const same = (a: Box) => a.l === to.l && a.r === to.r && a.t === to.t && a.b === to.b;
+      const same = (a: Box) => a.l === to.l && a.t === to.t && a.w === to.w && a.h === to.h;
 
       /* Un simple recalcul (police chargée, compteur arrivé) qui retombe sur
          la même place ne doit pas couper le voyage en cours. */
@@ -127,32 +122,63 @@ export function SlideMark({
 
       const now = performance.now();
       const last = trip.current;
-      const from = last
-        ? between(last.from, last.to, Math.min(1, (now - last.at) / TRAVEL))
-        : id
-          ? memory.get(id)
-          : undefined;
+      const from = last ? between(last.from, last.to, Math.min(1, (now - last.at) / last.ms)) : id ? memory.get(id) : undefined;
+      if (from && last) from.color = last.to.color;
 
-      el.style.clipPath = css(to);
+      const cap = Math.max(1, Math.min(to.round, to.w / 2));
+      el.style.setProperty("--h", `${to.h}px`);
+      el.style.setProperty("--cap", `${cap}px`);
+      el.style.setProperty("--tone", to.color);
+      const rest = pieces(to);
+      left.style.transform = rest.left;
+      middle.style.transform = rest.middle;
+      right.style.transform = rest.right;
       if (id) memory.set(id, to);
-      for (const run of el.getAnimations()) run.cancel();
-      trip.current = { from: travel && from ? from : to, to, at: now };
+      stop();
       host.style.setProperty("--mark", to.color);
       delete host.dataset.moving;
-      if (!travel || !from || same(from) || reduced()) return;
+
+      const far = from ? Math.hypot(to.l - from.l, to.t - from.t) : 0;
+      const ms = Math.min(560, 300 + far * 0.55);
+      trip.current = { from: travel && from ? from : to, to, at: now, ms };
+      if (!travel || !from || same(from) || stillness()) return;
       host.dataset.moving = "";
 
-      const steps = 26;
-      const run = el.animate(
-        Array.from({ length: steps + 1 }, (_, i) => ({
-          clipPath: css(i === steps ? to : between(from, to, i / steps)),
-          ...(i === 0 ? { backgroundColor: from.color } : i === 10 ? { backgroundColor: to.color } : null),
-        })),
-        { duration: TRAVEL, easing: "linear" },
-      );
+      const frames = Array.from({ length: STEPS + 1 }, (_, i) => pieces(i === STEPS ? to : between(from, to, i / STEPS)));
+      const timing = { duration: ms, easing: "linear" };
+      left.animate(frames.map((f) => ({ transform: f.left })), timing);
+      middle.animate(frames.map((f) => ({ transform: f.middle })), timing);
+      const run = right.animate(frames.map((f) => ({ transform: f.right })), timing);
       run.onfinish = () => {
         delete host.dataset.moving;
       };
+
+      /* Le sillage : une pointe posée au départ, que la tête étire et que
+         la queue rattrape. */
+      const upright = Math.abs(to.t - from.t) > Math.abs(to.l - from.l);
+      const start = upright ? from.t + from.h / 2 : from.l + from.w / 2;
+      const end = upright ? to.t + to.h / 2 : to.l + to.w / 2;
+      const ahead = end > start;
+      wake.dataset.dir = upright ? (ahead ? "down" : "up") : ahead ? "right" : "left";
+      wake.style.setProperty("--w", `${upright ? to.w : 100}px`);
+      wake.style.setProperty("--hw", `${upright ? 100 : to.h}px`);
+      wake.style.setProperty("--was", from.color);
+      wake.animate(
+        Array.from({ length: STEPS + 1 }, (_, i) => {
+          const at = i / STEPS;
+          const head = mix(start, end, settle(Math.min(1, at * 1.45)));
+          const tail = mix(start, end, smooth(Math.max(0, at * 1.35 - 0.35)));
+          const low = Math.min(head, tail);
+          const size = Math.abs(head - tail) / 100;
+          return {
+            transform: upright
+              ? `translate(${to.l}px, ${low.toFixed(2)}px) scaleY(${size.toFixed(4)})`
+              : `translate(${low.toFixed(2)}px, ${to.t}px) scaleX(${size.toFixed(4)})`,
+            opacity: at < 0.45 ? 0.75 : 0.75 * (1 - (at - 0.45) / 0.55),
+          };
+        }),
+        { duration: ms * 1.4, easing: "linear" },
+      );
 
       /* La barre qui défile amène l'onglet ouvert sous les yeux. */
       if (host.scrollWidth > host.clientWidth + 1) {
@@ -165,15 +191,14 @@ export function SlideMark({
     watch.observe(host);
     for (const child of host.children) if (child !== el) watch.observe(child);
     return () => watch.disconnect();
-  }, [on, id, line, tone]);
+  }, [on, id, line, tone, within]);
 
   return (
-    <span
-      ref={ref}
-      aria-hidden="true"
-      role="presentation"
-      className="slide-mark"
-      style={tone ? { backgroundColor: tone } : undefined}
-    />
+    <span ref={ref} aria-hidden="true" role="presentation" className="slide-mark">
+      <i className="slide-mark__wake" />
+      <i className="slide-mark__cap" />
+      <i className="slide-mark__mid" />
+      <i className="slide-mark__cap slide-mark__cap--end" />
+    </span>
   );
 }

@@ -1,16 +1,14 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 
 /**
  * Les écrans d'accès : le formulaire d'un côté, une affiche de couleur de
- * l'autre. L'affiche montre ce qu'on trouve derrière — des gens et les
- * stickers de DevNet. Sur téléphone elle devient un bandeau au-dessus du
- * titre, assez court pour laisser les champs à l'écran.
+ * l'autre. L'affiche ne porte que la marque : son tracé se dessine une fois,
+ * puis le nom. Sur téléphone elle devient un bandeau au-dessus du titre.
  */
 
 type AuthMastheadProps = {
-  /** Le titre, en deux temps. */
+  /** Le titre ; le second morceau passe à la ligne. */
   title: [string, string?];
   /** Ce qu'on y fait, en une phrase. */
   lede: string;
@@ -22,24 +20,12 @@ type AuthMastheadProps = {
   legalExtra?: React.ReactNode;
 };
 
-const STICKERS = ["oka-salut", "canard-cool", "mot-ca-marche", "bug-coucou", "cafe-vivant", "mot-force"];
-
 export function AuthMasthead({ title, lede, children, aside, legalExtra }: AuthMastheadProps) {
   return (
     <div className="acces">
       <div className="acces__poster" aria-hidden="true">
-        <span className="acces__word">dev<br />net</span>
-        {STICKERS.map((id, i) => (
-          <Image
-            key={id}
-            src={`/stickers/${id}.svg`}
-            alt=""
-            width={140}
-            height={140}
-            unoptimized
-            className={`acces__stk acces__stk--${i + 1}`}
-          />
-        ))}
+        <Logo size={0} className="acces__mark" />
+        <span className="acces__word">devnet</span>
       </div>
 
       <main className="acces__col">

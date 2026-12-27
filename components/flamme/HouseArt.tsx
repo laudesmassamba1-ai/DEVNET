@@ -1,20 +1,13 @@
-import { houseStickerUrl } from "@/lib/sticker-catalog";
+import { StickerFace } from "@/components/StickerFace";
 
 /**
- * Un personnage de la maison posé comme illustration : états vides, accueil
- * d'une section. Il reste immobile et décoratif : le texte voisin dit la
- * chose.
+ * Un sticker de DevNet posé comme illustration d'un écran vide. Décoratif : le
+ * texte voisin dit la chose.
  */
-export function HouseArt({ file, size = 132, className = "" }: { file: string; size?: number; className?: string }) {
+export function HouseArt({ file, size = 104, className = "" }: { file: string; size?: number; className?: string }) {
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={houseStickerUrl(file)}
-      alt=""
-      width={size}
-      height={size}
-      className={`house-art ${className}`}
-      draggable={false}
-    />
+    <span className={`house-art ${className}`} style={{ width: size, height: size }}>
+      <StickerFace kind="image" builtin={file} glyph="" fg="" bg="" assetId="" size={size} motion="play" />
+    </span>
   );
 }

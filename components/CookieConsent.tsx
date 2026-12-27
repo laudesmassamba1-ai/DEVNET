@@ -101,8 +101,8 @@ export function CookieConsent() {
             Cookies et stockage local
           </h2>
           <p id="cookie-description" className="mt-1 text-12 leading-snug text-chalk-2 sm:mt-1.5 sm:text-13 sm:leading-relaxed">
-            <span className="hidden sm:inline">DevNet utilise le stockage nécessaire à la session, à l’apparence et au mode hors ligne. Tu peux aussi autoriser des préférences durables et une mesure d&apos;audience anonyme. Aucun cookie publicitaire n&apos;est posé.</span>
-            <span className="sm:hidden">DevNet garde ta session et tes préférences sur cet appareil. Aucune publicité, aucun pisteur tiers.</span>{" "}
+            <span className="hidden sm:inline">DevNet a besoin de cookies pour te garder connecté. Tu peux aussi accepter une mesure d&apos;audience anonyme. Il n&apos;y a pas de publicité.</span>
+            <span className="sm:hidden">DevNet a besoin de cookies pour te garder connecté. Il n&apos;y a pas de publicité.</span>{" "}
             <Link href="/confidentialite#cookies" className="text-signal underline underline-offset-2">
               En savoir plus
             </Link>

@@ -115,6 +115,13 @@ const COMPOSITE_KEYS: Record<string, string[]> = {
   event_attendees: ["event_id", "user_id"],
   // 113 : une présence par personne et par salon.
   live_viewers: ["live_id", "user_id"],
+  // 117 : un cours suivi, un jour d'avancement, par personne.
+  shift180_courses: ["user_id", "month_number"],
+  shift180_days: ["user_id", "day_number"],
+  shift180_chapters: ["user_id", "chapter_number"],
+  shift180_accounts: ["user_id"],
+  shift180_exercises: ["user_id", "day_number"],
+  shift180_certificates: ["user_id", "exam"],
   reactions: ["post_id", "user_id"],
   reposts: ["post_id", "user_id"],
   bookmarks: ["post_id", "user_id"],
@@ -324,6 +331,14 @@ const OWNED_BY: Record<string, string> = {
   // connexion de quelqu'un d'autre — l'écart de confidentialité le plus
   // coûteux de la table.
   github_connections: "user_id",
+  // 117 : un apprentissage ne se montre que si son auteur le publie.
+  shift180_courses: "user_id",
+  shift180_days: "user_id",
+  shift180_chapters: "user_id",
+  shift180_accounts: "user_id",
+  shift180_exercises: "user_id",
+  shift180_exams: "user_id",
+  shift180_certificates: "user_id",
 };
 
 /**
@@ -969,6 +984,19 @@ const DERIVED_AFTER_INSERT: Record<string, (row: Row) => void> = {
     row.stage ??= "voix";
     row.prompt ??= "";
     row.host_seen_at ??= new Date().toISOString();
+  },
+  shift180_courses: (row) => {
+    row.started_at ??= new Date().toISOString();
+  },
+  shift180_chapters: (row) => {
+    row.done_at ??= new Date().toISOString();
+  },
+  shift180_accounts: (row) => {
+    row.linked_at ??= new Date().toISOString();
+  },
+  shift180_days: (row) => {
+    row.checks ??= [];
+    row.done_at ??= null;
   },
   live_viewers: (row) => {
     row.joined_at ??= new Date().toISOString();

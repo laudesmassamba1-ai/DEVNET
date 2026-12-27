@@ -35,10 +35,10 @@ export function ThreadSkeleton() {
 }
 
 const EMPTY = {
-  search: { art: "canard-detective", title: "Personne sous ce nom", hint: "Essaie un prénom, un pseudo ou un mot du dernier message." },
-  unread: { art: "canard-dodo", title: "Tout est lu", hint: "Les nouveaux messages apparaîtront ici." },
-  favorites: { art: "coeur-code", title: "Aucun favori", hint: "Ouvre une conversation et touche l'étoile pour la garder ici." },
-  all: { art: "canard-coin", title: "Pas encore de discussion", hint: "Écris à quelqu'un que tu suis pour commencer." },
+  search: { art: "loupe", title: "Aucun résultat", hint: "Essaie un prénom, un pseudo ou un mot du dernier message." },
+  unread: { art: "coche", title: "Tout est lu", hint: "Les nouveaux messages apparaîtront ici." },
+  favorites: { art: "coeur", title: "Aucun favori", hint: "Touche l'étoile dans une conversation pour l'ajouter ici." },
+  all: { art: "coucou", title: "Pas encore de discussion", hint: "Écris à un membre pour commencer." },
 } as const;
 
 export function InboxEmpty({
@@ -53,7 +53,7 @@ export function InboxEmpty({
   const { art, title, hint } = EMPTY[reason];
   return (
     <div className="dn-empty" role="status" key={reason}>
-      <HouseArt file={art} size={116} />
+      <HouseArt file={art} />
       <b>{title}</b>
       <p>{hint}</p>
       <div className="dn-empty__act">
@@ -76,8 +76,8 @@ export function WelcomeArt() {
     <div className="dm-duo" aria-hidden="true">
       <span className="dm-duo__a"><i /><i /></span>
       <span className="dm-duo__b"><i /></span>
-      <HouseArt file="canard-coin" size={104} className="dm-duo__left" />
-      <HouseArt file="bug-coucou" size={104} className="dm-duo__right" />
+      <HouseArt file="coucou" size={104} className="dm-duo__left" />
+      <HouseArt file="sourire-large" size={104} className="dm-duo__right" />
     </div>
   );
 }

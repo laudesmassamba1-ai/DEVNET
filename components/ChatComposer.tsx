@@ -1,10 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import { MorphIcon } from "@/components/flamme/MorphIcon";
 import { VoiceBar } from "@/components/voice/VoiceBar";
 import type { RecordedNote } from "@/lib/voice/note";
+import { stillness } from "@/lib/ui/motion";
+
+/**
+ * La place du panneau de stickers, sous la barre : sur téléphone, il prend
+ * celle du clavier. Les pièces jointes y posent leur contenu.
+ */
+export const ComposerDock = createContext<{
+  slot: HTMLElement | null;
+  open: boolean;
+  setOpen: (next: boolean) => void;
+} | null>(null);
 
 /**
  * Le composeur de message — privé et groupe.
@@ -74,6 +85,9 @@ export function ChatComposer({
   const ref = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState(value);
   const [speaking, setSpeaking] = useState(false);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [docked, setDocked] = useState(false);
+  const host = useRef<HTMLDivElement>(null);
   const lastValue = useRef(value);
   const valueRef = useRef(value);
 
@@ -116,6 +130,30 @@ export function ChatComposer({
   const empty = draft.trim().length === 0;
   const talk = Boolean(onVoice) && empty;
 
+  const dock = useMemo(
+    () => ({
+      slot,
+      open: docked,
+      setOpen: (next: boolean) => {
+        setDocked(next);
+        // Le clavier et le panneau se relaient : un seul occupe le bas.
+        if (next) ref.current?.blur();
+        else ref.current?.focus();
+      },
+    }),
+    [slot, docked],
+  );
+
+  /* La barre monte avec le panneau, d'un seul bloc, au lieu de sauter. */
+  useLayoutEffect(() => {
+    if (!docked || !slot || stillness()) return;
+    const rise = slot.offsetHeight;
+    host.current?.animate(
+      [{ transform: `translateY(${rise}px)` }, { transform: "none" }],
+      { duration: 300, easing: "cubic-bezier(.22,.8,.25,1)" },
+    );
+  }, [docked, slot]);
+
   if (speaking && onVoice) {
     return (
       <VoiceBar
@@ -129,12 +167,9 @@ export function ChatComposer({
   }
 
   return (
+    <ComposerDock.Provider value={dock}>
+    <div className="chat-composer" ref={host}>
     <div className="chat-composer-row" data-writing={!empty}>
-      {/* Le sélecteur d'emojis a été retiré : aucune icône colorée ne
-          correspond — les réactions du projet sont des glyphes du jeu
-          d'icônes, pas des émoticônes. Le champ n'a rien perdu : la
-          frappe suffit. */}
-
       <div className="chat-composer-field">
         {attachments}
 
@@ -144,6 +179,7 @@ export function ChatComposer({
           value={draft}
           rows={1}
           disabled={disabled}
+          onFocus={() => setDocked(false)}
           onChange={(e) => {
             setDraft(e.target.value);
             onValueChange(e.target.value);
@@ -178,7 +214,11 @@ export function ChatComposer({
 
       <button
         type="button"
-        onClick={() => (talk ? setSpeaking(true) : onSend())}
+        onClick={() => {
+          if (!talk) return onSend();
+          setDocked(false);
+          setSpeaking(true);
+        }}
         disabled={sending || disabled || (empty && !talk)}
         aria-label={talk ? "Enregistrer une note vocale" : "Envoyer"}
         aria-busy={sending || undefined}
@@ -189,6 +229,9 @@ export function ChatComposer({
         <MorphIcon name={talk ? "mic" : "send"} size={22} />
       </button>
     </div>
+    <div className="chat-composer-slot" ref={setSlot} />
+    </div>
+    </ComposerDock.Provider>
   );
 }
 
@@ -212,7 +255,7 @@ export function ComposerBar({
   return (
     <div
       className="chat-composer-bar relative z-10 shrink-0 border-t border-line-2/70 glass-strong px-3
-        pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2"
+        pb-[max(0.75rem,var(--sa-b))] pt-2"
     >
       <div className="mx-auto w-full" style={{ maxWidth }}>
         <div className="relative isolate">

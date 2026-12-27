@@ -174,8 +174,7 @@ export function FeedImageEditor({
               Retoucher la photo
             </h2>
             <p className="mt-1 text-12 leading-relaxed text-chalk-4">
-              Le cadrage et l&apos;ambiance sont appliqués au fichier envoyé.
-              L&apos;original ne quitte pas ton appareil.
+              Ta photo d&apos;origine n&apos;est pas modifiée.
             </p>
           </div>
           <button

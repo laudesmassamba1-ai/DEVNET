@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useState } from "react";
+import { haptic } from "@/lib/haptics";
 import { waitForExit } from "./Motion";
 
 type ToastKind = "ok" | "err";
@@ -51,6 +52,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const push = useCallback(
     (msg: string, kind: ToastKind = "ok") => {
       const id = Date.now() + Math.random();
+      if (kind === "err") haptic("error");
       setItems((prev) => [...prev, { id, msg, kind }]);
       setTimeout(() => void dismiss(id), TOAST_MS);
     },
@@ -63,7 +65,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {/* Sous la barre supérieure, jamais sur elle : un toast qui
           recouvre le titre d'une feuille ou le bouton « Publier » force
           à attendre trois secondes pour lire ce qu'on fait. */}
-      <div className="pointer-events-none fixed inset-x-0 top-[calc(var(--h-topbar)+0.75rem)] z-[9999] flex flex-col items-center gap-2 px-4 sm:px-(--gutter)">
+      <div className="pointer-events-none fixed inset-x-0 top-[calc(var(--h-topbar)+0.75rem+var(--sa-t))] z-[9999] flex flex-col items-center gap-2 px-4 sm:px-(--gutter)">
         {items.map((t) => (
           <div
             key={t.id}

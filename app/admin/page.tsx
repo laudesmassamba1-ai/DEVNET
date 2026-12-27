@@ -192,7 +192,7 @@ export default function AdminPage() {
         <div className="px-(--gutter)">
         {!admin && (
           <div className="py-8">
-            <EmptyState title="Réservé à l'administration" art="cle" />
+            <EmptyState title="Réservé à l'administration" art="cadenas" />
             <p className="mt-3 text-center text-12 text-chalk-4">
               Ton compte ne porte pas le rôle{" "}
               <code className="text-chalk-2">is_admin</code>.{" "}

@@ -81,17 +81,17 @@ export interface Achievement {
 export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: "a-artisan", metric: "commits",
-    label: "Artisan", hint: "Pousse des commits réguliers sur tes chantiers",
+    label: "Artisan", hint: "Envoie des commits sur tes projets",
     icon: "branch", tiers: [10, 50, 200],
   },
   {
     id: "a-efficiency", metric: "forks",
-    label: "Greffon", hint: "Fork des projets pour t'en servir de base",
+    label: "Greffon", hint: "Forke des projets d'autres membres",
     icon: "fork", tiers: [1, 5, 15],
   },
   {
     id: "a-heritage", metric: "forksReceived",
-    label: "Héritage", hint: "Des devs forquent tes projets — ton code s'étend",
+    label: "Héritage", hint: "Fais forker tes projets par d'autres membres",
     icon: "layers", tiers: [1, 10, 50],
   },
   {
@@ -101,7 +101,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   },
   {
     id: "a-jury", metric: "ratings",
-    label: "Confrère du jury", hint: "Note honnêtement les projets de la communauté",
+    label: "Confrère du jury", hint: "Note des projets d'autres membres",
     icon: "star", tiers: [10, 40, 150],
   },
   {
@@ -111,7 +111,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   },
   {
     id: "a-construction", metric: "projects",
-    label: "Bâtisseur", hint: "Lance des projets de bout en bout",
+    label: "Bâtisseur", hint: "Crée des projets",
     icon: "grid", tiers: [1, 5, 20],
   },
   {
@@ -121,7 +121,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   },
   {
     id: "a-endurance", metric: "streakBest",
-    label: "Marathonien", hint: "Tiens une série d'activité longue",
+    label: "Marathonien", hint: "Sois actif plusieurs jours de suite",
     icon: "flame", tiers: [7, 30, 100],
   },
   {

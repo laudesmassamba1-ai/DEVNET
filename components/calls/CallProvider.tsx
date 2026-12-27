@@ -10,7 +10,13 @@ import {
 import { useSession } from "@/hooks/useSession";
 import { useToast } from "@/components/Toast";
 import { callTransport, participantFrom, type CallTransport } from "@/lib/calls/transport";
-import { capSenders, hasTurnServers, iceServers, iceTransportPolicy, loadTurnServers, lowerPlayoutDelay, mediaMessage, openMedia, sameCall } from "@/lib/calls/media";
+import { hasTurnServers, iceServers, iceTransportPolicy, loadTurnServers, lowerPlayoutDelay, mediaMessage, openMedia, sameCall } from "@/lib/calls/media";
+import { setCeilings, tuned } from "@/lib/media-kit/quality";
+import { haptic } from "@/lib/haptics";
+import { takeAnswer } from "@/lib/calls/answer";
+import { callsWork, openExternal } from "@/lib/desktop";
+import { hold, keepAwake } from "@/lib/native";
+import { loop, play } from "@/lib/sounds";
 import { useCallPagehide } from "@/lib/calls/pagehide";
 import { useIncomingCalls } from "@/lib/calls/useIncomingCalls";
 import { createSpeakingWatcher } from "@/lib/calls/speaking";
@@ -85,7 +91,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const incomingTimerRef = useRef<number | null>(null);
   const speakingRef = useRef(createSpeakingWatcher());
   const pcStartedRef = useRef(new Map<string, number>());
-  const mediaStateRef = useRef<CallMediaState>({ micOn: true, camOn: true });
+  const mediaStateRef = useRef<CallMediaState>({ micOn: true, camOn: true, sharing: false });
   const tickBusyRef = useRef(false);
   /** Après un premier échec, on ne tente plus que le relais : c’est le
    *  seul chemin qui traverse deux réseaux domestiques ou mobiles. */
@@ -150,6 +156,8 @@ export function CallProvider({ children }: { children: ReactNode }) {
     toggleMic,
     toggleCam,
     selectDevice,
+    facing,
+    flipCamera,
   } = useCallDevices({
     micOn,
     camOn,
@@ -178,7 +186,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const createPeer = useCallback(
-    (peerId: string): RTCPeerConnection => {
+    (peerId: string, offering: boolean): RTCPeerConnection => {
       const pc = new RTCPeerConnection({
         iceServers: iceServers(),
         iceTransportPolicy: forceRelayRef.current ? "relay" : iceTransportPolicy(),
@@ -190,22 +198,23 @@ export function CallProvider({ children }: { children: ReactNode }) {
       });
       const local = localRef.current;
       if (local) {
-        for (const track of local.getTracks()) {
-          if (track.kind === "video" && outboundVideoRef.current) {
-            pc.addTrack(outboundVideoRef.current, local);
-          } else {
-            pc.addTrack(track, local);
-          }
-        }
+        for (const track of local.getAudioTracks()) pc.addTrack(track, local);
+        const image = outboundVideoRef.current ?? local.getVideoTracks()[0];
+        if (image) pc.addTrack(image, local);
+        // Une place pour l'image, même vide : partager son écran pendant un
+        // appel audio ne redemande alors aucune négociation.
+        else if (offering) pc.addTransceiver("video", { direction: "sendrecv", streams: [local] });
       }
       pc.onicecandidate = (event) => {
         if (event.candidate) {
           void sendSignal(peerId, "ice", event.candidate.toJSON());
         }
       };
+      const inbound = new MediaStream();
       pc.ontrack = (event) => {
-        const stream = event.streams[0] ?? new MediaStream([event.track]);
         lowerPlayoutDelay(event.receiver);
+        inbound.addTrack(event.track);
+        const stream = event.streams[0] ?? new MediaStream(inbound.getTracks());
         setRemoteStreams((current) => ({ ...current, [peerId]: stream }));
         speakingRef.current.watch(peerId, stream);
       };
@@ -227,7 +236,11 @@ export function CallProvider({ children }: { children: ReactNode }) {
         const payload = signal.payload as Partial<CallMediaState>;
         setRemoteMedia((current) => ({
           ...current,
-          [signal.from]: { micOn: payload.micOn !== false, camOn: payload.camOn !== false },
+          [signal.from]: {
+            micOn: payload.micOn !== false,
+            camOn: payload.camOn !== false,
+            sharing: payload.sharing === true,
+          },
         }));
         return;
       }
@@ -260,13 +273,19 @@ export function CallProvider({ children }: { children: ReactNode }) {
           pc = undefined;
         }
         await loadTurnServers();
-        pc = pc ?? createPeer(signal.from);
+        pc = pc ?? createPeer(signal.from, false);
         if (pc.signalingState !== "stable") return;
-        await pc.setRemoteDescription(offer);
+        await pc.setRemoteDescription(tuned(offer));
         await flushIce(signal.from);
+        for (const line of pc.getTransceivers()) {
+          if (line.receiver.track.kind !== "video" || line.direction !== "recvonly") continue;
+          line.direction = "sendrecv";
+          if (localRef.current) line.sender.setStreams?.(localRef.current);
+          await line.sender.replaceTrack(outboundVideoRef.current).catch(() => undefined);
+        }
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
-        void capSenders(pc);
+        void setCeilings(pc, { peers: pcRef.current.size });
         await sendSignal(signal.from, "answer", {
           type: answer.type,
           sdp: answer.sdp,
@@ -276,8 +295,9 @@ export function CallProvider({ children }: { children: ReactNode }) {
       if (signal.kind === "answer") {
         const pc = pcRef.current.get(signal.from);
         if (!pc || pc.signalingState !== "have-local-offer") return;
-        await pc.setRemoteDescription(signal.payload as RTCSessionDescriptionInit);
+        await pc.setRemoteDescription(tuned(signal.payload as RTCSessionDescriptionInit));
         await flushIce(signal.from);
+        void setCeilings(pc, { peers: pcRef.current.size });
         return;
       }
       if (signal.kind === "ice") {
@@ -302,7 +322,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       if (!pc || pc.signalingState !== "stable") return;
       const offer = await pc.createOffer({ iceRestart });
       await pc.setLocalDescription(offer);
-      void capSenders(pc);
+      void setCeilings(pc, { peers: pcRef.current.size });
       await sendSignal(peerId, "offer", { type: offer.type, sdp: offer.sdp });
     },
     [sendSignal],
@@ -320,7 +340,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
         const pc = pcRef.current.get(participant.userId);
         if (!pc) {
           await loadTurnServers();
-          createPeer(participant.userId);
+          createPeer(participant.userId, true);
           await negotiate(participant.userId);
           continue;
         }
@@ -357,7 +377,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
             return next;
           });
           await loadTurnServers();
-          createPeer(participant.userId);
+          createPeer(participant.userId, true);
           await negotiate(participant.userId);
           continue;
         }
@@ -552,7 +572,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
         localRef.current = stream;
         const nextMic = stream.getAudioTracks().some((track) => track.enabled);
         const nextCam = stream.getVideoTracks().some((track) => track.enabled);
-        mediaStateRef.current = { micOn: nextMic, camOn: nextCam };
+        mediaStateRef.current = { micOn: nextMic, camOn: nextCam, sharing: false };
         setLocalStream(stream);
         setMicOn(nextMic);
         setCamOn(nextCam);
@@ -632,6 +652,11 @@ export function CallProvider({ children }: { children: ReactNode }) {
         toastRef.current("Un appel est déjà en cours.", "err");
         return;
       }
+      if (!callsWork()) {
+        void openExternal(window.location.href);
+        toastRef.current("Appelle depuis ton navigateur : la page vient de s'y ouvrir.");
+        return;
+      }
       const me = participantFrom(profile);
       if (!me) return;
       meRef.current = me;
@@ -656,6 +681,15 @@ export function CallProvider({ children }: { children: ReactNode }) {
     const target = incomingRef.current;
     const me = meRef.current;
     if (!target || !me) return;
+    if (!callsWork()) {
+      dismissedRef.current.add(target.id);
+      incomingRef.current = null;
+      setIncoming(null);
+      setPhaseBoth("idle");
+      void openExternal(`${window.location.origin}/messages?call=${target.id}`);
+      toastRef.current("L'appel s'ouvre dans ton navigateur.");
+      return;
+    }
     setKind(target.kind);
     startInputRef.current = {
       scope: target.scope,
@@ -672,7 +706,12 @@ export function CallProvider({ children }: { children: ReactNode }) {
       },
       target,
     );
-  }, [connect]);
+  }, [connect, setPhaseBoth]);
+
+  /* « Répondre » a déjà été touché dans la notification : on décroche. */
+  useEffect(() => {
+    if (phase === "incoming" && incoming && takeAnswer(incoming.id)) acceptIncoming();
+  }, [acceptIncoming, incoming, phase]);
 
   const declineIncoming = useCallback(() => {
     const target = incomingRef.current;
@@ -712,10 +751,41 @@ export function CallProvider({ children }: { children: ReactNode }) {
     }
   }, [finish]);
 
-  const { toggleShare } = useScreenShare({
-    kind, sharing, screenRef, localRef, outboundVideoRef, pcRef,
-    setScreenStream, setSharing, toastRef,
+  const { toggleShare, shareFile, picking, closePicker } = useScreenShare({
+    sharing, camOn, localStream, screenRef, localRef, outboundVideoRef, pcRef, mediaStateRef,
+    setScreenStream, setSharing, toastRef, broadcastMedia,
+    title: call?.title ?? "", name: profile?.prenom ?? "",
   });
+
+  /* Ce que l'appel fait entendre et sentir : l'attente, la réponse, la fin. */
+  const heardRef = useRef<CallPhase>("idle");
+  useEffect(() => {
+    const before = heardRef.current;
+    heardRef.current = phase;
+    if (phase === "active" && before !== "active") {
+      play("decroche");
+      haptic("connect");
+    }
+    if (phase === "idle" && (before === "active" || before === "outgoing")) {
+      play("raccroche");
+      haptic("end");
+    }
+    if (phase !== "outgoing") return;
+    const tone = loop("attente");
+    tone.start();
+    return () => tone.stop();
+  }, [phase]);
+
+  const talking = phase === "active" || phase === "outgoing";
+  useEffect(() => {
+    if (!talking) return;
+    const sleep = keepAwake();
+    const release = hold(kind);
+    return () => {
+      sleep();
+      release();
+    };
+  }, [talking, kind]);
 
   const minimize = useCallback(() => {
     if (phaseRef.current === "active" || phaseRef.current === "outgoing") setMinimized(true);
@@ -783,6 +853,11 @@ export function CallProvider({ children }: { children: ReactNode }) {
     toggleMic,
     toggleCam,
     toggleShare,
+    shareFile,
+    picking,
+    closePicker,
+    facing,
+    flipCamera,
     minimize,
     restore,
     selectDevice,

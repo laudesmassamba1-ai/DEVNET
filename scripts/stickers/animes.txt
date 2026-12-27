@@ -1,0 +1,172 @@
+# code unicode | fichier | nom | mots de recherche
+## rires
+1f602|rire-larmes|Mort de rire|mdr ptdr lol rire
+1f923|rire-sol|Plié en deux|mdr ptdr rofl rire
+1f606|rire-yeux-fermes|Trop drôle|mdr rire haha
+1f605|rire-gene|Ouf|gêné sueur rire
+1f604|sourire-large|Content|joie heureux sourire
+1f601|sourire-dents|Tout sourire|joie dents
+1f60a|sourire-doux|Merci beaucoup|content doux merci
+1f609|clin-oeil|Clin d’œil|clin complice
+1f60e|lunettes|Tranquille|cool lunettes classe
+1f929|etoiles-yeux|Waouh|étoiles fan génial
+1f973|visage-fete|On fête ça|fête anniversaire bravo
+1f61c|langue-clin|Je blague|langue blague
+1f92a|fou|Complètement fou|fou dingue
+1f643|envers|Bien sûr…|ironie envers
+1f60f|sourire-coin|Je le savais|malin coin
+1f920|cowboy|Cowboy|chapeau
+1f913|intello|Intello|lunettes geek nerd
+1f978|deguise|Incognito|déguisé moustache
+1f607|ange|C’est pas moi|ange innocent
+1fae1|salut-militaire|À vos ordres|salut chef oui
+## coeurs
+1f970|visage-coeurs|Trop mignon|amour cœur
+1f60d|yeux-coeurs|J’adore|amour cœur yeux
+1f618|bisou|Bisou|bisou amour
+1f917|calin|Câlin|câlin bras
+2764_fe0f|coeur|Cœur|amour rouge
+1f496|coeur-brillant|Cœur qui brille|amour brille
+1f49e|coeurs-tournent|Cœurs|amour
+1f495|deux-coeurs|Deux cœurs|amour
+1f498|coeur-fleche|Coup de cœur|amour flèche
+2764_fe0f_200d_1f525|coeur-feu|Cœur en feu|amour feu passion
+1f494|coeur-brise|Cœur brisé|triste rupture
+1f48b|baiser|Baiser|bisou lèvres
+1fac2|accolade|Je suis là|câlin soutien courage
+1f339|rose|Rose|fleur amour
+1f490|bouquet|Bouquet|fleurs merci
+1f48c|lettre-amour|Mot doux|lettre amour message
+## humeurs
+1f62d|pleure-fort|En larmes|triste pleure
+1f622|pleure|Triste|larme triste
+1f97a|supplie|S’il te plaît|supplie yeux
+1f979|emu|Ému|touché larmes merci
+1f972|sourire-larme|Ça va aller|triste sourire
+1f614|pensif|Déçu|triste déçu
+1f61e|decu|Dommage|triste
+1f629|epuise|Je n’en peux plus|fatigué
+1f630|angoisse|J’angoisse|peur stress sueur
+1f631|cri|Au secours|peur cri choc
+1f633|rougit|Oups|gêné rouge honte
+1f92f|tete-explose|Ça me dépasse|explose choc
+1f632|etonne|Sérieux ?|surpris choc
+1fae3|regarde-doigts|Je n’ose pas|peur cache
+1f92d|main-bouche|Oh non|oups rire
+1f914|reflechit|Je réfléchis|pense hmm question
+1f9d0|monocle|Voyons voir|inspecte relecture
+1f928|sourcil|Ah bon ?|doute sourcil
+1f644|yeux-ciel|Encore ?|soupir lassé
+1f612|blase|Mouais|blasé bof
+1f62c|grimace|Aïe|grimace gêné
+1f610|neutre|Sans commentaire|neutre
+1fae0|fond|Je fonds|fond chaud honte
+1f636_200d_1f32b_fe0f|brouillard|Perdu|brouillard perdu
+1f624|souffle|On ne lâche rien|souffle fier
+1f621|colere|En colère|colère rouge
+1f92c|jure|#@!%|colère jure
+1f634|dort|Bonne nuit|dodo sommeil
+1f971|baille|Je bâille|fatigue sommeil
+1f974|sonne|Sonné|ivre fatigué
+1f975|chaud|Il fait chaud|chaud soleil
+1f976|froid|Gelé|froid clim
+1f922|nausee|Beurk|dégoût malade
+1f927|mouche|Enrhumé|malade rhume
+1f912|fievre|Malade|fièvre malade
+1fae9|cernes|Nuit blanche|fatigué cernes
+## mains
+1f44d_1f3fe|pouce|D’accord|ok oui pouce valide
+1f44e_1f3fe|pouce-bas|Pas d’accord|non pouce
+1f44f_1f3fe|applaudit|Bravo|bravo applaudir
+1f64c_1f3fe|bras-leves|Enfin !|victoire youpi
+1f64f_1f3fe|mains-jointes|Merci|merci prière svp
+1f4aa_1f3fe|biceps|Courage|force muscle courage
+1f44b_1f3fe|coucou|Mbote|salut bonjour coucou
+1f91d_1f3fe|poignee|Marché conclu|accord deal équipe
+1faf6_1f3fe|mains-coeur|Avec amour|cœur mains merci
+270c_1f3fe|victoire|Victoire|paix deux
+1f44c_1f3fe|parfait|Parfait|ok nickel
+1f91e_1f3fe|doigts-croises|On croise les doigts|chance espoir
+1f918_1f3fe|cornes|Ça déchire|rock
+1f919_1f3fe|appelle|On s’appelle|téléphone appel
+270a_1f3fe|poing|Ensemble|poing force solidarité
+1faf5_1f3fe|toi|C’est toi|toi doigt
+## fete
+1f389|cotillons|Félicitations|fête bravo
+1f38a|confettis|Confettis|fête
+1f382|gateau|Joyeux anniversaire|gâteau anniversaire
+1f381|cadeau|Cadeau|surprise
+1f37e|champagne|On débouche|fête bouteille
+1f942|trinque|Santé|verres fête
+1f388|ballon|Ballon|fête
+1f386|feu-artifice|Feu d’artifice|nouvel an fête
+1f3c6|coupe|Champion|trophée gagné
+1f947|medaille|Premier|or médaille gagné
+1f451|couronne|Le roi|reine roi couronne
+1f483_1f3fe|danse|On danse|danse fête
+1faa9|boule-disco|Disco|danse soirée
+1f3b8|guitare|Guitare|musique
+1f941|tambour|Tambour|musique roulement
+1f3b6|notes|En musique|musique chanson
+## code
+1f4bb|ordinateur|Je code|ordinateur code travail
+1f680|fusee-decolle|Mise en ligne|déploiement prod ship fusée
+1f525|feu|Ça chauffe|feu génial
+2728|etincelles|Tout propre|propre brille
+26a1|eclair|Rapide|vite énergie
+1f4af|cent-pour-cent|100 %|cent parfait
+1f41b|chenille|Un bug|bug insecte
+1f41e|coccinelle|Petit bug|bug insecte
+1f6a8|alerte|La prod est tombée|alerte urgence incident
+1f6a7|travaux|En travaux|chantier wip
+2705|coche|Tests au vert|validé ok fait
+274c|croix|Tests au rouge|non erreur échec
+26a0_fe0f|attention|Attention|danger alerte
+1f4a1|idee|J’ai une idée|idée ampoule
+2699_fe0f|engrenage|Ça compile|réglage build
+1f6e0_fe0f|outils|Je répare|outils correction
+1f512|cadenas|Sécurisé|sécurité fermé
+1f50e|loupe|Je cherche|recherche debug
+1f4e6|paquet|Paquet|npm dépendance colis
+1f5d1_fe0f|corbeille|À supprimer|poubelle code mort
+1f4c8|courbe-haut|Ça monte|graphique hausse
+1f4c9|courbe-bas|Ça descend|graphique baisse
+1f50b|batterie|Rechargé|énergie batterie
+1faab|batterie-vide|Plus de batterie|délestage vide
+1f50c|prise|Plus de courant|délestage électricité
+2615|cafe|Pause café|café pause
+1f916|robot|Robot|ia bot
+1f4a3|bombe|Ça va casser|bombe risque
+1f480|crane|Je suis mort|mort mdr
+1f440|regards|Je regarde|yeux relecture
+1f9e0|cerveau|Bien pensé|intelligent idée
+1f3af|cible|En plein dans le mille|objectif cible
+23f0|reveil|C’est l’heure|délai deadline
+231b|sablier|J’attends|attente patience
+1f4da|livres|J’étudie|cours livres examen
+1f393|diplome|Diplômé|diplôme école
+## animaux
+1f981|lion|Lion|animal roi
+1f43a|loup|Loup|animal
+1f98a|renard|Renard|animal
+1f43c|panda|Panda|animal
+1f43b|ours|Ours|animal
+1f984|licorne|Licorne|animal startup
+1f996|t-rex|T-Rex|dinosaure animal
+1f422|tortue|Tortue|lent animal
+1f40a|crocodile|Crocodile|animal fleuve
+1f438|grenouille|Grenouille|animal
+1f405|tigre|Tigre|animal
+1f412|singe|Singe|animal
+1f98d|gorille|Gorille|animal forêt
+1f989|hibou|Hibou|nuit animal
+1f427|manchot|Manchot|linux animal
+1f985|aigle|Aigle|oiseau animal
+1f988|requin|Requin|animal mer
+1f419|poulpe|Poulpe|github animal
+1f41d|abeille|Abeille|travail insecte
+1f98b|papillon|Papillon|insecte
+1f42c|dauphin|Dauphin|mysql mer
+1f9a9|flamant|Flamant rose|oiseau
+1f99a|paon|Paon|oiseau
+1f415|chien|Chien|animal

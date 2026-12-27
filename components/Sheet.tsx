@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { bloomIn, bloomOut, takeSeed } from "@/lib/ui/bloom";
 import { Icon } from "./Icon";
 
 /**
@@ -122,7 +123,7 @@ export function Sheet({
 
   const body = (
     <>
-      <div className="mx-auto my-[13px] h-[5px] w-11 rounded-[var(--radius-pill)] bg-chalk-2 opacity-40" />
+      <div className="mx-auto my-[13px] h-[5px] w-11 rounded-[var(--radius-pill)] bg-chalk-2 opacity-40 md:invisible md:my-1.5" />
       <div className="mb-[1.15rem] flex items-start justify-between gap-3">
         <h2 className="font-display text-20 font-bold tracking-[-0.02em]">
           {title}
@@ -145,15 +146,14 @@ export function Sheet({
   );
 
   return createPortal(
-    <div
-      className={`overlay-veil fixed inset-0 flex items-end justify-center ${
+    <Bloom
+      className={`overlay-veil fixed inset-0 flex items-end justify-center md:items-center md:p-6 ${
         stacked ? "z-(--z-modal-stacked)" : "z-(--z-sheet)"
       }`}
       onClick={onClose}
-      role="presentation"
     >
       <div
-        className={`mo-sheet w-full ${size === "wide" ? "max-w-[760px]" : "max-w-[520px]"}`}
+        className={`w-full ${size === "wide" ? "max-w-[760px]" : "max-w-[520px]"}`}
       >
         <div
           role="dialog"
@@ -171,10 +171,11 @@ export function Sheet({
           }}
           className={`sheet-glass depth-panel max-h-[92vh] w-full
             rounded-t-[calc(var(--radius-card)+8px)] border border-b-0 border-edge
+            md:max-h-[86vh] md:rounded-[calc(var(--radius-card)+8px)] md:border-b
             px-[1.3rem] shadow-(--shadow-sh-1) ${
               footer
                 ? "flex flex-col overflow-hidden pb-0"
-                : "overflow-y-auto pb-10"
+                : "overflow-y-auto pb-10 md:pb-6"
             }`}
         >
           {footer ? (
@@ -191,7 +192,28 @@ export function Sheet({
           )}
         </div>
       </div>
-    </div>,
+    </Bloom>,
     document.body,
+  );
+}
+
+/** Le voile et sa surface : la feuille éclôt du bouton touché, et y retourne. */
+function Bloom({ className, onClick, children }: { className: string; onClick: () => void; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const veil = ref.current;
+    const panel = veil?.querySelector<HTMLElement>("[role='dialog']");
+    if (!veil || !panel) return;
+    const from = takeSeed();
+    const stop = bloomIn(panel, from);
+    return () => {
+      stop();
+      bloomOut(veil, panel, from);
+    };
+  }, []);
+  return (
+    <div ref={ref} className={className} onClick={onClick} role="presentation">
+      {children}
+    </div>
   );
 }

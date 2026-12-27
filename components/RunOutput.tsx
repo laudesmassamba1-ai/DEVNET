@@ -118,8 +118,7 @@ export function RunOutput({ outcome }: { outcome: RunOutcome }) {
 
         {loading && (
           <p className="px-3 py-2.5 font-mono text-12 leading-relaxed text-chalk-4">
-            Le moteur arrive — une fois pour toutes, puis il reste en
-            mémoire. C&apos;est le seul moment où lancer prend du temps.
+            Le premier lancement est plus long. Les suivants seront immédiats.
           </p>
         )}
 
@@ -168,14 +167,13 @@ export function RunOutput({ outcome }: { outcome: RunOutcome }) {
 
         {stopped && (
           <p className="px-3 py-2.5 font-mono text-12 leading-relaxed text-chalk-4">
-            Exécution interrompue. Le worker a été terminé — rien ne continue
-            de tourner en arrière-plan.
+            Exécution arrêtée.
           </p>
         )}
 
         {outcome.status === "done" && outcome.output.length === 0 && outcome.ok && (
           <p className="px-3 py-2.5 font-mono text-12 text-chalk-4">
-            Aucune sortie — un code qui calcule sans afficher ne dit rien.
+            Le programme n&apos;a rien affiché.
           </p>
         )}
       </section>

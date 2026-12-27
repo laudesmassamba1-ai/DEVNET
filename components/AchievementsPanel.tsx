@@ -108,21 +108,21 @@ export function AchievementsPanel({ counters }: { counters: AchievementCounters 
 
 function achievementStory(a: ReturnType<typeof achievementsFor>[number]) {
   const base = {
-    "a-artisan": "Tu l'as obtenu en poussant des commits réguliers sur tes projets et en laissant une trace exploitable dans le code.",
-    "a-efficiency": "Tu l'as obtenu en forkant des projets pour t'en servir de base ou de point de départ pour ta propre idée.",
-    "a-heritage": "Tu l'as obtenu quand d'autres développeurs ont forké tes projets, ce qui signifie que ton code a été réutilisé et étendu.",
-    "a-review": "Tu l'as obtenu en relisant et en corrigeant le travail des autres, en laissant des retours utiles et précis.",
-    "a-jury": "Tu l'as obtenu en notant honnêtement les projets de la communauté et en donnant un avis de qualité.",
-    "a-outils": "Tu l'as obtenu en publiant des extraits de code réutilisables et utiles pour les autres.",
-    "a-construction": "Tu l'as obtenu en lançant et en faisant vivre un ou plusieurs projets de bout en bout.",
-    "a-magnet": "Tu l'as obtenu grâce aux votes reçus sur tes contributions, qui prouvent que ton travail est remarqué.",
-    "a-endurance": "Tu l'as obtenu en maintenant une série d'activité longue et régulière, sans perdre le rythme.",
-    "a-polyglotte": "Tu l'as obtenu en codant dans plusieurs langages, ce qui montre une base technique plus large.",
-    "a-regulier": "Tu l'as obtenu en terminant plusieurs défis quotidiens de façon régulière, petit à petit.",
+    "a-artisan": "Tu l'as obtenu en envoyant des commits sur tes projets.",
+    "a-efficiency": "Tu l'as obtenu en forkant des projets d'autres membres.",
+    "a-heritage": "Tu l'as obtenu parce que d'autres membres ont forké tes projets.",
+    "a-review": "Tu l'as obtenu en relisant le code des autres.",
+    "a-jury": "Tu l'as obtenu en notant des projets d'autres membres.",
+    "a-outils": "Tu l'as obtenu en publiant des extraits de code.",
+    "a-construction": "Tu l'as obtenu en créant des projets.",
+    "a-magnet": "Tu l'as obtenu grâce aux votes sur tes publications.",
+    "a-endurance": "Tu l'as obtenu en étant actif plusieurs jours de suite.",
+    "a-polyglotte": "Tu l'as obtenu en codant dans plusieurs langages.",
+    "a-regulier": "Tu l'as obtenu en terminant des défis quotidiens.",
   } as const;
 
   const message = base[a.id as keyof typeof base] ?? `Tu peux l'obtenir en ${a.hint.toLowerCase()}.`;
-  if (a.tier) return `${message} Le niveau atteint montre que tu l'as validé de façon répétée.`;
+  if (a.tier) return `${message}`;
   return `Tu peux le débloquer en ${a.hint.toLowerCase()} — le score augmente au fur et à mesure de ta progression.`;
 }
 

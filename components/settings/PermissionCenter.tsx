@@ -48,7 +48,7 @@ export function PermissionCenter() {
         <FxIcon name="mic" size={20} />
         <span>
           <b>Micro et caméra</b>
-          <small>Pour les messages vocaux et les appels. Rien n’est enregistré avant que tu lances l’un des deux.</small>
+          <small>Pour les messages vocaux et les appels.</small>
           <span className="dsec-btns">
             {MEDIA.map(([kind, ask, ok, no]) => (
               <button key={kind} type="button" className="btn soft" onClick={() => void askMedia(kind)} disabled={media[kind] === "asking"}>

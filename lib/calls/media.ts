@@ -5,6 +5,7 @@
  * fournisseur pour que les phrases d'erreur soient relues et corrigées sans
  * traverser le cycle de vie d'un appel.
  */
+import { cameraRequest, micRequest } from "@/lib/media-kit/quality";
 import type { CallKind, CallSession } from "./types";
 
 /** Force le média par le relais : diagnostic TURN, jamais le défaut. */
@@ -72,9 +73,9 @@ export function iceServers(): RTCIceServer[] {
 /**
  * Baisse le délai de restitution audio.
  *
- * Le jitter buffer protège des paquets perdus, mais il ajoute une attente
- * fixe à chaque phrase. Pour une conversation, 20 ms suffisent ; les
- * navigateurs qui ne connaissent pas l’API ignorent simplement la ligne.
+ * Le tampon protège des paquets perdus, mais il ajoute une attente à chaque
+ * phrase. 40 ms gardent la conversation vive sans hacher la voix sur une
+ * liaison mobile ; WebRTC l'allonge seul quand le réseau tremble.
  */
 export function lowerPlayoutDelay(receiver: RTCRtpReceiver): void {
   const target = receiver as RTCRtpReceiver & {
@@ -83,42 +84,9 @@ export function lowerPlayoutDelay(receiver: RTCRtpReceiver): void {
   };
   try {
     target.playoutDelayHint = 0;
-    target.jitterBufferTarget = receiver.track.kind === "audio" ? 20 : 40;
+    target.jitterBufferTarget = receiver.track.kind === "audio" ? 40 : 60;
   } catch {
     /* API expérimentale selon le navigateur */
-  }
-}
-
-/**
- * Plafonne ce que le téléphone envoie.
- *
- * Sans plafond explicite, un encodeur matériel peut monter à plusieurs
- * mégabits et saturer une liaison mobile ; la visio devient alors un
- * diaporama. On garde l’audio prioritaire et une image tenable.
- */
-export async function capSenders(pc: RTCPeerConnection): Promise<void> {
-  for (const sender of pc.getSenders()) {
-    const track = sender.track;
-    if (!track) continue;
-    try {
-      const parameters = sender.getParameters();
-      if (!parameters.encodings?.length) parameters.encodings = [{}];
-      const encoding =
-        parameters.encodings[0] ?? (parameters.encodings[0] = {});
-      if (track.kind === "video") {
-        // La définition réelle décide du débit : 480p n’a pas besoin de
-        // 1,5 Mb/s, et un partage d’écran en 1080p mérite mieux.
-        const height = track.getSettings().height ?? 720;
-        encoding.maxBitrate = height >= 700 ? 1_500_000 : 900_000;
-        encoding.maxFramerate = 30;
-        parameters.degradationPreference = "balanced";
-      } else {
-        encoding.maxBitrate = 40_000;
-      }
-      await sender.setParameters(parameters);
-    } catch {
-      /* le navigateur peut refuser avant la négociation : sans gravité */
-    }
   }
 }
 
@@ -172,44 +140,14 @@ export function sameCall(a: CallSession | null, b: CallSession): boolean {
 export async function openMedia(
   kind: CallKind,
 ): Promise<{ stream: MediaStream; withoutCamera: boolean }> {
-  // Le téléphone encode lui-même : on lui donne une cible qu’il peut
-  // tenir. Un 720p à 30 i/s sur un processeur à quatre cœurs chauffe,
-  // saccade et retarde l’audio ; 480p à 24 i/s reste net en visio.
-  const cores =
-    typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 4 : 8;
-  const memory =
-    typeof navigator !== "undefined"
-      ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory || 8
-      : 8;
-  const modest = cores <= 4 || memory <= 4;
-  const audio = {
-    echoCancellation: true,
-    noiseSuppression: true,
-    autoGainControl: true,
-    channelCount: 1,
-    latency: 0.01,
-  };
+  const audio = micRequest();
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
       audio,
-      video:
-        kind === "video"
-          ? {
-              width: { ideal: modest ? 854 : 1280 },
-              height: { ideal: modest ? 480 : 720 },
-              frameRate: { ideal: modest ? 24 : 30, max: 30 },
-              facingMode: "user",
-            }
-          : false,
+      video: kind === "video" ? cameraRequest() : false,
     });
-    // `motion` dit à l’encodeur de privilégier la fluidité du mouvement
-    // plutôt que la netteté d’une image fixe : le geste d’un appel.
     for (const track of stream.getTracks()) {
-      try {
-        track.contentHint = track.kind === "video" ? "motion" : "speech";
-      } catch {
-        /* ancien navigateur : le hint est facultatif */
-      }
+      track.contentHint = track.kind === "video" ? "motion" : "speech";
     }
     return { stream, withoutCamera: false };
   } catch (error) {

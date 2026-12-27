@@ -1,4 +1,4 @@
-const VERSION = "devnet-pwa-v15";
+const VERSION = "devnet-pwa-v16";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const DATA_CACHE = `${VERSION}-data`;
@@ -35,17 +35,11 @@ const PRECACHE = [
   "/icons/app-icon.svg",
   "/logo.svg",
   "/favicon.svg",
-  /* Les téléchargements des bureautiques font partie de l'application :
-     les garder dès l'installation, c'est pouvoir installer le client
-     Linux ou Windows depuis un réseau capricieux. Chaque fichier est
-     facultatif : un binaire absent ne doit pas faire échouer le
-     pré-cache et laisser l'application sans coquille hors ligne. */
-  "/downloads/devnet.deb",
-  "/downloads/DevNet-windows-x64.zip",
+  /* Sans eux, un appel reçu sur un réseau lent sonnerait en silence. */
+  "/sounds/appel.mp3",
+  "/sounds/message.mp3",
+  "/sounds/alerte.mp3",
 ];
-
-/* Ces fichiers ne sont pas critiques : on les garde s'ils répondent. */
-const OPTIONAL_PRECACHE = new Set(["/downloads/devnet.deb", "/downloads/DevNet-windows-x64.zip"]);
 
 const PUBLIC_PAGES = new Set([
   "/",
@@ -62,11 +56,7 @@ self.addEventListener("install", (event) => {
     (async () => {
       const staticCache = await caches.open(STATIC_CACHE);
       await Promise.all(
-        PRECACHE.map((asset) =>
-          staticCache.add(asset).catch(() => {
-            if (!OPTIONAL_PRECACHE.has(asset)) throw new Error(asset);
-          }),
-        ),
+        PRECACHE.map((asset) => staticCache.add(asset)),
       );
       // Les pages publiques n'ont pas besoin d'une session : les garder dès
       // l'installation évite la page « hors ligne » au premier lancement,
@@ -233,6 +223,8 @@ self.addEventListener("notificationclick", (event) => {
       for (const client of windows) {
         if (!client.url.startsWith(self.location.origin)) continue;
         await client.focus();
+        // L'application ouverte change d'écran elle-même : aucun rechargement.
+        if (await openInside(client, target, event.action === "answer" ? data.callId : null)) return;
         if ("navigate" in client) await client.navigate(target);
         return;
       }
@@ -240,6 +232,19 @@ self.addEventListener("notificationclick", (event) => {
     })(),
   );
 });
+
+/** Demande à la page de naviguer ; `false` si elle ne répond pas. */
+function openInside(client, target, repondre) {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const late = setTimeout(() => resolve(false), 700);
+    channel.port1.onmessage = () => {
+      clearTimeout(late);
+      resolve(true);
+    };
+    client.postMessage({ type: "OUVRIR", url: target, repondre }, [channel.port2]);
+  });
+}
 
 /**
  * L'abonnement peut expirer sans que l'application soit ouverte : le
@@ -539,6 +544,8 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Servi par l'application Android elle-même, image après image.
+  if (url.pathname.startsWith("/__natif/")) return;
 
   if (request.headers.has("range") && url.pathname.startsWith("/api/media/")) {
     event.respondWith(mediaRangeFirst(request, url));
@@ -573,6 +580,7 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/stickers/") ||
     url.pathname.startsWith("/splash/") ||
     url.pathname.startsWith("/motion/") ||
+    url.pathname.startsWith("/sounds/") ||
     url.pathname.startsWith("/screenshots/") ||
     url.pathname === "/logo.svg" ||
     url.pathname === "/favicon.svg";

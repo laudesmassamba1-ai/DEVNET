@@ -35,3 +35,11 @@ paths = [
   '''(^|/)scripts/test-scoring\.ts$''',
 ]
 regexes = ['''AKIA3XQ7ZPLMN2VWRTYB''']
+
+[[allowlists]]
+description = "Clé d'exemple d'un exercice du cours (0123… répété, aucun accès réel)"
+paths = [
+  '''(^|/)content/cours/mois-4\.md$''',
+  '''(^|/)public/cours/devnet/jour-\d+\.json$''',
+]
+regexes = ['''0123456789abcdef0123456789abcdef''']

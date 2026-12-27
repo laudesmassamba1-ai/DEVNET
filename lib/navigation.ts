@@ -1,10 +1,12 @@
 const PARENT_ROUTES: Record<string, string> = {
   communities: "/communities",
+  diplome: "/shift180",
   groups: "/groups",
   github: "/github",
   ide: "/projects",
   post: "/feed",
   projects: "/projects",
+  shift180: "/shift180",
 };
 
 export function getBackFallback(pathname: string): string | null {
@@ -17,7 +19,7 @@ export function getBackFallback(pathname: string): string | null {
   }
 
   const parent = PARENT_ROUTES[segments[0]];
-  if (parent) return parent;
+  if (parent) return segments.length === 1 && parent === `/${segments[0]}` && segments[0] === "shift180" ? "/feed" : parent;
 
   return segments.length > 1 ? `/${segments[0]}` : "/feed";
 }

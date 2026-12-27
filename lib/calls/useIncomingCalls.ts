@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, type MutableRefObject } from "react";
-import { createRingtone } from "./ringtone";
+import { focusWindow, isDesktop, notifyNative } from "@/lib/desktop";
+import { loop } from "@/lib/sounds";
 import { participantFrom, type CallTransport } from "./transport";
 import type { CallKind, CallParticipant, CallPhase, CallSession } from "./types";
 
@@ -41,7 +42,7 @@ export function useIncomingCalls({
   dismissedRef: MutableRefObject<Set<string>>;
   timerRef: MutableRefObject<number | null>;
 }): void {
-  const ringtoneRef = useRef(createRingtone());
+  const ringtoneRef = useRef(loop("appel"));
 
   useEffect(() => {
     if (phase !== "incoming") return;
@@ -58,7 +59,8 @@ export function useIncomingCalls({
     let cancelled = false;
 
     const look = async () => {
-      if (document.visibilityState === "hidden") return;
+      // Fenêtre fermée sur l'ordinateur : l'application reste là pour sonner.
+      if (document.visibilityState === "hidden" && !isDesktop()) return;
       try {
         const calls = await transport().incoming(me.userId);
         if (cancelled) return;
@@ -77,6 +79,11 @@ export function useIncomingCalls({
         setIncoming(ringing);
         setKind(ringing.kind);
         setPhase("incoming");
+        if (isDesktop()) {
+          const caller = ringing.participants.find((one) => one.userId === ringing.createdBy);
+          void notifyNative(caller?.name ?? ringing.title ?? "DevNet", ringing.kind === "video" ? "Appel vidéo entrant" : "Appel audio entrant");
+          void focusWindow();
+        }
         if (timerRef.current) window.clearTimeout(timerRef.current);
         timerRef.current = window.setTimeout(() => {
           if (incomingRef.current?.id !== ringing.id) return;
@@ -113,7 +120,7 @@ export function useIncomingCalls({
 
     const delayFor = (): number => {
       if (incomingRef.current) return 1_000;
-      if (document.visibilityState === "hidden") return 15_000;
+      if (document.visibilityState === "hidden" && !isDesktop()) return 15_000;
       return Date.now() - lastActivity < 30_000 ? 3_000 : 8_000;
     };
     const schedule = () => {

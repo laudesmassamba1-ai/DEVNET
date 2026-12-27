@@ -702,7 +702,7 @@ dependencies = [
 
 [[package]]
 name = "devnet-desktop"
-version = "1.0.0"
+version = "2.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -712,6 +712,7 @@ dependencies = [
  "tauri-plugin-shell",
  "tauri-plugin-single-instance",
  "url",
+ "webkit2gtk",
 ]
 
 [[package]]

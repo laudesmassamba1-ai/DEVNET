@@ -295,8 +295,8 @@ fieldset { min-inline-size: 0; }
   --bw-accent: 3px;
 
   /* ── Hauteurs fixes ── */
-  --h-safe-top:    env(safe-area-inset-top, 0px);
-  --h-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --h-safe-top:    var(--sa-t);
+  --h-safe-bottom: var(--sa-b);
   --h-topbar:    calc(56px + var(--h-safe-top));
   --h-status:    22px;
   --h-bottomnav: calc(60px + var(--h-safe-bottom));
@@ -311,6 +311,11 @@ fieldset { min-inline-size: 0; }
   --icon-stroke: 1.6;
 
   /* ── Hiérarchie z-index ── */
+  /* La toile des directs et des partages (`lib/media-kit/card.ts`). */
+  --regie-papier: #F7F4F0;
+  --regie-encre: #141210;
+  --scene: #0B0A09;
+
   --z-base:   0;
   --z-sticky: 80;   /* topbar */
   --z-nav:    100;  /* bottom nav */
@@ -1547,30 +1552,6 @@ input[type="search"]::-webkit-search-decoration {
     transform var(--d-base) var(--ease-spring),
     box-shadow var(--d-base) var(--ease-spring);
   &:hover { transform: translate(-2px, -2px); }
-}
-
-/*
-  Inclinaison 3D pilotée par le pointeur (composant `Tilt`).
-
-  La profondeur n'est pas un décor : elle donne à une carte plate un
-  volume qu'on sent **au mouvement de la souris**, sans dégradé ni verre
-  dépoli — ce que la DA refuse. Les angles vivent dans les variables
-  `--tilt-x` / `--tilt-y`, posées par le JavaScript ; le CSS ne fait que
-  les interpoler, donc `prefers-reduced-motion` peut tout arrêter d'un
-  seul endroit. La transition porte **uniquement** `transform` : l'élément
-  est dédié, il n'a donc aucune autre transition à voler.
-
-  La durée de poursuite vit dans `--tilt-d`, posée par le même
-  JavaScript à partir de la **vitesse lissée du pointeur** : un geste
-  lent suit de près (`--d-fast`), un geste rapide traîne (`--d-slow`)
-  — c'est l'inertie de la carte, et elle reste dans les jetons. Le
-  repli est `--d-base` : tant que le JavaScript n'a rien posé, la
-  carte se comporte comme avant.
-*/
-@utility tilt-3d {
-  transform-style: preserve-3d;
-  transition: transform var(--tilt-d, var(--d-base)) var(--ease-spring);
-  will-change: transform;
 }
 
 @utility mo-press {
@@ -3027,8 +3008,8 @@ body {
   }
 
   [data-shell="dock"] {
-    height: calc(64px + env(safe-area-inset-bottom, 0px));
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    height: calc(64px + var(--sa-b));
+    padding-bottom: var(--sa-b);
     border-top-width: 1px;
     border-top-color: color-mix(in srgb, var(--color-edge) 42%, transparent);
     border-radius: 22px 22px 0 0;
@@ -3103,6 +3084,9 @@ body {
 
    Les couleurs, les rayons et les anneaux de sonnerie sont ceux de l'écran
    d'appel de la maquette ; `prefers-reduced-motion` les fige. */
+/* Un volet ouvert pendant un appel passe devant l'appel. */
+body:has(.call-stage[aria-modal="true"]) { --z-modal-stacked: 350; }
+
 .call-stage {
   --call-bg: #0B0B0D;
   --call-panel: #17191D;
@@ -3162,7 +3146,8 @@ body {
   position: absolute;
   inset: -1px;
   border: 1px solid var(--call-good);
-  animation: call-speak 1.8s ease-out 120;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--call-good);
   pointer-events: none;
 }
 .call-tile__video {
@@ -3267,7 +3252,7 @@ body {
   align-items: flex-start;
   justify-content: center;
   gap: 14px;
-  padding: 18px max(12px, env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom));
+  padding: 18px max(12px, var(--sa-l)) calc(24px + var(--sa-b));
 }
 .call-control {
   display: flex;
@@ -3285,10 +3270,9 @@ body {
   border-radius: 50%;
   background: var(--call-panel-2);
   color: var(--call-fg);
-  transition: background-color var(--d-fast) ease, color var(--d-fast) ease, transform var(--d-fast) var(--ease-spring);
+  transition: background-color var(--d-fast) ease, color var(--d-fast) ease;
 }
 .call-control:hover .call-control__rond { background: #30333A; }
-.call-control:active .call-control__rond { transform: scale(.9); }
 .call-control:focus-visible { outline: none; }
 .call-control:focus-visible .call-control__rond { outline: 3px solid var(--call-signal); outline-offset: 3px; }
 .call-control__label { font-size: 12px; line-height: 1.2; text-align: center; }
@@ -3373,9 +3357,9 @@ body {
   background: var(--call-panel);
   padding:
     18px
-    calc(18px + env(safe-area-inset-right))
-    calc(18px + env(safe-area-inset-bottom))
-    calc(18px + env(safe-area-inset-left));
+    calc(18px + var(--sa-r))
+    calc(18px + var(--sa-b))
+    calc(18px + var(--sa-l));
   border: 1px solid var(--call-line);
   border-radius: 28px 28px 0 0;
 }
@@ -3585,15 +3569,15 @@ body {
 .call-stage[data-minimized="true"] .call-mini { pointer-events: auto; }
 .call-screen {
   padding:
-    calc(var(--space-md) + env(safe-area-inset-top))
-    calc(var(--space-md) + env(safe-area-inset-right))
-    calc(var(--space-md) + env(safe-area-inset-bottom))
-    calc(var(--space-md) + env(safe-area-inset-left));
+    calc(var(--space-md) + var(--sa-t))
+    calc(var(--space-md) + var(--sa-r))
+    calc(var(--space-md) + var(--sa-b))
+    calc(var(--space-md) + var(--sa-l));
 }
 .call-mini {
   position: fixed;
   right: 16px;
-  bottom: calc(16px + env(safe-area-inset-bottom));
+  bottom: calc(16px + var(--sa-b));
   z-index: 350;
   display: flex;
   align-items: center;
@@ -3610,30 +3594,19 @@ body {
   height: 7px;
   border-radius: 999px;
   background: var(--call-good);
-  animation: call-blink 2s ease-in-out 120;
 }
 
-@keyframes call-speak {
-  0% { opacity: 0.9; transform: scale(1); }
-  70% { opacity: 0; transform: scale(1.012); }
-  100% { opacity: 0; transform: scale(1.012); }
-}
-@keyframes call-blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
-}
-@keyframes call-ring {
-  0% { box-shadow: 0 0 0 0 rgb(225 75 69 / 45%); }
-  70% { box-shadow: 0 0 0 18px rgb(225 75 69 / 0%); }
-  100% { box-shadow: 0 0 0 0 rgb(225 75 69 / 0%); }
-}
-.call-ringing { animation: call-ring 2.2s ease-out 120; }
+/* L'anneau tourne au rythme de la sonnerie ; l'avatar, lui, reste posé. */
+@keyframes call-turn { to { transform: rotate(1turn); } }
+.call-ringing { position: relative; display: grid; place-items: center; padding: 34px; }
+.call-ringing svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: rgb(255 255 255 / .11); animation: call-turn 28s linear 6; }
+.call-ringing .fx-av { position: relative; }
 
 @media (max-width: 640px) {
-  .call-control__label { display: none; }
+  .call-control__label { font-size: 11px; }
   .call-card { width: calc(100vw - 24px); padding: 18px; }
   .call-card__title { font-size: 21px; }
-  .call-mini { left: 12px; right: 12px; bottom: calc(78px + env(safe-area-inset-bottom)); min-width: 0; }
+  .call-mini { left: 12px; right: 12px; bottom: calc(78px + var(--sa-b)); min-width: 0; }
   .call-sheet { align-items: flex-end; }
   .call-sheet__panel { width: 100%; border-left: 0; }
 }
@@ -3714,10 +3687,10 @@ body {
   /* L'encoche et l'heure de l'iPhone X passent par-dessus l'appel : la
      scène est en plein écran, donc elle doit reculer sous elles. */
   padding:
-    calc(8px + env(safe-area-inset-top))
-    calc(12px + env(safe-area-inset-right))
+    calc(8px + var(--sa-t))
+    calc(12px + var(--sa-r))
     8px
-    calc(12px + env(safe-area-inset-left));
+    calc(12px + var(--sa-l));
 }
 .call-stage__head .call-iconbtn { width: 36px; height: 36px; flex: none; }
 .call-stage__meta { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3752,22 +3725,76 @@ body {
 .call-grid[data-count="2"][data-kind="video"] > .call-tile:last-child .call-tile__status {
   display: none;
 }
+.call-tile[data-sharing="true"] .call-tile__video { object-fit: contain; }
+.call-tile .call-tile__shade { padding: 9px 12px; background: none; }
+.call-tile__name, .call-tile__status { padding: 4px 9px; border-radius: 10px; background: rgb(11 11 13 / 78%); }
+.call-flip {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(11 11 13 / 78%);
+  color: var(--call-fg);
+}
+
+/* Quelqu'un partage : son écran prend la scène, les autres une bande. */
+.call-grid[data-focus] {
+  position: relative;
+  display: flex;
+  flex-flow: row wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: none;
+  padding: 8px;
+}
+.call-grid[data-focus][data-count][data-kind] > .call-tile {
+  position: relative;
+  inset: auto;
+  flex: 0 0 auto;
+  order: 1;
+  width: clamp(96px, 22vw, 168px);
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 4 / 3;
+}
+.call-grid[data-focus][data-count][data-kind] > .call-tile[data-sharing="true"]:not([data-local="true"]) {
+  flex: 1 0 100%;
+  order: 0;
+  width: 100%;
+  height: calc(100% - clamp(80px, 18vw, 134px));
+  aspect-ratio: auto;
+  background: #000;
+}
+.call-grid[data-focus] > .call-tile:not([data-sharing="true"]) .call-tile__status { display: none; }
+.call-grid[data-focus] > .call-tile:not([data-sharing="true"]) .fx-av { scale: .58; translate: 0 -12px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .call-stage__head { position: absolute; z-index: 3; background: none; }
+  .call-controls { position: absolute; inset: auto 0 0; z-index: 3; background: linear-gradient(transparent, rgb(0 0 0 / 70%)); }
+  .call-control__label { display: none; }
+  .call-control__rond { width: 48px; }
+}
 
 @media (max-width: 640px) {
   .call-grid[data-count="2"][data-kind="audio"] { grid-template-columns: minmax(0, 1fr); }
   .call-stage__head {
     min-height: 50px;
     padding:
-      calc(6px + env(safe-area-inset-top))
-      calc(8px + env(safe-area-inset-right))
+      calc(6px + var(--sa-t))
+      calc(8px + var(--sa-r))
       6px
-      calc(8px + env(safe-area-inset-left));
+      calc(8px + var(--sa-l));
   }
   .call-meta-optional { display: none; }
   .call-controls {
     flex-wrap: nowrap;
     gap: 6px;
-    padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+    padding: 10px 10px calc(10px + var(--sa-b));
   }
   .call-control { flex: 1 1 0; min-width: 0; }
   .call-control { max-width: 60px; }
@@ -3791,7 +3818,7 @@ body {
     scroll-behavior: auto !important;
   }
 
-  .mo-spin, .mo-pulse, .mo-breathe, .mo-scan, .caret, .mo-shimmer::after, .call-ringing, .call-tile[data-speaking="true"]::after, .call-mini__dot {
+  .mo-spin, .mo-pulse, .mo-breathe, .mo-scan, .caret, .mo-shimmer::after, .call-ringing svg {
     animation: none !important;
   }
 

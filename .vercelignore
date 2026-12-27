@@ -22,6 +22,7 @@ backups
 # `app/api/auth/desktop/`, et la connexion depuis l'application
 # répondait 404 en production.
 /desktop
+/android
 /android-twa
 *.log
 /docs

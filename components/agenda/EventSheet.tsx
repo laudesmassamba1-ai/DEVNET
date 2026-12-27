@@ -97,7 +97,7 @@ export function EventSheet({
         }
       >
         <div className="ev-d">
-          <Sticker tone={kind.tone} tilt={kind.tilt} icon={kind.icon} size="md" slap>
+          <Sticker tone={kind.tone} icon={kind.icon} size="md" slap>
             {kind.label}
           </Sticker>
           <ul className="ev-d__facts">

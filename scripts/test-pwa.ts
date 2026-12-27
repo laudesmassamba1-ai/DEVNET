@@ -197,7 +197,7 @@ async function main() {
   ]);
 
   checkSource("app/layout.tsx", [
-    'statusBarStyle: "black"',
+    'statusBarStyle: "black-translucent"',
   ]);
 
   checkSource("lib/rest/client.ts", [

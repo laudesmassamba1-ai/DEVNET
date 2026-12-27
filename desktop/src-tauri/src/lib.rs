@@ -14,11 +14,11 @@
 //! - **liens externes** confiés au navigateur du système ;
 //! - **liens interceptés** : la fenêtre ne sort jamais du site.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    webview::WebviewWindowBuilder,
+    webview::{PermissionKind, PermissionResponse, WebviewWindowBuilder},
     Manager, WebviewUrl, WebviewWindow, WindowEvent,
 };
 
@@ -45,6 +45,64 @@ struct DesktopInfo {
     platform: &'static str,
     version: String,
 }
+
+/// La taille que la fenêtre avait la dernière fois.
+#[derive(Serialize, Deserialize)]
+struct Place {
+    width: f64,
+    height: f64,
+    maximized: bool,
+}
+
+fn place_file(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    Some(app.path().app_config_dir().ok()?.join("fenetre.json"))
+}
+
+fn read_place(app: &tauri::AppHandle) -> Place {
+    place_file(app)
+        .and_then(|file| std::fs::read(file).ok())
+        .and_then(|bytes| serde_json::from_slice::<Place>(&bytes).ok())
+        .filter(|place| place.width >= 380.0 && place.height >= 560.0)
+        .unwrap_or(Place {
+            width: 1280.0,
+            height: 860.0,
+            maximized: false,
+        })
+}
+
+fn save_place(window: &tauri::Window) {
+    let maximized = window.is_maximized().unwrap_or(false);
+    // Agrandie, la fenêtre garde la taille qu'elle reprendra ensuite.
+    let mut place = read_place(window.app_handle());
+    if !maximized {
+        let scale = window.scale_factor().unwrap_or(1.0);
+        if let Ok(size) = window.inner_size() {
+            place.width = f64::from(size.width) / scale;
+            place.height = f64::from(size.height) / scale;
+        }
+    }
+    place.maximized = maximized;
+    let Some(file) = place_file(window.app_handle()) else {
+        return;
+    };
+    if let (Some(folder), Ok(bytes)) = (file.parent(), serde_json::to_vec(&place)) {
+        let _ = std::fs::create_dir_all(folder);
+        let _ = std::fs::write(file, bytes);
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn allow_microphone(window: &WebviewWindow) {
+    let _ = window.with_webview(|webview| {
+        use webkit2gtk::{SettingsExt, WebViewExt};
+        if let Some(settings) = WebViewExt::settings(&webview.inner()) {
+            settings.set_enable_media_stream(true);
+        }
+    });
+}
+
+#[cfg(not(target_os = "linux"))]
+fn allow_microphone(_window: &WebviewWindow) {}
 
 fn platform_name() -> &'static str {
     if cfg!(target_os = "windows") {
@@ -82,6 +140,7 @@ pub fn run() {
             // l'on peut tenir le `main` et lui poser son garde de
             // navigation.
             let guard_site = site.clone();
+            let place = read_place(app.handle());
             let app_handle = app.handle().clone();
             let window_handle = app_handle.clone();
             tauri::async_runtime::spawn(async move {
@@ -107,13 +166,14 @@ pub fn run() {
                     matches!(url.scheme(), "http" | "https" | "about" | "data" | "blob")
                 })
                 .title("DevNet")
-                .inner_size(1280.0, 860.0)
+                .inner_size(place.width, place.height)
                 .min_inner_size(380.0, 560.0)
                 .center()
+                .maximized(place.maximized)
                 .visible(false)
-                // La couleur de la charte papier : la fenêtre n'est jamais
-                // un rectangle blanc, même avant le premier octet du site.
-                .background_color(tauri::webview::Color(0xEF, 0xEA, 0xE0, 0xFF))
+                // Le fond du site : jamais un rectangle blanc avant le
+                // premier octet.
+                .background_color(tauri::webview::Color(0x0D, 0x0E, 0x10, 0xFF))
                 .initialization_script(format!(
                     "window.__DEVNET_DESKTOP__ = {{ platform: '{}', version: '{}' }};",
                     platform_name(),
@@ -127,8 +187,9 @@ pub fn run() {
                     }
                 })
                 .build();
-                if let Err(error) = built {
-                    eprintln!("[fenetre] {error}");
+                match built {
+                    Ok(window) => allow_microphone(&window),
+                    Err(error) => eprintln!("[fenetre] {error}"),
                 }
             });
 
@@ -141,8 +202,34 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { .. } = event {
-                window.app_handle().exit(0);
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                save_place(window);
+                // Fermer range la fenêtre : DevNet reste là pour sonner.
+                // On quitte depuis l'icône, à côté de l'horloge.
+                if window.app_handle().tray_by_id("devnet-tray").is_some() {
+                    api.prevent_close();
+                    let _ = window.hide();
+                } else {
+                    window.app_handle().exit(0);
+                }
+            }
+        })
+        // Micro, caméra, écran : pour DevNet, jamais pour un lecteur embarqué.
+        .on_permission_request(|webview, kind| {
+            let ours = webview
+                .url()
+                .map(|url| is_internal(&url, &site_url()))
+                .unwrap_or(false);
+            match kind {
+                PermissionKind::Microphone
+                | PermissionKind::Camera
+                | PermissionKind::DisplayCapture
+                | PermissionKind::Notifications
+                    if ours =>
+                {
+                    PermissionResponse::Allow
+                }
+                _ => PermissionResponse::Default,
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -277,11 +364,8 @@ fn open_external(url: String) -> Result<(), String> {
     if parsed.scheme() != "https" && parsed.scheme() != "http" {
         return Err("adresse refusee".to_string());
     }
-    // Une adresse de DevNet n'a rien a faire dans le navigateur : c'est la
-    // fenetre qui la porte, et l'ouvrir dehors ferait deux applications.
-    if is_internal(&parsed, &site_url()) {
-        return Err("adresse interne".to_string());
-    }
+    // Une adresse de DevNet passe aussi : la connexion Google se fait dans
+    // le navigateur, comme les appels sous Linux.
     open_in_browser(parsed.as_str());
     Ok(())
 }
@@ -305,6 +389,7 @@ fn notify_native(app: tauri::AppHandle, title: String, body: String) -> Result<(
 /// session est deja arrivee dans l'application.
 #[tauri::command]
 fn focus_window(window: WebviewWindow) -> Result<(), String> {
+    window.show().map_err(|error| error.to_string())?;
     window.unminimize().map_err(|error| error.to_string())?;
     window.set_focus().map_err(|error| error.to_string())
 }

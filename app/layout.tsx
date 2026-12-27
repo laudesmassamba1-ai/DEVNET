@@ -12,6 +12,7 @@ import { EquerreSprite } from "@/components/icons/EquerreSprite";
 import { MaintenanceGate } from "@/components/MaintenanceGate";
 import { DesktopLinks } from "@/components/DesktopLinks";
 import { DesktopShortcuts } from "@/components/DesktopShortcuts";
+import { Senses } from "@/components/Senses";
 import { VideoLightboxHost } from "@/components/VideoLightbox";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { PwaManager } from "@/components/PwaManager";
@@ -20,7 +21,9 @@ import { SessionProvider } from "@/hooks/useSession";
 import { TelemetryProvider } from "@/components/TelemetryProvider";
 import { ToastProvider } from "@/components/Toast";
 import { TourProvider } from "@/components/TourProvider";
-import { IconMotion } from "@/components/flamme/IconMotion";
+import { ShellHost } from "@/components/flamme/ShellHost";
+import { LiveDock } from "@/components/live/LiveDock";
+import { Trace } from "@/components/flamme/Trace";
 import {
   PWA_ICONS,
   PWA_SHORT_NAME,
@@ -85,7 +88,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "DevNet — Le réseau des développeurs africains",
   description:
-    "La plateforme d'échange entre étudiants et professionnels du numérique en Afrique.",
+    "Le réseau social des étudiants et des professionnels du numérique en Afrique.",
   applicationName: PWA_SHORT_NAME,
   openGraph: {
     type: "website",
@@ -93,7 +96,7 @@ export const metadata: Metadata = {
     siteName: "DevNet",
     title: "DevNet — Le réseau des développeurs africains",
     description:
-      "Publications, projets, communautés et exécution de code : un endroit pour apprendre et construire ensemble.",
+      "Le réseau social des étudiants et des professionnels du numérique en Afrique.",
     images: [
       {
         url: "/og/devnet.png",
@@ -107,13 +110,14 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "DevNet — Le réseau des développeurs africains",
     description:
-      "Publications, projets, communautés et exécution de code : un endroit pour apprendre et construire ensemble.",
+      "Le réseau social des étudiants et des professionnels du numérique en Afrique.",
     images: ["/og/devnet.png"],
   },
   appleWebApp: {
     capable: true,
     title: PWA_SHORT_NAME,
-    statusBarStyle: "black",
+    // La page passe sous l'heure et la batterie : `--sa-t` tient le contenu.
+    statusBarStyle: "black-translucent",
     startupImage: PWA_SPLASHES.map(({ url, media }) => ({ url, media })),
   },
   formatDetection: { telephone: false },
@@ -208,11 +212,14 @@ export default function RootLayout({
             <CallProvider>
             <PwaManager>
               <RouteWarmup />
-              <IconMotion />
+              <Trace />
+              <LiveDock />
               <TourProvider>
                 <OfflineBanner />
                 <MaintenanceGate>
-                  <BackendGate>{children}</BackendGate>
+                  <BackendGate>
+                    <ShellHost>{children}</ShellHost>
+                  </BackendGate>
                 </MaintenanceGate>
                 <EventPump />
                 <TelemetryProvider />
@@ -222,6 +229,7 @@ export default function RootLayout({
                     navigateur du système (le piège de la coquille bureau). */}
                 <VideoLightboxHost />
                 <DesktopLinks />
+                <Senses />
                 <DesktopShortcuts />
               </TourProvider>
             </PwaManager>

@@ -52,7 +52,7 @@ export const DEMO_POST_LIKES: PostLike[] = DEMO_POSTS.flatMap((p) =>
 const RAW_COMMENTS: { post_id: string; author_id: string; text: string; after: number }[] = [
   { post_id: "p-1", author_id: "u-thabo", after: 4, text: "Le classique. Moi c'était un `;` en moins dans une boucle for. Trois heures." },
   { post_id: "p-1", author_id: "u-zainab", after: 9, text: "Le pire c'est quand le message d'erreur existe mais ne dit rien d'utile. Bon courage à tous." },
-  { post_id: "p-1", author_id: "u-youssef", after: 16, text: "Moi j'ai passé une journée entière sur un `None` qui venait d'une fonction forgotten son return." },
+  { post_id: "p-1", author_id: "u-youssef", after: 16, text: "Moi j'ai passé une journée entière sur un `None` qui venait d'une fonction sans return." },
   { post_id: "p-1", author_id: "u-marcus", after: 25, text: "D'où la blague : si le navigateur ne dit rien, ce n'est pas qu'il n'a rien à dire, c'est qu'il a abandonné." },
 
   { post_id: "p-2", author_id: "u-koffi", after: 6, text: "Ça m'a servi la semaine dernière. Le typage strict avait trouvé exactement le bug que je cherchais." },
@@ -64,7 +64,7 @@ const RAW_COMMENTS: { post_id: string; author_id: string; text: string; after: n
 
   { post_id: "p-4", author_id: "u-aminata", after: 5, text: "La courbe d'apprentissage est réelle, mais en trois semaines j'avais déjà mon premier déploiement." },
   { post_id: "p-4", author_id: "u-youssef", after: 10, text: "Tu regrettes le passage ? Honnêtement, non." },
-  { post_id: "p-4", author_id: "u-koffi", after: 18, text: "Ce qui m'a Popup, c'est le typage. On ne revient pas en arrière après ça." },
+  { post_id: "p-4", author_id: "u-koffi", after: 18, text: "Ce qui m'a convaincu, c'est le typage. On ne revient pas en arrière après ça." },
 
   { post_id: "p-5", author_id: "u-chioma", after: 7, text: "On a exactement ce problème en ce moment sur la partie auth. Le timer est notre ennemi." },
   { post_id: "p-5", author_id: "u-thabo", after: 12, text: "Si tu peux mutualiser une seule requête pour résoudre plusieurs ressources, tu gagnes beaucoup." },

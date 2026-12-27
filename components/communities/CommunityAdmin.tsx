@@ -184,8 +184,7 @@ export function SettingsSheet({ community, open, onClose, onSaved, onDeleted }: 
       <div className="rounded-(--radius-input) border border-danger/40 p-3.5">
         <p className="text-12 font-bold text-danger">Zone sensible</p>
         <p className="mt-1 text-12 text-chalk-3">
-          Supprimer la communauté ferme le fil. Les publications survivent,
-          détachées de tout rayon.
+          Les publications restent visibles sur le profil de leurs auteurs.
         </p>
         {confirmDelete ? (
           <div className="mt-3 flex gap-2">

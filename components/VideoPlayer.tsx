@@ -529,7 +529,7 @@ export function VideoPlayer({
         className="mb-3 flex min-h-(--h-tap) items-center justify-center rounded-(--radius-input)
           border border-line-2 bg-surface-2 px-4 text-center text-12 text-chalk-3"
       >
-        Vidéo non lisible ici (format ou codec non pris en charge) — l’ouvrir
+        Impossible de lire cette vidéo ici. L’ouvrir
       </a>
     );
   }

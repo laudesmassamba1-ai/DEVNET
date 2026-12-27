@@ -393,7 +393,7 @@ function Document({ body }: { body: string }) {
     return (
       <p className="border border-line-2 px-3 py-6 text-center
  text-12 text-chalk-4">
-        Page vide — passez en édition.
+        Cette page est vide. Modifie-la pour écrire.
       </p>
     );
   }

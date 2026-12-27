@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="host" translatable="false">devnet-brown.vercel.app</string>
+    <string name="go_messages">Messages</string>
+    <string name="go_write">Publier</string>
+    <string name="go_alerts">Notifications</string>
+    <string name="go_learn">Shift180</string>
+    <color name="ground">#0D0E10</color>
+    <color name="ember">#FF7A45</color>
+    <style name="DevNet" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:colorAccent">@color/ember</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+    </style>
+</resources>

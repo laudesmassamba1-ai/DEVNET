@@ -45,7 +45,8 @@ export type CallSession = {
 
 export type SignalKind = "offer" | "answer" | "ice" | "join" | "leave" | "media";
 
-export type CallMediaState = { micOn: boolean; camOn: boolean };
+/** `sharing` : l'image envoyée est un écran ou un fichier, pas un visage. */
+export type CallMediaState = { micOn: boolean; camOn: boolean; sharing: boolean };
 
 export type CallSignal = {
   id: number;

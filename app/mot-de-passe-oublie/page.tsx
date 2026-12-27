@@ -46,7 +46,7 @@ export default function ForgotPasswordPage() {
   return (
     <AuthMasthead
       title={["Mot de passe", "oublié ?"]}
-      lede="Indique l’adresse de ton compte. Si elle existe, un lien pour choisir un nouveau mot de passe t’est envoyé."
+      lede="Écris l’adresse de ton compte. On t’envoie un lien pour en choisir un nouveau."
       aside={null}
     >
 

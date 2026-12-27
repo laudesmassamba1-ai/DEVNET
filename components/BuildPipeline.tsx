@@ -32,7 +32,7 @@ export function BuildPipeline() {
     <div
       role="status"
       className="rounded-(--radius-card) border border-line-2 bg-surface-2"
-      aria-label="Publication en cours — lint, build, en ligne"
+      aria-label="Publication en cours"
     >
       {/* Chrome de terminal : une barre de titre sobre, pas une
           fenêtre macétique. */}
