@@ -48,7 +48,9 @@ qu'il veut, coche les points d'un jour, le valide, et partage s'il le souhaite.
 - **Renvoyer un jour à Shift180** demande `progress:write`, pas encore accordé :
   l'appel est prêt et reste sans effet d'ici là.
 - **Accès** : `SHIFT180_API_KEY` sert à la liaison. `SHIFT180_CLIENT_ID` et
-  `SHIFT180_CLIENT_SECRET` ouvrent la passerelle Enflesh, facultative.
+  `SHIFT180_CLIENT_SECRET` (`efap…` et `efs_…`) ouvrent la passerelle Enflesh. Elle
+  prend le relais pour lire les jours si la clé s'arrête, mais sans leurs points à
+  cocher (vérifié le 27/12/2026). `scripts/set-shift180-vercel.sh` pose les trois.
   `npm run shift180:check` dit si l'accès répond, sans afficher de secret.
 - `shift180.users.read` donne les profils et e-mails de tous les membres de
   Shift180 : DevNet n'en a pas besoin et ne l'appelle pas.

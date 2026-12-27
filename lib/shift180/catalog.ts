@@ -3,10 +3,11 @@
  *
  * Deux accès, ceux de l'application DevNet sur Enflesh Platform :
  *
- *  1. Enflesh API : `client_id` + `client_secret` contre un jeton court, puis
- *     la passerelle (droit `shift180.catalog.read`). C'est la voie recommandée.
- *  2. La clé historique `sh180_live_…` (droit `content:read`), si le premier
- *     accès n'est pas posé ou ne répond pas.
+ *  1. La clé historique `sh180_live_…` (droit `content:read`) : la seule qui
+ *     donne les points à cocher de chaque jour.
+ *  2. Enflesh API : `client_id` + `client_secret` contre un jeton court, puis
+ *     la passerelle (droit `shift180.catalog.read`). Elle rend les jours sans
+ *     leurs points, et prend le relais si la clé manque ou s'arrête.
  *
  * Ces secrets appartiennent à DevNet, pas au membre : ils ne vivent que dans
  * l'environnement serveur et ne sont jamais renvoyés. Une lecture sert à tout
@@ -78,8 +79,8 @@ export function readDays(body: unknown): Shift180Day[] | null {
   if (!raw) return null;
   const days: Shift180Day[] = [];
   for (const item of raw as Record<string, unknown>[]) {
-    const dayNumber = whole(item?.dayNumber, 1, 180);
-    const monthNumber = whole(item?.monthNumber, 1, 6);
+    const dayNumber = whole(item?.dayNumber ?? item?.day_number, 1, 180);
+    const monthNumber = whole(item?.monthNumber ?? item?.month_number, 1, 6);
     const title = text(item?.title, 200);
     if (dayNumber === null || monthNumber === null || !title) continue;
     const checklist = (Array.isArray(item.checklist) ? (item.checklist as Record<string, unknown>[]) : [])
@@ -120,7 +121,7 @@ async function fromGateway({ url, id, secret }: NonNullable<CatalogConfig["app"]
   let cursor = "";
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
-    const answer = await ask(`${url}/v1/products/shift180/catalog${query}`, {
+    const answer = await ask(`${url}/v1/products/shift180/catalog/days${query}`, {
       headers: { accept: "application/json", authorization: `Bearer ${token}` },
     });
     if (!answer.ok) return refuse("catalogue", answer.status);
@@ -146,15 +147,15 @@ let good: { at: number; days: Shift180Day[] } | null = null;
 let failedAt = 0;
 let running: Promise<CatalogResult> | null = null;
 
-/** Une lecture sans mémoire : l'accès recommandé, puis la clé. */
+/** Une lecture sans mémoire : la clé, puis la passerelle Enflesh. */
 export async function readCatalogOnce(config: CatalogConfig): Promise<Shift180Day[] | null> {
   const quiet = (error: unknown) => {
     console.error("[shift180] injoignable", error instanceof Error ? error.name : "");
     return null;
   };
   /* Une liste vide du premier accès laisse sa chance au second. */
-  let days = config.app ? await fromGateway(config.app).catch(quiet) : null;
-  if (!days?.length && config.key) days = (await fromKey(config.key).catch(quiet)) ?? days;
+  let days = config.key ? await fromKey(config.key).catch(quiet) : null;
+  if (!days?.length && config.app) days = (await fromGateway(config.app).catch(quiet)) ?? days;
   return days;
 }
 
