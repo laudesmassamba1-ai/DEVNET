@@ -58,7 +58,7 @@ profils et les posts partagés.
 
 | Route | Accès / rôle | État | Dette visible |
 |---|---|---|---|
-| `/feed` | Membre | Partielle | Fil + composeur (texte, code, langage, projet), brouillon local, densité, stories (éditeur plein écran photo/vidéo, GIF, fonds, texte, dessin, stickers réels, filtres, rotation, miroirs, cadrage et zoom ; sélecteur unique stickers/GIF ; liens en pastille cliquable ; lecteur immersif avec cache média), réactions, repost, signet, partage, signalement, commentaires, GIF, sticker, photo/vidéo et atelier de calques. Pas de sondage, visibilité, publication programmée, avertissement de contenu, aperçu complet, ni sélecteur de mentions/hashtags. |
+| `/feed` | Membre | Partielle | Fil + composeur (texte, code, langage, projet), brouillon local, stories (éditeur plein écran photo/vidéo, GIF, fonds, texte, dessin, stickers réels, filtres, rotation, miroirs, cadrage et zoom ; sélecteur unique stickers/GIF ; liens en pastille cliquable ; lecteur immersif avec cache média), réactions, repost, signet, partage, signalement, commentaires, GIF, sticker, photo/vidéo et atelier de calques. Pas de sondage, visibilité, publication programmée, avertissement de contenu, aperçu complet, ni sélecteur de mentions/hashtags. |
 | `/decouvrir` | Membre | Partielle | Quatre sections : posts de la semaine, preuves récentes, ateliers ouverts, cercles. Pas de personnes à suivre, défis, catégories, pages langage/ville. |
 | `/search` | Membre | Partielle | Trois onglets : personnes, posts, hashtags (`?q=`, `?tag=`). Pas de projets, groupes, code, filtres, historique ni recherches enregistrées. |
 | `/notifications` | Membre | Partielle | Six filtres (tout, défi, like, abonnement, mention, message), regroupement, tout lire, pagination curseur. Pas de types projet/modération/système, ni actions rapides, ni préférences. |
@@ -79,7 +79,7 @@ profils et les posts partagés.
 | `/ide/[project]` | Membre | Partielle | Monaco chargé à la demande, exécution, collaboration, commandes d'extension F1. Éditeur lourd ; expérience mobile et budget réseau à mesurer. |
 | `/extensions` | Membre | Partielle | Catalogue, installation, publication, extraits et commandes exécutables. Les thèmes restent décoratifs. |
 | `/moderation` | Membre | Partielle | **Mes** signalements : états, traitement/écartement. Ce n'est pas une file staff ; pas de sanctions ni d'appels. |
-| `/settings` | Membre | Partielle | Sections Compte, Sécurité (mot de passe), Apparence (thème, densité, mouvement), Notifications informatives, Aide, zone dangereuse désactivée. Pas de recherche, confidentialité, langue, accessibilité complète, éditeur, intégrations, données, avancé, MFA, sessions, suppression. |
+| `/settings` | Membre | Partielle | Sections Compte, Sécurité (mot de passe), Apparence (thème, mouvement), Notifications informatives, Aide, zone dangereuse désactivée. Pas de recherche, confidentialité, langue, accessibilité complète, éditeur, intégrations, données, avancé, MFA, sessions, suppression. |
 
 ### 2.3 Administration
 

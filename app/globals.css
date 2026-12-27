@@ -1937,20 +1937,6 @@ input[type="search"]::-webkit-search-decoration {
   outline-offset: 3px;
 }
 
-/* ============================================================
-   Deux densités, deux directions artistiques — pas deux réglages
-   de la même mise en page.
-
-   · Confortable : le fil comme une page. Grands blancs, coins larges,
-     ombre douce, texte de lecture.
-   · Compacte : le fil comme un terminal. Hauteur au trait, angles
-     quasi vifs, aucune ombre, métadonnées en monospace, texte dense.
-
-   Les deux partagent les couleurs et la typographie ; ce qui change
-   est le rythme et la matière — c'est ce qui les rend reconnaissables
-   sans étiquette.
-   ============================================================ */
-
 /* Le masque de carte (`a.absolute.inset-0`) couvre toute la surface pour
    rendre le post ouvrable au clic. Sans cette règle, il passe aussi
    au-dessus des boutons et des liens : un clic sur « J'aime », sur le
@@ -1963,23 +1949,6 @@ input[type="search"]::-webkit-search-decoration {
   position: relative;
   z-index: 1;
 }
-
-/* Les deux densités règlent le RYTHME, jamais le cadre. Un bord, un fond
-   et un rayon transformeraient la publication en carte posée sur la page :
-   l'écran de référence fait l'inverse — la carte est une bande du plan
-   blanc, fermée par son filet de 640 px, et seule une hauteur les sépare. */
-[data-feed-density="comfortable"] .feed-post__main { padding: 24px 0; }
-[data-feed-density="comfortable"] .feed-post__corps {
-  font-size: 14.5px;
-  line-height: 1.6;
-}
-
-[data-feed-density="compact"] .feed-post__main { padding: 14px 0; }
-[data-feed-density="compact"] .feed-post__corps {
-  font-size: 13.5px;
-  line-height: 1.5;
-}
-[data-feed-density="compact"] .feed-post__sujet { font-size: 23px; }
 
 /* ── La coque sur téléphone ────────────────────────────────────────────
 
@@ -1995,21 +1964,6 @@ input[type="search"]::-webkit-search-decoration {
   :root {
     --h-topbar:    calc(48px + var(--h-safe-top));
     --h-bottomnav: calc(52px + var(--h-safe-bottom));
-  }
-}
-
-/* ── Densité mobile du fil ─────────────────────────────────────────────
-
-   Sur un iPhone, une carte confortable réservait 24 px de rembourrage
-   vertical pour un texte qui en mérite 16 : trois cartes tenaient à
-   peine dans un écran, et le fil se lisait comme une suite de fiches.
-   On resserre uniquement sous 640 px — le bureau garde son air, le
-   téléphone gagne deux cartes visibles. La cible tactile des actions
-   ne bouge pas (44 px, règle dure) : c'est l'espace autour qui se
-   resserre, pas les boutons. */
-@media (max-width: 640px) {
-  [data-feed-density="comfortable"] .feed-post {
-    margin-bottom: 0;
   }
 }
 

@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { HeatmapInstrument } from "./da/HeatmapInstrument";
 import { Icon, asIconName } from "./Icon";
+import { Section } from "./Section";
 import { Avatar, Loading } from "./Avatar";
 import { LEVELS, type ProgressStats } from "@/lib/gamification";
 import { REFUSED } from "@/lib/gamification-nudges";
@@ -33,12 +33,11 @@ export function ProgressPanel({
   if (loading || !stats) return <Loading label="Calcul de la progression" />;
 
   return (
-    <div className=" space-y-3">
+    <div className="grid gap-3">
       <LevelCard stats={stats} />
       <PerksCard stats={stats} />
       <StreakCard stats={stats} />
       <Levers />
-      <HeatmapInstrument activeDays={stats.activeDays} />
       <BadgeCard stats={stats} />
       <LeaderboardCard rows={leaderboard} />
       <JournalCard stats={stats} />
@@ -64,44 +63,26 @@ function Levers() {
   const [open, setOpen] = useState(false);
 
   return (
-    <section className="rounded-(--radius-card) border border-line-3 bg-surface p-4 depth-card">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between gap-3 text-left"
-      >
-        <span className="flex items-center gap-2">
-          <Icon name="eye" size={14} strokeWidth={1.8} className="text-chalk-3" />
-          <span className="text-13 font-bold text-chalk">
-            Comment ça t&apos;incite — et ce que ça refuse
-          </span>
-        </span>
-        <Icon
-          name="chevron-down"
-          size={14}
-          strokeWidth={1.8}
-          className={`shrink-0 text-chalk-3 transition-transform ${open ? "rotate-180" : ""}`}
-        />
+    <Section
+      icon="info"
+      title="D'où viennent ces chiffres"
+      tone={2}
+      lead="Ils sont calculés à partir de ce que tu publies réellement. Aucun score stocké, aucune progression inventée."
+    >
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="btn soft dsec-wide">
+        {open ? "Masquer nos refus" : "Voir ce que nous refusons de faire"}
       </button>
-
-      <p className="mt-2 text-12 leading-[1.55] text-chalk-2">
-        Les compteurs ci-dessus sont calculés à partir de ce que tu publies
-        réellement — aucun score stocké, aucune progression inventée. L&apos;échéance
-        d&apos;une série est calculée, pas choisie pour faire peur.
-      </p>
 
       {open && (
         <ul className="mt-3 space-y-2 border-t border-line-2 pt-3">
           {Object.entries(REFUSED).map(([key, why]) => (
-            <li key={key} className="text-12 leading-[1.5] text-chalk-2">
-              <span className="text-12r text-chalk-4">refusé · </span>
-              <span className="text-chalk-3">{why.split(".")[0]}.</span>
+            <li key={key} className="text-14 leading-[1.5] text-chalk-2">
+              {why.split(".")[0]}.
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -114,12 +95,11 @@ function LevelCard({ stats }: { stats: ProgressStats }) {
   const pct = Math.round(level.progress * 100);
 
   return (
-    <section className="relative overflow-hidden rounded-(--radius-card) border
-      border-level/35 bg-surface-2 p-4 text-chalk shadow-sh-2">
+    <section className="dsec" aria-label="Palier">
       <div className="relative flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <div className="prompt-label mb-2 text-chalk-4">
-            palier {level.level} / {LEVELS.length}
+          <div className="mb-1.5 text-14 font-semibold text-chalk-3">
+            Palier {level.level} sur {LEVELS.length}
           </div>
           <h2 className="font-display text-26 font-bold leading-none
             tracking-[-0.02em]">
@@ -128,11 +108,11 @@ function LevelCard({ stats }: { stats: ProgressStats }) {
         </div>
 
         <div className="shrink-0 text-right">
-          <div className="tnum font-display text-34 font-bold leading-none text-level"
+          <div className="tnum font-display text-34 font-bold leading-none text-chalk"
           >
             {stats.xp}
           </div>
-          <div className="label-micro mt-1 text-chalk/70">points</div>
+          <div className="mt-1 text-13 text-chalk-3">points</div>
         </div>
       </div>
 
@@ -141,22 +121,22 @@ function LevelCard({ stats }: { stats: ProgressStats }) {
           badge, où c'est le fond qui porte la couleur. */}
       <div className="relative mt-4">
         <div className="mb-1.5 flex items-baseline justify-between">
-          <span className="label-micro text-chalk/70">
+          <span className="text-13 text-chalk-3">
             {level.next ? `Vers ${level.next.title}` : "Palier maximum"}
           </span>
-          <span className="tnum label-micro text-chalk/70">
-            {level.next ? `${level.toNext} pts restants` : `${pct}%`}
+          <span className="tnum text-13 text-chalk-3">
+            {level.next ? `${level.toNext} points restants` : `${pct}%`}
           </span>
         </div>
-        <div className="h-2.5 w-full border border-line-2/30 bg-void/10">
+        <div className="h-2.5 w-full overflow-hidden rounded-[var(--radius-pill)] bg-surface-2">
           <div
-            className=" h-full bg-level transition-[width] duration-500"
+            className="h-full rounded-[var(--radius-pill)] bg-signal"
             style={{ width: `${pct}%` }}
           />
         </div>
       </div>
 
-      <dl className="relative mt-4 grid grid-cols-4 gap-2 border-t border-line-2/15 pt-3">
+      <dl className="relative mt-4 grid grid-cols-4 gap-2 border-t border-line-2 pt-4">
         {[
           ["Posts", stats.posts],
           ["Code", stats.codePosts],
@@ -167,7 +147,7 @@ function LevelCard({ stats }: { stats: ProgressStats }) {
             <dd className="tnum font-display text-17 font-bold leading-none">
               {value as number}
             </dd>
-            <dt className="label-micro mt-1 text-chalk/60">{label as string}</dt>
+            <dt className="mt-1 truncate text-13 text-chalk-3">{label as string}</dt>
           </div>
         ))}
       </dl>
@@ -184,40 +164,12 @@ function StreakCard({ stats }: { stats: ProgressStats }) {
   const freezesLeft = streak.freezes - streak.freezesUsed;
 
   return (
-    <section className="rounded-(--radius-card) border border-line-3 bg-surface p-4 depth-card">
-      <header className="mb-3 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span className={`flex size-10.5 items-center justify-center border
-            ${streak.current > 0 ? "border-signal bg-signal/12 text-signal" : "border-line-2 text-chalk-4"}`}>
-            <Icon name="flame" size={20} strokeWidth={1.8}
-              fill={streak.current > 0 ? "currentColor" : "none"} />
-          </span>
-          <div>
-            <div className="tnum font-display text-20 font-bold leading-none">
-              {streak.current} jour{streak.current > 1 ? "s" : ""}
-            </div>
-            <div className="label-micro mt-1 text-chalk-3">Série en cours</div>
-          </div>
-        </div>
-
-        <div className="flex gap-4">
-          <div className="text-right">
-            <div className="tnum font-display text-17 font-bold leading-none">
-              {streak.best}
-            </div>
-            <div className="label-micro mt-1 text-chalk-3">Record</div>
-          </div>
-          <div className="text-right">
-            <div className="tnum font-display text-17 font-bold leading-none
-              text-signal">
-              {freezesLeft}
-            </div>
-            <div className="label-micro mt-1 text-chalk-3">Gels</div>
-          </div>
-        </div>
-      </header>
-
-      <p className="mb-3 text-sm leading-[1.55] text-chalk-2 outline">
+    <Section
+      icon="flame"
+      title={streak.current > 0 ? `${streak.current} jour${streak.current > 1 ? "s" : ""} de suite` : "Ta série"}
+      tone={6}
+    >
+      <p className="dsec-l">
         {streak.activeToday ? (
           <><strong className="text-chalk">Série sécurisée.</strong> Reviens demain
             pour la prolonger.</>
@@ -232,22 +184,26 @@ function StreakCard({ stats }: { stats: ProgressStats }) {
         )}
       </p>
 
-      <div className="flex gap-[3px]">
+      <div className="mt-4 flex gap-1.5">
         {lastDays(stats.activeDays).map((d) => (
           <span
             key={d.day}
             title={d.label}
-            className={`h-5.5 flex-1 border ${
+            className={`h-7 flex-1 rounded-[9px] ${
               d.active
-                ? "border-signal bg-signal"
+                ? "bg-signal"
                 : d.frozen
-                  ? "border-signal/50 bg-signal/20"
-                  : "border-line bg-surface-2"
+                  ? "bg-signal/25"
+                  : "bg-surface-2"
             }`}
           />
         ))}
       </div>
-    </section>
+      <dl className="dsec-kv">
+        <div><dt>Ta plus longue série</dt><dd>{streak.best} jour{streak.best > 1 ? "s" : ""}</dd></div>
+        <div><dt>Gels en réserve</dt><dd>{freezesLeft}</dd></div>
+      </dl>
+    </Section>
   );
 }
 
@@ -289,20 +245,8 @@ function BadgeCard({ stats }: { stats: ProgressStats }) {
   const selected = badges.find((b) => b.id === selectedId) ?? null;
 
   return (
-    <section className="rounded-(--radius-card) border border-line-3 bg-surface p-4 depth-card">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="prompt-label text-chalk-2">Collection</h3>
-          <p className="mt-1 text-12 leading-snug text-chalk-4">
-            Clique sur une pièce pour voir comment on l&apos;obtient.
-          </p>
-        </div>
-        <span className="tnum shrink-0 text-12 leading-tight text-chalk-3">
-          {earned.length} / {badges.length}
-        </span>
-      </div>
-
-      <div className="grid grid-cols-3 gap-2">
+    <Section icon="award" title="Collection" tone={4} aside={`${earned.length} sur ${badges.length}`} lead="Touche une pièce pour voir comment on l'obtient.">
+      <div className="mt-4 grid grid-cols-3 gap-2">
         {badges.map((b) => (
           <button
             key={b.id}
@@ -310,15 +254,14 @@ function BadgeCard({ stats }: { stats: ProgressStats }) {
             aria-pressed={selectedId === b.id}
             onClick={() => setSelectedId((prev) => (prev === b.id ? null : b.id))}
             title={b.earned ? `${b.label} — ${b.hint}` : `${b.hint} (${b.progress}/${b.target})`}
-            className={`flex flex-col items-center gap-1.5 border-(--bw-thin) px-1.5 py-2.5 text-center
-              ${b.earned ? "border-line-3 bg-surface-2" : "border-line bg-surface-2/40"}
-              ${selectedId === b.id ? "ring-1 ring-signal/60" : ""}`}
+            className={`flex flex-col items-center gap-2 rounded-[18px] px-1.5 py-3 text-center
+              ${selectedId === b.id ? "bg-surface-2" : ""}`}
           >
-            <span className={`flex size-8.5 items-center justify-center border
-              ${b.earned ? "earn-box border-transparent" : "border-line-2 text-chalk-4"}`}>
-              <Icon name={b.icon} size={16} strokeWidth={b.earned ? 2.2 : 1.9} />
+            <span className={`grid size-12 place-items-center rounded-[16px]
+              ${b.earned ? "bg-signal text-void" : "bg-surface-2 text-chalk-3"}`}>
+              <Icon name={b.icon} size={22} />
             </span>
-            <span className={`label-micro leading-[1.25] ${b.earned ? "text-chalk" : "text-chalk-4"}`}>
+            <span className={`text-13 font-semibold leading-[1.25] ${b.earned ? "text-chalk" : "text-chalk-3"}`}>
               {b.label}
             </span>
             {!b.earned && b.progress > 0 && (
@@ -336,13 +279,13 @@ function BadgeCard({ stats }: { stats: ProgressStats }) {
       {selected && (
         <div
           aria-live="polite"
-          className="mt-3 rounded-(--radius-card) card-raised p-3 text-12 leading-snug text-chalk-2"
+          className="dsec-note"
         >
           <div className="mb-1.5 flex items-center gap-1.5">
-            <Icon name={selected.icon} size={12} strokeWidth={2}
+            <Icon name={selected.icon} size={18}
               className={selected.earned ? "text-signal" : "text-chalk-4"} />
             <span className="font-bold text-chalk">{selected.label}</span>
-            <span className={`label-micro ml-auto ${selected.earned ? "text-ok" : "text-chalk-4"}`}>
+            <span className={`ml-auto text-13 font-semibold ${selected.earned ? "text-ok" : "text-chalk-4"}`}>
               {selected.earned ? "obtenu" : `${selected.progress}/${selected.target}`}
             </span>
           </div>
@@ -351,13 +294,13 @@ function BadgeCard({ stats }: { stats: ProgressStats }) {
 
           {/* La règle d'obtention, en clair : c'est la question qu'on se
               pose devant une pièce qu'on n'a pas encore. */}
-          <p className="mt-1.5 text-chalk-4">
+          <p className="mt-1.5">
             <span className="font-semibold text-chalk-3">Objectif :</span>{" "}
             {selected.hint.toLowerCase()}.
           </p>
         </div>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -387,18 +330,13 @@ function badgeStory(b: { id: string; earned: boolean; hint: string; progress: nu
 
 function LeaderboardCard({ rows }: { rows: LeaderEntry[] }) {
   return (
-    <section className="rounded-(--radius-card) border border-line-3 bg-surface p-4 depth-card">
-      <header className="mb-3 flex items-baseline justify-between">
-        <h3 className="prompt-label text-chalk-2">Top de la semaine</h3>
-        <span className="label-micro text-chalk-3">7 derniers jours</span>
-      </header>
-
+    <Section icon="trophy" title="Top de la semaine" tone={5} aside="7 jours">
       {rows.length === 0 ? (
-        <p className="py-2 text-sm text-chalk-3">
+        <p className="dsec-l">
           Personne n&apos;a publié cette semaine.
         </p>
       ) : (
-        <ul>
+        <ul className="mt-2">
           {rows.map((r) => (
             <li key={r.id}
               className={`flex items-center gap-3 border-b border-line py-2 last:border-0
@@ -423,19 +361,19 @@ function LeaderboardCard({ rows }: { rows: LeaderEntry[] }) {
                     />
                   )}
                 </span>
-                <span className="label-micro block truncate text-chalk-4">@{r.pseudo}</span>
+                <span className="block truncate text-13 text-chalk-3">@{r.pseudo}</span>
               </span>
 
               {r.rank === 1 && (
                 <Icon name="trophy" size={12} strokeWidth={2} className="text-signal" />
               )}
 
-              <span className="tnum label-micro shrink-0 text-chalk-3">{r.xp} pts</span>
+              <span className="tnum shrink-0 text-14 text-chalk-3">{r.xp} pts</span>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -448,35 +386,25 @@ function JournalCard({ stats }: { stats: ProgressStats }) {
 
   if (recent.length === 0) {
     return (
-      <section className="rounded-(--radius-card) border border-line-3 bg-surface p-4 depth-card">
-        <h3 className="label mb-2 text-chalk">Journal</h3>
-        <p className="text-sm text-chalk-3">
-          Ton journal est vide.
-        </p>
-      </section>
+      <Section icon="timer" title="Journal" tone={1} lead="Ton journal est vide." />
     );
   }
 
   return (
-    <section className="rounded-(--radius-card) border border-line-3 bg-surface p-4 depth-card">
-      <header className="mb-2.5 flex items-baseline justify-between">
-        <h3 className="prompt-label text-chalk-2">Journal</h3>
-        <span className="label-micro text-chalk-3">{stats.events.length} actions</span>
-      </header>
-
-      <ul>
+    <Section icon="timer" title="Journal" tone={1} aside={`${stats.events.length} action${stats.events.length > 1 ? "s" : ""}`}>
+      <ul className="mt-2">
         {recent.map((e, i) => (
           <li key={`${e.at}-${i}`}
-            className="flex items-center gap-2.5 border-b border-line py-2 last:border-0">
+            className="flex items-center gap-2.5 border-b border-line py-2.5 last:border-0">
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm">{e.label}</span>
-              <span className="label-micro text-chalk-4">{timeAgo(e.at)}</span>
+              <span className="block truncate text-15 font-semibold">{e.label}</span>
+              <span className="text-13 text-chalk-3">{e.kind === "like" ? "Sur une publication, au total" : timeAgo(e.at)}</span>
             </span>
-            <span className="tnum label-micro shrink-0 text-signal">+{e.points}</span>
+            <span className="tnum shrink-0 text-14 font-bold text-signal">+{e.points}</span>
           </li>
         ))}
       </ul>
-    </section>
+    </Section>
   );
 }
 
@@ -487,37 +415,22 @@ function JournalCard({ stats }: { stats: ProgressStats }) {
 function PerksCard({ stats }: { stats: ProgressStats }) {
   const { level, unlocked, next } = perksForXp(stats.xp);
   return (
-    <section className="relative overflow-hidden rounded-(--radius-card) border border-signal/30 bg-surface-2 p-4 shadow-sh-2">
-      <div className="relative mb-2 flex items-center justify-between">
-        <h3 className="label text-chalk">Privilèges débloqués</h3>
-        <span className="rounded-[var(--radius-pill)] border border-signal/40 px-2 py-0.5 text-12 font-semibold text-signal">
-          palier {level}
-        </span>
-      </div>
-      <div className="relative grid gap-2 sm:grid-cols-2">
+    <Section icon="star" title="Privilèges" tone={3} aside={`palier ${level}`}>
+      <div className="mt-1">
         {unlocked.map((p) => (
-          <div key={p.id} className="flex items-start gap-2.5 rounded-(--radius-panel) border border-line-3 bg-surface p-2.5">
-            <div className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-[var(--radius-pill)] border border-signal/40 bg-signal/10 text-signal">
-              <Icon name={asIconName(p.icon, "package")} size={14} />
-            </div>
-            <div className="min-w-0">
-              <div className="text-13 font-semibold text-chalk">{p.title}</div>
-              <div className="text-12 text-chalk-3">{p.description}</div>
-            </div>
+          <div key={p.id} className="dsec-row">
+            <Icon name={asIconName(p.icon, "package")} size={20} />
+            <span><b>{p.title}</b><small>{p.description}</small></span>
+            <Icon name="check" size={18} className="text-ok" />
           </div>
         ))}
+        {next && (
+          <div className="dsec-row" style={{ borderBottom: 0, paddingBottom: 0 }}>
+            <Icon name="lock" size={20} />
+            <span><b>{next.title}</b><small>Au palier {next.level}. {next.description}</small></span>
+          </div>
+        )}
       </div>
-      {next && (
-        <div className="relative mt-2 flex items-center gap-2 rounded-(--radius-panel) border border-line-3 bg-surface p-2.5 opacity-80">
-          <div className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-pill)] border border-line-3 bg-surface-3 text-chalk-3">
-            <Icon name={asIconName(next.icon, "target")} size={14} />
-          </div>
-          <div className="min-w-0">
-            <div className="text-sm text-chalk">À venir · {next.title} (palier {next.level})</div>
-            <div className="text-12 text-chalk-3">{next.description}</div>
-          </div>
-        </div>
-      )}
-    </section>
+    </Section>
   );
 }

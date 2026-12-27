@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { Section } from "@/components/Section";
 import {
   achievementScore, achievementsFor, nextAchievement, tierLabel,
   type AchievementCounters,
@@ -30,34 +31,16 @@ export function AchievementsPanel({ counters }: { counters: AchievementCounters 
   const selected = list.find((a) => a.id === selectedId) ?? null;
 
   return (
-    <section className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="label flex items-center gap-1.5 text-chalk-3">
-            <Icon name="trophy" size={12} strokeWidth={1.8} />
-            Succès
-          </h3>
-          <p className="mt-1 text-12 leading-snug text-chalk-4">
-            Clique sur un succès pour voir comment on l&apos;obtient.
-          </p>
-        </div>
-        <span className="tnum shrink-0 text-right text-12 leading-tight text-signal">
-          {score} pts
-          <span className="mt-0.5 block text-12 text-chalk-4">
-            {earnedCount}/{list.length} commencés
-          </span>
-        </span>
-      </div>
-
+    <Section icon="trophy" title="Succès" tone={2} aside={`${earnedCount} sur ${list.length} · ${score} points`} lead="Touche un succès pour voir comment on l'obtient.">
       {gold.length > 0 && (
-        <ul className="mb-3 space-y-2">
+        <ul className="mt-4 space-y-2">
           {gold.map((a) => (
             <AchievementRow key={a.id} a={a} selected={selectedId === a.id} onSelect={() => setSelectedId((prev) => prev === a.id ? null : a.id)} />
           ))}
         </ul>
       )}
 
-      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <ul className="mt-4 grid grid-cols-1 gap-1 sm:grid-cols-2">
         {rest.map((a) => (
           <AchievementRow key={a.id} a={a} selected={selectedId === a.id} onSelect={() => setSelectedId((prev) => prev === a.id ? null : a.id)} />
         ))}
@@ -66,10 +49,10 @@ export function AchievementsPanel({ counters }: { counters: AchievementCounters 
       {selected && (
         <div
           aria-live="polite"
-          className="mt-3 rounded-(--radius-card) card-raised p-3 text-12 leading-snug text-chalk-2"
+          className="dsec-note"
         >
           <div className="mb-1.5 flex items-center gap-1.5">
-            <Icon name={selected.icon} size={12} strokeWidth={2} className="text-signal" />
+            <Icon name={selected.icon} size={18} className="text-signal" />
             <span className="font-bold text-chalk">{selected.label}</span>
             {selected.tier && (
               <span className="label-micro ml-auto text-signal">
@@ -82,7 +65,7 @@ export function AchievementsPanel({ counters }: { counters: AchievementCounters 
 
           {/* La règle, écrite noir sur blanc : ce qu'il faut faire, et où
               l'on en est. C'est ce qu'on vient chercher en cliquant. */}
-          <p className="mt-1.5 text-chalk-4">
+          <p className="mt-1.5">
             <span className="font-semibold text-chalk-3">Objectif :</span>{" "}
             {selected.hint.toLowerCase()} —{" "}
             <span className="tnum">
@@ -99,11 +82,11 @@ export function AchievementsPanel({ counters }: { counters: AchievementCounters 
               return (
                 <li
                   key={tier}
-                  className={`rounded-(--radius-chip) border px-1.5 py-0.5
-                    text-12
+                  className={`rounded-[10px] px-2.5 py-1
+                    text-13 font-semibold
                     ${reached
-                      ? "border-signal/60 bg-signal/12 text-signal"
-                      : "border-line-2 text-chalk-4"}`}
+                      ? "bg-signal text-void"
+                      : "bg-surface text-chalk-3"}`}
                 >
                   {tierLabel(tier)} · {selected.tiers[i]}
                 </li>
@@ -114,12 +97,12 @@ export function AchievementsPanel({ counters }: { counters: AchievementCounters 
       )}
 
       {next && (
-        <p className="mt-3 border-t border-line-2 pt-2.5 text-12 leading-snug text-chalk-2">
+        <p className="mt-3 text-14 leading-snug text-chalk-2">
           <span className="font-bold text-signal">Prochain :</span>{" "}
           {next.label} — {Math.round(next.progress * 100)} % vers le palier suivant.
         </p>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -160,30 +143,27 @@ function AchievementRow({
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full rounded-(--radius-chip) border px-3 py-2 text-left ${
-        a.tier === "or" ? "border-signal bg-signal/8" : "border-line-2 bg-surface-2"
-      } ${selected ? "ring-1 ring-signal/60" : ""}`}
+      className={`w-full rounded-[18px] px-3 py-3 text-left ${selected ? "bg-surface-2" : ""}`}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-3">
         <Icon
           name={a.icon}
-          size={14}
-          strokeWidth={2}
+          size={20}
           className={a.tier === "or" ? "text-signal" : "text-chalk-3"}
         />
-        <span className={`text-sm font-bold ${tone}`}>{a.label}</span>
+        <span className={`text-15 font-semibold ${tone}`}>{a.label}</span>
         {a.tier && (
-          <span className="text-12r text-signal/70">
+          <span className="text-13 font-semibold text-signal">
             {a.tier}
           </span>
         )}
-        <span className="tnum ml-auto text-12 text-chalk-4">
+        <span className="tnum ml-auto text-13 text-chalk-3">
           {pct}%
         </span>
       </div>
-      {pct < 100 && (
-        <div className="mt-1.5 h-1 overflow-hidden rounded-[var(--radius-pill)] bg-line">
-          <div className=" h-full bg-signal/60" style={{ width: `${pct}%` }} />
+      {pct > 0 && pct < 100 && (
+        <div className="mt-2 h-1.5 overflow-hidden rounded-[var(--radius-pill)] bg-line">
+          <div className="h-full rounded-[var(--radius-pill)] bg-signal" style={{ width: `${pct}%` }} />
         </div>
       )}
     </button>

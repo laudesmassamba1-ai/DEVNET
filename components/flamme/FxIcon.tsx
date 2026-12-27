@@ -3,7 +3,7 @@
  * l'identique (tracés Lucide, trait 1,9, bouts arrondis). Générées depuis
  * `.impeccable/mocks/prototype/index.html` (objet `I`).
  */
-export type FxIconName = "house" | "cal" | "search" | "plus" | "users" | "user" | "bell" | "msg" | "send" | "up" | "down" | "repost" | "bookmark" | "share" | "more" | "phone" | "phoneoff" | "video" | "mic" | "micoff" | "smile" | "sticker" | "image" | "camera" | "file" | "code" | "poll" | "pin" | "play" | "pause" | "back" | "chev" | "x" | "hash" | "vol" | "screen" | "checks" | "check" | "inl" | "outr" | "star" | "fork" | "settings" | "link" | "edit" | "heart" | "award" | "git" | "head" | "sun" | "moon" | "flame" | "zap" | "eye" | "timer" | "lock" | "trend" | "help" | "flag" | "shield" | "logout" | "live" | "calplus" | "trash" | "copy" | "volx" | "todo" | "crown" | "reply";
+export type FxIconName = "house" | "cal" | "search" | "plus" | "users" | "user" | "bell" | "msg" | "send" | "up" | "down" | "repost" | "bookmark" | "share" | "more" | "phone" | "phoneoff" | "video" | "mic" | "micoff" | "smile" | "sticker" | "image" | "camera" | "file" | "code" | "poll" | "pin" | "play" | "pause" | "back" | "chev" | "x" | "hash" | "vol" | "screen" | "checks" | "check" | "inl" | "outr" | "star" | "fork" | "settings" | "link" | "edit" | "heart" | "award" | "git" | "head" | "sun" | "moon" | "flame" | "zap" | "eye" | "timer" | "lock" | "trend" | "help" | "flag" | "shield" | "logout" | "live" | "calplus" | "trash" | "copy" | "volx" | "todo" | "crown" | "reply" | "download" | "target" | "trophy" | "layers" | "cap" | "key" | "bulb" | "contrast" | "package" | "globe" | "info" | "verified" | "news" | "offline" | "inbox" | "device" | "book";
 
 const PATHS: Record<FxIconName, React.ReactNode> = {
   house: (
@@ -212,6 +212,57 @@ const PATHS: Record<FxIconName, React.ReactNode> = {
   ),
   trend: (
     <><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></>
+  ),
+  download: (
+    <><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></>
+  ),
+  target: (
+    <><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></>
+  ),
+  trophy: (
+    <><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></>
+  ),
+  layers: (
+    <><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></>
+  ),
+  cap: (
+    <><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></>
+  ),
+  key: (
+    <><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></>
+  ),
+  bulb: (
+    <><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></>
+  ),
+  contrast: (
+    <><circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z"/></>
+  ),
+  package: (
+    <><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></>
+  ),
+  globe: (
+    <><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></>
+  ),
+  info: (
+    <><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></>
+  ),
+  verified: (
+    <><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m16 9-5.5 5.5L8 12"/></>
+  ),
+  news: (
+    <><path d="M15 18h-5"/><path d="M18 14h-8"/><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="10" y="6" rx="1"/></>
+  ),
+  offline: (
+    <><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></>
+  ),
+  inbox: (
+    <><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></>
+  ),
+  device: (
+    <><rect x="6" y="2" width="12" height="20" rx="2" ry="2"/><path d="M12 18h.01"/></>
+  ),
+  book: (
+    <><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/></>
   ),
 };
 

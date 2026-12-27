@@ -56,6 +56,7 @@ interface ForeignKeyRow {
 
 const SCHEMA_TTL_MS = 60_000;
 let cached: { schema: RestSchema; at: number } | null = null;
+let loading: Promise<RestSchema> | null = null;
 
 function byAttnum(table: RestTable): Map<number, string> {
   const result = new Map<number, string>();
@@ -63,9 +64,23 @@ function byAttnum(table: RestTable): Map<number, string> {
   return result;
 }
 
+/**
+ * Un seul chargement à la fois : un écran lance des dizaines de lectures, et
+ * au réveil d'une instance chacune relisait tout le catalogue. La file du pool
+ * dépassait alors son délai et les premières lectures échouaient.
+ */
 export async function loadRestSchema(): Promise<RestSchema> {
   if (cached && Date.now() - cached.at < SCHEMA_TTL_MS) return cached.schema;
+  if (loading) return loading;
 
+  const current = readRestSchema().finally(() => {
+    if (loading === current) loading = null;
+  });
+  loading = current;
+  return current;
+}
+
+async function readRestSchema(): Promise<RestSchema> {
   const pool = getPostgresPool();
   const [columnResult, keyResult, foreignKeyResult] = await Promise.all([
     pool.query<ColumnRow>(
@@ -166,4 +181,5 @@ export async function loadRestSchema(): Promise<RestSchema> {
 
 export function clearRestSchemaCache(): void {
   cached = null;
+  loading = null;
 }

@@ -70,6 +70,9 @@ const MAQUETTE: Partial<Record<string, FxIconName>> = {
   check: "check", star: "star", fork: "fork", settings: "settings", link: "link",
   edit: "edit", heart: "heart", like: "heart", award: "award", sun: "sun", moon: "moon",
   flame: "flame", bolt: "zap", eye: "eye", lock: "lock", activity: "timer", chart: "trend", calendar: "cal",
+  trash: "trash", shield: "shield", flag: "flag", help: "help", logout: "logout", reply: "reply", copy: "copy",
+  download: "download", target: "target", trophy: "trophy", layers: "layers", package: "package", globe: "globe",
+  info: "info", verified: "verified", users: "users",
 };
 
 /** Le reste vient de Phosphor, à l'épaisseur du trait de la maquette. */

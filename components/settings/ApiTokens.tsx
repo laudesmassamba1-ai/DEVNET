@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { Section } from "@/components/Section";
 import { API_SCOPES } from "@/lib/api/scopes";
 import { useSession } from "@/hooks/useSession";
 
@@ -140,38 +141,26 @@ export function ApiTokens() {
   }
 
   return (
-    <section className="rounded-(--radius-card) card-flat p-4 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="font-display text-lg font-semibold text-chalk">API et intégrations</h2>
-          <p className="mt-1 max-w-[62ch] text-sm text-chalk-3">
-            Un jeton porte des portées précises. Les portées d&apos;administration
-            ne sont proposées qu&apos;aux comptes <code className="font-mono">is_admin</code> et
-            sont revérifiées à chaque appel : retirer le rôle coupe l&apos;accès
-            immédiatement, même si le jeton existe encore.
-          </p>
-        </div>
-        <span className="tag">{isAdmin ? "admin" : "read-only"}</span>
-      </div>
-
+    <Section
+      icon="key"
+      title="API et intégrations"
+      tone={4}
+      lead={isAdmin
+        ? "Un jeton n’ouvre que les accès que tu coches. Ils sont revérifiés à chaque appel."
+        : "Un jeton permet à un script ou à une IA de lire DevNet en ton nom."}
+    >
       <fieldset className="mt-4">
-        <legend className="text-xs text-chalk-4">
-          Portées
-        </legend>
+        <legend className="text-14 font-bold text-chalk">Accès du jeton</legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          {API_SCOPES.map((scope) => {
-            const disabled = scope.adminOnly && !isAdmin;
+          {API_SCOPES.filter((scope) => isAdmin || !scope.adminOnly).map((scope) => {
             return (
               <label
                 key={scope.id}
-                className={`flex cursor-pointer items-start gap-2 rounded-(--radius-input) border border-line-2 bg-surface p-2.5 ${
-                  disabled ? "opacity-45" : "hover:border-signal"
-                }`}
+                className="flex cursor-pointer items-start gap-3 rounded-[18px] bg-surface-2 p-3.5"
               >
                 <input
                   type="checkbox"
                   checked={scopes.includes(scope.id)}
-                  disabled={disabled}
                   onChange={(event) =>
                     setScopes((current) =>
                       event.target.checked
@@ -179,14 +168,14 @@ export function ApiTokens() {
                         : current.filter((item) => item !== scope.id),
                     )
                   }
-                  className="mt-0.5 size-4 accent-signal"
+                  className="mt-0.5 size-5 shrink-0 accent-signal"
                 />
                 <span className="min-w-0">
-                  <span className="block text-xs font-semibold text-chalk">
+                  <span className="block text-14 font-semibold text-chalk">
                     {scope.label}
                   </span>
-                  <span className="mt-0.5 block text-12 text-chalk-3">
-                    {disabled ? "Réservé aux administrateurs." : scope.description}
+                  <span className="mt-0.5 block text-13 text-chalk-3">
+                    {scope.description}
                   </span>
                 </span>
               </label>
@@ -203,13 +192,13 @@ export function ApiTokens() {
           onChange={(event) => setName(event.target.value)}
           maxLength={80}
           placeholder="Ex. : script de veille"
-          className="h-(--h-tap) min-w-0 flex-1 rounded-(--radius-input) border border-line-2 bg-surface px-3 text-sm text-chalk outline-none focus-visible:border-signal"
+          className="h-(--h-tap) min-w-0 shrink-0 rounded-(--radius-input) border border-line-2 bg-surface-2 px-3.5 text-15 text-chalk sm:flex-1"
         />
         <button
           type="button"
           onClick={() => void create()}
           disabled={busy}
-          className="btn-action inline-flex h-(--h-tap) items-center justify-center gap-2 rounded-(--radius-input) bg-signal px-4 text-sm font-semibold text-ink disabled:opacity-40"
+          className="btn soft min-h-(--h-tap)"
         >
           <Icon name="plus" size={15} />
           Créer un jeton
@@ -243,14 +232,12 @@ export function ApiTokens() {
       {message ? <p className="mt-3 text-sm text-signal">{message}</p> : null}
       {error ? <p role="alert" className="mt-3 text-sm text-danger">{error}</p> : null}
 
-      <div className="mt-5">
-        <h3 className="text-xs text-chalk-4">
-          Jetons actifs
-        </h3>
+      <div className="dsec-sub">
+        {error && !tokens?.length ? null : <h3>Jetons actifs</h3>}
         {tokens === null ? (
           <p className="mt-2 text-sm text-chalk-3">Chargement…</p>
         ) : tokens.length === 0 ? (
-          <p className="mt-2 text-sm text-chalk-3">Aucun jeton pour le moment.</p>
+          error ? null : <p className="mt-2 text-sm text-chalk-3">Aucun jeton pour le moment.</p>
         ) : (
           <ul className="mt-2 divide-y divide-line">
             {tokens.map((token) => (
@@ -284,8 +271,8 @@ export function ApiTokens() {
         )}
       </div>
 
-      <details className="mt-4 rounded-(--radius-input) border border-line p-3">
-        <summary className="cursor-pointer text-sm font-medium text-chalk-2">
+      <details className="dsec-more">
+        <summary>
           Utiliser l&apos;API
         </summary>
         <pre className="mt-3 overflow-x-auto rounded bg-ink p-3 font-mono text-xs leading-relaxed text-chalk-2">
@@ -305,8 +292,8 @@ export function ApiTokens() {
         </p>
       </details>
 
-      <details className="mt-3 rounded-(--radius-input) border border-line p-3">
-        <summary className="cursor-pointer text-sm font-medium text-chalk-2">
+      <details className="dsec-more">
+        <summary>
           Brancher une IA sur le serveur MCP
         </summary>
         <pre className="mt-3 overflow-x-auto rounded bg-ink p-3 font-mono text-xs leading-relaxed text-chalk-2">
@@ -326,6 +313,6 @@ export function ApiTokens() {
           garde-fous serveur et à une confirmation explicite.
         </p>
       </details>
-    </section>
+    </Section>
   );
 }

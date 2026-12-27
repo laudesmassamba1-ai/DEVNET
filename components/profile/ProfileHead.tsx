@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, type CSSProperties, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
-import { FxIcon } from "@/components/flamme/FxIcon";
+import { FxIcon, type FxIconName } from "@/components/flamme/FxIcon";
 import type { LevelState } from "@/lib/gamification";
 import { normalizeUrl } from "@/lib/link-preview";
 import type { PublicProfile, User } from "@/lib/types";
@@ -85,7 +85,7 @@ export function ProfileHead({
 
       <ul className="pfh-facts">
         {place ? <li><FxIcon name="pin" size={18} />{place}</li> : null}
-        {study ? <li><FxIcon name="file" size={18} />{study}</li> : null}
+        {study ? <li><FxIcon name="cap" size={18} />{study}</li> : null}
         {github ? (
           <li>
             <a href={`https://github.com/${github}`} target="_blank" rel="noreferrer noopener"><FxIcon name="git" size={18} />{github}</a>
@@ -129,7 +129,7 @@ export function ProfileTabs<T extends string>({
   value,
   onChange,
 }: {
-  tabs: { key: T; label: string; count?: number }[];
+  tabs: { key: T; label: string; icon: FxIconName; count?: number }[];
   value: T;
   onChange: (key: T) => void;
 }) {
@@ -155,6 +155,7 @@ export function ProfileTabs<T extends string>({
           tabIndex={value === tab.key ? 0 : -1}
           onClick={() => onChange(tab.key)}
         >
+          <FxIcon name={tab.icon} size={18} />
           {tab.label}
           {tab.count ? <small>{tab.count}</small> : null}
         </button>

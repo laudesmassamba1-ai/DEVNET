@@ -1,0 +1,108 @@
+/* Les rubriques des réglages et du profil (components/Section.tsx). */
+.dsec { min-width: 0; padding: 18px 16px; border: 1px solid var(--line); border-radius: 24px; background: var(--card); color: var(--tx); scroll-margin-top: 84px; }
+.dsec[data-danger] { border-color: color-mix(in srgb, var(--av-3) 45%, var(--line)); }
+.dsec-h { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+.dsec-h h2 { flex: 1; min-width: 0; margin: 0; font-size: 19px; font-weight: 800; line-height: 1.2; letter-spacing: -.015em; }
+.dsec-i { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 13px; }
+.dsec-i[data-tone="1"] { background: var(--av-1); color: var(--av-1-fg); }
+.dsec-i[data-tone="2"] { background: var(--av-2); color: var(--av-2-fg); }
+.dsec-i[data-tone="3"] { background: var(--av-3); color: var(--av-3-fg); }
+.dsec-i[data-tone="4"] { background: var(--av-4); color: var(--av-4-fg); }
+.dsec-i[data-tone="5"] { background: var(--av-5); color: var(--av-5-fg); }
+.dsec-i[data-tone="6"] { background: var(--av-6); color: var(--av-6-fg); }
+.dsec-a { flex: none; color: var(--tx2); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dsec-l { max-width: 62ch; margin: 10px 0 0; color: var(--tx2); font-size: 14.5px; line-height: 1.5; text-wrap: pretty; }
+.dsec h3 { margin: 0 0 12px; font-size: 15.5px; font-weight: 700; letter-spacing: -.01em; }
+.dsec-sub { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+
+/* Une valeur du compte, et ce qu'elle dit. */
+.dsec-kv { display: grid; margin: 8px 0 0; }
+.dsec-kv > div { display: flex; align-items: center; gap: 16px; min-height: 48px; border-bottom: 1px solid var(--line); font-size: 15px; }
+.dsec-kv > div:last-child { border-bottom: 0; }
+.dsec-kv dt { flex: none; color: var(--tx2); }
+.dsec-kv dd { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; text-align: right; font-weight: 600; }
+
+/* Une ligne qui mène ailleurs. */
+.dsec-rows { display: grid; margin-top: 8px; }
+.dsec-go { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--line); color: var(--tx); text-decoration: none; }
+.dsec-rows > :last-child { border-bottom: 0; padding-bottom: 0; }
+.dsec-go > svg { flex: none; color: var(--tx2); transition: color .2s; }
+.dsec-go:not(.dsec-go--get) > svg:last-child { rotate: -90deg; }
+.dsec-go > span { flex: 1; min-width: 0; }
+.dsec-go b { display: block; font-size: 15.5px; font-weight: 600; }
+.dsec-go small { display: block; color: var(--tx2); font-size: 13.5px; line-height: 1.4; }
+
+/* Une ligne d'état ou d'interrupteur. */
+.dsec-row { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.dsec-row > svg { flex: none; align-self: flex-start; margin-top: 2px; color: var(--tx2); }
+.dsec-row > span { flex: 1; min-width: 0; }
+.dsec-row b { display: block; font-size: 15.5px; font-weight: 600; }
+.dsec-row small { display: block; margin-top: 2px; color: var(--tx2); font-size: 13.5px; line-height: 1.45; }
+.dsec-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.dn .dsec-btns .btn, .dn .dsec-wide { min-height: 44px; }
+.dn .dsec-wide { width: 100%; margin-top: 14px; }
+.dn .dsec-out { width: 100%; height: 48px; color: #FF6B7A; }
+:root:not([data-mode="sombre"]) .dn .dsec-out { color: #B3142A; }
+.dsec-note { margin: 12px 0 0; padding: 12px 14px; border-radius: 16px; background: var(--raised); color: var(--tx2); font-size: 14px; line-height: 1.45; }
+
+/* Un détail replié. */
+.dsec-more { margin-top: 12px; padding: 0 14px; border-radius: 18px; background: var(--raised); }
+.dsec-more[open] { padding-bottom: 14px; }
+.dsec-more summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-size: 14.5px; font-weight: 600; list-style: none; cursor: pointer; }
+.dsec-more summary::-webkit-details-marker { display: none; }
+.dsec-more summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 3px; border: solid var(--tx2); border-width: 0 1.9px 1.9px 0; border-radius: 1px; transform: translateY(-2px) rotate(45deg); transition: transform .24s ease; }
+.dsec-more[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+
+/* Les onglets du profil : une icône, un nom, un compte. */
+.dn .pfh-tabs button { padding-inline: 10px; }
+.pfh-tabs button > svg { flex: none; }
+/* Téléphone étroit : l'icône passe au-dessus du nom, rien ne déborde. */
+@media (max-width: 385px) {
+  .dn .pfh-tabs button { position: relative; align-items: flex-end; height: 60px; padding: 0 4px 11px; font-size: 14px; gap: 4px; }
+  .pfh-tabs button > svg { position: absolute; top: 9px; left: 50%; translate: -50% 0; }
+}
+
+/* Les cachets, à une taille où l'on reconnaît leur forme. */
+.dsec .verify-badge { width: 26px; height: 26px; }
+.dsec .verify-badge svg { width: 15px; height: 15px; }
+
+/* L'interrupteur : le bouton glisse, la piste prend la couleur. */
+.dn .dsec-sw { position: relative; flex: none; appearance: none; width: 52px; height: 32px; margin: 0; border-radius: 16px; background: var(--raised); box-shadow: inset 0 0 0 1.5px var(--line2); cursor: pointer; transition: background .26s ease, box-shadow .26s ease; }
+.dsec-sw::before { content: ""; position: absolute; top: 5px; left: 5px; width: 22px; height: 22px; border-radius: 50%; background: var(--tx2); transition: transform .3s cubic-bezier(.4, 0, .2, 1), background .26s ease; }
+.dn .dsec-sw:checked { background: var(--p); box-shadow: none; }
+.dsec-sw:checked::before { transform: translateX(20px); background: var(--onp); }
+.dsec-sw:disabled { opacity: .5; cursor: default; }
+
+/* Un choix parmi quelques-uns : l'anneau et la coche disent lequel. */
+.dsec-pick { display: grid; gap: 8px; margin-top: 12px; }
+.dn .dsec-pick button { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; border-radius: 18px; background: var(--raised); text-align: left; transition: box-shadow .24s ease; }
+.dn .dsec-pick button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--p); }
+.dsec-pick span { flex: 1; min-width: 0; }
+.dsec-pick b { display: block; font-size: 15px; font-weight: 700; }
+.dsec-pick small { display: block; color: var(--tx2); font-size: 13.5px; line-height: 1.4; }
+.dsec-pick svg { flex: none; color: var(--ptx); opacity: 0; transition: opacity .24s ease; }
+.dsec-pick button[aria-pressed="true"] svg { opacity: 1; }
+
+/* Noir ou clair : chaque vignette garde sa propre lumière. */
+.dsec-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.dn .dsec-modes button { display: grid; gap: 10px; padding: 6px 6px 12px; border-radius: 22px; background: var(--raised); text-align: left; font-size: 15px; font-weight: 700; transition: box-shadow .24s ease; }
+.dn .dsec-modes button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--p); }
+.dsec-mode { display: grid; grid-template-columns: 22px 1fr; gap: 9px 8px; align-content: start; height: 112px; padding: 12px; overflow: hidden; border-radius: 17px; background: var(--bg); }
+.dsec-mode[data-swatch="sombre"] { --bg: #0B0B0D; --c: #17191D; --l: #F4F4F5; --m: #4A4E57; }
+.dsec-mode[data-swatch="clair"] { --bg: #F4F4F5; --c: #FFFFFF; --l: #17191D; --m: #C9CBD1; }
+.dsec-mode i { display: block; }
+.dsec-mode i:nth-child(1) { width: 22px; height: 22px; border-radius: 50%; background: var(--av-1); }
+.dsec-mode i:nth-child(2) { align-self: center; width: 52%; height: 8px; border-radius: 4px; background: var(--l); }
+.dsec-mode i:nth-child(3) { display: grid; grid-column: 1 / -1; gap: 7px; align-content: start; height: 58px; padding: 11px 10px; border-radius: 12px; background: var(--c); }
+.dsec-mode i:nth-child(3)::before { content: ""; width: 84%; height: 7px; border-radius: 4px; background: var(--m); }
+.dsec-mode i:nth-child(3)::after { content: ""; width: 34%; height: 13px; border-radius: 7px; background: #FF7A45; }
+.dsec-modes button > span:last-child { display: flex; align-items: center; justify-content: space-between; min-height: 20px; padding: 0 8px; }
+.dsec-modes button svg { color: var(--ptx); opacity: 0; transition: opacity .24s ease; }
+.dsec-modes button[aria-pressed="true"] svg { opacity: 1; }
+
+@media (hover: hover) and (pointer: fine) {
+  .dsec-go:hover > svg { color: var(--tx); }
+}
+@media (min-width: 700px) {
+  .dsec { padding: 22px; }
+}

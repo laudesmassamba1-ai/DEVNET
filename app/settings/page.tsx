@@ -1,17 +1,17 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, usingDemoData } from "@/lib/api/client";
 import { AppShell } from "@/components/AppShell";
-import { Shift180Entry } from "@/components/Shift180Entry";
 import { ApiTokens } from "@/components/settings/ApiTokens";
 import { PwaInstallSection } from "@/components/settings/PwaInstallSection";
 import { AppearanceSettings } from "@/components/settings/AppearanceSettings";
 import { useSession } from "@/hooks/useSession";
 import { useMode } from "@/hooks/useMode";
-import { Icon } from "@/components/Icon";
+import { FxIcon } from "@/components/flamme/FxIcon";
+import { Section, SectionLink } from "@/components/Section";
+import { Shift180Entry } from "@/components/Shift180Entry";
 import { Loading } from "@/components/Avatar";
 import {
   currentPushState,
@@ -26,10 +26,8 @@ import { asVerificationStatus, VERIFY_STATUS_LABEL } from "@/lib/verification";
 import { PasswordField } from "@/components/PasswordField";
 import {
   applyMotionLevel,
-  FEED_DENSITY_KEY,
   MOTION_LEVEL_KEY,
   normalizeMotionLevel,
-  type FeedDensity,
   type MotionLevel,
 } from "@/lib/ui-preferences";
 
@@ -253,7 +251,6 @@ export default function SettingsPage() {
       setDmMediaBusy(false);
     }
   }
-  const [feedDensity, setFeedDensity] = useState<FeedDensity>("comfortable");
   const [motionLevel, setMotionLevel] = useState<MotionLevel>("standard");
   /** Le thème d'apparence — appliquée et mémorisée par `useMode`. */
   const [mode, setMode] = useMode();
@@ -263,10 +260,8 @@ export default function SettingsPage() {
 
   useEffect(() => {
     try {
-      const savedDensity = localStorage.getItem(FEED_DENSITY_KEY);
       const savedLevel = normalizeMotionLevel(localStorage.getItem(MOTION_LEVEL_KEY));
       // eslint-disable-next-line react-hooks/set-state-in-effect -- preferences are read after hydration
-      setFeedDensity(savedDensity === "compact" ? "compact" : "comfortable");
       setMotionLevel(savedLevel);
       applyMotionLevel(savedLevel);
     } catch (error) {
@@ -281,20 +276,6 @@ export default function SettingsPage() {
       router.replace("/login");
     }
   }, [loading, session, router]);
-
-
-  function saveDensity(next: FeedDensity) {
-    setFeedDensity(next);
-    try {
-      localStorage.setItem(FEED_DENSITY_KEY, next);
-      setAppearanceMessage("Densité enregistrée sur cet appareil.");
-      setAppearanceError("");
-    } catch (error) {
-      setAppearanceError(
-        error instanceof Error ? `Densité non enregistrée : ${error.message}` : "Densité non enregistrée.",
-      );
-    }
-  }
 
   function saveMotionLevel(level: MotionLevel) {
     setMotionLevel(level);
@@ -371,348 +352,195 @@ export default function SettingsPage() {
           Gère ton compte, ta sécurité et tes préférences.
         </p>
 
-        <div className="set-list" style={{ display: "grid", gap: 14 }}>
-          <section className="rcard">
-            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
-              <Icon name="profile" size={18} strokeWidth={2} />
-              Informations du compte
-            </h2>
-            <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+        <div style={{ display: "grid", gap: 14 }}>
+          <Section icon="user" title="Compte" tone={2}>
+            <dl className="dsec-kv">
               <div>
-                <dt className="text-chalk-4">Email</dt>
-                <dd className="mt-0.5 text-chalk">{session.user.email}</dd>
+                <dt>E-mail</dt>
+                <dd>{session.user.email}</dd>
               </div>
               <div>
-                <dt className="text-chalk-4">Pseudo</dt>
-                <dd className="mt-0.5 text-chalk">{profile?.pseudo ?? "—"}</dd>
+                <dt>Pseudo</dt>
+                <dd>{profile ? `@${profile.pseudo}` : "—"}</dd>
               </div>
-              {/* La vérification n'est plus un simple Oui/Non : elle a un
-                  état (demande en cours, refusée) et un endroit où on la
-                  demande. La case affiche l'état et mène au flux. */}
               <div>
-                <dt className="text-chalk-4">Vérification</dt>
-                <dd className="mt-0.5 text-chalk">
-                  {VERIFY_STATUS_LABEL[asVerificationStatus(profile?.verification_status)]}
-                  {" · "}
-                  <Link
-                    href="/profile?tab=settings"
-                    className="inline-flex min-h-(--h-tap) items-center font-bold text-signal hover:underline"
-                  >
-                    gérer →
-                  </Link>
-                </dd>
+                <dt>Vérification</dt>
+                <dd>{VERIFY_STATUS_LABEL[asVerificationStatus(profile?.verification_status)]}</dd>
               </div>
             </dl>
-          </section>
+            <div className="dsec-rows">
+              <SectionLink href="/profile?tab=settings" icon="verified" label="Gérer mon compte" hint="Vérification, type de compte, export des données" />
+            </div>
+          </Section>
 
-          <section className="rcard">
-            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
-              <Icon name="lock" size={18} strokeWidth={2} />
-              Sécurité
-            </h2>
-            <p className="mt-2 text-13 text-chalk-3">
-              Blocages, sourdines, mots masqués et sanctions se règlent dans{" "}
-              <Link href="/settings/protection" className="font-bold text-signal hover:underline">
-                Protection
-              </Link>
-              .
-            </p>
-            <form onSubmit={changePassword} className="mt-4 grid gap-3 sm:grid-cols-2">
-              <div className="sm:col-span-1">
-                <PasswordField
-                  label="Nouveau mot de passe"
-                  value={pw}
-                  onChange={setPw}
-                />
-              </div>
-              <div className="sm:col-span-1">
-                <PasswordField
-                  label="Confirmer"
-                  value={pw2}
-                  onChange={setPw2}
-                  error={pw2.length > 0 && pw2 !== pw ? "Les deux saisies diffèrent." : null}
-                  showCriteria={false}
-                  hint="Le même mot de passe, une seconde fois."
-                />
-              </div>
+          <Section icon="lock" title="Sécurité" tone={1}>
+            <div className="dsec-rows">
+              <SectionLink href="/settings/protection" icon="shield" label="Protection" hint="Blocages, sourdines, mots masqués et sanctions" />
+            </div>
+            <form onSubmit={changePassword} className="dsec-sub grid gap-3 sm:grid-cols-2">
+              <h3 className="sm:col-span-2">Mot de passe</h3>
+              <PasswordField label="Nouveau mot de passe" value={pw} onChange={setPw} />
+              <PasswordField
+                label="Confirmer"
+                value={pw2}
+                onChange={setPw2}
+                error={pw2.length > 0 && pw2 !== pw ? "Les deux saisies diffèrent." : null}
+                showCriteria={false}
+                hint="Le même mot de passe, une seconde fois."
+              />
               <div className="sm:col-span-2">
-                {pwErr && <p className="text-xs text-warn">{pwErr}</p>}
-                {pwMsg && <p className="text-xs text-ok">{pwMsg}</p>}
-                <button
-                  type="submit"
-                  disabled={pwBusy}
-                  className="btn-flamme mt-1 w-full disabled:opacity-60"
-                >
+                {pwErr && <p role="alert" className="text-13 text-warn">{pwErr}</p>}
+                {pwMsg && <p role="status" className="text-13 text-ok">{pwMsg}</p>}
+                <button type="submit" disabled={pwBusy} className="btn soft dsec-wide">
                   {pwBusy ? "Enregistrement…" : "Changer le mot de passe"}
                 </button>
               </div>
             </form>
-          </section>
-
-          <Shift180Entry />
+          </Section>
 
           <AppearanceSettings
             mode={mode}
             onMode={setMode}
-            feedDensity={feedDensity}
-            onDensity={saveDensity}
             motionLevel={motionLevel}
             onMotionLevel={saveMotionLevel}
             motionMessage={appearanceMessage}
             motionError={appearanceError}
           />
 
+          <Section
+            id="autorisations"
+            icon="bell"
+            title="Notifications"
+            tone={3}
+            lead="Un son, une bannière et un chiffre sur l’icône signalent ce que tu reçois. Sur iPhone, ajoute d’abord DevNet à l’écran d’accueil."
+          >
+            {notifyState === "granted" ? (
+              <div className="mt-4 space-y-3">
+                <p className="flex items-center gap-2 text-14 font-semibold text-ok">
+                  <FxIcon name="check" size={18} />
+                  Bannières activées sur cet appareil
+                </p>
+                {pushState === "loading" ? (
+                  <p className="text-13 text-chalk-3">Vérification des alertes écran verrouillé…</p>
+                ) : pushState === "on" ? (
+                  <>
+                    <p className="text-13 text-chalk-3">Les alertes arrivent aussi quand l’écran est verrouillé.</p>
+                    <div className="dsec-btns">
+                      <button type="button" onClick={() => void sendTestPush()} disabled={pushTest.busy} className="btn soft">
+                        {pushTest.busy ? "Envoi…" : "Envoyer un test"}
+                      </button>
+                      <button type="button" onClick={() => void togglePush()} disabled={pushBusy} className="btn soft">
+                        {pushBusy ? "Mise à jour…" : "Couper sur écran verrouillé"}
+                      </button>
+                    </div>
+                    {pushTest.message && (
+                      <p role={pushTest.failed ? "alert" : "status"} className={`text-13 ${pushTest.failed ? "text-warn" : "text-ok"}`}>
+                        {pushTest.message}
+                      </p>
+                    )}
+                  </>
+                ) : pushState === "off" ? (
+                  <>
+                    <p className="text-13 text-chalk-3">Pour être prévenu quand l’écran est verrouillé, active aussi ces alertes.</p>
+                    <button type="button" onClick={() => void togglePush()} disabled={pushBusy} className="btn pri dsec-wide">
+                      {pushBusy ? "Activation…" : "Activer sur écran verrouillé"}
+                    </button>
+                  </>
+                ) : pushState === "unsupported" ? (
+                  <p className="text-13 text-chalk-3">
+                    Les alertes écran verrouillé ne sont pas disponibles ici. Les bannières et le son fonctionnent tant que DevNet est ouvert.
+                  </p>
+                ) : pushState === "denied" ? (
+                  <p className="text-13 text-warn">Les bannières sont refusées : les alertes écran verrouillé ne peuvent pas s’activer.</p>
+                ) : (
+                  <p className="text-13 text-warn">L’activation a échoué. Réessaie depuis l’application installée.</p>
+                )}
+              </div>
+            ) : notifyState === "denied" ? (
+              <p className="dsec-note">
+                Tu les as refusées dans ce navigateur. Pour les recevoir, autorise DevNet dans les réglages du navigateur.
+              </p>
+            ) : notifyState === "unsupported" ? (
+              <p className="dsec-note">Cet appareil ne prend pas en charge les bannières.</p>
+            ) : (
+              <button type="button" onClick={() => void enableNotifications()} disabled={notifyBusy} className="btn pri dsec-wide">
+                {notifyBusy ? "Demande…" : "Activer les notifications"}
+              </button>
+            )}
+            <div className="dsec-rows">
+              <SectionLink href="/notifications" icon="inbox" label="Centre de notifications" hint="Tout ce que tu as reçu" />
+            </div>
+          </Section>
+
+          <Section icon="msg" title="Messages" tone={6}>
+            <label className="dsec-row" style={{ borderBottom: 0, paddingBottom: 0 }}>
+              <span>
+                <b>Accepter les photos et vidéos</b>
+                <small>Sinon, tes contacts ne peuvent t’envoyer que du texte en privé.</small>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={dmMedia}
+                disabled={dmMediaBusy || !profile}
+                onChange={(event) => void saveDmMedia(event.target.checked)}
+                className="dsec-sw"
+              />
+            </label>
+            {(dmMediaMessage || dmMediaError) && (
+              <p role={dmMediaError ? "alert" : "status"} className={`mt-3 text-13 ${dmMediaError ? "text-warn" : "text-ok"}`}>
+                {dmMediaError || dmMediaMessage}
+              </p>
+            )}
+          </Section>
+
+          <Shift180Entry />
+
           <PwaInstallSection />
 
           <ApiTokens />
 
-          <section className="rcard">
-            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
-              <Icon name="notifications" size={18} strokeWidth={2} />
-              Notifications
-            </h2>
-            <p className="mt-2 text-13 leading-relaxed text-chalk-2">
-              Les alertes disponibles apparaissent dans le centre intégré. La section ci-dessous
-              gère les alertes écran verrouillé ; leur disponibilité dépend des clés VAPID du
-              serveur.
-            </p>
-            <Link
-              href="/notifications"
-              className="mt-3 inline-flex min-h-(--h-tap) items-center gap-2
-                font-semibold text-signal hover:underline"
-            >
-              Ouvrir le centre de notifications
-              <Icon name="chevron-right" size={14} />
-            </Link>
-          </section>
-
-          <section className="rcard">
-            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
-              <Icon name="messages" size={18} strokeWidth={2} />
-              Messages
-            </h2>
-            <p className="mt-2 text-13 leading-relaxed text-chalk-2">
-              Choisis ce que tu acceptes de recevoir en conversation privée.
-            </p>
-            <label className="mt-4 flex min-h-(--h-tap) items-center justify-between gap-4 border-t border-line-2 pt-4">
-              <span>
-                <span className="block text-13 font-semibold text-chalk">
-                  Accepter les photos et vidéos
-                </span>
-                <span className="mt-1 block text-12 text-chalk-4">
-                  Quand c&apos;est désactivé, tes contacts ne peuvent plus t’en envoyer en privé.
-                  Le texte reste possible.
-                </span>
-              </span>
-              <input
-                type="checkbox"
-                checked={dmMedia}
-                disabled={dmMediaBusy || !profile}
-                onChange={(event) => void saveDmMedia(event.target.checked)}
-                className="size-5 shrink-0 accent-(--color-signal) disabled:opacity-50"
-              />
-            </label>
-            {(dmMediaMessage || dmMediaError) && (
-              <p
-                role={dmMediaError ? "alert" : "status"}
-                className={`mt-3 text-12 ${dmMediaError ? "text-warn" : "text-ok"}`}
-              >
-                {dmMediaError || dmMediaMessage}
-              </p>
-            )}
-          </section>
-
-          <section className="rcard">
-            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
-              <Icon name="notifications" size={18} strokeWidth={2} />
-              Alertes sur cet appareil
-            </h2>
-            <p className="mt-2 text-13 leading-relaxed text-chalk-2">
-              Le son, la bannière et le chiffre sur l&apos;icône signalent un message reçu
-              pendant que DevNet est ouvert. Sur iPhone, la bannière demande d&apos;abord
-              l&apos;application ajoutée à l&apos;écran d&apos;accueil.
-            </p>
-
-            {notifyState === "granted" ? (
-              <div className="mt-4 space-y-3">
-                <p className="flex items-center gap-2 text-13 font-semibold text-ok">
-                  <Icon name="check" size={14} strokeWidth={2.4} />
-                  Bannières activées sur cet appareil
-                </p>
-                {pushState === "loading" ? (
-                  <p className="text-13 text-chalk-4">Vérification des alertes à distance…</p>
-                ) : pushState === "on" ? (
-                  <>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <p className="text-13 text-chalk-3">
-                      Alertes écran verrouillé actives sur cet appareil.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => void sendTestPush()}
-                      disabled={pushTest.busy}
-                      className="lift-press flex h-(--h-tap) items-center justify-center
-                        rounded-(--radius-input) border border-line-3 bg-surface px-4
-                        text-13 font-bold text-chalk hover:border-signal disabled:opacity-60"
-                    >
-                      {pushTest.busy ? "Envoi…" : "Envoyer un test"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void togglePush()}
-                      disabled={pushBusy}
-                      className="lift-press flex h-(--h-tap) items-center justify-center
-                        rounded-(--radius-input) border border-line-3 bg-surface px-4
-                        text-13 font-bold text-chalk hover:border-signal disabled:opacity-60"
-                    >
-                      {pushBusy ? "Mise à jour…" : "Désactiver à distance"}
-                    </button>
-                  </div>
-                  {pushTest.message && (
-                    <p
-                      role={pushTest.failed ? "alert" : "status"}
-                      className={`text-12 ${pushTest.failed ? "text-warn" : "text-ok"}`}
-                    >
-                      {pushTest.message}
-                    </p>
-                  )}
-                  </>
-                ) : pushState === "off" ? (
-                  <div className="flex flex-wrap items-center gap-3">
-                    <p className="text-13 text-chalk-3">
-                      Pour être prévenu écran verrouillé, active l&apos;alerte à distance.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => void togglePush()}
-                      disabled={pushBusy}
-                      className="btn-flamme w-full disabled:opacity-60"
-                    >
-                      {pushBusy ? "Activation…" : "Activer écran verrouillé"}
-                    </button>
-                  </div>
-                ) : pushState === "unsupported" ? (
-                  <p className="text-13 text-chalk-4">
-                    Les alertes écran verrouillé ne sont pas disponibles (clés VAPID absentes ou appareil non compatible). Les bannières et le son fonctionnent tant que DevNet est ouvert.
-                  </p>
-                ) : pushState === "denied" ? (
-                  <p className="text-13 text-warn">
-                    Les bannières sont refusées : l&apos;alerte écran verrouillé ne peut pas s&apos;activer.
-                  </p>
-                ) : (
-                  <p className="text-13 text-warn">
-                    L&apos;activation à distance a échoué. Réessaie depuis l&apos;application installée.
-                  </p>
-                )}
-              </div>
-            ) : notifyState === "denied" ? (
-              <p className="mt-4 text-13 text-warn">
-                Refusées dans le navigateur. Il faut les réactiver dans ses réglages —
-                l&apos;application ne peut pas redemander.
-              </p>
-            ) : notifyState === "unsupported" ? (
-              <p className="mt-4 text-13 text-chalk-4">
-                Cet appareil ne prend pas en charge les bannières.
-              </p>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void enableNotifications()}
-                disabled={notifyBusy}
-                className="btn-flamme mt-4 w-full disabled:opacity-60"
-              >
-                {notifyBusy ? "Demande…" : "Activer les alertes"}
-              </button>
-            )}
-          </section>
-
-          <section className="rcard">
-            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
-              <Icon name="flag" size={18} strokeWidth={2} />
-              Qualité et retours
-            </h2>
-            <p className="mt-2 text-13 leading-relaxed text-chalk-2">
-              Un bug, une idée, une question : le retour est conservé sur cet
-              appareil puis envoyé, même si le réseau tombe. La console
-              développeur rassemble les gestes mesurés, les erreurs et les
-              frictions pour décider quoi corriger.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Link
-                href="/settings/retours"
-                className="btn-flamme"
-              >
-                Signaler un bug ou une idée
-              </Link>
-              <Link
-                href="/settings/developpeur"
-                className="lift-press inline-flex h-(--h-tap) items-center justify-center rounded-(--radius-input) border border-line-3 bg-surface px-4 text-13 font-bold text-chalk hover:border-signal"
-              >
-                Console développeur
-              </Link>
+          <Section icon="help" title="Aide et retours" tone={5}>
+            <div className="dsec-rows">
+              <SectionLink href="/settings/retours" icon="bulb" label="Signaler un bug ou une idée" hint="Gardé sur l’appareil et envoyé même après une coupure" />
+              <SectionLink href="/aide" icon="book" label="Aide" />
+              <SectionLink href="/confidentialite" icon="shield" label="Confidentialité" />
+              <SectionLink href="/cgu" icon="file" label="Conditions d’utilisation" />
+              <SectionLink href="/a-propos" icon="info" label="À propos" />
+              <SectionLink href="/settings/developpeur" icon="code" label="Console développeur" hint="Gestes mesurés, erreurs et lenteurs de cet appareil" />
+              <SectionLink href="/setup" icon="zap" label="Diagnostic" hint="Vérifier que tout répond" />
             </div>
-            <p className="mt-2 text-12 text-chalk-4">
-              La mesure d&apos;audience se règle dans la bannière cookies ;
-              sans elle, aucun geste n&apos;est conservé.
-            </p>
-          </section>
+          </Section>
 
-          <section className="rcard">
-            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
-              <Icon name="link" size={18} strokeWidth={2} />
-              Liens utiles
-            </h2>
-            <div className="mt-3 flex flex-wrap items-center gap-2 text-13 font-bold text-chalk-3">
-              <Link href="/aide" className="inline-flex min-h-(--h-tap) items-center hover:text-chalk">Aide</Link>
-              <Link href="/confidentialite" className="inline-flex min-h-(--h-tap) items-center hover:text-chalk">Confidentialité</Link>
-              <Link href="/cgu" className="inline-flex min-h-(--h-tap) items-center hover:text-chalk">CGU</Link>
-              <Link href="/a-propos" className="inline-flex min-h-(--h-tap) items-center hover:text-chalk">À propos</Link>
-              <Link href="/setup" className="inline-flex min-h-(--h-tap) items-center hover:text-chalk">Diagnostic</Link>
-            </div>
-          </section>
-
-          <section className="rounded-(--radius-card) border border-warn/40 bg-surface p-5 sm:p-6">
-            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-chalk">
-              <Icon name="flag" size={18} strokeWidth={2} />
-              Suppression du compte
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-chalk-2">
-              La suppression n’est pas instantanée : dépose une demande, l’équipe la vérifie
-              puis supprime le compte. Tant qu’elle est en attente, tu peux demander son
-              annulation depuis l’aide.
-            </p>
+          <Section
+            icon="trash"
+            title="Supprimer mon compte"
+            tone={3}
+            danger
+            lead="Ce n’est pas immédiat : tu déposes une demande, l’équipe la vérifie, puis supprime le compte. Tant qu’elle attend, tu peux l’annuler depuis l’aide."
+          >
             {usingDemoData() ? (
-              <p className="mt-3 rounded-(--radius-input) border border-line-2 bg-surface-2 px-3.5 py-2.5 text-13 text-chalk-3">
-                Mode démonstration : aucune demande réelle ne peut être déposée.
-              </p>
+              <p className="dsec-note">Mode démonstration : aucune demande réelle ne peut être déposée.</p>
             ) : deletionRequest ? (
-              <p className="mt-3 rounded-(--radius-input) border border-warn/40 bg-warn/8 px-3.5 py-2.5 text-13 text-chalk-2">
+              <p className="dsec-note">
                 Demande enregistrée le{" "}
                 {new Date(deletionRequest.created_at).toLocaleDateString("fr-FR")} ·{" "}
                 {deletionRequest.status === "in_progress" ? "en cours de traitement" : "en attente"}
               </p>
             ) : deletionAsk ? (
-              <div className="mt-3 rounded-(--radius-input) border border-danger/50 bg-danger/8 p-3.5">
-                <p className="text-13 font-bold text-danger">Confirmer la demande ?</p>
-                <p className="mt-1 text-12 leading-relaxed text-chalk-2">
-                  Elle ne supprime rien immédiatement. Elle ouvre un dossier que l’équipe
-                  traitera après vérification.
-                </p>
-                {deletionError && <p role="alert" className="mt-2 text-12 text-danger">{deletionError}</p>}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void requestDeletion()}
-                    disabled={deletionBusy}
-                    className="lift-press flex h-(--h-tap) items-center justify-center rounded-(--radius-input) border border-danger bg-danger px-4 text-13 font-bold text-void disabled:opacity-60"
-                  >
-                    {deletionBusy ? "Envoi…" : "Oui, déposer la demande"}
+              <div className="dsec-note">
+                <h3 className="text-danger">Confirmer la demande ?</h3>
+                <p className="mt-1">Rien n’est supprimé tout de suite. L’équipe vérifie d’abord ta demande.</p>
+                {deletionError && <p role="alert" className="mt-2 text-danger">{deletionError}</p>}
+                <div className="dsec-btns">
+                  <button type="button" onClick={() => void requestDeletion()} disabled={deletionBusy} className="btn sec">
+                    {deletionBusy ? "Envoi…" : "Déposer la demande"}
                   </button>
                   <button
                     type="button"
                     onClick={() => { setDeletionAsk(false); setDeletionError(""); }}
                     disabled={deletionBusy}
-                    className="flex h-(--h-tap) items-center justify-center rounded-(--radius-input) border border-line-3 px-4 text-13 font-bold text-chalk-2"
+                    className="btn out"
                   >
                     Annuler
                   </button>
@@ -722,32 +550,20 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => { setDeletionAsk(true); setDeletionNotice(""); setDeletionError(""); }}
-                className="mt-3 inline-flex min-h-(--h-tap) items-center justify-center rounded-(--radius-input) border border-warn/60 px-4 text-13 font-bold text-warn hover:border-warn"
+                className="btn soft dsec-out mt-4"
               >
-                Demander la suppression du compte
+                Demander la suppression
               </button>
             )}
-            {deletionNotice && (
-              <p role="status" className="mt-3 text-13 leading-relaxed text-chalk-2">{deletionNotice}</p>
-            )}
-            {deletionError && !deletionAsk && (
-              <p role="alert" className="mt-3 text-12 text-danger">{deletionError}</p>
-            )}
-            <Link href="/aide" className="mt-3 inline-flex min-h-(--h-tap) items-center font-semibold text-signal hover:underline">
-              Consulter l&apos;aide
-            </Link>
-          </section>
+            {deletionNotice && <p role="status" className="mt-3 text-14 text-chalk-2">{deletionNotice}</p>}
+            {deletionError && !deletionAsk && <p role="alert" className="mt-3 text-13 text-danger">{deletionError}</p>}
+          </Section>
 
-          <div className="flex justify-end" style={{ paddingTop: 4 }}>
-            {signOutError && <p role="alert" className="mr-auto self-center text-12 text-warn">{signOutError}</p>}
-            <button
-              type="button"
-              onClick={signOut}
-              className="lift-press flex h-(--h-tap) items-center justify-center rounded-(--radius-input) border border-line-3 bg-surface px-5 text-13 font-bold text-chalk hover:border-signal"
-            >
-              Se déconnecter
-            </button>
-          </div>
+          {signOutError && <p role="alert" className="text-13 text-warn">{signOutError}</p>}
+          <button type="button" onClick={signOut} className="btn soft dsec-out">
+            <FxIcon name="logout" size={18} />
+            Se déconnecter
+          </button>
         </div>
       </div>
 

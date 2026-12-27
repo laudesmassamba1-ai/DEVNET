@@ -40,7 +40,7 @@ défaut. **Backend** : `existe`, `partiel`, `absent`, `statique`.
 
 | ID | Surface | Statut | Prio | Backend | Rôles | Constat / manque principal |
 |---|---|---|---|---|---|---|
-| B1 | Accueil / fil | partielle | P0 | existe | Membre | Fil paginé, densité, stories texte, composeur, réactions, commentaires, citations, signets, partage, signalement. Pas de sondage, visibilité, programme, CW ni aperçu complet. |
+| B1 | Accueil / fil | partielle | P0 | existe | Membre | Fil paginé, stories texte, composeur, réactions, commentaires, citations, signets, partage, signalement. Pas de sondage, visibilité, programme, CW ni aperçu complet. |
 | B2 | Portées du fil | partielle | P0 | existe | Membre | Tout / Abonnements / Communautés. Pas de « Pour toi » algorithmique, « Par langage » ni « Ma ville ». |
 | B3 | Actualisation et nouveaux posts | partielle | P1 | existe | Membre | Temps réel Supabase et « Charger plus ». Pas de tirer-pour-rafraîchir ni compteur « nouveaux posts ». |
 | B4 | Compositeur | partielle | P0 | existe | Membre | Texte, bloc de code, langage, rattachement projet, brouillon local, GIF, photo, article (aperçu Open Graph : titre, description, image, domaine) et atelier visuel. Mentions avec complétion `@` (suggestions, navigation clavier) dans le composeur, les citations et les commentaires ; liens inline cliquables. Pas de hashtags, aperçu global ni récupération après perte réseau. |
@@ -193,7 +193,7 @@ défaut. **Backend** : `existe`, `partiel`, `absent`, `statique`.
 | L2 | Sécurité | partielle | P0 | partiel | Membre | Changement de mot de passe. Pas de MFA, codes de secours, clés d'accès, sessions/appareils, historique de connexion, alertes, jetons. |
 | L3 | Confidentialité | absente | P0 | absent | Membre | Pas de profil privé, audiences, visibilité d'activité/likes/lecture, indexation, blocages/muets/mots masqués. |
 | L4 | Notifications | absente | P1 | absent | Membre | Section informative uniquement ; aucune préférence réelle. |
-| L5 | Apparence | partielle | P0 | partiel | Membre | Thème sombre/clair, densité du fil, réduction des animations. Pas d'auto, contraste élevé, taille de texte, police de code, accent, médias. |
+| L5 | Apparence | partielle | P0 | partiel | Membre | Thème sombre/clair, réduction des animations. Pas d'auto, contraste élevé, taille de texte, police de code, accent, médias. |
 | L6 | Accessibilité | partielle | P0 | partiel | Membre | Réduction du mouvement. Pas de contraste, taille, lecteur d'écran, sous-titres, raccourcis. |
 | L7 | Langue et région | absente | P1 | absent | Membre | Pas de langue d'interface, fuseau, formats. |
 | L8 | Contenu et économie de données | absente | P1 | absent | Membre | Pas de langages d'intérêt, contenu sensible, lecture auto, mode économie de données ou hors-ligne. |

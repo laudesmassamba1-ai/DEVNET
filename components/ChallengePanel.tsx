@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
+import { Section } from "@/components/Section";
 import { challengeXp } from "@/lib/challenges";
 import type { Challenge } from "@/lib/challenges";
 
@@ -28,62 +29,44 @@ export function ChallengePanel({ challenges }: { challenges: Challenge[] }) {
   const gain = challengeXp(challenges);
 
   return (
-    <section className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
-      <h3 className="label mb-3 flex items-center justify-between text-chalk-3">
-        <span className="flex items-center gap-1.5">
-          <Icon name="target" size={12} strokeWidth={1.8} />
-          Défis du jour
-        </span>
-        {gain > 0 && (
-          <span className="tnum text-12 text-signal">+{gain} XP</span>
-        )}
-      </h3>
-
-      <ul className="space-y-2">
+    <Section icon="target" title="Défis du jour" tone={3} aside={gain > 0 ? `+${gain} XP` : undefined}>
+      <ul className="mt-2">
         {challenges.map((c) => {
           const pct = c.target > 0 ? Math.round((c.progress / c.target) * 100) : 0;
           return (
             <li
               key={c.id}
-              className={`rounded-(--radius-chip) border px-3 py-2.5 ${
-                c.done
-                  ? "border-signal bg-signal/8"
-                  : "border-line-2 bg-surface-2"
-              }`}
+              className="border-b border-line-2 py-3.5 last:border-0 last:pb-0"
             >
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-3">
                 <span
-                  className={`flex size-7 shrink-0 items-center justify-center rounded-(--radius-chip) border ${
-                    c.done
-                      ? "border-signal bg-signal text-void"
-                      : "border-line-2 text-chalk-3"
-                  }`}
+                  className={`grid size-10 shrink-0 place-items-center rounded-[13px] ${c.done ? "bg-signal text-void" : "bg-surface-2 text-chalk-2"}`}
                 >
-                  <Icon name={c.done ? "check" : c.icon} size={12} strokeWidth={2} />
+                  <Icon name={c.done ? "check" : c.icon} size={20} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline gap-2">
-                    <span className={`text-13 font-bold ${c.done ? "text-signal" : "text-chalk"}`}>
+                    <span className={`text-15 font-semibold text-chalk`}>
                       {c.label}
                     </span>
                     {c.difficulty > 1 && (
-                      <span className="text-12r text-signal/70">
+                      <span className="text-13 font-semibold text-signal">
                         ×{c.difficulty}
                       </span>
                     )}
-                    <span className="tnum ml-auto text-12 text-chalk-4">
+                    <span className="tnum ml-auto shrink-0 text-13 text-chalk-3">
                       {c.progress}/{c.target} · {c.xp} XP
                     </span>
                   </span>
-                  <span className="mt-0.5 block text-12 leading-snug text-chalk-2">
+                  <span className="mt-0.5 block text-14 leading-snug text-chalk-3">
                     {c.hint}
                   </span>
                 </span>
               </div>
-              {!c.done && (
-                <div className="mt-2 h-1 overflow-hidden rounded-[var(--radius-pill)] bg-line">
+              {!c.done && pct > 0 && (
+                <div className="mt-2.5 h-1.5 overflow-hidden rounded-[var(--radius-pill)] bg-line">
                   <div
-                    className=" h-full bg-signal/70"
+                    className="h-full rounded-[var(--radius-pill)] bg-signal"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -92,6 +75,6 @@ export function ChallengePanel({ challenges }: { challenges: Challenge[] }) {
           );
         })}
       </ul>
-    </section>
+    </Section>
   );
 }

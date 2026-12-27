@@ -297,9 +297,9 @@ export default function PublicProfilePage({
         value={tab}
         onChange={setTab}
         tabs={[
-          { key: "posts", label: "Publications", count: posts?.length },
-          { key: "projects", label: "Projets", count: projects?.length },
-          { key: "preuves", label: "Preuves", count: proofs?.length },
+          { key: "posts", label: "Publications", icon: "news", count: posts?.length },
+          { key: "projects", label: "Projets", icon: "layers", count: projects?.length },
+          { key: "preuves", label: "Preuves", icon: "verified", count: proofs?.length },
         ]}
       />
 

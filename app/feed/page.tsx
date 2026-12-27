@@ -35,7 +35,6 @@ import { StreakChip } from "@/components/flamme/StreakChip";
 import { LevelCelebration } from "@/components/LevelCelebration";
 import { useChallenges } from "@/hooks/useChallenges";
 import { useProgress } from "@/hooks/useProgress";
-import { FEED_DENSITY_KEY, type FeedDensity } from "@/lib/ui-preferences";
 import { FlammeRail } from "@/components/flamme/FlammeRail";
 import { api, usingDemoData } from "@/lib/api/client";
 import { movePostScore } from "@/hooks/usePostGestures";
@@ -176,20 +175,6 @@ function FeedScreen() {
      stories, carte de progression, onglets, puis le fil. */
   const { progress } = useProgress(profile);
   const challenges = useChallenges(profile);
-  /** Densité de lecture, comme dans l'ancienne interface. */
-  const [density, setDensity] = useState<FeedDensity>("comfortable");
-  const [densityReady, setDensityReady] = useState(false);
-
-  /* La densité choisie se garde d'une visite à l'autre : c'est un réglage
-     de lecture, pas un état de page. */
-  useEffect(() => {
-    const saved = window.localStorage.getItem(FEED_DENSITY_KEY);
-    if (saved === "compact" || saved === "comfortable") setDensity(saved);
-    setDensityReady(true);
-  }, []);
-  useEffect(() => {
-    if (densityReady) window.localStorage.setItem(FEED_DENSITY_KEY, density);
-  }, [density, densityReady]);
   const [posts, setPosts] = useState<PostWithAuthor[] | null>(() => {
     if (typeof window === "undefined") return null;
     return peekCachedQuery<{ rows: PostWithAuthor[] }>("feedPage")?.rows ?? null;
@@ -1448,7 +1433,7 @@ function FeedScreen() {
           />
       }
     >
-      <div data-feed-density={density}>
+      <div>
         {/*
           Deux volets, et **aucun écrasement**.
 

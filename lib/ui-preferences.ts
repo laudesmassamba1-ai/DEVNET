@@ -1,6 +1,3 @@
-export type FeedDensity = "comfortable" | "compact";
-
-export const FEED_DENSITY_KEY = "devnet:feed-density";
 export const REDUCED_MOTION_KEY = "devnet:reduced-motion";
 
 /* ── Niveau de mouvement ──

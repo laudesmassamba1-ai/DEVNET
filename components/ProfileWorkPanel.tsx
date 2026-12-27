@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Avatar, Loading } from "@/components/Avatar";
+import { FxIcon } from "@/components/flamme/FxIcon";
 import { Icon } from "@/components/Icon";
+import { Section, SectionLink } from "@/components/Section";
 import { ProjectCard } from "@/components/ProjectCard";
 import { ScoreTrajectory } from "@/components/ScoreTrajectory";
 import { useToast } from "@/components/Toast";
@@ -243,36 +245,27 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
   }
 
   return (
-    <div className="pfh-work space-y-6 py-4">
+    <div className="pfh-panel">
       {/* Ce que le profil vaut, puis ce qu'il a construit : on pose le
           verdict avant les preuves qui l'expliquent. */}
-      <section
-        aria-labelledby="profile-score-title"
-        className="border-b border-line-2 pb-4"
-      >
-        <h2
-          id="profile-score-title"
-          className="mt-1 font-display text-17 font-bold"
-        >
-          Score du code
-        </h2>
+      <Section icon="award" title="Score du code" tone={4}>
         {/* XP, niveau et moyenne vivent déjà dans l'en-tête du profil :
             on ne les répète pas ici. Cette section ne garde que ce qui se
             lit à l'échelle du travail — le sommet et le nombre de dépôts
             réellement notés. */}
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <div className="rounded-(--radius-card) border border-line-2 bg-surface-2/80 p-2.5">
-            <div className="label-micro text-chalk-4">Meilleur score</div>
-            <div className="tnum mt-1 font-display text-17 font-bold leading-none text-chalk">
+          <div className="rounded-[18px] bg-surface-2 p-3.5">
+            <div className="text-13 text-chalk-3">Meilleur score</div>
+            <div className="tnum mt-1.5 font-display text-26 font-bold leading-none text-chalk">
               {scores?.best ?? 0}
             </div>
           </div>
-          <div className="rounded-(--radius-card) border border-line-2 bg-surface-2/80 p-2.5">
-            <div className="label-micro text-chalk-4">Dépôts notés</div>
-            <div className="tnum mt-1 font-display text-17 font-bold leading-none text-chalk">
+          <div className="rounded-[18px] bg-surface-2 p-3.5">
+            <div className="text-13 text-chalk-3">Dépôts notés</div>
+            <div className="tnum mt-1.5 font-display text-26 font-bold leading-none text-chalk">
               {scores?.count ?? 0}
             </div>
-            <div className="mt-0.5 text-12 text-chalk-4">
+            <div className="mt-1.5 text-13 text-chalk-3">
               {scores && scores.count > 0 ? `moyenne ${scores.average}` : "aucun dépôt"}
             </div>
           </div>
@@ -287,34 +280,20 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
             <ScoreTrajectory series={scores.series} stats={scores.trajectory} />
           </div>
         )}
-      </section>
+      </Section>
 
-      <section aria-labelledby="profile-projects-title">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <div>
-            <h2 id="profile-projects-title" className="mt-1 font-display text-17 font-bold">
-              Projets
-            </h2>
-          </div>
-          <Link
-            href="/projects"
-            className="inline-flex h-(--h-action) items-center gap-1.5 rounded-(--radius-input)
-              border border-line-2 px-2.5 text-12 font-bold text-chalk-2
-              transition-colors hover:border-signal-d hover:text-signal-d"
-          >
-            <Icon name="plus" size={12} />
-            Nouveau
-          </Link>
-        </div>
-
+      <Section
+        icon="layers"
+        title="Projets"
+        tone={2}
+        aside={<Link href="/projects" className="btn soft"><FxIcon name="plus" size={18} />Nouveau</Link>}
+      >
         {projects === null ? (
           <Loading label="Lecture des projets" />
         ) : projects.length === 0 ? (
-          <p className="border-t border-line-2 py-3 text-sm text-chalk-3">
-            Aucun dépôt DevNet pour le moment.
-          </p>
+          <p className="dsec-l">Aucun projet pour le moment.</p>
         ) : (
-          <div>
+          <div className="mt-4">
             {projects.map((project, index) => {
               const repository = repositories.get(project.id);
               return (
@@ -325,10 +304,10 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
                       href={`https://github.com/${repository.owner}/${repository.repo}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="mb-3 ml-3 inline-flex h-6 items-center gap-1.5 text-12
-                        text-signal-d hover:underline"
+                      className="-mt-1 mb-3 ml-3 inline-flex min-h-(--h-tap) items-center gap-2 text-14 font-semibold
+                        text-signal hover:underline"
                     >
-                      <Icon name="code" size={11} />
+                      <FxIcon name="git" size={18} />
                       {repository.owner}/{repository.repo}
                     </a>
                   )}
@@ -337,97 +316,60 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
             })}
           </div>
         )}
-      </section>
+      </Section>
 
-      <section aria-labelledby="profile-groups-title">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <div>
-            <h2 id="profile-groups-title" className="mt-1 font-display text-17 font-bold">
-              Groupes de travail
-            </h2>
-          </div>
-          <Link
-            href="/groups"
-            className="inline-flex h-(--h-action) items-center gap-1.5 border border-line-2
-              px-2.5 text-12 font-bold text-chalk-2 transition-colors
-              hover:border-signal-d hover:text-signal-d"
-          >
-            Explorer
-          </Link>
-        </div>
-
+      <Section
+        icon="users"
+        title="Groupes de travail"
+        tone={1}
+        aside={<Link href="/groups" className="btn soft">Explorer</Link>}
+      >
         {groups === null ? (
           <Loading label="Lecture des groupes" />
         ) : groups.length === 0 ? (
-          <p className="border-t border-line-2 py-3 text-sm text-chalk-3">
-            Aucun groupe rejoint.
-          </p>
+          <p className="dsec-l">Aucun groupe rejoint.</p>
         ) : (
-          <ul className="divide-y divide-line-2 border-y border-line-2">
+          <div className="dsec-rows">
             {groups.map((group) => (
-              <li key={group.id}>
-                <Link
-                  href={`/groups/${group.id}`}
-                  className="flex min-h-13 items-center gap-3 py-2.5 transition-colors
-                    hover:text-signal-d"
-                >
-                  <span className="flex size-9 shrink-0 items-center justify-center border border-line-2
-                    bg-surface-2 text-signal-d">
-                    <Icon name="groups" size={16} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-13 font-semibold">{group.name}</span>
-                    <span className="mt-0.5 block text-12 text-chalk-3">
-                      {group.member_count} membres · {ROLE_LABEL[group.role]}
-                    </span>
-                  </span>
-                  <Icon name="chevron-right" size={14} className="text-chalk-4" />
-                </Link>
-              </li>
+              <SectionLink
+                key={group.id}
+                href={`/groups/${group.id}`}
+                icon="users"
+                label={group.name}
+                hint={`${group.member_count} membre${group.member_count > 1 ? "s" : ""} · ${ROLE_LABEL[group.role]}`}
+              />
             ))}
-          </ul>
+          </div>
         )}
-      </section>
+      </Section>
 
-      <section aria-labelledby="profile-github-title" className="border-t border-line-2 pt-4">
-        <div className="mb-3">
-          <h2 id="profile-github-title" className="mt-1 font-display text-17 font-bold">
-            GitHub
-          </h2>
-          <p className="mt-1 text-sm leading-[1.5] text-chalk-3">
-            Relie ton compte GitHub pour rattacher tes dépôts publics à ton profil et montrer ton travail réel.
-          </p>
-        </div>
-
+      <Section
+        icon="git"
+        title="GitHub"
+        tone={6}
+        lead={connection ? undefined : "Relie ton compte pour rattacher tes dépôts à ton profil et à tes projets."}
+      >
         {connection === undefined ? (
           <Loading label="Lecture de la connexion GitHub" />
         ) : connection ? (
-          <div className="border-y border-line-2 py-3">
+          <div className="mt-4">
             <div className="flex flex-wrap items-center gap-3">
               <Avatar name={connection.login} color="av-sage" size="sm" />
               <a
                 href={`https://github.com/${connection.login}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-(--h-tap) min-w-0 flex-1 items-center text-12 font-bold text-signal-d hover:underline"
+                className="inline-flex min-h-(--h-tap) min-w-0 flex-1 items-center text-15 font-bold hover:underline"
               >
                 @{connection.login}
-              </a>
-              <a
-                href={`https://github.com/${connection.login}?tab=repositories`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-(--h-tap) items-center px-1.5 text-12 font-bold text-chalk-3 hover:text-signal-d"
-              >
-                {repos ? `${repos.length} dépôts` : "Dépôts"}
               </a>
               <button
                 type="button"
                 disabled={disconnecting}
                 onClick={() => void disconnect()}
-                className="inline-flex min-h-(--h-tap) items-center text-12 font-bold text-danger disabled:opacity-50"
+                className="btn soft"
               >
-                {disconnecting ? "…" : "Déconnecter"}
+                {disconnecting ? "Déconnexion…" : "Déconnecter"}
               </button>
             </div>
             {repos && repos.length > 0 && (
@@ -438,14 +380,12 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
                       href={repo.html_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex h-6 items-center gap-1.5 border border-line-2 bg-surface-2
-                        px-2 text-12 text-chalk-2 transition-colors
-                        hover:border-signal-d hover:text-signal-d"
+                      className="inline-flex h-9 items-center gap-2 rounded-[11px] bg-surface-2 px-3 text-13 font-semibold text-chalk"
                     >
                       <Icon
                         name={repo.private ? "lock" : "code"}
-                        size={11}
-                        className="text-chalk-4"
+                        size={16}
+                        className="text-chalk-3"
                       />
                       {repo.name}
                     </a>
@@ -460,44 +400,30 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
             )}
           </div>
         ) : (
-          <div className="border-y border-line-2 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-chalk-3">
-                Relie tes dépôts à tes projets.
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                {oauthConfigured && (
-                  <button
-                    type="button"
-                    onClick={startGithubOAuth}
-                    className="inline-flex h-(--h-tap) items-center gap-2 border border-signal-d
-                      bg-signal px-3.5 text-12 font-bold text-void transition-colors
-                      hover:bg-signal-d"
-                  >
-                    <Icon name="code" size={14} />
-                    Connecter GitHub
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTokenOpen((open) => !open);
-                    setTokenError(null);
-                  }}
-                  className="inline-flex h-(--h-tap) items-center gap-2 border border-line-2
-                    px-3.5 text-12 font-bold text-chalk-2 transition-colors
-                    hover:border-signal hover:text-signal"
-                >
-                  <Icon name="lock" size={14} />
-                  {tokenOpen ? "Masquer le jeton" : "Utiliser un jeton"}
+          <div>
+            <div className="dsec-btns">
+              {oauthConfigured && (
+                <button type="button" onClick={startGithubOAuth} className="btn pri">
+                  <FxIcon name="git" size={18} />
+                  Connecter GitHub
                 </button>
-              </div>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setTokenOpen((open) => !open);
+                  setTokenError(null);
+                }}
+                className="btn soft"
+              >
+                <FxIcon name="key" size={18} />
+                {tokenOpen ? "Masquer le jeton" : "Utiliser un jeton"}
+              </button>
             </div>
 
             {oauthConfigured === false && (
               <p className="mt-2 text-12 leading-relaxed text-chalk-4">
-                L&apos;OAuth GitHub n&apos;est pas configuré sur ce déploiement.
-                Un jeton personnel relie immédiatement tes dépôts.
+                La connexion directe n&apos;est pas disponible ici. Un jeton personnel relie tes dépôts tout de suite.
               </p>
             )}
 
@@ -546,11 +472,8 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
                   <button
                     type="submit"
                     disabled={!token.trim() || tokenBusy}
-                    className="inline-flex h-(--h-tap) items-center gap-2 border border-signal-d
-                      bg-signal px-3.5 text-12 font-bold text-void
-                      transition-colors hover:bg-signal-d disabled:opacity-40"
+                    className="btn pri"
                   >
-                    <Icon name="check" size={14} />
                     {tokenBusy ? "Connexion…" : "Connecter"}
                   </button>
                   <button
@@ -559,8 +482,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
                       setTokenOpen(false);
                       setTokenError(null);
                     }}
-                    className="inline-flex h-(--h-tap) items-center border border-line-2 px-3.5
- text-12 font-bold text-chalk-3 hover:text-chalk"
+                    className="btn soft"
                   >
                     Annuler
                   </button>
@@ -569,7 +491,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
             )}
           </div>
         )}
-      </section>
+      </Section>
     </div>
   );
 }

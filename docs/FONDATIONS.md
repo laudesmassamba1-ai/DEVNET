@@ -28,7 +28,7 @@ app/                    37 pages, dont 19 layouts, 14 loading, 1 error,
                         1 global-error, 1 not-found
   api/                  70 routes serveur (auth, REST, push, stories, admin…)
   fonts/                Instrument Sans + IBM Plex Mono, auto-hébergées
-  globals.css           tokens, thèmes, utilitaires, densité du fil
+  globals.css           tokens, thèmes, utilitaires
 components/             116 fichiers d'interface
 hooks/                  9 hooks (session, progression, requêtes, frappe…)
 lib/                    170 fichiers : services, modèles, règles pures

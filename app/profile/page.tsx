@@ -40,6 +40,7 @@ import { useProgress } from "@/hooks/useProgress";
 import { loadLeaderboard, type LeaderEntry } from "@/lib/progress";
 import { heatmap, todayKey } from "@/lib/gamification";
 import { FxIcon } from "@/components/flamme/FxIcon";
+import { Section, SectionLink } from "@/components/Section";
 import { accountLabel, avatarClass } from "@/lib/utils";
 import {
   AVATARS, FILIERES, LANGAGES, NIVEAUX,
@@ -97,36 +98,34 @@ function WeeklyGoalCard({ profileId }: { profileId: string }) {
   }
 
   return (
-    <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
-      <div className="mb-1 flex items-center justify-between gap-3">
-        <div className="text-13 font-bold">Objectif de la semaine</div>
+    <Section
+      icon="flag"
+      title="Objectif de la semaine"
+      tone={1}
+      lead={reached ? "Objectif atteint. Le fil t'attend pour la suite." : `Encore ${target - count} publication${target - count > 1 ? "s" : ""} pour tenir ta semaine.`}
+      aside={
         <select
           value={target}
           onChange={(e) => changeTarget(Number(e.target.value))}
           aria-label="Nombre de posts à publier cette semaine"
-          className="h-(--h-tap) rounded-(--radius-input) border border-line-3
-            bg-surface-2 px-2 text-12 font-bold text-chalk-2"
+          className="h-(--h-tap) rounded-(--radius-input) bg-surface-2 px-3 text-14 font-bold text-chalk"
         >
           {[3, 5, 7, 10].map((n) => (
             <option key={n} value={n}>{n} posts</option>
           ))}
         </select>
-      </div>
-      <p className="mb-3 text-sm leading-[1.5] text-chalk-3">
-        {reached
-          ? "Objectif atteint. Le fil t'attend pour la suite."
-          : "Ajoute encore un post pour tenir ta semaine."}
-      </p>
+      }
+    >
       <div
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={target}
         aria-valuenow={count}
         aria-label={`${count} posts sur ${target}`}
-        className="h-2.5 w-full overflow-hidden rounded-[var(--radius-pill)] bg-surface-2"
+        className="mt-4 h-2.5 w-full overflow-hidden rounded-[var(--radius-pill)] bg-surface-2"
       >
         <div
-          className="h-full rounded-[var(--radius-pill)] bg-(--gradient-amber-fire) shadow-(--shadow-sh-1)
+          className="h-full rounded-[var(--radius-pill)] bg-signal
             transition-[width] duration-(--d-base) ease-(--ease-continuous)"
           style={{ width: `${pct}%` }}
         />
@@ -135,7 +134,7 @@ function WeeklyGoalCard({ profileId }: { profileId: string }) {
         <strong className="tnum text-chalk">{count}</strong> / {target} cette semaine
         {reached && <span className="text-ok">— objectif atteint</span>}
       </p>
-    </div>
+    </Section>
   );
 }
 
@@ -442,7 +441,8 @@ export default function ProfilePage() {
     const { cells } = heatmap(days, todayKey(), 26);
     return cells.flat().filter((c) => !c.future);
   }, [progress]);
-  const activeDayCount = progress?.stats.activeDays.length ?? 0;
+  /* Compté sur la période affichée : le titre et les cases disent la même chose. */
+  const activeDayCount = contribCells.filter((c) => c.count > 0).length;
 
   /** Ses propres lignes ne portent pas leur auteur : c'est le profil. */
   const rows = useMemo(
@@ -534,9 +534,9 @@ export default function ProfilePage() {
                 value={tab}
                 onChange={setTab}
                 tabs={[
-                  { key: "posts", label: "Publications", count: posts?.length },
-                  { key: "work", label: "Projets", count: profileSummary.projects },
-                  { key: "progress", label: "Progrès" },
+                  { key: "posts", label: "Publications", icon: "news", count: posts?.length },
+                  { key: "work", label: "Projets", icon: "layers", count: profileSummary.projects },
+                  { key: "progress", label: "Progrès", icon: "trend" },
                 ]}
               />
             </>
@@ -566,12 +566,8 @@ export default function ProfilePage() {
             {tab === "progress" && (
               <div className="pfh-panel">
                 {contribCells.length > 0 && (
-                  <div className="contrib">
-                    <div className="ct">
-                      <span>{activeDayCount} jour{activeDayCount > 1 ? "s" : ""} actif{activeDayCount > 1 ? "s" : ""}</span>
-                      <span className="t3">6 derniers mois</span>
-                    </div>
-                    <div className="cgrid">
+                  <Section icon="cal" title="Présence" tone={6} aside={`${activeDayCount} jour${activeDayCount > 1 ? "s" : ""} en 6 mois`}>
+                    <div className="cgrid mt-4">
                       {contribCells.map((c) => (
                         <i
                           key={c.day}
@@ -580,7 +576,7 @@ export default function ProfilePage() {
                         />
                       ))}
                     </div>
-                  </div>
+                  </Section>
                 )}
                 {profileId && <WeeklyGoalCard profileId={profileId} />}
                 <ChallengePanel challenges={challenges} />
@@ -602,55 +598,31 @@ export default function ProfilePage() {
 
             {tab === "settings" && (
               <div className="pfh-panel">
-                <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
-                  <div className="mb-1 text-13 font-bold">Application</div>
-                  <p className="mb-3 text-sm leading-[1.5] text-chalk-3">
-                    Apparence, notifications, mot de passe, appareils et confidentialité.
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <Link href="/settings" className="btn pri" style={{ height: 44 }}>
-                      Tous les réglages
-                    </Link>
-                    <Link href="/signets" className="btn soft" style={{ height: 44 }}>
-                      Mes signets
-                    </Link>
-                    <Link href="/aide" className="btn soft" style={{ height: 44 }}>
-                      Aide
-                    </Link>
+                <Section icon="settings" title="Réglages" tone={4}>
+                  <div className="dsec-rows">
+                    <SectionLink href="/settings" icon="contrast" label="Tous les réglages" hint="Apparence, notifications, mot de passe, confidentialité" />
+                    <SectionLink href="/signets" icon="bookmark" label="Mes signets" />
+                    <SectionLink href="/aide" icon="book" label="Aide" />
                   </div>
-                </div>
-                <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
-                  <div className="mb-1 text-13 font-bold">Compte</div>
-                  <div className="mb-4 text-sm text-chalk-3">{profile.email}</div>
-                  <button type="button" onClick={logout} className="btn soft pfh-out">
-                    <FxIcon name="logout" size={18} />
-                    Se déconnecter
-                  </button>
-                </div>
+                </Section>
 
-                <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
-                  <div className="mb-1 text-13 font-bold">Type de compte</div>
-                  <p className="mb-3 text-sm leading-[1.5] text-chalk-3">
-                    Le type de compte décrit qui tu es ; il ne vérifie rien. Le
-                    cachet se demande plus bas, et il s&apos;obtient après examen.
-                  </p>
-                  <div className="flex items-center justify-between">
-                    <span className="text-12 font-semibold text-chalk-3">
-                      {accountLabel(profile.account_type)}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={switchingType}
-                      onClick={() => void switchAccountType(profile.account_type)}
-                      className="btn soft"
-                    >
-                      <Icon name="globe" size={12} strokeWidth={2} />
-                      {switchingType ? "…" : accountLabel(profile.account_type) === "Étudiant"
-                        ? "Passer en professionnel"
-                        : "Passer en étudiant"}
-                    </button>
-                  </div>
-                </div>
+                <Section icon="user" title="Compte" tone={2}>
+                  <dl className="dsec-kv">
+                    <div><dt>E-mail</dt><dd>{profile.email}</dd></div>
+                    <div><dt>Type</dt><dd>{accountLabel(profile.account_type)}</dd></div>
+                  </dl>
+                  <p className="dsec-l">Le type dit qui tu es, il ne vérifie rien. Le cachet, lui, se demande plus bas.</p>
+                  <button
+                    type="button"
+                    disabled={switchingType}
+                    onClick={() => void switchAccountType(profile.account_type)}
+                    className="btn soft dsec-wide"
+                  >
+                    {switchingType ? "Changement…" : accountLabel(profile.account_type) === "Étudiant"
+                      ? "Passer en professionnel"
+                      : "Passer en étudiant"}
+                  </button>
+                </Section>
 
                 {/*
                   La demande de vérification — le flux qui manquait : la
@@ -659,22 +631,12 @@ export default function ProfilePage() {
                   `verification_status` est une colonne, pas une table :
                   `attente` remplace `none`, `acceptee` remplace `attente`.
                 */}
-                <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
-                  <div className="mb-1 flex items-center gap-2 text-13 font-bold">
-                    <Icon name="verified" size={14} strokeWidth={2} />
-                    Vérification
-                    <span className="rounded-(--radius-chip) border-(--bw-thin)
-                      border-line-3 px-1.5 py-0.5 text-12 font-medium
-                      text-chalk-3">
-                      {VERIFY_STATUS_LABEL[verifyStatus]}
-                    </span>
-                  </div>
-
-                  <p className="mb-3 text-sm leading-[1.5] text-chalk-3">
+                <Section icon="verified" title="Vérification" tone={1} aside={VERIFY_STATUS_LABEL[verifyStatus]}>
+                  <p className="dsec-l mb-3">
                     {verifyStatus === "none" &&
                       "Le cachet atteste du nom affiché. Une demande, un examen : il ne s'obtient pas seul."}
                     {verifyStatus === "attente" &&
-                      "Demande en attente — un administrateur la tranchera. Tu peux la retirer."}
+                      "Un administrateur va l'examiner. Tu peux encore la retirer."}
                     {verifyStatus === "refusee" &&
                       "Demande refusée. Tu peux en soumettre une nouvelle en précisant ce qui manque."}
                     {verifyStatus === "acceptee" &&
@@ -710,7 +672,6 @@ export default function ProfilePage() {
                         onClick={() => void sendVerification()}
                         className="btn soft flex-1"
                       >
-                        <Icon name="verified" size={14} strokeWidth={2.4} />
                         {verifyBusy ? "…" : "Demander la vérification"}
                       </button>
                     )}
@@ -722,56 +683,41 @@ export default function ProfilePage() {
                         onClick={() => void cancelVerification()}
                         className="btn soft flex-1"
                       >
-                        <Icon name="close" size={14} strokeWidth={2.4} />
                         {verifyBusy ? "…" : "Annuler la demande"}
                       </button>
                     )}
                   </div>
 
-                  {profile.is_admin && (
-                    <div className="mt-3 flex flex-wrap items-center gap-3">
-                      <Link
-                        href="/admin"
-                        className="inline-flex items-center gap-1.5 text-12
-                          font-bold text-signal hover:underline"
-                      >
-                        <Icon name="lock" size={11} strokeWidth={2.4} />
-                        Panneau d&apos;administration                      </Link>
-                      <Link
-                        href="/moderation"
-                        className="inline-flex items-center gap-1.5 text-12
-                          font-bold text-chalk-2 hover:underline"
-                      >
-                        <Icon name="flag" size={11} strokeWidth={2.4} />
-                        Modération
-                      </Link>
-                    </div>
-                  )}
-
                   {/* L'échelle des cachets : sans elle, on ne voit jamais
                       que le sien. Le palier atteint s'y détache par la
                       taille ; le survol donne le titre de chaque forme. */}
-                  <div className="mt-3 border-t border-line-2 pt-3">
-                    <p className="mb-2 text-12 font-medium text-chalk-4">
-                      Les onze cachets
-                    </p>
+                  <div className="dsec-sub">
+                    <h3 className="mb-3">Les onze cachets</h3>
                     <BadgeGallery
                       earned={badgeFor(profile, progress?.stats.xp ?? 0)?.index ?? -1}
                     />
                   </div>
-                </div>
+                </Section>
 
-                <div className="rounded-(--radius-card) border border-line-3 bg-surface p-4 shadow-sh-1">
-                  <div className="mb-1 text-13 font-bold">Mes données</div>
-                  <p className="mb-3 text-sm leading-[1.5] text-chalk-3">
-                    Toutes tes données en un fichier JSON.
-                  </p>
-                  <button type="button" disabled={exporting} onClick={exportData}
-                    className="btn soft w-full">
-                    <Icon name="download" size={14} strokeWidth={2} />
+                {profile.is_admin && (
+                  <Section icon="shield" title="Administration" tone={3}>
+                    <div className="dsec-rows">
+                      <SectionLink href="/admin" icon="lock" label="Panneau d'administration" />
+                      <SectionLink href="/moderation" icon="flag" label="Modération" />
+                    </div>
+                  </Section>
+                )}
+
+                <Section icon="download" title="Mes données" tone={5} lead="Tes publications, commentaires, signets et abonnements dans un seul fichier.">
+                  <button type="button" disabled={exporting} onClick={exportData} className="btn soft dsec-wide">
                     {exporting ? "Export en cours…" : "Exporter mes données"}
                   </button>
-                </div>
+                </Section>
+
+                <button type="button" onClick={logout} className="btn soft dsec-out">
+                  <FxIcon name="logout" size={18} />
+                  Se déconnecter
+                </button>
               </div>
             )}
         </>
