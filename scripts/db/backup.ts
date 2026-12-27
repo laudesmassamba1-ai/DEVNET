@@ -92,6 +92,18 @@ function assertPassphrase(file: string): void {
   }
 }
 
+/**
+ * Chez Supabase, la base contient aussi les schémas internes de l'hébergeur
+ * (`storage`, `vault`, `realtime`…), illisibles en partie et sans usage ici.
+ * On sauvegarde ce qui appartient à DevNet : ses tables, ses comptes, le
+ * registre des migrations et l'extension dont dépendent ses index.
+ */
+function schemaArguments(url: URL): string[] {
+  return /\.supabase\.(com|co)$/.test(url.hostname)
+    ? ["--schema=public", "--schema=auth", "--schema=supabase_migrations", "--extension=pg_trgm"]
+    : [];
+}
+
 async function dump(url: URL, target: "local" | "remote", output: number, image: string): Promise<void> {
   const tempDir = mkdtempSync(path.join(tmpdir(), "devnet-backup-"));
   const envFile = path.join(tempDir, "pg.env");
@@ -119,6 +131,7 @@ async function dump(url: URL, target: "local" | "remote", output: number, image:
       "--format=custom",
       "--no-owner",
       "--no-password",
+      ...schemaArguments(url),
       `--host=${url.hostname}`,
       `--port=${url.port || "5432"}`,
       `--username=${decodeURIComponent(url.username)}`,

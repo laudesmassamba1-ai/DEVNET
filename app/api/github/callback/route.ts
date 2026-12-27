@@ -29,7 +29,8 @@
  */
 
 import { NextResponse } from "next/server";
-import { encryptValue } from "@/lib/github/crypto";
+import { repoOAuthApp } from "@/lib/github/app";
+import { encryptValue, hasVaultKey } from "@/lib/github/crypto";
 import {
   isRelativePath,
   openState,
@@ -48,8 +49,7 @@ export async function GET(request: Request) {
   const stateParam = url.searchParams.get("state") ?? "";
 
   const secret = process.env.GITHUB_CRYPT_KEY ?? "";
-  const clientId = process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID ?? "";
-  const clientSecret = process.env.GITHUB_CLIENT_SECRET ?? "";
+  const app = repoOAuthApp();
 
   const root = publicOrigin(request);
   const secure = root.startsWith("https:");
@@ -63,7 +63,7 @@ export async function GET(request: Request) {
     request.headers.get("cookie"),
     STATE_COOKIE,
   );
-  const state = secret ? await openState(secret, sealed) : null;
+  const state = hasVaultKey() ? await openState(secret, sealed) : null;
 
   if (!state || stateExpired(state) || !sealed || stateParam !== sealed) {
     return fail("state");
@@ -71,13 +71,13 @@ export async function GET(request: Request) {
   if (!isRelativePath(state.next)) return fail("state");
   if (errorParam) return fail("denied", state.next);
   if (!code) return fail("failed", state.next);
-  if (!clientId || !clientSecret) return fail("unconfigured", state.next);
+  if (!app) return fail("unconfigured", state.next);
 
   const token = await exchangeCode({
-    clientId,
-    clientSecret,
+    clientId: app.clientId,
+    clientSecret: app.clientSecret,
     code,
-    redirectUri: `${root}/api/github/callback`,
+    redirectUri: `${root}${app.callbackPath}`,
   });
   if (!token) return fail("failed", state.next);
 
@@ -106,7 +106,7 @@ export async function GET(request: Request) {
   response.cookies.set(STATE_COOKIE, "", {
     httpOnly: true,
     secure,
-    path: "/api/github/callback",
+    path: app.callbackPath,
     maxAge: 0,
   });
 

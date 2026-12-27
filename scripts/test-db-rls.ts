@@ -130,6 +130,64 @@ async function verifyAccountDeletion(client: Client): Promise<void> {
   await client.query("delete from auth.users where id = $1", [recipientId]);
 }
 
+/**
+ * Ce qu'un membre ne peut ni lire ni fixer lui-même (migration 118).
+ *
+ * La migration 062 avait redonné tous les droits de table : l'e-mail des
+ * autres membres se lisait, et chacun pouvait écrire ses propres compteurs.
+ */
+async function verifyMemberLimits(client: Client, memberId: string, otherId: string): Promise<void> {
+  await expectPermissionDenied("un membre ne lit pas l'e-mail d'un autre", () =>
+    asUser(client, memberId, () => client.query("select email from public.users where id = $1", [otherId])),
+  );
+  for (const table of ["auth_handoffs", "schema_migrations"]) {
+    await expectPermissionDenied(`un membre ne lit pas ${table}`, () =>
+      asUser(client, memberId, () => client.query(`select 1 from public.${table}`)),
+    );
+  }
+  for (const [table, column] of [
+    ["direct_messages", "created_at"],
+    ["notifications", "created_at"],
+    ["conversation_members", "user_id"],
+    ["channel_members", "user_id"],
+  ] as const) {
+    await expectPermissionDenied(`un membre ne modifie pas ${table}.${column}`, () =>
+      asUser(client, memberId, () => client.query(`update public.${table} set ${column} = ${column}`)),
+    );
+  }
+
+  await asUser(client, memberId, async () => {
+    const { rows: users } = await client.query<{ followers: number; bio: string }>(
+      "update public.users set followers = 99999, bio = 'limites' where id = $1 returning followers, bio",
+      [memberId],
+    );
+    check("un membre ne fixe pas ses abonnés", users[0]?.followers === 0, users[0]);
+    check("le reste de son profil s'enregistre", users[0]?.bio === "limites", users[0]);
+
+    const { rows: posts } = await client.query<{ id: string; likes: number; reposts: number }>(
+      "insert into public.posts (author_id, text, likes, reposts) values ($1, 'limites', 50, 50) returning id, likes, reposts",
+      [memberId],
+    );
+    check("un post naît sans votes", posts[0]?.likes === 0 && posts[0]?.reposts === 0, posts[0]);
+    await client.query("insert into public.post_likes (post_id, user_id) values ($1, $2)", [posts[0]?.id, memberId]);
+    const { rows: voted } = await client.query<{ likes: number; text: string }>(
+      "update public.posts set likes = 99999, text = 'corrigé' where id = $1 returning likes, text",
+      [posts[0]?.id],
+    );
+    check("un vrai vote compte, un vote inventé non", voted[0]?.likes === 1, voted[0]);
+    check("le texte d'un post se corrige", voted[0]?.text === "corrigé", voted[0]);
+  });
+
+  await inTransaction(client, async () => {
+    const { rows } = await client.query<{ same: boolean }>(
+      `with u as (update public.users set email = 'usurpe@devnet.test' where id = $1 returning id, email)
+       select u.email = a.email as same from u join auth.users a on a.id = u.id`,
+      [memberId],
+    );
+    check("l'e-mail affiché reste celui du compte", rows[0]?.same === true, rows[0]);
+  });
+}
+
 async function main(): Promise<void> {
   loadEnvFiles();
   const databaseUrl = resolveDatabaseUrl();
@@ -229,6 +287,7 @@ async function main(): Promise<void> {
       }),
     );
 
+    await verifyMemberLimits(client, memberId, adminId);
     await verifyAccountDeletion(client);
 
     const health = await checkDatabase(2_000);

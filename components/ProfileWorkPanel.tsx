@@ -169,7 +169,17 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
   }, [profileId, toast]);
 
   /** Le client OAuth est-il configuré sur ce déploiement ? */
-  const oauthConfigured = Boolean(process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID);
+  const [oauthConfigured, setOauthConfigured] = useState<boolean | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void fetch("/api/github/session", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((state: { available?: boolean }) => alive && setOauthConfigured(state.available === true))
+      .catch(() => alive && setOauthConfigured(false));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   async function connectWithToken() {
     if (!token.trim() || tokenBusy) return;
@@ -484,7 +494,7 @@ export function ProfileWorkPanel({ profileId }: { profileId: string }) {
               </div>
             </div>
 
-            {!oauthConfigured && (
+            {oauthConfigured === false && (
               <p className="mt-2 text-12 leading-relaxed text-chalk-4">
                 L&apos;OAuth GitHub n&apos;est pas configuré sur ce déploiement.
                 Un jeton personnel relie immédiatement tes dépôts.

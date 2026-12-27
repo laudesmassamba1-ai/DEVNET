@@ -16,6 +16,7 @@
  */
 import { createHash } from "node:crypto";
 import {
+  copyFileSync,
   createReadStream,
   existsSync,
   mkdtempSync,
@@ -63,6 +64,21 @@ function run(command: string, args: string[], env?: NodeJS.ProcessEnv, output?: 
  * `CREATE EXTENSION pgaudit` fait échouer toute la restauration.
  */
 const PROVIDER_OBJECT = /pgaudit|pgbouncer|_crunchy/i;
+
+/**
+ * Le dump devient du SQL, filtré par `portable-dump.awk`, puis rejoué d'un
+ * bloc. Le SQL passe par un fichier du conteneur, pas par un tube : si
+ * `pg_restore` s'arrêtait en route, `psql` validerait une base à moitié
+ * remplie. Les droits (`GRANT`) sont restaurés : sans eux, la RLS refuse tout
+ * aux membres et l'application est inutilisable.
+ */
+const RESTORE_SCRIPT = [
+  "set -e",
+  'pg_restore --clean --if-exists --no-owner --use-list=/work/portable.toc -f /tmp/brut.sql "/dump/$DUMP_NAME"',
+  "awk -f /work/portable-dump.awk /tmp/brut.sql > /tmp/restore.sql",
+  "rm /tmp/brut.sql",
+  "psql --no-psqlrc --quiet --no-password --single-transaction -v ON_ERROR_STOP=1 -o /dev/null -f /tmp/restore.sql",
+].join("\n");
 
 /** Exécute une commande et récupère sa sortie standard. */
 function capture(command: string, args: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
@@ -198,6 +214,13 @@ async function restore(url: URL, target: "local" | "remote", archive: string, im
   const envLines = [`PGPASSWORD=${decodeURIComponent(url.password)}`];
   if (sslmode) envLines.push(`PGSSLMODE=${sslmode}`);
   if (ca) envLines.push("PGSSLROOTCERT=/certs/root.crt");
+  envLines.push(
+    `PGHOST=${url.hostname}`,
+    `PGPORT=${url.port || "5432"}`,
+    `PGUSER=${decodeURIComponent(url.username)}`,
+    `PGDATABASE=${decodeURIComponent(url.pathname.replace(/^\/+/, "")) || "postgres"}`,
+    `DUMP_NAME=${path.basename(archive)}`,
+  );
 
   try {
     // Le dump est monté en lecture seule : `pg_restore` lit un fichier, il ne
@@ -205,6 +228,7 @@ async function restore(url: URL, target: "local" | "remote", archive: string, im
     const archiveDir = path.dirname(archive);
     const archiveName = path.basename(archive);
     const skipped = await writePortableToc(archiveDir, archiveName, tempDir, image);
+    copyFileSync(path.join(import.meta.dirname, "portable-dump.awk"), path.join(tempDir, "portable-dump.awk"));
     writeFileSync(envFile, `${envLines.join("\n")}\n`, { mode: 0o600 });
     if (ca) writeFileSync(path.join(tempDir, "root.crt"), ca, { mode: 0o600 });
     const args = [
@@ -221,28 +245,11 @@ async function restore(url: URL, target: "local" | "remote", archive: string, im
       `${tempDir}:/work:ro`,
     ];
     if (ca) args.push("-v", `${tempDir}:/certs:ro`);
-    args.push(
-      image,
-      "pg_restore",
-      "--clean",
-      "--if-exists",
-      "--no-owner",
-      "--no-privileges",
-      "--single-transaction",
-      "--no-password",
-      "--use-list=/work/portable.toc",
-      `--host=${url.hostname}`,
-      `--port=${url.port || "5432"}`,
-      `--username=${decodeURIComponent(url.username)}`,
-      `--dbname=${decodeURIComponent(url.pathname.replace(/^\/+/, "")) || "postgres"}`,
-      `/dump/${archiveName}`,
-    );
+    args.push(image, "sh", "-c", RESTORE_SCRIPT);
     if (skipped > 0) console.log(`Objets du fournisseur écartés : ${skipped}.`);
     const result = await run("docker", args);
-    // `pg_restore --clean` signale en code 1 les objets absents à supprimer ;
-    // ce n'est pas une restauration ratée, seulement un premier passage.
     if (result.code !== 0) {
-      throw new MigrationError(`pg_restore a échoué (code ${result.code}) : ${result.stderr.trim()}`);
+      throw new MigrationError(`La restauration a échoué, rien n'est modifié (code ${result.code}) : ${result.stderr.trim()}`);
     }
   } finally {
     rmSync(tempDir, { recursive: true, force: true });

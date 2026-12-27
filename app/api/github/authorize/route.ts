@@ -21,6 +21,7 @@
  */
 
 import { NextResponse } from "next/server";
+import { repoOAuthApp } from "@/lib/github/app";
 import { hasVaultKey } from "@/lib/github/crypto";
 import { currentUserId } from "@/lib/api/server";
 import {
@@ -51,9 +52,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Redirection refusée." }, { status: 400 });
   }
 
-  const clientId = process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID ?? "";
+  const app = repoOAuthApp();
   const secret = process.env.GITHUB_CRYPT_KEY ?? "";
-  if (!clientId || !hasVaultKey()) {
+  if (!app || !hasVaultKey()) {
     const destination = new URL(next, publicOrigin(request));
     destination.searchParams.set("gh", "unconfigured");
     const response = NextResponse.redirect(destination);
@@ -87,8 +88,8 @@ export async function GET(request: Request) {
 
   const response = NextResponse.redirect(
     authorizeUrl({
-      clientId,
-      redirectUri: `${origin}/api/github/callback`,
+      clientId: app.clientId,
+      redirectUri: `${origin}${app.callbackPath}`,
       state,
     }),
   );
@@ -98,7 +99,7 @@ export async function GET(request: Request) {
     httpOnly: true,
     secure,
     sameSite: "lax",
-    path: "/api/github/callback",
+    path: app.callbackPath,
     maxAge: Math.floor(STATE_TTL_MS / 1000),
   });
 

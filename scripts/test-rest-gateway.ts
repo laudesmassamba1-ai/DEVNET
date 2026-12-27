@@ -310,6 +310,19 @@ const reads: QueryCase[] = [
 
 const invalid: QueryCase[] = [
   {
+    name: "e-mail d'un membre → 42501",
+    table: "users",
+    select: "id, email",
+    expectError: "42501",
+  },
+  {
+    name: "filtre sur l'e-mail → 42501",
+    table: "users",
+    select: "id",
+    params: { email: "ilike.%@%" },
+    expectError: "42501",
+  },
+  {
     name: "table inconnue → 42P01",
     table: "table_qui_n_existe_pas",
     expectError: "42P01",
@@ -340,6 +353,28 @@ const invalid: QueryCase[] = [
     expectError: "PGRST200",
   },
 ];
+
+/** `*`, un embed sans liste et `return=representation` ne rendent jamais l'e-mail. */
+async function verifyPrivateColumns(): Promise<void> {
+  const one = { accept: "application/vnd.pgrst.object+json", params: { id: `eq.${alice}` } };
+  const all = await expectOk({ ...one, name: "users select=*", table: "users", select: "*" });
+  check("select=* : profil rendu sans e-mail", all?.rows?.[0]?.id === alice && !("email" in all.rows[0]), all?.rows);
+
+  const saved = await expectOk({
+    name: "upsert du profil avec e-mail joint",
+    table: "users",
+    select: "*",
+    method: "POST",
+    prefer: "return=representation,resolution=merge-duplicates",
+    params: { on_conflict: "id" },
+    accept: "application/vnd.pgrst.object+json",
+    body: { id: alice, prenom: "Alice", pseudo: `probe-alice-${alice.slice(0, 8)}`, email: "autre@probe.local" },
+  });
+  check("upsert du profil : enregistré, sans e-mail", saved?.rows?.[0]?.prenom === "Alice" && !("email" in saved.rows[0]), saved?.rows);
+
+  const { rows } = await getPostgresPool().query<{ email: string }>("select email from public.users where id = $1", [alice]);
+  check("upsert du profil : l'e-mail du compte est gardé", rows[0]?.email === `alice-${alice.slice(0, 8)}@probe.local`);
+}
 
 async function verifyWrites(pool: Pool): Promise<void> {
   const id = randomUUID();
@@ -624,6 +659,7 @@ async function main(): Promise<void> {
     trace("requêtes invalides");
     for (const testCase of invalid) await expectRefused(testCase);
     trace("écritures");
+    await verifyPrivateColumns();
     await verifyWrites(pool);
     trace("fin des vérifications");
 

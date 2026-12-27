@@ -133,7 +133,7 @@ phrase de passe dans un coffre :
 Description=Sauvegarde chiffrée DevNet
 [Service]
 Type=oneshot
-WorkingDirectory=/home/laudes/Documents/Hackathon/devnet
+WorkingDirectory=/home/laudes/Documents/Entreprise/devnet
 ExecStart=/usr/bin/npm run db:backup:remote
 ```
 
@@ -284,7 +284,19 @@ sont également exclus : ils appartiennent au fournisseur, pas à DevNet.
 
 La procédure manuelle ci-dessus a été automatisée : `scripts/db/restore.ts`
 déchiffre l'archive, vérifie l'empreinte SHA-256 quand le `.sha256` est
-présent, puis rejoue `pg_restore --clean --if-exists` via l'image PostgreSQL 18.
+présent, convertit le dump en SQL, le filtre (`scripts/db/portable-dump.awk`),
+puis le rejoue en une seule transaction via l'image PostgreSQL 18.
+
+Le filtre retire les options `pg_attver`, propres à Neon et refusées ailleurs,
+et les droits donnés aux rôles de l'hébergeur. Les droits de `anon`,
+`authenticated` et `service_role` sont restaurés : ces rôles doivent exister sur
+la cible (`db/compat/000_compat.sql` les crée).
+
+✅ Vérifié le 2026-12-27 : l'archive Neon du 22/12, qui ne se restaurait plus, et
+une archive Supabase, dans deux bases locales vides.
+
+Chez Supabase, la sauvegarde ne prend que `public`, `auth`,
+`supabase_migrations` et l'extension `pg_trgm`.
 
 ```bash
 npm run db:restore -- --file=<archive.dump.gpg>            # simulation

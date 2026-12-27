@@ -96,8 +96,7 @@ Limite assumée : le temps réel local est un bus en mémoire, donc **un seul on
 Les boutons de `/login` passent par `/api/auth/oauth/<google|github>/start` puis
 le callback correspondant. Le compte est créé à la première connexion, ou relié
 à un compte existant lorsque le fournisseur confirme la même adresse email.
-GitHub exige une OAuth App dédiée à la connexion (scope `read:user user:email`),
-distincte de celle qui lie les dépôts. Google exige un client OAuth Web.
+GitHub exige une OAuth App (scope `read:user user:email` à la connexion). Google exige un client OAuth Web.
 
 Variables serveur : `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
 `GITHUB_LOGIN_CLIENT_ID`, `GITHUB_LOGIN_CLIENT_SECRET`, `AUTH_OAUTH_SECRET`
@@ -105,6 +104,10 @@ Variables serveur : `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
 
 - `https://<origine>/api/auth/oauth/google/callback`
 - `https://<origine>/api/auth/oauth/github/callback`
+
+Cette application GitHub sert aussi à relier les dépôts d'un membre : la
+permission `repo` n'est demandée qu'à ce moment-là. Une application dédiée
+(`NEXT_PUBLIC_GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`) reste prioritaire.
 
 `APP_PUBLIC_ORIGIN` doit être l'origine HTTPS exacte en production. Sans
 configuration, le bouton revient sur `/login` avec un message explicite.

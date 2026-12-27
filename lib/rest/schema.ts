@@ -6,6 +6,8 @@ export interface RestColumn {
   udt: string;
   notNull: boolean;
   attnum: number;
+  /** Un membre a-t-il le droit de lire cette colonne ? (`users.email` : non, migration 118) */
+  readable: boolean;
 }
 
 export interface RestTable {
@@ -36,6 +38,7 @@ interface ColumnRow {
   udt: string;
   attnotnull: boolean;
   attnum: number;
+  readable: boolean;
 }
 
 interface KeyRow {
@@ -72,7 +75,8 @@ export async function loadRestSchema(): Promise<RestSchema> {
               format_type(a.atttypid, a.atttypmod) as type,
               t.typname as udt,
               a.attnotnull,
-              a.attnum
+              a.attnum,
+              has_column_privilege('authenticated', c.oid, a.attnum, 'SELECT') as readable
          from pg_class c
          join pg_namespace n on n.oid = c.relnamespace
          join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
@@ -128,6 +132,7 @@ export async function loadRestSchema(): Promise<RestSchema> {
       udt: row.udt,
       notNull: row.attnotnull,
       attnum: row.attnum,
+      readable: row.readable,
     });
   }
 

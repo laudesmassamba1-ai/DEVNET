@@ -1,3 +1,4 @@
+import { repoOAuthApp } from "@/lib/github/app";
 import { NextResponse } from "next/server";
 import { ADMIN_NO_STORE, requireAdmin } from "@/lib/admin-server";
 import { hasEnvelopeKeyPair } from "@/lib/security/envelope";
@@ -82,8 +83,7 @@ export async function GET(): Promise<NextResponse> {
           configured(process.env.GITHUB_LOGIN_CLIENT_SECRET) &&
           configured(process.env.AUTH_OAUTH_SECRET),
         githubRepos:
-          configured(process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID) &&
-          configured(process.env.GITHUB_CLIENT_SECRET) &&
+          repoOAuthApp() !== null &&
           (configured(process.env.GITHUB_CRYPT_KEY) || hasEnvelopeKeyPair()),
       },
     },

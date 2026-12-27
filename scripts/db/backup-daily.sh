@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sauvegarde quotidienne de la base active (Neon).
+# Sauvegarde quotidienne de la base active.
 #
 # Pourquoi un script et pas une ligne `npm run` : la sauvegarde doit passer
 # par l'URL **directe** (`DATABASE_URL_UNPOOLED`). Le pooler multiplexe les

@@ -120,6 +120,16 @@ function requireColumn(table: RestTable, name: string): string {
   return name;
 }
 
+/**
+ * « Toutes les colonnes » veut dire toutes celles qu'un membre peut lire :
+ * PostgreSQL refuse `select *` dès qu'une seule lui est interdite.
+ */
+function everyColumn(table: RestTable): string {
+  const columns = [...table.columns.values()];
+  if (columns.every((column) => column.readable)) return "b.*";
+  return columns.filter((column) => column.readable).map((column) => `b.${quote(column.name)}`).join(", ");
+}
+
 interface Embed {
   alias: string;
   table: string;
@@ -202,7 +212,7 @@ function embedParts(
 ): { select: string; join: string } {
   const target = requireTable(schemaTables, embed.table);
   const fk = findForeignKey(schemaForeignKeys, sourceTable.name, target.name, embed.constraint);
-  const columns = embed.columns ?? [...target.columns.keys()];
+  const columns = embed.columns ?? [...target.columns.values()].filter((c) => c.readable).map((c) => c.name);
   for (const column of columns) requireColumn(target, column);
   const object = columns
     .map((column) => `'${column.replace(/'/g, "''")}', r.${quote(column)}`)
@@ -228,7 +238,7 @@ function selectSql(
   selection: Selection,
 ): { select: string; joins: string } {
   const parts: string[] = [];
-  if (selection.allColumns) parts.push("b.*");
+  if (selection.allColumns) parts.push(everyColumn(table));
   for (const item of selection.base) parts.push(baseColumnExpression(table, item));
   const joins: string[] = [];
   for (const embed of selection.embeds) {
@@ -237,7 +247,7 @@ function selectSql(
     joins.push(part.join);
   }
   return {
-    select: parts.length > 0 ? parts.join(", ") : "b.*",
+    select: parts.length > 0 ? parts.join(", ") : everyColumn(table),
     joins: joins.join(" "),
   };
 }
@@ -545,7 +555,10 @@ function bindValue(table: RestTable, column: string, value: unknown): unknown {
 }
 
 function mutationColumns(table: RestTable, rows: RestRow[]): string[] {
-  const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
+  const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))]
+    // L'e-mail vient du compte (déclencheur de la 118). Les formulaires le
+    // joignent encore : on l'écarte au lieu de refuser tout l'enregistrement.
+    .filter((column) => !(table.name === "users" && column === "email"));
   for (const column of columns) requireColumn(table, column);
   if (columns.length === 0) throw new RestError(400, "PGRST102", "no columns to write");
   return columns;
@@ -571,7 +584,7 @@ function mutationRepresentationSql(
 ): string {
   const selectionSql = selectSql(schemaTables, schemaForeignKeys, table, selection);
   return (
-    `with mutated as (${mutationSql} returning b.*) ` +
+    `with mutated as (${mutationSql} returning ${everyColumn(table)}) ` +
     `select ${selectionSql.select} from mutated b ${selectionSql.joins}`
   ).trim();
 }

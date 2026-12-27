@@ -1,5 +1,11 @@
 # Bascule automatique et base de secours
 
+> **Depuis le 2026-12-26, la production est sur Supabase (`devnet-prod`), sans
+> base de secours** : `DATABASE_FAILOVER=off`. Ne pas relancer
+> `devnet-sync-standby` vers Neon : elle garde les seules écritures postérieures
+> au 22/12, et une remise à niveau les effacerait. La suite décrit l'ancien
+> montage.
+>
 > Statut au **2026-11-15** : la production et la secours sont sur **Neon**.
 > `DATABASE_URL` vise la primaire et `DATABASE_URL_STANDBY` le pooler de la
 > même base ; ce n'est donc pas une copie indépendante. Systalink reste

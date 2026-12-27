@@ -418,7 +418,7 @@ npx cf deploy --secrets-file .env.production
 | UI | **React** | `^19.3.1` |
 | Langage | **TypeScript** strict | `^5` |
 | Styles | **Tailwind CSS v4** (tokens CSS-first via `@theme`) | `^4` |
-| Base de données | **PostgreSQL** — production **Neon**, miroir local **18.3** (docker) | `pg ^8.23.1`, `@neondatabase/serverless ^1.2.2` |
+| Base de données | **PostgreSQL** — production **Supabase** (depuis le 2026-12-26), miroir local **18.3** (docker) | `pg ^8.23.1`, `@neondatabase/serverless ^1.2.2` |
 | Accès données | Gateway maison `app/api/rest` (contrat PostgREST) + adaptateurs PostgreSQL | — |
 | Auth | Sessions **httpOnly**, mots de passe **scrypt**, OAuth **Google / GitHub** | `modules/auth` |
 | Éditeur de code | **Monaco** | `@monaco-editor/react ^4.7.0` |
@@ -813,19 +813,17 @@ le périmètre n'a pas été revu et décidé.
 ```mermaid
 flowchart TD
     subgraph PROD["Production"]
-        P1["Neon — primaire"]
-        P2["Neon — pooler (secours de premier niveau)"]
+        P1["Supabase devnet-prod — PostgreSQL 17, eu-west-1"]
     end
     subgraph LOC["Local"]
         L1["PostgreSQL 18.3 — docker-compose.yml"]
     end
-    subgraph SAST["Systalink (cible déclarée)"]
-        S1["node pool-postgres-15-instance-0<br/>1 cœur · ~1 Go · ~5 Go<br/>accès public, aucun filtrage IP"]
+    subgraph ANC["Anciennes bases, plus utilisées"]
+        S1["Neon (quota dépassé)<br/>Systalink (injoignable)"]
     end
     APP["Application (Vercel / Workers)"] --> P1
-    P1 -.DATABASE_URL_STANDBY.-> P2
     APP -.DB_TARGET.-> L1
-    APP -.migration manuelle.-> S1
+    S1 -.scripts/db/merge-from-source.ts.-> P1
 
     style P1 fill:#FF7A45,color:#241007
     style S1 fill:#FFE1D3,stroke-dasharray: 5 5
@@ -839,7 +837,9 @@ flowchart TD
 | Rôle applicatif | **`devnet_app`** — membre de `authenticated`, **pas** de `service_role` |
 | ⚠️ Risque historique | `devnet_u` pouvait `SET ROLE service_role` → **l'application ne doit jamais se connecter avec `devnet_u`** |
 | Données importées | 43 comptes, 2 831 lignes (2026-11-14) |
-| Production réelle | **Neon** (`devnet-brown.vercel.app`) — Systalink injoignable depuis 2026-11-15 |
+| Production réelle | **Supabase `devnet-prod`** (`devnet-brown.vercel.app`) depuis le 2026-12-26, sans base de secours. L'application n'utilise que PostgreSQL, pas l'API Supabase |
+| Fusion du 2026-12-27 | ✅ 7 054 lignes reprises de la sauvegarde Neon du 22/12 (76 comptes, 36 profils), clés étrangères vérifiées. ⚠️ Ce qui a été écrit sur Neon **après le 22/12 02:12 UTC** n'y est pas : à rattraper avec `merge-from-source.ts` quand Neon répondra |
+| Droits des membres | Migration **118** : e-mail illisible, compteurs tenus par la base seule. Une colonne ajoutée à `users` doit recevoir son propre `grant select` |
 
 ### XI.2 Sauvegardes, bascule, secours
 
@@ -1089,7 +1089,7 @@ quadrantChart
 | # | Sujet | Type |
 |---|---|---|
 | 1 | **Relevé de la base distante** : schéma, politiques, migrations réellement appliquées | 🔍 mesure |
-| 2 | Production toujours sur **Neon** ; Systalink injoignable — clarifier la cible | ⚠️ décision |
+| 2 | Rattraper les écritures Neon postérieures au 22/12 ; choisir une base de secours | ⚠️ décision |
 | 3 | Revérifier TLS `verify-full` **après redéploiement** (variables prises effet au prochain déploiement) | ⚠️ mesure |
 | 4 | Clé de chiffrement des sauvegardes **à déplacer hors machine** + tâche à planifier | ⚠️ sécurité |
 | 5 | Périmètre des **appels** (§10.6) — existe dans le dépôt, hors promesse publique | ⚠️ décision |

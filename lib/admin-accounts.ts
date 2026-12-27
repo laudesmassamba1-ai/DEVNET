@@ -223,11 +223,10 @@ export async function createAccount(
   // dessus. On la vérifie donc ici, pour que la démo et le mode réel
   // répondent la même chose — un doublon créé en démo serait un compte
   // qui n'existerait pas en production.
-  const { data: clash } = await api
-    .from("users")
-    .select("id")
-    .eq("email", email)
-    .maybeSingle();
+  // En mode réel, la table n'est pas interrogeable par e-mail (migration 118).
+  const { data: clash } = usingDemoData()
+    ? await api.from("users").select("id").eq("email", email).maybeSingle()
+    : { data: null };
 
   if (clash) return { error: "un compte existe déjà avec cette adresse" };
 
