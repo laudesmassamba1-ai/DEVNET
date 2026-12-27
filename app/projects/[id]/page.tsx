@@ -3,6 +3,7 @@
 import { useRouter, useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { ProjectFacts } from "@/components/projects/ProjectExtras";
 import { AppShell, IconButton } from "@/components/AppShell";
 import { ApplicationPanel } from "@/components/ApplicationPanel";
 import { EmptyState, Loading } from "@/components/Avatar";
@@ -1109,6 +1110,7 @@ async function showDiff(sha: string) {
                 Le compteur d'issues ouvertes est annoncé dans le nom de
                 l'onglet — sans lui, on ne sait pas s'il y a quelque
                 chose à lire de l'autre côté. */}
+            <ProjectFacts project={project} />
             <div
               role="tablist"
               aria-label="Vue du dépôt"

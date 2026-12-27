@@ -59,8 +59,7 @@ export async function GET(request: Request): Promise<NextResponse> {
               u.id::text as author_id, u.pseudo, u.prenom, u.avatar_url
          from public.posts p
          join public.users u on u.id = p.author_id
-         left join public.communities c on c.id = p.community_id
-        where (p.community_id is null or c.visibility = 'public')
+        where public.post_is_public(p)
           and ($2::timestamptz is null or p.created_at < $2::timestamptz)
         order by p.created_at desc
         limit $1`,

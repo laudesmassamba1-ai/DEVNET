@@ -53,3 +53,14 @@ export async function clearSessionCookie(): Promise<void> {
     maxAge: 0,
   });
 }
+
+/** Le défi en cours (code ou clé d'accès) : lu par les seules routes de connexion. */
+export const CHALLENGE_COOKIE_NAME = "devnet_defi";
+
+export async function setChallengeCookie(token: string, path = "/api/"): Promise<void> {
+  const store = await cookies();
+  store.set({ name: CHALLENGE_COOKIE_NAME, value: token, httpOnly: true, sameSite: "lax", secure: secureCookie(), path, maxAge: token ? 600 : 0 });
+}
+export async function readChallengeToken(): Promise<string | null> {
+  return (await cookies()).get(CHALLENGE_COOKIE_NAME)?.value ?? null;
+}

@@ -25,6 +25,11 @@ const PLACES: { href: string; label: string; icon: FxIconName; tone: number; cou
   { href: "/github", label: "Code", icon: "code", tone: 1 },
   { href: "/shift180", label: "Shift180", icon: "course", tone: 3 },
   { href: "/signets", label: "Signets", icon: "bookmark", tone: 5 },
+  { href: "/offres", label: "Offres", icon: "package", tone: 1 },
+  { href: "/hackathons", label: "Hackathons", icon: "trophy", tone: 4 },
+  { href: "/mentorat", label: "Mentorat", icon: "bulb", tone: 5 },
+  { href: "/classement", label: "Classement", icon: "crown", tone: 3 },
+  { href: "/listes", label: "Listes", icon: "layers", tone: 2 },
   { href: "/stickers", label: "Stickers", icon: "sticker", tone: 4 },
 ];
 

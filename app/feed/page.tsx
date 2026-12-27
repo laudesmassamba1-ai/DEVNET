@@ -94,6 +94,10 @@ import type { Gif } from "@/lib/gifs";
 import { OPEN_POST_COMPOSER_EVENT } from "@/lib/ui-events";
 import { FeedRepositoryError, type FeedHydration } from "@/modules/feed";
 import { LANG_OPTIONS, readDraft, saveDraft } from "@/lib/feed-composer";
+import { ExtraFields, ExtraTools, extrasProblem, NO_EXTRAS, type Extras } from "@/components/feed/ComposerExtras";
+import { DraftsSheet } from "@/components/feed/DraftsSheet";
+import { createPoll } from "@/lib/polls";
+import { dropDraft, keepDraft, slotLabel, toLocalInput, type SavedDraft } from "@/lib/post-drafts";
 import { mergePosts, withFreshCounters } from "@/lib/feed-posts";
 import { isScoreStale, keepScores, keepVotes } from "@/lib/score-guard";
 import { domainOf, fetchLinkPreview, firstUrl, normalizeUrl, type LinkPreview } from "@/lib/link-preview";
@@ -230,6 +234,10 @@ function FeedScreen() {
     "toutes",
   );
   const [busy, setBusy] = useState(false);
+  const [extras, setExtras] = useState<Extras>(NO_EXTRAS);
+  const [draftsOpen, setDraftsOpen] = useState(false);
+  /** Le brouillon du compte repris dans la feuille : publier le retire. */
+  const [draftId, setDraftId] = useState<string | null>(null);
   /** Auteur dont on regarde la série de stories. */
   const [storyOpen, setStoryOpen] = useState<string | null>(null);
   const [launching, setLaunching] = useState(false);
@@ -338,7 +346,7 @@ function FeedScreen() {
 
     const asked = new URLSearchParams(window.location.search);
     // « Partager vers DevNet », depuis une autre application.
-    const shared = ["titre", "texte", "lien"].map((key) => asked.get(key)?.trim()).filter(Boolean).join("\n");
+    const shared = ["titre", "texte", "lien"].map((key) => asked.get(key)).filter(Boolean).join("\n");
     if (shared) setText(shared.slice(0, 2000));
     if (asked.get("compose") === "1") {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- action lancée depuis la navigation mobile
@@ -848,6 +856,34 @@ function FeedScreen() {
     // est une décision par publication, pas une préférence. Le garder
     // ferait rattacher par automatisme des publications sans rapport.
     setProjectId(null);
+    setExtras(NO_EXTRAS);
+    setDraftId(null);
+  }
+
+  /** Rouvre un brouillon du compte dans la feuille. */
+  function openDraft(draft: SavedDraft) {
+    const post = draft.payload.post ?? {};
+    const word = (value: unknown) => (typeof value === "string" ? value : "");
+    setTitle(word(post.title));
+    setText(word(post.text));
+    setCode(word(post.code));
+    setLang(word(post.lang));
+    setIsCode(post.has_code === true);
+    setOutput(word(post.output));
+    setDiff(word(post.diff));
+    setGif(post.gif_url ? { id: word(post.gif_url), url: word(post.gif_url), preview: word(post.gif_url), alt: word(post.gif_alt) } as Gif : null);
+    setMedia(post.media_url ? { url: word(post.media_url), kind: post.media_type === "video" ? "video" : "image" } : null);
+    setLink(post.link_url ? { url: word(post.link_url), title: word(post.link_title), description: word(post.link_description), image: word(post.link_image), site: word(post.link_site) } as LinkPreview : null);
+    setProjectId(draft.payload.projectId ?? null);
+    setExtras({
+      audience: post.visibility === "abonnes" || post.visibility === "prive" ? post.visibility : "public",
+      warning: post.content_warning ? word(post.content_warning) : null,
+      poll: draft.payload.poll ?? null,
+      slot: draft.publish_at && Date.parse(draft.publish_at) > Date.now() ? toLocalInput(new Date(draft.publish_at)) : null,
+    });
+    setDraftId(draft.id);
+    setDraftsOpen(false);
+    setOpen(true);
   }
 
   /** Publie le dessin de l'atelier comme statut de 24 h. */
@@ -930,7 +966,7 @@ function FeedScreen() {
     }
   }
 
-  async function publish() {
+  async function publish(keep = false) {
     if (!profile) return;
     const body = text.trim();
     const titleText = title.trim();
@@ -938,7 +974,9 @@ function FeedScreen() {
     // choix explicite. Une adresse simplement écrite dans le texte, elle,
     // reste un lien cliquable et ne devient jamais une carte.
     const typedUrl = normalizeUrl(linkInput) ?? firstUrl(linkInput);
-    if (!titleText && !body && !gif && !media && !link && !typedUrl) {
+    const wrong = extrasProblem(extras);
+    if (wrong && !keep) return toast(wrong, "err");
+    if (!titleText && !body && !gif && !media && !link && !typedUrl && !extras.poll?.question.trim()) {
       return toast("Écris un titre, un texte, ou choisis un GIF, une photo ou un lien", "err");
     }
     if (mediaBusy) return toast("Le média est encore en cours d’envoi", "err");
@@ -961,10 +999,7 @@ function FeedScreen() {
     // On relit la ligne insérée : il faut son identifiant pour la
     // rattacher à un projet. Une publication sans projet reste possible —
     // le rattachement est une information, pas une obligation.
-    const { data: created, error } = await api
-      .from("posts")
-      .insert({
-        author_id: profile.id,
+    const fields = {
         // Un titre vide reste vide : la carte lit la première ligne du
         // texte quand il n'y en a pas, comme avant la migration 088.
         title: titleText,
@@ -973,6 +1008,8 @@ function FeedScreen() {
         // restent en base avec leur valeur par défaut, mais plus rien ne
         // les lit — un nom affiché ne peut plus être périmé.
         text: body,
+        visibility: extras.audience,
+        content_warning: extras.warning?.trim() ?? "",
         has_code: isCode && code.trim().length > 0,
         code: isCode ? code.trim() : "",
         lang: isCode ? lang : "",
@@ -993,14 +1030,33 @@ function FeedScreen() {
         link_description: article?.description ?? "",
         link_image: article?.image ?? "",
         link_site: article?.site ?? "",
-      })
+    };
+
+    // Garder ou programmer : la publication attend sur le compte.
+    if (keep || extras.slot) {
+      const slot = keep || !extras.slot ? null : new Date(extras.slot);
+      const failed = await keepDraft(profile.id, { post: fields, poll: extras.poll, projectId }, slot, draftId);
+      setBusy(false);
+      if (failed) return toast(failed, "err");
+      resetSheet();
+      return toast(slot ? `Programmée, départ ${slotLabel(slot.toISOString())}` : "Brouillon gardé");
+    }
+
+    const { data: created, error } = await api
+      .from("posts")
+      .insert({ author_id: profile.id, ...fields })
       .select("id")
       .single();
 
     setBusy(false);
-    if (error) return toast(`Erreur : ${error.message}`, "err");
+    if (error) return toast("Ta publication n'est pas partie, réessaie", "err");
 
     const postId = (created as { id: string } | null)?.id;
+    if (postId && extras.poll) {
+      const failed = await createPoll(postId, extras.poll);
+      if (failed) toast("Publié, mais le sondage n'a pas pu être ajouté.", "err");
+    }
+    if (draftId) void dropDraft(draftId);
     if (postId && projectId) {
       const { error: linkError } = await linkPostToProject(postId, projectId);
       // Le post existe déjà : un rattachement raté ne doit pas faire
@@ -1704,13 +1760,16 @@ function FeedScreen() {
                     font-bold text-chalk-2 transition-colors hover:bg-surface-2 hover:text-chalk">
                   Annuler
                 </button>
+                <button type="button" className="ev-b" onClick={() => void publish(true)} disabled={busy || mediaBusy}>
+                  Garder
+                </button>
                 <button
-                  type="button" onClick={publish} disabled={busy || mediaBusy}
+                  type="button" onClick={() => void publish()} disabled={busy || mediaBusy}
                   className="mo-press flex h-(--h-tap) flex-1 items-center justify-center gap-2
                     rounded-(--radius-input) border border-line-3 bg-signal text-15 font-bold
                     text-void shadow-sh-2 disabled:opacity-40"
                 >
-                  Publier
+                  {extras.slot ? "Programmer" : "Publier"}
                 </button>
               </>
             )}
@@ -1876,7 +1935,13 @@ function FeedScreen() {
             <Icon name="branch" size={14} />
             Diff Git
           </button>
+          <ExtraTools extras={extras} onChange={setExtras} />
+          <button type="button" className={COMPOSER_TOOL} aria-haspopup="dialog" onClick={() => setDraftsOpen(true)}>
+            <Icon name="file" size={14} />
+            Brouillons
+          </button>
         </div>
+        <ExtraFields extras={extras} onChange={setExtras} />
 
         {(linkOpen || linkError) && !link ? (
           <div className="mb-3 rounded-(--radius-input) border border-line-2
@@ -2168,6 +2233,8 @@ function FeedScreen() {
 
       </Sheet>
 
+
+      {draftsOpen && profile ? <DraftsSheet me={profile.id} onClose={() => setDraftsOpen(false)} onPick={openDraft} /> : null}
 
       {/* ── Statut : l'atelier est le brouillon, et publie ce qu'on voit. ── */}
       <StatusComposer

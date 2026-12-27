@@ -1,3 +1,4 @@
+import { functionCall } from "@/lib/rest/functions";
 import { loadRestSchema, type RestForeignKey, type RestTable } from "./schema";
 import { evaluateText } from "@/lib/moderation/service";
 import { blockedDomains } from "@/lib/trust-safety/engine";
@@ -462,6 +463,9 @@ function mapError(error: unknown): RestError {
   if (["23514", "22P02", "22001", "42703", "42804"].includes(code)) {
     return new RestError(400, code, message, pg.detail ?? null);
   }
+  // Un refus écrit par une fonction de la base : une règle, pas une panne.
+  if (code === "P0001") return new RestError(400, code, message);
+  if (code === "P0002") return new RestError(404, code, message);
   if (code === "42P01") return new RestError(404, code, message, pg.detail ?? null);
   if (code === "53300" || code.startsWith("08")) {
     return new RestError(503, code, "base de données indisponible");
@@ -930,6 +934,9 @@ export async function executeRpc(
       );
       return { rows, count: null, single: false };
     }
+
+    const known = functionCall(name, args);
+    if (known) return { rows: await query<RestRow>(known.sql, known.values), count: null, single: false };
   } catch (error) {
     throw mapError(error);
   }

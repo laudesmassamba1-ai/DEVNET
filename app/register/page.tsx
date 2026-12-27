@@ -10,6 +10,7 @@ import { Spinner } from "@/components/Avatar";
 import { Motion } from "@/components/Motion";
 import { api } from "@/lib/api/client";
 import { useSession } from "@/hooks/useSession";
+import { ageProblem, MIN_AGE } from "@/lib/age";
 import { AVATARS, FILIERES, LANGAGES, NIVEAUX } from "@/lib/types";
 
 const TERMS_VERSION = "2026-10-16";
@@ -22,6 +23,7 @@ export default function Register() {
     const [prenom, setPrenom] = useState("");
   const [pseudo, setPseudo] = useState("");
   const [email, setEmail] = useState("");
+  const [birth, setBirth] = useState("");
   const [filiere, setFiliere] = useState("");
   const [niveau, setNiveau] = useState("");
   const [langs, setLangs] = useState<Set<string>>(new Set());
@@ -32,7 +34,7 @@ export default function Register() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   useEffect(() => {
-    if (!loading && session) router.replace("/feed");
+    if (!loading && session) router.replace("/bienvenue");
   }, [loading, session, router]);
 
   function next() {
@@ -45,6 +47,8 @@ export default function Register() {
       setError("Adresse email invalide.");
       return;
     }
+    const age = ageProblem(birth);
+    if (age) return setError(age);
     setStep(2);
   }
 
@@ -82,6 +86,7 @@ export default function Register() {
           niveau,
           langages: [...langs],
           avatar_color: avatar,
+          birth_date: birth,
           terms_accepted_at: termsAcceptedAt,
           terms_version: TERMS_VERSION,
         },
@@ -112,7 +117,7 @@ export default function Register() {
 
     const { data: sess } = await api.auth.getSession();
     if (sess.session) {
-      router.replace("/feed");
+      router.replace("/bienvenue");
     } else setError("Compte créé. Vérifie ton email pour confirmer.");
   }
 
@@ -205,6 +210,15 @@ export default function Register() {
                   aria-describedby={error ? "register-error" : undefined}
                   className={inputCls} />
               </Motion>
+            </div>
+
+            <div className="mb-4">
+              <label htmlFor="naissance" className="label mb-1.5 block text-chalk">Date de naissance</label>
+              <input id="naissance" type="date" autoComplete="bday" value={birth} aria-describedby="naissance-aide"
+                onChange={(e) => setBirth(e.target.value)} className={inputCls} />
+              <span id="naissance-aide" className="mt-1.5 block text-12 text-chalk-3">
+                DevNet est ouvert dès {MIN_AGE} ans. Personne d’autre ne voit cette date.
+              </span>
             </div>
 
             <div className="mb-5 grid grid-cols-2 gap-2.5">

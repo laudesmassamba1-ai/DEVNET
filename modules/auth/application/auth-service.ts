@@ -30,7 +30,12 @@ export interface AuthServiceDependencies {
   repository: AuthRepository;
   now?: () => Date;
   sessionTtlMs?: number;
+  /** Ce compte demande-t-il un second facteur ? Absent : jamais. */
+  needsSecondFactor?: (userId: string) => Promise<boolean>;
 }
+
+/** Le premier facteur est bon, il manque le code : aucune session n'est ouverte. */
+export type SecondFactorNeeded = { ok: false; reason: "second-factor"; userId: string; email: string };
 
 export type SignInResult =
   | {
@@ -41,7 +46,8 @@ export type SignInResult =
       token: string;
       expiresAt: Date;
     }
-  | { ok: false; reason: "invalid-credentials" };
+  | { ok: false; reason: "invalid-credentials" }
+  | SecondFactorNeeded;
 
 export type SignUpResult =
   | {
@@ -73,7 +79,8 @@ export type ExternalSignInResult =
       expiresAt: Date;
       accountCreated: boolean;
     }
-  | { ok: false; reason: "invalid-identity" | "email-unverified" };
+  | { ok: false; reason: "invalid-identity" | "email-unverified" }
+  | SecondFactorNeeded;
 
 export type ChangePasswordResult =
   | { ok: true }
@@ -103,6 +110,10 @@ export interface AuthService {
     token: string | null | undefined,
   ): Promise<ResolvedSession | null>;
   signOut(token: string | null | undefined): Promise<void>;
+  /** Ouvre la session d'un compte déjà authentifié (code ou clé d'accès vérifiés). */
+  openVerifiedSession(input: { userId: string; email: string; userAgent?: string | null }): Promise<
+    Extract<SignInResult, { ok: true }>
+  >;
   changePassword(input: {
     token: string | null | undefined;
     currentPassword?: string | null;
@@ -155,6 +166,11 @@ export function createAuthService(dependencies: AuthServiceDependencies): AuthSe
     };
   }
 
+  async function secondFactor(account: { userId: string; email: string }): Promise<SecondFactorNeeded | null> {
+    if (!(await dependencies.needsSecondFactor?.(account.userId))) return null;
+    return { ok: false, reason: "second-factor", userId: account.userId, email: account.email };
+  }
+
   async function resolveSession(
     token: string | null | undefined,
   ): Promise<ResolvedSession | null> {
@@ -202,6 +218,8 @@ export function createAuthService(dependencies: AuthServiceDependencies): AuthSe
        * future, mais il n'est pas appliqué à l'authentification.
        */
 
+      const pending = await secondFactor(credentials);
+      if (pending) return pending;
       const session = await openSession(credentials, input.userAgent);
       return { ok: true, ...session };
     },
@@ -242,6 +260,8 @@ export function createAuthService(dependencies: AuthServiceDependencies): AuthSe
 
       const existing = await repository.findExternalIdentity(provider, subject);
       if (existing) {
+        const pending = await secondFactor(existing);
+        if (pending) return pending;
         const session = await openSession(existing, input.userAgent);
         return { ok: true, ...session, accountCreated: false };
       }
@@ -293,11 +313,17 @@ export function createAuthService(dependencies: AuthServiceDependencies): AuthSe
         }
       }
 
+      const pending = await secondFactor(account);
+      if (pending) return pending;
       const session = await openSession(account, input.userAgent);
       return { ok: true, ...session, accountCreated };
     },
 
     resolveSession,
+
+    async openVerifiedSession(input) {
+      return { ok: true, ...(await openSession(input, input.userAgent)) };
+    },
 
     async signOut(token) {
       if (!token) return;

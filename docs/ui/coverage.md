@@ -6,6 +6,9 @@ surface du catalogue §5. Les doublons entre sections (signalement, partage,
 cookies, session expirée…) ne figurent qu'une fois ; les composants
 transversaux sont regroupés en §P.
 
+Relue le 27 décembre 2026 pour les lignes que les migrations 124 à 129 changent.
+Les autres lignes datent de l'établissement et peuvent être en retard sur le code.
+
 **Statuts**
 
 - `complète` — les sous-écrans de cette ligne existent et fonctionnent. Les
@@ -28,9 +31,9 @@ défaut. **Backend** : `existe`, `partiel`, `absent`, `statique`.
 | A3 | Connexion | partielle | P0 | existe | Visiteur | Email/mot de passe, Google et GitHub OAuth, comptes de démo. Pas de lien magique ni message de compte suspendu. |
 | A4 | Mot de passe oublié / réinitialisation | complète | P0 | existe | Visiteur | Envoi, lien de récupération, nouveau mot de passe et confirmation. |
 | A5 | Vérification de l'e-mail | complète | P0 | existe | Visiteur | `/auth/confirmer` gère succès, lien expiré et mode démo. |
-| A6 | MFA | absente | P1 | absent | Membre | Aucun second facteur, aucun code de secours. |
+| A6 | MFA | complète | P1 | existe | Membre | Application de codes, codes de secours et clés d'accès (migration 125). |
 | A7 | Connexion avec GitHub | partielle | P1 | existe | Visiteur | Bouton sur `/login`, callback dédié et compte créé ou relié par email vérifié. La liaison de dépôts reste un flux OAuth séparé. Configuration d'une OAuth App requise. |
-| A8 | Onboarding guidé | partielle | P0 | partiel | Membre | Langages choisis à l'inscription + visite guidée. Pas de ville, centres d'intérêt, import, suggestions à suivre ni première publication guidée. |
+| A8 | Onboarding guidé | complète | P0 | existe | Membre | `/bienvenue` : date de naissance si elle manque, langages, personnes à suivre, première publication préremplie. |
 | A9 | États de compte | partielle | P0 | existe | Membre | Les sanctions et recours sont lisibles dans `/settings/protection` ; pas encore de bannière proactive compte suspendu/banni ni de traitement dédié de la session expirée. |
 | A10 | Consentements CGU / confidentialité | partielle | P0 | statique | Visiteur | Case CGU à l'inscription et deux pages légales. Pas d'historique de consentement ni de porte d'âge. |
 | A11 | Bandeau cookies et préférences | complète | P0 | existe | Visiteur | Bandeau au premier passage, choix tout accepter/refuser/personnaliser, persistance locale, réouverture depuis le pied de page et section `#cookies`. |
@@ -45,11 +48,11 @@ défaut. **Backend** : `existe`, `partiel`, `absent`, `statique`.
 | B3 | Actualisation et nouveaux posts | partielle | P1 | existe | Membre | Temps réel Supabase et « Charger plus ». Pas de tirer-pour-rafraîchir ni compteur « nouveaux posts ». |
 | B4 | Compositeur | partielle | P0 | existe | Membre | Texte, bloc de code, langage, rattachement projet, brouillon local, GIF, photo, article (aperçu Open Graph : titre, description, image, domaine) et atelier visuel. Mentions avec complétion `@` (suggestions, navigation clavier) dans le composeur, les citations et les commentaires ; liens inline cliquables. Pas de hashtags, aperçu global ni récupération après perte réseau. |
 | B5 | Images et pièces jointes du post | partielle | P1 | existe | Membre | Photo/vidéo : stockage `media_files`, validation MIME/taille, lecture `/api/media/<chemin>`, aperçu et atelier de composition. Parcours ouvert → export PNG → préchargement du média → `Échap` vérifié sous Playwright. Pas encore de modération ni de transcodage image. |
-| B6 | Sondage | absente | P2 | absent | Membre | Aucun modèle, vote ni résultat. |
-| B7 | Visibilité du post | absente | P1 | absent | Membre | Pas de public / abonnés / groupe / privé ; le modèle de confidentialité n'existe pas. |
-| B8 | Brouillons | partielle | P1 | partiel | Membre | Un brouillon local unique (`devnet:compose`). Pas de liste, nommage, synchronisation multi-appareil. |
-| B9 | Publication programmée | absente | P2 | absent | Membre | Aucun planificateur ni file d'envoi. |
-| B10 | Avertissement de contenu | absente | P2 | absent | Membre | Pas de CW, pas de floutage. |
+| B6 | Sondage | complète | P2 | existe | Membre | Sondage dans le composeur, choix unique ou multiple, clôture, résultats ; personne ne voit qui a voté. |
+| B7 | Visibilité du post | complète | P1 | existe | Membre | Public, abonnés ou moi seul ; les règles sont dans la base (migration 124). |
+| B8 | Brouillons | complète | P1 | existe | Membre | Brouillons gardés en base, repris sur un autre appareil. |
+| B9 | Publication programmée | partielle | P2 | existe | Membre | Publication programmée. L'envoi part au passage d'un membre ou de la tâche quotidienne : pas de minute garantie sur le plan gratuit. |
+| B10 | Avertissement de contenu | complète | P2 | existe | Membre | Avertissement avec sujet, contenu replié jusqu'au clic. |
 | B11 | Aperçu avant envoi | partielle | P1 | existe | Membre | Aperçu du bloc de code seulement ; pas d'aperçu de la carte finale. |
 | B12 | Carte de post et actions | partielle | P0 | existe | Membre | Réactions, commenter, repost, citer avec commentaire, signet, partage, signaler, supprimer, modifier. Pas de masquer, bloquer, historique des modifications. |
 | B13 | Republier / citer | partielle | P1 | existe | Membre | Repost simple : nouvelle publication au nom du reposteur (texte + mention de l'auteur, média/GIF/article/code/citation recopiés), visible de tous, retirée au second clic ; les lignes `reposts` antérieures à la migration 086 restent affichées avec attribution « a republié ». Une publication de communauté privée n'est pas republiable. Citation avec commentaire : nouvelle publication (`quoted_post_id`) portant un texte obligatoire, aperçu compact de l'original joint en une lecture et compteur `quotes` tenu par déclencheur. Pas de citation d'un contenu supprimé (l'aperçu se détache, le commentaire reste). |
@@ -57,12 +60,12 @@ défaut. **Backend** : `existe`, `partiel`, `absent`, `statique`.
 | B15 | Détail d'un post et réponses | partielle | P0 | existe | Membre | Réponses imbriquées à l'affichage, données à la racine. Pas de tri, permalien de commentaire ni historique. |
 | B16 | Explorer | partielle | P1 | existe | Membre | Quatre sections (posts de la semaine, preuves, ateliers, cercles). Pas de personnes, défis, catégories ni tendances par langage. |
 | B17 | Page hashtag / sujet | partielle | P1 | existe | Membre | Recherche `?tag=` vers les posts. Pas de route `/tag/[tag]` ni de page sujet. |
-| B18 | Page langage | absente | P1 | partiel | Membre | Les langages filtrent les projets, mais aucune page fil/projets/personnes par langage. |
-| B19 | Page ville / pays | absente | P2 | partiel | Membre | `ville`/`pays` existent au profil et `AfricaMap` n'est pas branché ; aucune page géographique. |
-| B20 | Recherche globale | partielle | P0 | existe | Membre | Personnes, posts, hashtags. Pas de projets, groupes, code, filtres ni suggestions à la frappe. |
-| B21 | Historique et recherches enregistrées | absente | P1 | absent | Membre | Rien n'est mémorisé ni effaçable. |
-| B22 | Signets et collections | partielle | P1 | partiel | Membre | Signets privés en liste plate. Pas de dossiers, notes, tri ni partage. |
-| B23 | Listes personnalisées | absente | P1 | absent | Membre | Aucune curation de comptes. |
+| B18 | Page langage | complète | P1 | existe | Membre | `/autour?langage=` : membres, projets, publications, lien vers le classement du langage. |
+| B19 | Page ville / pays | complète | P2 | existe | Membre | `/autour?ville=` ; pas de carte. |
+| B20 | Recherche globale | complète | P0 | existe | Membre | Personnes, publications, projets, salons, code, tags. |
+| B21 | Historique et recherches enregistrées | complète | P1 | existe | Membre | Recherches gardées, effaçables. |
+| B22 | Signets et collections | partielle | P1 | existe | Membre | Dossiers de signets. Pas de notes ni de partage. |
+| B23 | Listes personnalisées | complète | P1 | existe | Membre | `/listes` : ranger des membres, lire le fil d'une liste, liste privée ou publique. |
 | B24 | Mes brouillons, programmés, activité | absente | P1 | partiel | Membre | Pas d'écran agrégé ; l'activité n'est visible que par le profil. |
 | B25 | Stories éphémères | partielle | P1 | existe | Membre | Composeur plein écran (photo/vidéo, GIF, huit fonds, texte, dessin, stickers réels, filtres, rotation, miroirs, cadrage remplir/entier, zoom, audience) et lecteur immersif (barres segmentées, pause à l’appui, réactions rapides, réponse privée, vues, likes, stickers manipulables par l’auteur). Un sélecteur unique stickers/GIF remplace les deux boutons ; les stickers sont des images (illustrations de la maison ou médias créés), jamais des emojis. Les liens saisis dans l’éditeur partent dans la légende et s’affichent en pastille cliquable sur les stories média. Média servi avec cache privé court et ETag (plus de `no-store`), série préchargée sur trois stories. Les stories texte reçoivent un fond composé et une scène éditoriale ; les vidéos et GIF partent sans retouche. Likes, stickers posés et réponses privées livrés dans la conversation (`direct_messages`, même fil que l’écran des messages, avec carte de la story d’origine) ; studio `/stickers` joignable depuis le lecteur — migrations 047/049, `/api/stories`. `GET /api/stories` mesuré à 638 octets (catalogue seul, 8 stickers) ; interactions testées sur base locale (41 vérifications) ; studio `/stickers` : re-encodage serveur WebP (≤ 512 px, ≤ 60 Ko, métadonnées retirées), privé par défaut, retrait sans effacement — 24 vérifications de contrat et 23 d’intégration. |
 
@@ -74,9 +77,9 @@ défaut. **Backend** : `existe`, `partiel`, `absent`, `statique`.
 | C2 | Onglets du profil | partielle | P0 | existe | Membre | Preuves / Publications / Projets ; le profil personnel ajoute Travail / Progrès / Infos / Paramètres. Pas de Réponses, Activité, Groupes, Statistiques, Médias, Likes. |
 | C3 | Réputation et progression | partielle | P1 | existe | Membre | Score /1000, paliers, XP, série, quêtes, badges, heatmap, classement local. Pas de page dédiée, ni saisons, ni gels de série. |
 | C4 | Modifier le profil | partielle | P0 | existe | Membre | Prénom, bio, ville, pays, langages, liens, couleur d'avatar. Pas de bannière, recadrage, statut, épinglage, centres d'intérêt. |
-| C5 | Vue visiteur et profil privé | absente | P1 | absent | Membre | Aucun mode « comme visiteur », aucun profil privé ni demande d'abonnement. |
-| C6 | Partage, QR, portfolio / CV | partielle | P1 | partiel | Membre | Lien de profil seulement. Pas de QR, carte ni export portfolio/CV. |
-| C7 | Vue recruteur | absente | P2 | absent | Membre | Aucune vue dédiée ni export. |
+| C5 | Vue visiteur et profil privé | complète | P1 | existe | Membre | Compte privé, demandes d'abonnement acceptées ou refusées. |
+| C6 | Partage, QR, portfolio / CV | complète | P1 | existe | Membre | QR, partage, CV imprimable en PDF sur `/u/[pseudo]/cv`. |
+| C7 | Vue recruteur | partielle | P2 | existe | Membre | Le CV et les candidatures servent la personne qui recrute ; pas de recherche de profils dédiée. |
 | C8 | Abonnés / abonnements | partielle | P1 | existe | Membre | `/u/[pseudo]/followers` avec `?which=following`. Pas d'abonnés en commun, recherche ni suggestions. |
 | C9 | Menu du profil d'autrui | partielle | P0 | existe | Membre | Suivre, message, signaler, bloquer et mettre en sourdine depuis le profil ; pas encore de listes ni de réglage des notifications du compte. |
 | C10 | Profil public sans compte | complète | P0 | existe | Visiteur | `/u/[pseudo]` rend une coque publique (logo, connexion, pied de page) sans redirection ; les gestes de session restent masqués. |
@@ -90,7 +93,7 @@ défaut. **Backend** : `existe`, `partiel`, `absent`, `statique`.
 | D3 | Abonnés / abonnements | partielle | P1 | existe | Membre | Listes consultables ; pas de gestion en masse. |
 | D4 | Personnes bloquées | absente | P0 | absent | Membre | Aucun blocage, aucune liste, aucune vérification serveur. |
 | D5 | Personnes coupées (muettes) | absente | P0 | absent | Membre | Aucune sourdine. |
-| D6 | Mots masqués | absente | P1 | absent | Membre | Aucun filtre personnel. |
+| D6 | Mots masqués | complète | P1 | existe | Membre | Mots masqués appliqués aux commentaires, aux messages et au fil. |
 | D7 | Annuaire pays / ville et carte | absente | P2 | partiel | Membre | `AfricaMap` existe mais n'est importé nulle part. |
 
 ## E. Messagerie
@@ -113,12 +116,12 @@ défaut. **Backend** : `existe`, `partiel`, `absent`, `statique`.
 | F1 | Découvrir les groupes | partielle | P0 | existe | Membre | Recherche, création, adhésion, « mes groupes ». Pas de catégories ni de confidentialité. |
 | F2 | Page de groupe | partielle | P0 | existe | Membre | Canaux, messages, membres, rôles, reçus. Pas de règles, événements, ressources, épinglés. |
 | F3 | Création de groupe | partielle | P1 | existe | Membre | Nom et description ; pas d'assistant ni de visibilité. |
-| F4 | Adhésion et invitation | partielle | P1 | partiel | Membre | Adhésion directe ; pas de demande, invitation ni approbation. |
-| F5 | Paramètres de groupe | absente | P1 | absent | Owner | Pas de confidentialité, qui publie, validation, rôles personnalisés, mots interdits, mode lent. |
-| F6 | Gestion des membres | partielle | P1 | existe | Owner, modérateur | Rôles et retrait ; pas de bannissement ni d'historique. |
+| F4 | Adhésion et invitation | complète | P1 | existe | Membre | Salon ouvert, sur demande ou privé ; lien d'invitation, QR, demandes acceptées. |
+| F5 | Paramètres de groupe | partielle | P1 | existe | Owner | Accès, règles, invitations. Pas de mode lent ni de rôles personnalisés. |
+| F6 | Gestion des membres | complète | P1 | existe | Owner, modérateur | Rôles, retrait, exclusion durable et levée. |
 | F7 | File de modération du groupe | absente | P1 | absent | Modérateur | Aucune file locale. |
-| F8 | Journal d'activité du groupe | absente | P2 | absent | Owner | Aucun journal. |
-| F9 | Statistiques du groupe | absente | P2 | absent | Owner | Aucune mesure. |
+| F8 | Journal d'activité du groupe | complète | P2 | existe | Owner | Journal réservé à l'équipe du salon. |
+| F9 | Statistiques du groupe | complète | P2 | existe | Owner | Messages et membres actifs, vus par les membres. |
 | F10 | Communautés | partielle | P0 | existe | Membre | Liste, recherche, création avec règlement et visibilité, page, adhésion, publications, rôles, réglages staff. Pas de file de modération ni de validation des publications. |
 
 ## G. Projets et code
@@ -139,7 +142,7 @@ défaut. **Backend** : `existe`, `partiel`, `absent`, `statique`.
 | G12 | Sessions collaboratives | partielle | P2 | partiel | Membre | Présence et édition partagée ; pas de salle vocale ni de suivi de curseur complet. |
 | G13 | Extensions | partielle | P1 | existe | Membre | Catalogue, installation, publication, extraits, commandes F1. Les thèmes restent décoratifs. |
 | G14 | Paramètres du projet | partielle | P0 | existe | Owner, mainteneur | Visibilité, rôles, équipe, recherche de coéquipiers, suppression. Pas de licence, webhooks, transfert, archivage, branche par défaut. |
-| G15 | Recherche dans le code | absente | P1 | absent | Membre | Aucune recherche plein texte dans les fichiers. |
+| G15 | Recherche dans le code | complète | P1 | existe | Membre | Recherche dans un projet et dans tout le code public (migration 128). |
 | G16 | Bibliothèque de snippets | partielle | P1 | partiel | Membre | Extraits dans le composeur et les extensions ; pas de bibliothèque partageable. |
 | G17 | Synchronisation GitHub | complète | P0 | existe | Membre | Liaison, import, polling des commits quand le projet est lié. |
 
@@ -151,27 +154,27 @@ défaut. **Backend** : `existe`, `partiel`, `absent`, `statique`.
 | H2 | Succès | complète | P1 | existe | Membre | Collection avec progression et compteurs testés. |
 | H3 | Badges | complète | P1 | existe | Membre | Galerie, badge courant, explication du palier. |
 | H4 | Série, calendrier, gels | partielle | P1 | partiel | Membre | Série affichée ; pas de calendrier ni de gels. |
-| H5 | Classements | partielle | P1 | partiel | Membre | Carte de classement dans le profil. Pas de classement global, par langage, ville, amis ou semaine. |
+| H5 | Classements | complète | P1 | existe | Membre | `/classement` : 7 jours, 30 jours ou depuis le début, par langage, ville et abonnements. |
 | H6 | Historique d'XP | partielle | P1 | existe | Membre | Courbe et trajectoire de score ; pas de journal d'événements XP. |
 | H7 | Saisons / événements limités | absente | P2 | absent | Membre | Aucun modèle. |
-| H8 | « Comment ça marche » | absente | P1 | statique | Membre | Barèmes visibles en admin seulement ; aucune explication publique. |
+| H8 | « Comment ça marche » | complète | P1 | existe | Membre | Barème écrit sous le classement. |
 
 ## I. Événements et opportunités
 
 | ID | Surface | Statut | Prio | Backend | Rôles | Constat / manque principal |
 |---|---|---|---|---|---|---|
 | I1 | Événements | absente | P2 | absent | Membre | Liste, calendrier, détail, RSVP, rappels, organisation : rien. |
-| I2 | Hackathons | absente | P2 | absent | Membre | Aucun modèle ni page. |
-| I3 | Offres et opportunités | absente | P2 | absent | Membre | Domaine absent ; décision produit à confirmer. |
-| I4 | Mentorat | absente | P2 | absent | Membre | Offre/demande de mentorat absente. |
+| I2 | Hackathons | complète | P2 | existe | Membre | `/hackathons` : équipes, places, rendu pendant l'épreuve, trois premières places données par l'organisateur. |
+| I3 | Offres et opportunités | complète | P2 | existe | Membre | `/offres` : stage, alternance, emploi, mission ; candidature avec profil et CV, réponse, clôture. |
+| I4 | Mentorat | complète | P2 | existe | Membre | `/mentorat` : sujets, places, demande, réponse ; l'accord ouvre la conversation. |
 
 ## J. Notifications
 
 | ID | Surface | Statut | Prio | Backend | Rôles | Constat / manque principal |
 |---|---|---|---|---|---|---|
 | J1 | Centre de notifications | partielle | P0 | existe | Membre | Six filtres, regroupement, tout lire, pagination. Pas de types projet/modération/système, ni actions rapides. |
-| J2 | Préférences de notification | absente | P1 | absent | Membre | Aucune matrice type × canal, heures calmes, digest, réglage par compte/groupe/projet. |
-| J3 | Récapitulatif périodique | absente | P2 | absent | Membre | Aucun digest. |
+| J2 | Préférences de notification | complète | P1 | existe | Membre | Genre par genre, heures calmes, sourdine d'une conversation ou d'un salon. |
+| J3 | Récapitulatif périodique | partielle | P2 | existe | Membre | Récapitulatif dans l'application. Pas d'email. |
 
 ## K. Signalement et sécurité de l'utilisateur
 

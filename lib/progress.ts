@@ -9,7 +9,7 @@
  * qu'une exception. L'écran de progression doit toujours s'afficher.
  */
 
-import { api } from "@/lib/api/client";
+import { api, usingDemoData } from "@/lib/api/client";
 import {
   buildStats, buildStory, dayKey, postPoints, questsFor, recent, shiftDay, todayKey,
   type ProgressStats, type Quest, type QuestCounters, type ScorableMessage,
@@ -17,6 +17,7 @@ import {
 } from "@/lib/gamification";
 import type { Post, User } from "@/lib/types";
 import { loadAuthorXp } from "@/lib/author-xp";
+import { fetchRanking } from "@/lib/leaderboard";
 
 const DAY = 86_400_000;
 
@@ -161,6 +162,19 @@ export interface LeaderEntry {
  * l'ancienneté d'inscription.
  */
 export async function loadLeaderboard(profile: User): Promise<LeaderEntry[]> {
+  /* Le calcul se fait en base (migration 126) : publications, salons et
+     j'aime reçus. Sans lui, les seules publications servent de repli. */
+  if (!usingDemoData()) {
+    const { data } = await fetchRanking({ days: 7 });
+    if (data) {
+      const best = data.rows.slice(0, 5);
+      const total = await loadAuthorXp(best.map((row) => row.user.id));
+      return best.map((row) => ({
+        id: row.user.id, pseudo: row.user.pseudo, prenom: row.user.prenom, avatarColor: row.user.avatar_color || "av-sage",
+        xp: row.points, rank: row.rank, me: row.me, verified: Boolean(row.user.verified), isAdmin: Boolean(row.user.is_admin), totalXp: total.get(row.user.id),
+      }));
+    }
+  }
   const today = todayKey();
   const weekStart = shiftDay(today, -6);
 

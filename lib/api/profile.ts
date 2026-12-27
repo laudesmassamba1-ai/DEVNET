@@ -13,6 +13,10 @@ export interface ProfilePatch {
   avatar_color?: AvatarColor;
   avatar_url?: string;
   links?: ProfileLink[];
+  banner_url?: string;
+  open_to?: string[];
+  is_private?: boolean;
+  welcomed_at?: string;
 }
 
 /**
@@ -25,7 +29,7 @@ export interface ProfilePatch {
 const PROFILE_COLUMNS =
   "id, prenom, pseudo, filiere, niveau, langages, avatar_color, avatar_url, bio, " +
   "followers, following, created_at, account_type, verified, ville, pays, " +
-  "links, is_admin, verification_status, verification_note";
+  "links, is_admin, verification_status, verification_note, is_private, banner_url, open_to, welcomed_at";
 
 /** Récupère le profil, ou null. L'email n'est pas lu depuis la table. */
 export async function getProfile(userId: string): Promise<User | null> {

@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, usingDemoData } from "@/lib/api/client";
 import { AppShell } from "@/components/AppShell";
+import { AccountSecurity } from "@/components/settings/AccountSecurity";
 import { ApiTokens } from "@/components/settings/ApiTokens";
+import { NotificationPrefs } from "@/components/settings/NotificationPrefs";
 import { PwaInstallSection } from "@/components/settings/PwaInstallSection";
 import { AppearanceSettings } from "@/components/settings/AppearanceSettings";
 import { SenseSettings } from "@/components/settings/SenseSettings";
@@ -396,6 +398,7 @@ export default function SettingsPage() {
                 </button>
               </div>
             </form>
+            {usingDemoData() ? null : <AccountSecurity />}
           </Section>
 
           <AppearanceSettings
@@ -467,6 +470,7 @@ export default function SettingsPage() {
                 {notifyBusy ? "Demande…" : "Activer les notifications"}
               </button>
             )}
+            {profile && !usingDemoData() ? <NotificationPrefs me={profile.id} /> : null}
             <SenseSettings />
             <div className="dsec-rows">
               <SectionLink href="/notifications" icon="inbox" label="Centre de notifications" hint="Tout ce que tu as reçu" />

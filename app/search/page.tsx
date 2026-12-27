@@ -8,6 +8,9 @@ import { CommentsPanel } from "@/components/CommentsPanel";
 import { Avatar } from "@/components/Avatar";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import { SlideMark } from "@/components/flamme/SlideMark";
+import { MoreResults } from "@/components/search/MoreResults";
+import { SavedSearches } from "@/components/search/SavedSearches";
+import type { FoundKind } from "@/lib/search-more";
 import { PostCard } from "@/components/PostCard";
 import { PostOwnerTools } from "@/components/PostOwnerTools";
 import { useSession } from "@/hooks/useSession";
@@ -23,7 +26,7 @@ import { toneFor } from "@/lib/ui/tone";
 /**
  * Découverte.
  *
- * Trois onglets, et le choix est délibéré : une recherche qui mélange
+ * Six onglets, et le choix est délibéré : une recherche qui mélange
  * gens et publications dans une seule liste force à lire le résultat
  * pour deviner ce qu'on a trouvé. Séparés, chacun répond à une question
  * distincte — « qui existe ? », « qu'ont-ils écrit ? », « de quoi
@@ -34,12 +37,15 @@ import { toneFor } from "@/lib/ui/tone";
  * des idées, pas du contenu à faire défiler.
  */
 
-type Tab = "people" | "posts" | "tags";
+type Tab = "people" | "posts" | "tags" | FoundKind;
 
-const TABS: [Tab, string, "groups" | "feed" | "hash"][] = [
-  ["people", "Personnes", "groups"],
-  ["posts", "Posts", "feed"],
-  ["tags", "Tags", "hash"],
+const TABS: [Tab, string][] = [
+  ["people", "Personnes"],
+  ["posts", "Posts"],
+  ["projects", "Projets"],
+  ["places", "Salons"],
+  ["code", "Code"],
+  ["tags", "Tags"],
 ];
 
 /**
@@ -201,6 +207,7 @@ function SearchScreen() {
   const resultCount = useMemo(() => {
     if (tab === "people") return people.length;
     if (tab === "posts") return posts.length;
+    if (tab !== "tags") return 0;
     return tags?.length ?? 0;
   }, [tab, people, posts, tags]);
 
@@ -351,6 +358,9 @@ function SearchScreen() {
           );
         })}
       </div>
+
+      {profile && tab !== "tags" && !tag ? <SavedSearches me={profile.id} term={term} onPick={setQuery} /> : null}
+      {tab === "projects" || tab === "places" || tab === "code" ? <MoreResults kind={tab} term={term} /> : null}
 
       {tab === "people" && peopleBusy && people.length === 0 && (
         <p role="status" className="meta" style={{ padding: "24px 16px" }}>Recherche…</p>

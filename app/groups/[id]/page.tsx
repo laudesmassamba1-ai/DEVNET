@@ -19,6 +19,8 @@ import { MessageAttachmentButtons, MessageAttachmentView } from "@/components/Me
 import { ReportButton } from "@/components/ReportButton";
 import { TypingLine } from "@/components/TypingDots";
 import { ChatComposer, ComposerBar } from "@/components/ChatComposer";
+import { BanButton, GroupDesk } from "@/components/groups/GroupDesk";
+import { JoinGate } from "@/components/groups/JoinGate";
 import { useToast } from "@/components/Toast";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { badgeFor, xpOf } from "@/lib/verification";
@@ -292,6 +294,8 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
   const role = myRole(members ?? [], profile?.id);
   const canModerate = isStaff(role);
   const isCreator = group?.created_by === profile?.id;
+  /** Lecture ouverte ou porte fermée : tant qu'on n'est pas membre, on ne peut pas écrire. */
+  const outside = Boolean(profile && group && members !== null && !role && !isCreator);
 
   // Messages du canal ouvert, **filtrés par identifiant de canal**.
   //
@@ -836,7 +840,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5">
-                {group ? (
+                {group && !outside ? (
                   <CallButtons
                     scope="group"
                     contextId={group.id}
@@ -846,9 +850,13 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                     )}
                   />
                 ) : null}
+                {group && profile && (role || isCreator) ? (
+                  <GroupDesk me={profile.id} group={group} staff={canModerate || isCreator} creator={isCreator}
+                    onChanged={(next) => { setGroup((g) => (g ? { ...g, ...next } : g)); void loadMembers(); }} onMembers={() => setOpenMembers(true)} />
+                ) : null}
                 <IconButton label="Membres du groupe" name="groups"
                   onClick={() => setOpenMembers(true)} />
-                <span className="hidden sm:block">
+                <span className={outside ? "hidden" : "hidden sm:block"}>
                   <IconButton label="Nouveau canal" name="plus"
                     onClick={() => setOpenNew(true)} />
                 </span>
@@ -862,7 +870,8 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
             {/* Groupe sans aucun canal : un loader tournerait pour
                 toujours, puisqu'il n'y a rien à charger. On propose de
                 créer le premier canal à la place. */}
-            {channels !== null && ordered.length === 0 && (
+            {outside ? <JoinGate me={profile!.id} group={group!} onJoined={() => window.location.reload()} /> : null}
+            {!outside && channels !== null && ordered.length === 0 && (
               <EmptyState
                 title="Aucun canal dans ce groupe" art="coucou"
               surface="canal"
@@ -874,7 +883,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
               />
             )}
 
-            {messages === null && (channels === null || ordered.length > 0) && <Loading />}
+            {!outside && messages === null && (channels === null || ordered.length > 0) && <Loading />}
 
             {messages && sharedPins.size > 0 && (
               <div className="mb-1 flex flex-wrap items-center gap-2 rounded-2xl bg-surface-2 px-3.5 py-2.5">
@@ -897,7 +906,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
               </div>
             )}
 
-            {messages?.length === 0 && (
+            {!outside && messages?.length === 0 && (
               <EmptyState
                 title={`Aucun message dans ${active ? channelLabel(active) : "ce canal"}`}
                 hint={active?.topic ? active.topic : "Lance la conversation."}
@@ -1059,7 +1068,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
             <div ref={endRef} />
 
           </div>
-          <ComposerBar>
+          {outside ? null : <ComposerBar>
             {editingMessage && (
               <div className="mb-1.5 flex items-center gap-2 rounded-(--radius-input)
                 border border-signal/50 bg-surface px-2.5 py-1.5 text-12 text-chalk-3">
@@ -1111,7 +1120,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
               code={asCode}
               onToggleCode={() => setAsCode((v) => !v)}
             />
-          </ComposerBar>
+          </ComposerBar>}
         </div>
   );
 
@@ -1149,10 +1158,10 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                 </button>
               );
             })}
-            <button type="button" onClick={() => setOpenNew(true)} className="chan">
+            {outside ? null : <button type="button" onClick={() => setOpenNew(true)} className="chan">
               <Icon name="plus" size={20} />
               <span className="nm">Nouveau canal</span>
-            </button>
+            </button>}
             {repos.length > 0 && <div className="cat">Projets</div>}
             {repos.map((r) => (
               <Link key={r.id} href={`/projects/${r.id}`} className="chan">
@@ -1298,6 +1307,9 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
 
                   {/* Retrait — l'équipe vise un membre simple ; un autre
                       modérateur ou le propriétaire n'est pas une cible. */}
+                  {canModerate && m.user_id !== profile?.id && m.role === "member" && (
+                    <BanButton group={id} user={m.user_id} name={m.user?.prenom ?? "ce membre"} onDone={() => void loadMembers()} />
+                  )}
                   {canModerate &&
                     m.user_id !== profile?.id &&
                     m.role === "member" && (

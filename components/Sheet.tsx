@@ -180,7 +180,7 @@ export function Sheet({
         >
           {footer ? (
             <>
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <div className="-mr-2 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-2">
                 {body}
               </div>
               <div className="shrink-0 border-t border-line/70 bg-surface pb-4 pt-3">

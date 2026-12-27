@@ -5,8 +5,8 @@ import {
   openOAuthState,
   oauthRedirectUri,
 } from "@/modules/auth";
-import { setSessionCookie } from "@/modules/auth/http/session-cookie";
-import { getServerAuthService, serverHandoff, serverOAuthClient } from "@/platform/auth-container";
+import { setChallengeCookie, setSessionCookie } from "@/modules/auth/http/session-cookie";
+import { getServerAuthService, serverHandoff, serverOAuthClient, serverSecurity } from "@/platform/auth-container";
 import { publicOrigin, readCookie } from "@/lib/github/oauth";
 
 export const runtime = "nodejs";
@@ -105,6 +105,15 @@ export async function GET(
       userAgent: request.headers.get("user-agent"),
     });
 
+    if (!result.ok && result.reason === "second-factor") {
+      // Le retour (page voulue, billet du bureau) attend avec le défi.
+      const back = JSON.stringify({ next: state.next, desktop: state.desktop ?? null });
+      await setChallengeCookie(await serverSecurity.openChallenge("second_facteur", result.userId, back));
+      const ask = NextResponse.redirect(new URL("/login?etape=code", origin));
+      ask.headers.set("Cache-Control", "no-store");
+      clearState(ask, secure);
+      return ask;
+    }
     if (!result.ok) {
       return fail(result.reason === "email-unverified" ? "email" : "failed");
     }
@@ -114,7 +123,7 @@ export async function GET(
     // Bureau : la session part dans l'application, pas seulement dans ce
     // navigateur. Le cookie posé ci-dessus reste pour la page web ; le
     // billet, lui, ne sert qu'une fois et expire en dix minutes.
-    let destination = new URL(state.next, origin);
+    let destination = new URL(result.accountCreated ? "/bienvenue" : state.next, origin);
     if (state.desktop) {
       const deposited = await serverHandoff.deposit(
         state.desktop,

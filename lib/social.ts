@@ -1,3 +1,4 @@
+import { toggleFollowRequest } from "@/lib/profile-extras";
 import { api } from "@/lib/api/client";
 import type { CommentWithAuthor, PostWithAuthor, PublicProfile, UserLite } from "@/lib/types";
 import { invalidateCache } from "@/lib/queryCache";
@@ -762,7 +763,7 @@ export async function isFollowing(me: string, target: string): Promise<boolean> 
 export async function toggleFollow(
   me: string,
   target: string,
-): Promise<{ following: boolean; error: string | null }> {
+): Promise<{ following: boolean; error: string | null; asked?: boolean }> {
   // La base interdit de se suivre soi-même (`follows_no_self`). On évite
   // l'aller-retour inutile, et surtout on n'affiche jamais un bouton qui
   // ne pourrait pas fonctionner.
@@ -776,7 +777,14 @@ export async function toggleFollow(
 
   if (!insertError) return { following: true, error: null };
 
-  if (!/duplicate key|23505/i.test(insertError.message)) {
+  // La base refuse le lien direct vers un compte privé : soit on le suit
+  // déjà et on arrête, soit on lui adresse une demande.
+  const refused = /row-level security|42501/i.test(`${insertError.message} ${insertError.code ?? ""}`);
+  if (refused && !(await isFollowing(me, target))) {
+    const { asked, error } = await toggleFollowRequest(me, target);
+    return { following: false, asked, error };
+  }
+  if (!refused && !/duplicate key|23505/i.test(insertError.message)) {
     return { following: false, error: insertError.message };
   }
 

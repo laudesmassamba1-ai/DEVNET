@@ -22,6 +22,7 @@ export function SpaceCard({
   label,
   href,
   onJoin,
+  joinLabel = "Rejoindre",
 }: {
   seed: string;
   icon: string | null | undefined;
@@ -34,6 +35,8 @@ export function SpaceCard({
   href?: string;
   /** Sinon, on peut le rejoindre. */
   onJoin?: () => void | Promise<void>;
+  /** « Voir » quand la porte est derrière la page. */
+  joinLabel?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const tone = toneFor(seed);
@@ -69,14 +72,14 @@ export function SpaceCard({
         <button
           type="button"
           disabled={busy}
-          aria-label={`Rejoindre ${name}`}
+          aria-label={`${joinLabel} ${name}`}
           onClick={() => {
             setBusy(true);
             void Promise.resolve(onJoin?.()).finally(() => setBusy(false));
           }}
         >
           <FxIcon name={busy ? "check" : "plus"} size={16} />
-          <Swap>{busy ? "Rejoint" : "Rejoindre"}</Swap>
+          <Swap>{busy && joinLabel === "Rejoindre" ? "Rejoint" : joinLabel}</Swap>
         </button>
       </span>
     </div>

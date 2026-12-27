@@ -148,6 +148,23 @@ async function checkRecipient(
   return { allowed: true };
 }
 
+/** Une candidature retenue ou un mentorat accepté ouvre la conversation, sans se suivre. */
+async function workTogether(a: string, b: string): Promise<boolean> {
+  const { rows } = await getPostgresPool().query<{ yes: boolean }>(
+    `select exists (select 1 from public.mentor_requests
+                     where state = 'acceptee' and ((mentor_id = $1 and mentee_id = $2) or (mentor_id = $2 and mentee_id = $1)))
+         or exists (select 1 from public.job_applications a join public.job_offers o on o.id = a.offer_id
+                     where a.state = 'retenue' and ((o.author_id = $1 and a.user_id = $2) or (o.author_id = $2 and a.user_id = $1))) as yes`,
+    [a, b],
+  );
+  return rows[0]?.yes === true;
+}
+
+/** Le droit d'ouvrir un fil et d'y écrire : se suivre, ou avoir dit oui à travailler ensemble. */
+export async function mayWrite(a: string, b: string): Promise<boolean> {
+  return (await mutualFollows(a, b)) || (await workTogether(a, b));
+}
+
 /** Vérifie un message privé avant son écriture. */
 export async function checkDirectMessage(input: {
   senderId: string;
@@ -166,7 +183,7 @@ export async function checkDirectMessage(input: {
      * préférence de destinataire — elle passe donc avant les réglages
      * `who_can_message`, et le refus reste générique.
      */
-    if (!(await mutualFollows(input.senderId, recipient.user_id))) {
+    if (!(await mayWrite(input.senderId, recipient.user_id))) {
       return {
         allowed: false,
         reason: "vous devez vous suivre mutuellement pour vous écrire",

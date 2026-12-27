@@ -26,6 +26,13 @@ const ROUTES = [
   { path: "/shift180", label: "shift180", session: true },
   { path: "/shift180/jour/1", label: "shift180 jour", session: true },
   { path: "/shift180/examen/1", label: "shift180 examen", session: true },
+  { path: "/decouvrir", label: "explorer", session: true },
+  { path: "/offres", label: "offres", session: true },
+  { path: "/hackathons", label: "hackathons", session: true },
+  { path: "/mentorat", label: "mentorat", session: true },
+  { path: "/classement", label: "classement", session: true },
+  { path: "/listes", label: "listes", session: true },
+  { path: "/autour?langage=Rust", label: "autour d'un langage", session: true },
   { path: "/diplome/DN-AAAAA-AAAAA", label: "certificat introuvable", session: false },
 ];
 

@@ -11,8 +11,8 @@ import {
   requestIp,
 } from "@/lib/security/events";
 import { readObjectBody, stringField } from "@/modules/auth/http/request";
-import { setSessionCookie } from "@/modules/auth/http/session-cookie";
-import { getServerAuthService } from "@/platform/auth-container";
+import { setChallengeCookie, setSessionCookie } from "@/modules/auth/http/session-cookie";
+import { getServerAuthService, serverSecurity } from "@/platform/auth-container";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -76,6 +76,13 @@ export async function POST(request: Request): Promise<NextResponse> {
       password,
       userAgent: request.headers.get("user-agent"),
     });
+
+    // Mot de passe bon, code attendu : aucune session, un défi de dix minutes.
+    if (!result.ok && result.reason === "second-factor") {
+      resetRateLimit(`auth:email:${emailHash}`);
+      await setChallengeCookie(await serverSecurity.openChallenge("second_facteur", result.userId, "{}"));
+      return NextResponse.json({ step: "code" }, { headers: { "Cache-Control": "no-store" } });
+    }
 
     if (!result.ok) {
       const nearlyBlocked = emailLimit.remaining <= 2;

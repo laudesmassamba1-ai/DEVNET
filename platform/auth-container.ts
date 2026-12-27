@@ -14,6 +14,7 @@ import {
   pruneHandoffs,
   redeemSession,
 } from "@/modules/auth/infrastructure/postgres/handoff-store";
+import { createAccountSecurity } from "@/modules/auth/infrastructure/postgres/account-security-store";
 import type { AuthRepository } from "@/modules/auth/ports/auth-repository";
 import { getPostgresPool } from "./infrastructure/postgres/pool";
 
@@ -24,7 +25,7 @@ export function getServerAuthRepository(): AuthRepository {
 }
 
 export function getServerAuthService(): AuthService {
-  return createAuthService({ repository: getServerAuthRepository() });
+  return createAuthService({ repository: getServerAuthRepository(), needsSecondFactor: serverSecurity.needsSecondFactor });
 }
 
 /** Réseau et configuration OAuth, composés hors des routes. */
@@ -67,3 +68,6 @@ export const serverHandoff = {
   cancel: (id: string) => cancelHandoff(getAuthDatabase(), id),
   prune: () => pruneHandoffs(getAuthDatabase()),
 };
+
+/** Second facteur, clés d'accès et appareils connectés. */
+export const serverSecurity = createAccountSecurity((sql, values) => getAuthDatabase()(sql, values));

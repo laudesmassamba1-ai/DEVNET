@@ -44,7 +44,7 @@ type Dest = { href: string; label: string; icon: FxIconName; match: string[]; to
 
 const SIDE: Dest[] = [
   { href: "/feed", label: "Accueil", icon: "house", match: ["/feed", "/post", "/live"], tone: 3 },
-  { href: "/decouvrir", label: "Explorer", icon: "search", match: ["/decouvrir", "/search"], tone: 2 },
+  { href: "/decouvrir", label: "Explorer", icon: "search", match: ["/decouvrir", "/search", "/autour", "/classement", "/offres", "/hackathons", "/mentorat", "/listes"], tone: 2 },
   { href: "/agenda", label: "Agenda", icon: "cal", match: ["/agenda"], tone: 4 },
   { href: "/notifications", label: "Notifications", icon: "bell", match: ["/notifications"], tone: 6, count: "notification" },
   { href: "/messages", label: "Messages", icon: "msg", match: ["/messages"], tone: 5, count: "message" },
@@ -66,7 +66,7 @@ const PUBLISH_ON = ["/feed", "/communities"];
 
 /** Sur ordinateur, ces écrans en une colonne gardent le panneau de droite
  *  du fil : recherche, directs, tendances, personnes à suivre. */
-const RAIL_ON = ["/agenda", "/groups", "/communities", "/signets", "/search", "/github", "/stickers", "/post", "/u", "/shift180"];
+const RAIL_ON = ["/autour", "/classement", "/offres", "/hackathons", "/mentorat", "/listes", "/agenda", "/groups", "/communities", "/signets", "/search", "/github", "/stickers", "/post", "/u", "/shift180"];
 
 /** Les pages qui apportent leur propre panneau, et celles qui s'étalent :
  *  la coque leur garde la place avant qu'elles arrivent, sans quoi tout se
@@ -82,6 +82,12 @@ const TITLES: [string, string][] = [
   ["/live", "En direct"],
   ["/decouvrir", "Explorer"],
   ["/search", "Recherche"],
+  ["/autour", "Autour de toi"],
+  ["/classement", "Classement"],
+  ["/offres", "Offres"],
+  ["/hackathons", "Hackathons"],
+  ["/mentorat", "Mentorat"],
+  ["/listes", "Listes"],
   ["/agenda", "Agenda"],
   ["/notifications", "Notifications"],
   ["/messages", "Messages"],

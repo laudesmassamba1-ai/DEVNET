@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toast";
+import { hasAsked } from "@/lib/profile-extras";
 import { isFollowing, toggleFollow } from "@/lib/social";
 
 /**
@@ -25,6 +26,7 @@ export function FollowButton({
   targetPseudo,
   /** État déjà connu du parent — évite une requête au montage. */
   defaultFollowing,
+  isPrivate = false,
   /** `compact` dans une liste, `full` sur un en-tête de profil. */
   variant = "full",
   onChanged,
@@ -33,6 +35,8 @@ export function FollowButton({
   targetId: string;
   targetPseudo: string;
   defaultFollowing?: boolean;
+  /** Compte privé : suivre devient une demande, qui peut déjà être en attente. */
+  isPrivate?: boolean;
   variant?: "full" | "compact";
   /**
    * Le lien a changé d'état.
@@ -51,6 +55,18 @@ export function FollowButton({
   // clignoterait en « suivi » sur un profil où l'on suivait déjà.
   const [following, setFollowing] = useState<boolean | undefined>(defaultFollowing);
   const [busy, setBusy] = useState(false);
+  const [asked, setAsked] = useState(false);
+
+  useEffect(() => {
+    if (!isPrivate || !me || me === targetId) return;
+    let alive = true;
+    void hasAsked(me, targetId).then((value) => {
+      if (alive) setAsked(value);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [isPrivate, me, targetId]);
 
   // Quand le parent apprend enfin la réponse — le profil finit de
   // charger — elle doit remplacer l'inconnu, sinon le bouton resterait
@@ -95,9 +111,9 @@ export function FollowButton({
     // « optimised » depuis l'inconnu ferait mentir le parent sur un
     // compteur dont il ignore la base. On applique donc le résultat de la
     // base, et c'est lui qui décide s'il doit corriger son chiffre.
-    if (following === undefined) {
+    if (following === undefined || (isPrivate && !following)) {
       setBusy(true);
-      const { following: real, error } = await toggleFollow(me, targetId);
+      const { following: real, error, asked: waiting } = await toggleFollow(me, targetId);
       setBusy(false);
 
       if (error) {
@@ -105,7 +121,9 @@ export function FollowButton({
         return;
       }
       setFollowing(real);
-      onChanged?.(real, undefined);
+      setAsked(waiting === true);
+      if (waiting) toast(`Demande envoyée à @${targetPseudo}`);
+      onChanged?.(real, following);
       return;
     }
 
@@ -150,14 +168,16 @@ export function FollowButton({
         disabled={busy}
         aria-pressed={following}
         aria-label={
-          following
+          asked
+            ? `demandé, annuler la demande à ${targetPseudo}`
+            : following
             ? `suivi — ne plus suivre ${targetPseudo}`
             : `suivre ${targetPseudo}`
         }
-        className={`btn dn-btn-sm ${following ? "soft" : "pri"}`}
+        className={`btn dn-btn-sm ${following || asked ? "soft" : "pri"}`}
       >
         <Icon name={following ? "check" : "follow"} size={15} />
-        {following ? "Suivi" : "Suivre"}
+        {asked ? "Demandé" : following ? "Suivi" : "Suivre"}
       </button>
     );
   }
@@ -177,14 +197,16 @@ export function FollowButton({
            contenait pas « suivi » — une commande vocale du type
            « clique Suivi » manquait sa cible. Le nom commence par le texte
            visible, puis ajoute ce que l'écran ne dit pas : de qui il s'agit. */
-        following
+        asked
+          ? `demandé, annuler la demande à ${targetPseudo}`
+          : following
           ? `suivi — ne plus suivre ${targetPseudo}`
           : `suivre ${targetPseudo}`
       }
-      className={`btn ${following ? "soft" : "pri"}`}
+      className={`btn ${following || asked ? "soft" : "pri"}`}
     >
       <Icon name={following ? "check" : "follow"} size={16} />
-      {following ? "Suivi" : "Suivre"}
+      {asked ? "Demandé" : following ? "Suivi" : "Suivre"}
     </button>
   );
 }

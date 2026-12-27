@@ -18,6 +18,8 @@ import {
   type DesktopOAuthProvider,
 } from "@/lib/desktop-oauth";
 import { authErrorMessage } from "@/lib/utils";
+import { SecondStep } from "@/components/auth/SecondStep";
+import { PasskeyButton } from "@/components/auth/PasskeyButton";
 import { useSession } from "@/hooks/useSession";
 import { useBackend } from "@/hooks/useBackend";
 import { DEMO_ADMINS, DEMO_ME, DEMO_USERS } from "@/lib/demo/data";
@@ -60,6 +62,8 @@ function LoginForm() {
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  /** Le mot de passe est bon, le code de l'application est attendu. */
+  const [needsCode, setNeedsCode] = useState(() => searchParams.get("etape") === "code");
   const [demoPick, setDemoPick] = useState<User | null>(null);
   /** Le fournisseur dont on attend le retour, dans la coquille de bureau. */
   const [oauthPending, setOauthPending] = useState<DesktopOAuthProvider | null>(null);
@@ -134,6 +138,10 @@ function LoginForm() {
           email: emailToUse,
           password,
         });
+        if (result.error?.code === "second-factor") {
+          setNeedsCode(true);
+          return false;
+        }
         if (result.error) {
           setError(authErrorMessage(result.error));
           setBusy(false);
@@ -200,6 +208,23 @@ function LoginForm() {
   function clearPick() {
     setDemoPick(null);
     sessionStorage.removeItem("devnet.demo.pick");
+  }
+
+  if (needsCode && !isDemo) {
+    return (
+      <AuthMasthead title={["Code de connexion"]} lede="Ouvre ton application de codes et écris les six chiffres." aside={null}>
+        <SecondStep
+          onDone={(next) => {
+            if (next) window.location.assign(next);
+            else router.replace(destination());
+          }}
+          onCancel={() => {
+            setNeedsCode(false);
+            setPw("");
+          }}
+        />
+      </AuthMasthead>
+    );
   }
 
   return (
@@ -507,6 +532,7 @@ function LoginForm() {
             </button>
           </Motion>
           </form>
+          {isDemo ? null : <PasskeyButton onDone={() => router.replace(destination())} onError={setError} />}
       </div>
     </AuthMasthead>
   );

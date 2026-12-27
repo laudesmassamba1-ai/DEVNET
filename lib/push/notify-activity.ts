@@ -13,6 +13,7 @@
  * ou absent ne doit pas faire échouer le geste lui-même.
  */
 import { getPostgresPool, hasDatabaseUrl } from "@/platform/infrastructure/postgres/pool";
+import type { PushTopic } from "./allowed";
 import { sendPushToUsers } from "./web-push";
 
 const BODY_MAX = 120;
@@ -44,7 +45,7 @@ async function actorName(actorId: string): Promise<string> {
  */
 async function deliver(
   recipients: string[],
-  payload: { title: string; body: string; url: string; tag: string },
+  payload: { title: string; body: string; url: string; tag: string; about: PushTopic },
 ): Promise<void> {
   const timeout = new Promise<void>((resolve) => setTimeout(resolve, 2_500));
   await Promise.race([sendPushToUsers(recipients, payload), timeout]);
@@ -58,6 +59,7 @@ async function pushOne(options: {
   body: string;
   url: string;
   tag: string;
+  about: PushTopic;
 }): Promise<void> {
   if (!options.recipientId || options.recipientId === options.actorId) return;
   const name = await actorName(options.actorId);
@@ -66,6 +68,7 @@ async function pushOne(options: {
     body: excerpt(options.body),
     url: options.url,
     tag: options.tag,
+    about: options.about,
   });
 }
 
@@ -96,6 +99,7 @@ async function pushLike(actorId: string, row: Row): Promise<void> {
     // Un même post ne remplace qu'une bannière de like : dix likes ne
     // doivent pas faire vibrer dix fois le même téléphone.
     tag: `like-${postId}`,
+    about: { kind: "like" },
   });
 }
 
@@ -149,6 +153,7 @@ async function pushComment(actorId: string, row: Row): Promise<void> {
     body,
     url: `/post/${postId}`,
     tag: `comment-${postId}`,
+    about: { kind: "comment" },
   });
 }
 
@@ -201,6 +206,7 @@ async function pushGroupMessage(actorId: string, row: Row): Promise<void> {
     body: excerpt(`${name} : ${detail}`),
     url: `/groups/${groupId}`,
     tag: `group-${groupId}-${channelId}`,
+    about: { kind: "groupe", groupId },
   });
 }
 
@@ -236,6 +242,7 @@ export async function dispatchStoryReplyPush(options: {
         body: excerpt(`a répondu à ton statut : ${options.body}`),
         url: `/messages?c=${encodeURIComponent(options.conversationId)}`,
         tag: `story-${options.conversationId}`,
+        about: { kind: "message", conversationId: options.conversationId },
       }),
       timeout,
     ]);
@@ -265,6 +272,7 @@ async function pushLive(actorId: string, row: Row): Promise<void> {
     body: excerpt(text(row.title)),
     url: `/live/${liveId}`,
     tag: `live-${liveId}`,
+    about: { kind: "live" },
   });
 }
 
@@ -279,6 +287,7 @@ async function pushLiveInvite(actorId: string, row: Row): Promise<void> {
     body: "Rejoins le direct avec ton micro ou ta caméra.",
     url: `/live/${liveId}`,
     tag: `live-invite-${liveId}`,
+    about: { kind: "live" },
   });
 }
 
@@ -312,5 +321,34 @@ export async function dispatchActivityPush(
       "[push] activité non poussée",
       error instanceof Error ? error.message : String(error),
     );
+  }
+}
+
+/** Les gestes qui adressent une demande à quelqu'un, ou y répondent. */
+export const REQUEST_SOURCES = new Set([
+  "follow_requests", "group_join_requests", "job_applications", "mentor_requests",
+  "answer_follow_request", "request_group", "answer_group_request", "invite_to_group", "answer_application",
+  "answer_mentor_request", "join_team", "award_team",
+]);
+
+/**
+ * Une demande ou une réponse vient d'être écrite par la base : sa ligne de
+ * notification porte déjà la phrase et l'adresse, la bannière la reprend.
+ */
+export async function dispatchRequestPush(actorId: string, source: string): Promise<void> {
+  if (!hasDatabaseUrl() || !REQUEST_SOURCES.has(source)) return;
+  try {
+    const { rows } = await getPostgresPool().query<{ recipient_id: string; kind: "demande" | "reponse"; mention_message: string; link_path: string }>(
+      `select recipient_id::text as recipient_id, kind, mention_message, link_path from public.notifications
+        where actor_id = $1 and kind in ('demande','reponse') and created_at > now() - interval '4 seconds' limit 20`,
+      [actorId],
+    );
+    if (rows.length === 0) return;
+    const name = await actorName(actorId);
+    await Promise.all(rows.map((one) => deliver([one.recipient_id], {
+      title: name, body: excerpt(one.mention_message), url: one.link_path, tag: `${one.kind}-${actorId}-${one.link_path}`, about: { kind: one.kind },
+    })));
+  } catch (error) {
+    console.error("[push] demande non poussée", error instanceof Error ? error.message : String(error));
   }
 }

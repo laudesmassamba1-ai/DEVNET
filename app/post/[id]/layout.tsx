@@ -36,9 +36,8 @@ export async function generateMetadata({
     }>(
       `select p.title, p.text, p.code, p.author_name, p.author_pseudo, p.has_code
          from public.posts p
-         left join public.communities c on c.id = p.community_id
         where p.id::text = $1
-          and (p.community_id is null or c.visibility = 'public')
+          and public.post_is_public(p)
         limit 1`,
       [id],
     );

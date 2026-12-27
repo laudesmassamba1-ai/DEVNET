@@ -57,6 +57,8 @@ export const NOTIFICATION_KINDS: NotificationKindKey[] = [
   "mention",
   "comment",
   "message",
+  "demande",
+  "reponse",
   "live",
   "moderation",
   "appeal",
@@ -70,6 +72,8 @@ export const KIND_LABEL: Record<NotificationKindKey, string> = {
   mention: "Mentions",
   comment: "Commentaires",
   message: "Messages",
+  demande: "Demandes",
+  reponse: "Réponses",
   live: "Directs",
   moderation: "Modération",
   appeal: "Recours",
@@ -126,6 +130,8 @@ export function groupKey(n: DisplayNotification): string {
       ? (n.conversation_id ?? "")
       : n.kind === "live"
         ? (n.live_id ?? "")
+      : n.kind === "demande" || n.kind === "reponse"
+        ? `${n.link_path ?? ""}|${n.mention_message ?? ""}`
       : n.kind === "moderation" || n.kind === "appeal"
         ? (n.sanction_id ?? "")
         : n.kind === "follow"
@@ -244,6 +250,11 @@ export function notificationPhrase(kind: NotificationKind, count: number): strin
       return "est en direct";
     case "message":
       return many ? `t'écrit ${count} messages` : "t'écrit";
+    // La base écrit la phrase avec la demande.
+    case "demande":
+      return "t'adresse une demande";
+    case "reponse":
+      return "te répond";
     case "moderation":
       return "a pris une décision de modération sur ton compte";
     case "appeal":

@@ -16,6 +16,8 @@ import { useChallenges } from "@/hooks/useChallenges";
 import { useProgress } from "@/hooks/useProgress";
 import { joinCommunity } from "@/lib/communities";
 import type { Community, PostWithAuthor } from "@/lib/types";
+import { aroundCity, aroundLang } from "@/lib/search-more";
+import { LANGAGES } from "@/lib/types";
 import { SpaceCard } from "@/components/flamme/SpaceCard";
 
 /**
@@ -32,6 +34,11 @@ const DOORS: { href: string; label: string; icon: FxIconName; tone: number }[] =
   { href: "/projects", label: "Projets", icon: "fork", tone: 2 },
   { href: "/github", label: "Code", icon: "code", tone: 1 },
   { href: "/signets", label: "Signets", icon: "bookmark", tone: 5 },
+  { href: "/offres", label: "Offres", icon: "package", tone: 1 },
+  { href: "/hackathons", label: "Hackathons", icon: "trophy", tone: 4 },
+  { href: "/mentorat", label: "Mentorat", icon: "bulb", tone: 5 },
+  { href: "/classement", label: "Classement", icon: "crown", tone: 3 },
+  { href: "/listes", label: "Listes", icon: "layers", tone: 2 },
   { href: "/stickers", label: "Stickers", icon: "sticker", tone: 6 },
 ];
 const TAG_TONES = [4, 2, 1, 3, 5];
@@ -152,6 +159,11 @@ export default function DiscoverPage() {
           ))}
         </div>
       )}
+
+      <nav className="svs" aria-label="Par langage">
+        {LANGAGES.map((lang) => <Link key={lang} href={aroundLang(lang)} className="chip">{lang}</Link>)}
+        {profile?.ville ? <Link href={aroundCity(profile.ville)} className="chip"><FxIcon name="pin" size={15} />{profile.ville}</Link> : null}
+      </nav>
 
       {!data ? (
         <p className="meta" style={{ padding: "24px 16px" }}>

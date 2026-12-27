@@ -161,3 +161,28 @@ export async function fetchBookmarkCount(postId: string): Promise<number> {
 
   return count ?? 0;
 }
+
+/* ── Dossiers (migration 124) ── */
+export type BookmarkFolder = { id: string; name: string };
+/** Les dossiers, et celui de chaque publication gardée. */
+export async function fetchFolders(me: string): Promise<{ folders: BookmarkFolder[]; of: Record<string, string> }> {
+  const [folders, links] = await Promise.all([
+    api.from("bookmark_folders").select("id, name").eq("user_id", me).order("name", { ascending: true }),
+    api.from("bookmarks").select("post_id, folder_id").eq("user_id", me),
+  ]);
+  const of: Record<string, string> = {};
+  for (const link of (links.data as { post_id: string; folder_id: string | null }[] | null) ?? []) if (link.folder_id) of[link.post_id] = link.folder_id;
+  return { folders: (folders.data as BookmarkFolder[] | null) ?? [], of };
+}
+export async function addFolder(me: string, name: string): Promise<string | null> {
+  const { error } = await api.from("bookmark_folders").insert({ user_id: me, name: name.trim() });
+  return error ? (/duplicate|23505/i.test(error.message) ? "Tu as déjà un dossier à ce nom" : "Dossier non créé, réessaie") : null;
+}
+export async function dropFolder(id: string): Promise<string | null> {
+  const { error } = await api.from("bookmark_folders").delete().eq("id", id);
+  return error?.message ?? null;
+}
+export async function fileBookmark(me: string, post: string, folder: string | null): Promise<string | null> {
+  const { error } = await api.from("bookmarks").update({ folder_id: folder }).eq("post_id", post).eq("user_id", me);
+  return error?.message ?? null;
+}

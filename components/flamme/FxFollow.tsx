@@ -29,6 +29,7 @@ export function FxFollow({
   const toast = useToast();
   const [following, setFollowing] = useState<boolean | undefined>(defaultFollowing);
   const [busy, setBusy] = useState(false);
+  const [asked, setAsked] = useState(false);
 
   useEffect(() => {
     if (defaultFollowing !== undefined || !me || me === targetId) return;
@@ -48,7 +49,7 @@ export function FxFollow({
     const prev = following;
     if (prev !== undefined) setFollowing(!prev);
     setBusy(true);
-    const { following: real, error } = await toggleFollow(me, targetId);
+    const { following: real, error, asked: waiting } = await toggleFollow(me, targetId);
     setBusy(false);
     if (error) {
       if (prev !== undefined) setFollowing(prev);
@@ -56,6 +57,8 @@ export function FxFollow({
       return;
     }
     setFollowing(real);
+    setAsked(waiting === true);
+    if (waiting) toast(`Demande envoyée à @${pseudo}`);
   }
 
   const big = Boolean(label);
@@ -65,16 +68,16 @@ export function FxFollow({
       onClick={onClick}
       disabled={busy}
       aria-pressed={Boolean(following)}
-      aria-label={following ? `Ne plus suivre ${pseudo}` : `Suivre @${pseudo}`}
-      className={`btn fw ${following ? "soft" : "pri"}`}
+      aria-label={asked ? `Demandé, annuler la demande à ${pseudo}` : following ? `Ne plus suivre ${pseudo}` : `Suivre @${pseudo}`}
+      className={`btn fw ${following || asked ? "soft" : "pri"}`}
       style={
         big
           ? { flex: 1 }
           : { height: 34, padding: "0 14px", fontSize: 13, flex: "none" }
       }
     >
-      <FxIcon name={following ? "check" : "plus"} size={big ? 18 : 15} />
-      <Swap>{following ? "Suivi" : (label ?? "Suivre")}</Swap>
+      <FxIcon name={asked ? "timer" : following ? "check" : "plus"} size={big ? 18 : 15} />
+      <Swap>{asked ? "Demandé" : following ? "Suivi" : (label ?? "Suivre")}</Swap>
     </button>
   );
 }

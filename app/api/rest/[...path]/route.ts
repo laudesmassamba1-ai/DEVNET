@@ -9,11 +9,11 @@ import {
 } from "@/lib/rest/query";
 import { withAnon, withUser } from "@/platform/infrastructure/postgres/with-user";
 import { dispatchDirectMessagePush } from "@/lib/push/notify-message";
-import { dispatchActivityPush } from "@/lib/push/notify-activity";
+import { dispatchActivityPush, dispatchRequestPush } from "@/lib/push/notify-activity";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { recordSecurityEvent, requestIp } from "@/lib/security/events";
 import { openProtectedRow, sealProtectedRow } from "@/lib/security/fields";
-import { checkComment, checkDirectMessage, checkMentions, mutualFollows } from "@/lib/trust-safety/incoming";
+import { checkComment, checkDirectMessage, checkMentions, mayWrite } from "@/lib/trust-safety/incoming";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -161,7 +161,8 @@ async function handle(
       const row = (Array.isArray(body) ? body[0] : body) as Record<string, unknown>;
       const text = typeof row.text === "string" ? row.text : "";
       /*
-       * Une conversation privée ne se crée qu'entre amis. La vérification
+       * Une conversation privée ne se crée qu'entre amis, ou après un accord
+       * (mentorat accepté, candidature retenue). La vérification
        * est ici, avant l'écriture, parce que la RLS ne connaît que
        * `participants` : elle empêche d'ajouter un tiers, pas d'ouvrir un
        * fil avec quelqu'un qui ne nous a jamais accepté.
@@ -177,7 +178,7 @@ async function handle(
             { status: 403, headers: NO_STORE },
           );
         }
-        if (!(await mutualFollows(callerId, other))) {
+        if (!(await mayWrite(callerId, other))) {
           return NextResponse.json(
             {
               code: "TRUST_REFUSED",
@@ -280,6 +281,7 @@ async function handle(
     // après l'écriture, vers la personne que le geste concerne.
     if (callerId && method === "POST") {
       await dispatchActivityPush(callerId, path[0], output.rows, body);
+      await dispatchRequestPush(callerId, path[0] === "rpc" ? (path[1] ?? "") : path[0]);
     }
 
     // Les événements métier ne sont plus publiés ici : ils naissent dans la
