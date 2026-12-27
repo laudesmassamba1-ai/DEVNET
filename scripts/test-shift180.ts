@@ -173,9 +173,10 @@ async function network() {
   assert.equal(calls, 1, "la lecture sert une heure");
   assert.ok(!JSON.stringify(a).includes("cle-de-test"));
 
-  /* L'accès recommandé : un jeton, puis le catalogue page par page. */
+  /* La clé d'abord ; sinon Enflesh : un jeton, puis le catalogue page par page. */
   const both = catalogConfig({ SHIFT180_CLIENT_ID: "app", SHIFT180_CLIENT_SECRET: "secret-de-test", SHIFT180_GATEWAY_URL: "https://porte.test/", SHIFT180_API_KEY: "cle-de-test", SHIFT180_API_URL: "https://exemple.test/v1" })!;
   const seen: string[] = [];
+  let keyStatus = 200;
   let gate = 200;
   globalThis.fetch = (async (url: string, init: RequestInit) => {
     seen.push(url);
@@ -184,19 +185,22 @@ async function network() {
       assert.deepEqual([form.get("grant_type"), form.get("client_id"), form.get("client_secret")], ["client_credentials", "app", "secret-de-test"]);
       return new Response(JSON.stringify({ access_token: "jeton", token_type: "Bearer" }), { status: gate });
     }
-    if (url.startsWith("https://exemple.test")) return new Response(JSON.stringify({ days: [{ dayNumber: 9, monthNumber: 1, title: "Clé" }] }), { status: 200 });
+    if (url.startsWith("https://exemple.test")) return new Response(JSON.stringify({ days: [{ dayNumber: 9, monthNumber: 1, title: "Clé" }] }), { status: keyStatus });
+    assert.ok(url.startsWith("https://porte.test/v1/products/shift180/catalog/days"));
     assert.equal((init.headers as Record<string, string>).authorization, "Bearer jeton");
     const next = url.includes("cursor=p2");
-    return new Response(JSON.stringify({ data: [{ dayNumber: next ? 2 : 1, monthNumber: 1, title: next ? "B" : "A" }], nextCursor: next ? null : "p2" }), { status: 200 });
+    return new Response(JSON.stringify({ data: [{ day_number: next ? 2 : 1, month_number: 1, title: next ? "B" : "A" }], nextCursor: next ? null : "p2" }), { status: 200 });
   }) as typeof fetch;
-  assert.deepEqual((await readCatalogOnce(both))?.map((day) => day.title), ["A", "B"]);
-  assert.ok(seen.every((url) => !url.includes("secret") && !url.includes("jeton")), "rien de secret dans une adresse");
-  assert.ok(!seen.some((url) => url.startsWith("https://exemple.test")), "la clé ne sert qu'en secours");
-  gate = 401;
+  assert.deepEqual((await readCatalogOnce(both))?.map((day) => day.title), ["Clé"], "la clé d'abord : elle seule donne les points à cocher");
+  assert.ok(!seen.some((url) => url.startsWith("https://porte.test")), "Enflesh ne sert qu'en relais");
   const said: string[] = [];
   const speak = console.error;
   console.error = (...parts: unknown[]) => void said.push(parts.join(" "));
-  assert.deepEqual((await readCatalogOnce(both))?.map((day) => day.title), ["Clé"], "la clé prend le relais");
+  keyStatus = 410;
+  assert.deepEqual((await readCatalogOnce(both))?.map((day) => day.title), ["A", "B"], "la clé s'arrête, Enflesh prend le relais");
+  assert.ok(seen.every((url) => !url.includes("secret") && !url.includes("jeton")), "rien de secret dans une adresse");
+  gate = 401;
+  assert.equal(await readCatalogOnce(both), null, "les deux accès refusés : une panne, pas une liste vide");
   console.error = speak;
   assert.ok(said.length > 0 && !said.join().includes("secret-de-test") && !said.join().includes("jeton\""));
   globalThis.fetch = real;
