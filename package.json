@@ -46,6 +46,7 @@
     "test:live-rounds": "tsx scripts/test-live-rounds.ts",
     "test:account-security": "tsx scripts/test-account-security.ts",
     "test:features-db": "tsx scripts/test-features-db.ts",
+    "test:data-export": "tsx scripts/test-data-export.ts",
     "test:message-delivery": "tsx scripts/test-message-delivery.ts",
     "test:message-extras": "tsx scripts/test-message-extras-contract.ts",
     "test:utils": "tsx scripts/test-utils.ts",

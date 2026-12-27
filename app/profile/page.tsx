@@ -7,6 +7,7 @@ import { AppShell, IconButton } from "@/components/AppShell";
 import { FlammeRail } from "@/components/flamme/FlammeRail";
 import { Avatar, EmptyState, Loading, PrimaryButton } from "@/components/Avatar";
 import { ProfileWorkPanel } from "@/components/ProfileWorkPanel";
+import { ExportRefused, exportText } from "@/lib/profile-export";
 import { AvatarEditor } from "@/components/AvatarEditor";
 import { useToast } from "@/components/Toast";
 import { Icon } from "@/components/Icon";
@@ -374,38 +375,8 @@ export default function ProfilePage() {
     if (!profileId) return;
     setExporting(true);
     try {
-      const [postsRes, commentsRes, bookmarksRes, followsRes] = await Promise.all([
-        api.from("posts").select("*").eq("author_id", profileId),
-        api.from("comments").select("*").eq("author_id", profileId),
-        api.from("bookmarks").select("*").eq("user_id", profileId),
-        api.from("follows").select("*").eq("follower_id", profileId),
-      ]);
-      const anyError = postsRes.error || commentsRes.error || bookmarksRes.error || followsRes.error;
-      if (anyError) throw anyError;
-
-      const dump = {
-        exported_at: new Date().toISOString(),
-        community: "DevNet",
-        profile: profile ? {
-          id: profile.id,
-          prenom: profile.prenom,
-          pseudo: profile.pseudo,
-          email: profile.email,
-          filiere: profile.filiere,
-          niveau: profile.niveau,
-          langages: profile.langages,
-          bio: profile.bio,
-          account_type: profile.account_type,
-          verified: profile.verified,
-          created_at: profile.created_at,
-        } : null,
-        posts: postsRes.data ?? [],
-        comments: commentsRes.data ?? [],
-        signets: bookmarksRes.data ?? [],
-        abonnements: followsRes.data ?? [],
-      };
-
-      const blob = new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" });
+      const text = await exportText(profileId, profile);
+      const blob = new Blob([text], { type: "application/json" });
       const href = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = href;
@@ -413,8 +384,8 @@ export default function ProfilePage() {
       a.click();
       URL.revokeObjectURL(href);
       toast("Export prêt dans tes téléchargements", "ok");
-    } catch {
-      toast("Export impossible", "err");
+    } catch (error) {
+      toast(error instanceof ExportRefused ? error.message : "L’export n’a pas pu se terminer, réessaie", "err");
     } finally {
       setExporting(false);
     }
@@ -720,7 +691,7 @@ export default function ProfilePage() {
                   </div>
                 </Section>
 
-                <Section icon="download" title="Mes données" tone={5} lead="Un fichier avec tes publications, tes commentaires et tes signets.">
+                <Section icon="download" title="Mes données" tone={5} lead="Un fichier avec ton profil, ce que tu as publié et envoyé, tes projets, tes candidatures et tes réglages.">
                   <button type="button" disabled={exporting} onClick={exportData} className="btn soft dsec-wide">
                     {exporting ? "Export en cours…" : "Exporter mes données"}
                   </button>

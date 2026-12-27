@@ -149,6 +149,18 @@ export function createAccountSecurity(query: SecurityQuery) {
     async setBirth(userId: string, date: string): Promise<void> {
       await query("insert into public.user_birth (user_id, birth_date) values ($1, $2) on conflict (user_id) do nothing", [userId, date]);
     },
+    /** Ce que ces tables savent du membre, pour son export. Ni secret, ni empreinte, ni clé. */
+    async accountFacts(userId: string): Promise<Record<string, unknown>> {
+      const [[account], identities, keys, sessions, [factor]] = await Promise.all([
+        query("select u.email, u.created_at, (select to_char(b.birth_date, 'YYYY-MM-DD') from public.user_birth b where b.user_id = u.id) as date_de_naissance from public.users u where u.id = $1", [userId]),
+        query("select provider, email, created_at from public.user_identities where user_id = $1 order by created_at", [userId]),
+        query("select label, created_at, last_used_at from public.user_passkeys where user_id = $1 order by created_at", [userId]),
+        query("select user_agent, created_at, expires_at from public.sessions where user_id = $1 order by created_at", [userId]),
+        query<{ on: boolean }>("select confirmed_at is not null as on from public.user_second_factor where user_id = $1", [userId]),
+      ]);
+      return { ...account, connexions_externes: identities, cles_d_acces: keys, appareils: sessions, double_verification: factor?.on === true };
+    },
+
     async hasBirth(userId: string): Promise<boolean> {
       return (await query("select 1 from public.user_birth where user_id = $1", [userId])).length > 0;
     },
