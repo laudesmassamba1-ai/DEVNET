@@ -1,6 +1,11 @@
-/** Les deux couleurs de la régie, lues dans le thème : la toile n'a pas de CSS. */
+/** Les couleurs du thème, en valeurs : la toile de la régie n'a pas de CSS. */
 export function cardColors(): { paper: string; ink: string } {
-  const style = getComputedStyle(document.documentElement);
-  const read = (name: string, otherwise: string) => style.getPropertyValue(name).trim() || otherwise;
-  return { paper: read("--regie-papier", "white"), ink: read("--regie-encre", "black") };
+  return { paper: solid("var(--regie-papier)", "white"), ink: solid("var(--regie-encre)", "black") };
+}
+
+/** `var(--nom)` lu dans le thème courant ; une couleur déjà écrite reste telle quelle. */
+export function solid(color: string, otherwise = "black"): string {
+  const name = /^var\((--[\w-]+)\)$/.exec(color)?.[1];
+  if (!name) return color;
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || otherwise;
 }

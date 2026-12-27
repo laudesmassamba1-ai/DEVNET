@@ -1,5 +1,8 @@
 "use client";
 
+import { InlineExternalLink } from "@/components/InlineExternalLink";
+import { ObjectCards } from "@/components/ObjectCard";
+import { splitContent } from "@/lib/text";
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -955,7 +958,18 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                         mediaDurationMs={m.media_duration_ms}
                         sticker={stickerById(stickerCatalog, m.sticker_id)}
                       />
-                      {m.text}
+                      {m.is_code
+                        ? m.text
+                        : splitContent(m.text ?? "").map((part, k) =>
+                            part.href ? (
+                              <InlineExternalLink key={k} href={part.href} text={part.text} plain />
+                            ) : part.mention ? (
+                              <Link key={k} href={`/u/${encodeURIComponent(part.mention)}`} className="dm-link">{part.text}</Link>
+                            ) : (
+                              <span key={k}>{part.text}</span>
+                            ),
+                          )}
+                      {m.is_code ? null : <ObjectCards text={m.text} />}
                     </div>
                     <span className="px-1.5 text-12 text-chalk-4">
                       {clockTime(m.created_at)}
@@ -1228,7 +1242,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                   className="flex items-center gap-2.5 card-flat-2 px-2.5 py-2"
                 >
                   <Avatar
-                    name={m.user?.prenom ?? "?"}
+                    name={m.user?.prenom ?? "?"} handle={m.user?.pseudo}
                     color={m.user?.avatar_color}
                   />
                   <div className="min-w-0 flex-1">

@@ -408,9 +408,29 @@ export interface Live {
   prompt: string;
   /** Dernier signe de vie de l'hôte : un direct abandonné cesse d'être listé. */
   host_seen_at: string;
+  /** Ce dont on parle : un chemin de DevNet et son nom (migration 122). */
+  pin_href?: string;
+  pin_title?: string;
+  /** Le plus de personnes réunies en même temps. */
+  peak?: number;
 }
 
 export type LiveStage = "voix" | "camera" | "ecran";
+
+/** `demande` et `invite` attendent l'autre ; `accord` monte ; `scene` est à l'antenne (migration 122). */
+export type LiveGuestState = "demande" | "invite" | "accord" | "scene";
+
+export interface LiveGuest {
+  live_id: string;
+  user_id: string;
+  state: LiveGuestState;
+  mic_on: boolean;
+  cam_on: boolean;
+  hushed: boolean;
+  created_at: string;
+}
+
+export type LiveGuestWithUser = LiveGuest & { user: UserLite | null };
 
 /** Une étape de la connexion entre l'hôte et un spectateur (migration 113). */
 export interface LiveSignal {
@@ -419,7 +439,7 @@ export interface LiveSignal {
   from_id: string;
   to_id: string;
   session: string;
-  kind: "demande" | "offre" | "reponse" | "fin";
+  kind: "demande" | "offre" | "reponse" | "fin" | "montee" | "retour";
   payload: string;
   created_at: string;
 }
@@ -925,6 +945,7 @@ export type NotificationKind =
   | "mention"
   | "comment"
   | "message"
+  | "live"
   | "moderation"
   | "appeal";
 
@@ -938,6 +959,8 @@ export interface Notification {
   post_id: string | null;
   comment_id: string | null;
   conversation_id: string | null;
+  /** Le direct annoncé aux abonnés (migration 122). */
+  live_id?: string | null;
   /** Sanction visée par une décision de modération ou un recours. */
   sanction_id?: string | null;
   /**

@@ -148,6 +148,7 @@ export interface DemoStore {
   live_messages: Row[];
   live_reactions: Row[];
   live_viewers: Row[];
+  live_guests: Row[];
   live_signals: Row[];
   /** Rendez-vous et inscriptions (migration 112). */
   events: Row[];
@@ -230,7 +231,7 @@ const TABLES: (keyof DemoStore)[] = [
   "pull_requests",
   "project_pages",
   "reactions", "reposts",
-  "bookmarks", "community_pinned_posts", "community_post_votes", "group_message_pins", "stories", "lives", "live_messages", "live_reactions", "live_viewers", "live_signals", "events", "event_attendees", "shift180_courses", "shift180_days", "shift180_chapters", "shift180_accounts", "shift180_exercises", "shift180_exams", "shift180_certificates", "message_reactions", "message_pins",
+  "bookmarks", "community_pinned_posts", "community_post_votes", "group_message_pins", "stories", "lives", "live_messages", "live_reactions", "live_viewers", "live_guests", "live_signals", "events", "event_attendees", "shift180_courses", "shift180_days", "shift180_chapters", "shift180_accounts", "shift180_exercises", "shift180_exams", "shift180_certificates", "message_reactions", "message_pins",
   "proofs", "snippets", "review_corrections",
   "project_tasks", "project_applications",
   "project_forks", "project_ratings",
@@ -296,6 +297,7 @@ function seed(): DemoStore {
     live_messages: structuredClone(DEMO_LIVE_MESSAGES) as unknown as Row[],
     live_reactions: structuredClone(DEMO_LIVE_REACTIONS) as unknown as Row[],
     live_viewers: [],
+    live_guests: [],
     live_signals: [],
     events: structuredClone(DEMO_EVENTS) as unknown as Row[],
     event_attendees: structuredClone(DEMO_EVENT_ATTENDEES) as unknown as Row[],

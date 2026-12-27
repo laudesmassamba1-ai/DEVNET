@@ -24,6 +24,7 @@ import type {
 /** L'auteur résolu d'un message live (colonnes minimales). */
 export type LiveAuthor = Pick<UserLite, "id" | "prenom" | "pseudo"> & {
   avatar_color?: string | null;
+  avatar_url?: string | null;
 };
 
 export type LiveChatLine = LiveMessage & { author: LiveAuthor | null };
@@ -76,7 +77,7 @@ export async function fetchLiveMessages(
 ): Promise<LiveChatLine[] | null> {
   const { data, error } = await api
     .from("live_messages")
-    .select(`*, author:users(id, prenom, pseudo, avatar_color)`)
+    .select(`*, author:users(id, prenom, pseudo, avatar_color, avatar_url)`)
     .eq("live_id", liveId)
     .order("created_at", { ascending: false })
     .limit(limit);
@@ -139,6 +140,7 @@ export async function startLive(
   hostId: string,
   title: string,
   stage: LiveStage = "voix",
+  pin: { path: string; title: string } | null = null,
 ): Promise<{ live: { id: string } | null; error: string | null }> {
   const propre = title.trim().slice(0, 90);
   if (propre.length < 3) return { live: null, error: "Titre trop court" };
@@ -150,7 +152,7 @@ export async function startLive(
     .eq("state", "en_direct");
   const { data, error } = await api
     .from("lives")
-    .insert({ host_id: hostId, title: propre, state: "en_direct", stage })
+    .insert({ host_id: hostId, title: propre, state: "en_direct", stage, ...(pin ? { pin_href: pin.path, pin_title: pin.title.slice(0, 140) } : {}) })
     .select("id")
     .single();
   if (error) return { live: null, error: error.message };
@@ -169,7 +171,7 @@ export async function endLive(liveId: string): Promise<{ error: string | null }>
 /** Ce que l'hôte change en cours de route, et son signe de vie. */
 export async function updateLive(
   liveId: string,
-  change: { stage?: LiveStage; prompt?: string },
+  change: { stage?: LiveStage; prompt?: string; pin_href?: string; pin_title?: string; peak?: number },
 ): Promise<{ error: string | null }> {
   const { error } = await api
     .from("lives")

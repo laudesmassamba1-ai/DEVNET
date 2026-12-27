@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Avatar } from "@/components/Avatar";
+import { ObjectCards } from "@/components/ObjectCard";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import { StickerFace } from "@/components/StickerFace";
 import { haptic } from "@/lib/haptics";
@@ -62,11 +64,15 @@ export function LiveChat({ lines, hostId }: { lines: LiveChatLine[]; hostId: str
         {lines.map((line) => {
           const tone = toneFor(line.author?.pseudo ?? "", line.author?.avatar_color);
           return (
-            <p key={line.id}>
-              {line.author_id === hostId ? <i>Hôte</i> : null}
-              <b style={{ "--name": tone.bg } as React.CSSProperties}>{line.author?.prenom ?? "Compte supprimé"}</b>{" "}
-              <Body text={line.body} />
-            </p>
+            <div key={line.id} className="lv-line-msg">
+              <Avatar name={line.author?.prenom} handle={line.author?.pseudo} color={line.author?.avatar_color} src={line.author?.avatar_url} px={30} />
+              <div>
+                <b style={{ "--name": tone.bg } as React.CSSProperties}>{line.author?.prenom ?? "Compte supprimé"}</b>
+                {line.author_id === hostId ? <i>Hôte</i> : null}
+                <p><Body text={line.body} /></p>
+                <ObjectCards text={line.body} />
+              </div>
+            </div>
           );
         })}
       </div>
@@ -87,10 +93,9 @@ export function LiveChat({ lines, hostId }: { lines: LiveChatLine[]; hostId: str
 }
 
 /** Le champ du chat. Il grandit d'une planche de stickers, posée au-dessus. */
-export function LiveComposer({ placeholder, onSay, children }: {
+export function LiveComposer({ placeholder, onSay }: {
   placeholder: string;
   onSay: (body: string) => Promise<boolean>;
-  children: React.ReactNode;
 }) {
   const [draft, setDraft] = useState("");
   const [open, setOpen] = useState(false);
@@ -142,7 +147,7 @@ export function LiveComposer({ placeholder, onSay, children }: {
         />
         {draft.trim() ? (
           <button type="submit" aria-label="Envoyer"><FxIcon name="send" size={20} /></button>
-        ) : children}
+        ) : null}
       </form>
     </div>
   );

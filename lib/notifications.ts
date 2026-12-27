@@ -182,6 +182,7 @@ export async function fetchUnreadSummary(me: string): Promise<UnreadSummary> {
     mention: 0,
     comment: 0,
     message: 0,
+    live: 0,
     moderation: 0,
     appeal: 0,
   };
@@ -398,8 +399,10 @@ export function notificationHref(group: NotificationGroup): string {
       return n.post_id ? `/post/${n.post_id}` : "/feed";
     case "comment":
       return n.post_id ? `/post/${n.post_id}` : "/feed";
+    case "live":
+      return n.live_id ? `/live/${n.live_id}` : "/search";
     case "message":
-      return "/messages";
+      return n.conversation_id ? `/messages?c=${encodeURIComponent(n.conversation_id)}` : "/messages";
     case "follow":
       return n.actor?.pseudo ? `/u/${n.actor.pseudo}` : "/search";
     case "moderation":

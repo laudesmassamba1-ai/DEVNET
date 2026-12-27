@@ -294,7 +294,7 @@ export function useMentionSuggest({
                 transition-colors duration-(--d-fast)
                 ${i === index ? "bg-surface-3" : "hover:bg-surface-3"}`}
             >
-              <Avatar name={person.prenom} color={person.avatar_color} size="sm" />
+              <Avatar name={person.prenom} handle={person.pseudo} color={person.avatar_color} size="sm" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-13 font-semibold text-chalk">
                   {person.prenom}

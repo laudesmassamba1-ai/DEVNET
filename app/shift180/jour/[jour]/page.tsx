@@ -8,6 +8,7 @@ import { FxIcon } from "@/components/flamme/FxIcon";
 import { toneOf } from "@/components/shift180/CourseList";
 import { DayPanel } from "@/components/shift180/DayPanel";
 import { LessonView } from "@/components/shift180/LessonView";
+import { ShareSheet } from "@/components/ShareSheet";
 import { Share } from "@/components/shift180/Share";
 import { useDay } from "@/components/shift180/useDay";
 import { useShift180 } from "@/components/shift180/useShift180";
@@ -21,6 +22,7 @@ export default function LessonPage({ params }: { params: Promise<{ jour: string 
   const me = profile?.id ?? null;
   const { catalog, mine, failed, load, follow, save, pass } = useShift180(me);
   const [sharing, setSharing] = useState(false);
+  const [giving, setGiving] = useState(false);
   const [now, setNow] = useState(0);
   useEffect(() => {
     // L'heure se lit après le montage : elle décide si le jour est ouvert.
@@ -61,7 +63,12 @@ export default function LessonPage({ params }: { params: Promise<{ jour: string 
             <header className="s18-top" style={toneOf(day.monthNumber)}>
               <p>Mois {day.monthNumber}</p>
               <h2 className="disp">{day.title}</h2>
+              <button type="button" className="s18-send" onClick={() => setGiving(true)}>
+                <FxIcon name="share" size={18} />
+                Envoyer ou en parler en direct
+              </button>
             </header>
+            <ShareSheet open={giving} onClose={() => setGiving(false)} title={day.title} url={typeof window === "undefined" ? "" : `${window.location.origin}/shift180/jour/${number}`} />
             <LessonView key={number} load={() => fetchLesson(number)} day={number} month={day.monthNumber} me={me} passed={passed} onPass={(code) => pass(number, code)} />
 
             {failed ? <p className="s18-sample">Ton avancement ne se charge pas. Tu peux lire la leçon, mais pas encore la valider.</p> : null}

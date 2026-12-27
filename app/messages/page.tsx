@@ -773,6 +773,17 @@ export default function MessagesPage() {
    * cette conversation au lieu de revenir à la liste — un effet
    * secondaire que le visiteur n'a pas demandé.
    */
+  /* `?c=` : une notification ou une bannière ouvre la conversation elle-même. */
+  const askedConv = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (askedConv.current === undefined) askedConv.current = new URLSearchParams(window.location.search).get("c");
+    const peer = askedConv.current && convs?.find((one) => one.conv.id === askedConv.current);
+    if (!peer) return;
+    askedConv.current = null;
+    void openConversation(peer);
+    window.history.replaceState({}, "", window.location.pathname);
+  });
+
   useEffect(() => {
     if (!profile) return;
     const target = new URLSearchParams(window.location.search).get("to");
@@ -1456,7 +1467,7 @@ export default function MessagesPage() {
                     className={`row${unread > 0 ? " unread" : ""}`}
                     aria-current={active?.conv.id === conv.id ? "page" : undefined}
                   >
-                    <Avatar name={other?.prenom} color={other?.avatar_color} src={other?.avatar_url} px={52} />
+                    <Avatar name={other?.prenom} handle={other?.pseudo} color={other?.avatar_color} src={other?.avatar_url} px={52} />
                     <span className="mid">
                       <span className="l1">
                         <b>{other?.prenom ?? "Utilisateur"}</b>
@@ -1490,7 +1501,7 @@ export default function MessagesPage() {
                   <FxIcon name="back" size={24} />
                 </button>
                 <Link href={`/u/${peer.pseudo}`} className="th-peer" key={peer.id}>
-                  <Avatar name={peer.prenom} color={peer.avatar_color} src={peer.avatar_url} px={42} />
+                  <Avatar name={peer.prenom} handle={peer.pseudo} color={peer.avatar_color} src={peer.avatar_url} px={42} />
                   <span className="who">
                     <b>{peer.prenom}</b>
                     <small className={typingNames.length > 0 ? "typ" : undefined}>
@@ -1550,7 +1561,7 @@ export default function MessagesPage() {
               >
                 {messages === null ? <ThreadSkeleton /> : (
                   <div className="dm-intro">
-                    <Avatar name={peer.prenom} color={peer.avatar_color} src={peer.avatar_url} px={84} />
+                    <Avatar name={peer.prenom} handle={peer.pseudo} color={peer.avatar_color} src={peer.avatar_url} px={84} />
                     <b>{peer.prenom}</b>
                     <Link href={`/u/${peer.pseudo}`}>@{peer.pseudo}</Link>
                     {messages.length === 0 && stickerCatalog.has(HELLO_STICKER) ? (
@@ -1707,7 +1718,7 @@ export default function MessagesPage() {
             {friendRequests.map((request) => (
               <div key={request.id} className="mb-1.5 flex items-center gap-2.5 rounded-(--radius-input) bg-surface p-2 last:mb-0">
                 <Avatar
-                  name={request.sender?.prenom}
+                  name={request.sender?.prenom} handle={request.sender?.pseudo}
                   color={request.sender?.avatar_color}
                   src={request.sender?.avatar_url}
                   size="sm"
@@ -1755,7 +1766,7 @@ export default function MessagesPage() {
             className="depth-card mb-1.5 flex w-full items-center gap-3 rounded-(--radius-card) border
               border-line-2/60 glass-flat p-2.5 text-left transition-[transform,box-shadow]
               hover:bg-surface-2">
-            <Avatar name={u.prenom} color={u.avatar_color} src={u.avatar_url} />
+            <Avatar name={u.prenom} handle={u.pseudo} color={u.avatar_color} src={u.avatar_url} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <span className="text-13 font-bold">{u.prenom}</span>
@@ -1789,7 +1800,7 @@ export default function MessagesPage() {
               className="mo-press mb-1.5 flex w-full items-center gap-3 border border-line-2 bg-surface px-3 py-2.5 text-left transition-colors hover:border-signal"
             >
               <Avatar
-                name={peer.other?.prenom ?? "Utilisateur"}
+                name={peer.other?.prenom ?? "Utilisateur"} handle={peer.other?.pseudo}
                 color={peer.other?.avatar_color}
                 src={peer.other?.avatar_url}
               />

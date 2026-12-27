@@ -22,11 +22,20 @@ import { FxFollow } from "@/components/flamme/FxFollow";
 import { FxIcon, type FxIconName } from "@/components/flamme/FxIcon";
 import { LiveChat, LiveComposer } from "@/components/live/LiveChat";
 import { InsetHandle, LiveDesk } from "@/components/live/LiveDesk";
+import { LiveCrowd } from "@/components/live/LiveCrowd";
+import { LiveEnd, type LiveTotals } from "@/components/live/LiveEnd";
+import { PinSheet } from "@/components/live/LivePin";
+import { ObjectCard } from "@/components/ObjectCard";
+import { StageBar } from "@/components/live/StageBar";
+import { StageDoor } from "@/components/live/StageDoor";
+import { useStage } from "@/components/live/useStage";
 import { VoiceLine } from "@/components/live/VoiceLine";
 import { isDemoMode } from "@/lib/backend";
 import { haptic } from "@/lib/haptics";
 import { askAgain, hangUp, listen, mute, noteLive, playSound, setVolume, useListening } from "@/lib/live-listen";
+import { watchEcho } from "@/lib/live-echo";
 import { openMeter } from "@/lib/live-meter";
+import { objectOf } from "@/lib/objects";
 import { firstScene, LiveStudio, needsScreen, type LiveScene, type StudioState } from "@/lib/live-studio";
 import {
   countViewers,
@@ -47,7 +56,7 @@ import { goDark, hold, keepAwake } from "@/lib/native";
 import { play } from "@/lib/sounds";
 import { useFocusOnMount } from "@/lib/ui/focus-on-mount";
 import { toneFor } from "@/lib/ui/tone";
-import type { LiveReactionKind, LiveWithHost, User } from "@/lib/types";
+import type { LiveReactionKind, LiveWithHost, User, UserLite } from "@/lib/types";
 
 const CHAT_MS = 2500;
 const ROOM_MS = 7000;
@@ -83,7 +92,7 @@ function Uptime({ from }: { from: string }) {
 
 const OFF: StudioState = {
   onAir: false, muted: false, scene: "voix", camera: false, source: null, facing: "user",
-  inset: { x: 1, y: 1, size: 0.26, round: false }, preview: null, mic: null, notice: "", picking: null, busy: false,
+  inset: { x: 1, y: 1, size: 0.26, round: false }, preview: null, mic: null, notice: "", picking: null, busy: false, heard: [], blocked: false,
 };
 const nothing = () => () => undefined;
 const off = () => OFF;
@@ -107,7 +116,12 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
   const [awake, setAwake] = useState(true);
   const [full, setFull] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const [asking, setAsking] = useState(false);
+  const [sheet, setSheet] = useState<"salle" | "epingle" | "monter" | null>(null);
+  const [totals, setTotals] = useState<Record<LiveReactionKind, number> | null>(null);
+  const [echo, setEcho] = useState(false);
+  const [ended, setEnded] = useState<LiveTotals | null>(null);
+  /** L'invitation mise de côté : la salle garde un bouton pour y revenir. */
+  const [later, setLater] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
   const video = useRef<HTMLVideoElement>(null);
@@ -115,7 +129,8 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
   const burst = useRef<Partial<Record<LiveReactionKind, number>>>({});
   const seenReactions = useRef<Record<LiveReactionKind, number> | null>(null);
   const flyerId = useRef(0);
-  const questionInputRef = useRef<HTMLInputElement | null>(null);
+  const peak = useRef(0);
+  const met = useRef(new Map<string, UserLite>());
   const cancelRef = useRef<HTMLButtonElement | null>(null);
 
   const desk = useSyncExternalStore(studio?.subscribe ?? nothing, studio?.read ?? off, off);
@@ -132,8 +147,19 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
   const lost = Boolean(live && !isHost && Date.now() - Date.parse(live.host_seen_at) > HOST_LOST_MS);
   const running = Boolean(live) && !over;
   const stage = live?.stage ?? "voix";
-  useFocusOnMount(questionInputRef, isHost && asking);
   useFocusOnMount(cancelRef, leaving);
+
+  const scene = useStage({ liveId, me: meId, isHost, running: running && !lost, studio, stage: mine?.stage ?? null });
+  const guests = scene.guests.filter((guest) => guest.state === "scene");
+  const invited = scene.mine?.state === "invite";
+  const asked = scene.guests.filter((guest) => guest.state === "demande").length;
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- une nouvelle invitation se montre toujours
+    if (!invited) setLater(false);
+  }, [invited]);
+  useEffect(() => {
+    for (const guest of scene.guests) if (guest.state === "scene" && guest.user) met.current.set(guest.user_id, guest.user);
+  }, [scene.guests]);
 
   /* ── Ce que la salle relit ── */
   const readRoom = useCallback(async () => {
@@ -143,8 +169,13 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
     if (room) {
       const count = await countViewers(liveId, room.host_id);
       if (count !== null) setViewers(count);
+      if (room.host_id === meId && room.state === "en_direct" && count !== null && count > Math.max(peak.current, room.peak ?? 0)) {
+        peak.current = count;
+        void updateLive(liveId, { peak: count });
+      }
     }
     if (!reactions) return;
+    setTotals(totalsByKind(reactions));
     // Les gestes des autres montent à l'écran : on lit la différence.
     const totals = totalsByKind(reactions.filter((row) => row.user_id !== meId));
     const before = seenReactions.current;
@@ -212,7 +243,7 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
   useEffect(() => {
     if (!isHost || !running || !meId) return;
     hangUp();
-    const next = new LiveStudio(liveId, meId, { title, name: hostName });
+    const next = new LiveStudio(liveId, meId, { title, name: hostName, host: room.current?.host ?? null });
     // eslint-disable-next-line react-hooks/set-state-in-effect -- la régie tient le micro et la caméra, elle vit avec la salle
     setStudio(next);
     opening.current ??= firstScene(room.current?.stage ?? "voix");
@@ -235,7 +266,8 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
   }, [onAir]);
 
   // Le son sort du lecteur partagé : ici, l'image seule.
-  const picture = isHost ? (desk.scene === "voix" ? null : desk.preview) : receiver === "direct" && stage !== "voix" ? incoming : null;
+  const shown = isHost ? desk.scene !== "voix" || desk.heard.length > 0 : receiver === "direct" && (stage !== "voix" || guests.length > 0);
+  const picture = !shown ? null : isHost ? desk.preview : incoming;
   useEffect(() => {
     const el = video.current;
     if (!el) return;
@@ -265,6 +297,16 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
     return () => {
       setVoice(null);
       meter.close();
+    };
+  }, [isHost, mic]);
+
+  /* ── Un appareil proche qui rejoue le direct revient dans le micro. ── */
+  useEffect(() => {
+    if (!isHost || !mic) return;
+    const stop = watchEcho(mic, setEcho);
+    return () => {
+      stop();
+      setEcho(false);
     };
   }, [isHost, mic]);
 
@@ -355,13 +397,36 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
 
   /* ── Sortie ── */
   async function finish() {
+    // Le chat ne se relit plus une fois le direct fermé : on compte avant.
+    const [rows, reactions] = await Promise.all([fetchLiveMessages(liveId, 1000), fetchLiveReactions(liveId)]);
     const { error } = await endLive(liveId);
     if (error) {
       toast("Le direct n'a pas pu être terminé, réessaie", "err");
       return;
     }
     haptic("end");
-    onClose();
+    setLeaving(false);
+    setEnded({
+      minutes: Math.max(1, Math.round((Date.now() - Date.parse(live?.started_at ?? "")) / 60_000)),
+      peak: Math.max(peak.current, live?.peak ?? 0),
+      messages: rows?.length ?? lines.length,
+      reactions: (reactions ?? []).reduce((all, one) => all + one.count, 0),
+      guests: [...met.current.values()],
+    });
+    setLive((prev) => prev && { ...prev, state: "termine" });
+  }
+
+  function pin(choice: { path: string; title: string } | null) {
+    const change = { pin_href: choice?.path ?? "", pin_title: (choice?.title ?? "").slice(0, 140) };
+    setSheet(null);
+    setLive((prev) => prev && { ...prev, ...change });
+    void updateLive(liveId, change).then(({ error }) => error && toast("L'épingle n'est pas partie, réessaie", "err"));
+  }
+
+  function ask(prompt: string) {
+    setSheet(null);
+    setLive((prev) => prev && { ...prev, prompt });
+    void updateLive(liveId, { prompt }).then(({ error }) => error && toast("La question n'est pas partie, réessaie", "err"));
   }
 
   if (live === undefined) return <div className="lv" role="status" aria-label="Chargement du direct" />;
@@ -376,6 +441,8 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
 
   const host = live.host;
   const tone = toneFor(host?.pseudo ?? "devnet", host?.avatar_color);
+  const pinnedObject = live.pin_href ? objectOf(live.pin_href) : null;
+  if (ended) return <LiveEnd title={live.title} pin={live.pin_href ?? ""} totals={ended} onClose={onClose} />;
   if (over || lost) {
     return (
       <div className="lv lv--msg" style={{ "--bgc": tone.bg, "--fgc": tone.fg } as React.CSSProperties}>
@@ -385,6 +452,7 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
         <div className="lv-follow">
           {host ? <FxFollow me={meId} targetId={live.host_id} pseudo={host.pseudo} label={`Suivre ${host.prenom}`} /> : null}
         </div>
+        {pinnedObject ? <ObjectCard object={pinnedObject} /> : null}
         <button type="button" className="lv-cta" onClick={onClose}>Revenir</button>
       </div>
     );
@@ -424,7 +492,7 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
           hidden={!picture}
           onResize={(event) => setTall(event.currentTarget.videoWidth < event.currentTarget.videoHeight * 0.9)}
           onDoubleClick={toggleFull}
-          aria-label={stage === "ecran" ? `Écran de ${host?.prenom ?? "l'hôte"}` : `Caméra de ${host?.prenom ?? "l'hôte"}`}
+          aria-label={guests.length > 0 ? `${host?.prenom ?? "L'hôte"} et ${guests.map((guest) => guest.user?.prenom ?? "un invité").join(", ")}` : stage === "ecran" ? `Écran de ${host?.prenom ?? "l'hôte"}` : `Caméra de ${host?.prenom ?? "l'hôte"}`}
         />
         {picture || (isHost && !onAir && needsScreen(starting)) ? null : (
           <div className="lv-voice">
@@ -481,9 +549,10 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
         <span className="lv-on" data-soon={(isHost && !onAir) || undefined}>{isHost && !onAir ? "Pas encore à l'antenne" : "Direct"}</span>
         <Uptime from={live.started_at} />
         {viewers !== null ? (
-          <span className="lv-n" aria-label={`${viewers} personne${viewers > 1 ? "s" : ""} dans la salle`}>
-            <FxIcon name="eye" size={15} /> {viewers}
-          </span>
+          <button type="button" className="lv-n lv-crowd" aria-label={`${viewers} personne${viewers > 1 ? "s" : ""} dans la salle : voir la liste`} onClick={() => setSheet("salle")}>
+            <FxIcon name="users" size={16} /> {viewers}
+            {isHost && asked > 0 ? <i>{asked}</i> : null}
+          </button>
         ) : null}
         <span className="lv-gap" />
         <button type="button" className="lv-ib" aria-label="Partager le direct" onClick={() => setSharing(true)}>
@@ -531,7 +600,7 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
         <Avatar name={host?.prenom} handle={host?.pseudo} color={host?.avatar_color} src={host?.avatar_url} px={44} />
         <div className="lv-who">
           <h1>{live.title}</h1>
-          <p>{host?.prenom ?? "Compte supprimé"}</p>
+          <p>{host?.prenom ?? "Compte supprimé"}{guests.length > 0 ? ` avec ${guests.map((guest) => guest.user?.prenom ?? "un invité").join(", ")}` : ""}</p>
         </div>
         {!isHost && host ? (
           <span className="lv-follow"><FxFollow me={meId} targetId={live.host_id} pseudo={host.pseudo} /></span>
@@ -539,41 +608,64 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
       </header>
 
       <section className="lv-side" aria-label="Chat du direct">
-        {pinned || (isHost && asking) ? (
-          <div className="lv-ask">
-            {isHost && asking ? (
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const prompt = String(new FormData(event.currentTarget).get("q") ?? "").trim().slice(0, 160);
-                  setAsking(false);
-                  setLive({ ...live, prompt });
-                  void updateLive(liveId, { prompt }).then(({ error }) => error && toast("Question non épinglée", "err"));
-                }}
-              >
-                <input ref={questionInputRef} name="q" defaultValue={pinned} maxLength={160} aria-label="Question à épingler" placeholder="Ta question à la salle" />
-                <button type="submit">Épingler</button>
-              </form>
-            ) : (
-              <>
-                <small>{host?.prenom ?? "L'hôte"} demande</small>
-                <b>{pinned}</b>
-              </>
-            )}
+        {isHost && echo ? (
+          <div className="lv-warn" role="alert">
+            <FxIcon name="volx" size={22} />
+            <p><b>Ton direct revient dans ton micro.</b> Un appareil proche le joue à voix haute : coupe son son, ou mets un casque.</p>
           </div>
         ) : null}
-        <LiveChat lines={lines} hostId={live.host_id} />
-        {me ? (
-          <LiveComposer placeholder={pinned && !isHost ? "Répondre…" : "Écrire dans le chat…"} onSay={say}>
-            {REACTIONS.map((r) => (
-              <button key={r.kind} type="button" data-kind={r.kind} data-haptic="none" aria-label={r.label} onClick={() => react(r.kind)}>
-                <FxIcon name={r.icon} size={22} />
-              </button>
-            ))}
-          </LiveComposer>
+        {isHost && desk.blocked ? (
+          <button type="button" className="lv-cta" onClick={() => studio?.enableSound()}><FxIcon name="vol" size={20} /> Entendre tes invités</button>
         ) : null}
+        {isHost && asked > 0 ? (
+          <button type="button" className="lv-knock" onClick={() => setSheet("salle")}>
+            <FxIcon name="hand" size={21} />
+            {asked > 1 ? `${asked} personnes demandent à monter` : `${scene.guests.find((guest) => guest.state === "demande")?.user?.prenom ?? "Quelqu'un"} demande à monter`}
+            <b>Voir</b>
+          </button>
+        ) : null}
+        {invited && later ? (
+          <button type="button" className="lv-knock" onClick={() => setLater(false)}>
+            <FxIcon name="hand" size={21} />
+            {host?.prenom ?? "L'hôte"} t&apos;invite sur scène
+            <b>Répondre</b>
+          </button>
+        ) : null}
+        {pinned ? (
+          <div className="lv-ask">
+            <small>{host?.prenom ?? "L'hôte"} demande</small>
+            <b>{pinned}</b>
+          </div>
+        ) : null}
+        {pinnedObject ? <div className="lv-pin"><ObjectCard object={pinnedObject} still={isHost} /></div> : null}
+        <div className="lv-mid">
+          <LiveChat lines={lines} hostId={live.host_id} />
+          {me ? (
+            <div className="lv-rail" role="group" aria-label="Participer">
+              {isHost ? null : mine?.stage ? null : scene.mine?.state === "demande" ? (
+                <button type="button" className="lv-up" aria-pressed="true" aria-label="Annuler ma demande" onClick={scene.drop}>
+                  <FxIcon name="hand" size={22} />
+                  <small>Annuler</small>
+                </button>
+              ) : receiver === "direct" && !invited ? (
+                <button type="button" className="lv-up" aria-label="Monter sur scène" onClick={() => setSheet("monter")}>
+                  <FxIcon name="hand" size={22} />
+                  <small>Monter</small>
+                </button>
+              ) : null}
+              {REACTIONS.map((r) => (
+                <button key={r.kind} type="button" data-kind={r.kind} data-haptic="none" aria-label={r.label} onClick={() => react(r.kind)}>
+                  <FxIcon name={r.icon} size={23} />
+                  {totals?.[r.kind] ? <small>{totals[r.kind]}</small> : null}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        {me ? <LiveComposer placeholder={pinned && !isHost ? "Répondre…" : "Écrire dans le chat…"} onSay={say} /> : null}
+        {mine?.stage ? <StageBar stage={mine.stage} hushed={scene.mine?.hushed ?? false} onLeave={() => toast("Tu es redescendu. Tu continues à regarder.")} /> : null}
         {isHost && studio ? (
-          <LiveDesk studio={studio} state={desk} asking={asking} onAsk={() => setAsking((value) => !value)} onStop={() => setLeaving(true)} />
+          <LiveDesk studio={studio} state={desk} guests={guests.length} asked={asked} onCrowd={() => setSheet("salle")} onPin={() => setSheet("epingle")} onStop={() => setLeaving(true)} />
         ) : null}
       </section>
 
@@ -599,6 +691,27 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
             <button type="button" ref={cancelRef} className="lv-cta lv-cta--soft" onClick={() => setLeaving(false)}>Continuer</button>
           </div>
         </div>
+      ) : null}
+      {sheet === "salle" ? (
+        <LiveCrowd liveId={liveId} hostId={live.host_id} me={meId} guests={scene.guests} act={isHost ? scene.act : null} onClose={() => setSheet(null)} />
+      ) : null}
+      {sheet === "epingle" && meId ? (
+        <PinSheet me={meId} prompt={live.prompt} href={live.pin_href ?? ""} onAsk={ask} onPin={pin} onClose={() => setSheet(null)} />
+      ) : null}
+      {me && ((invited && !later && !mine?.stage) || sheet === "monter") ? (
+        <StageDoor
+          key={invited ? "invite" : "demande"}
+          host={host?.prenom ?? "L'hôte"}
+          me={me}
+          invited={invited}
+          onGo={async (camera) => {
+            const refused = invited ? await scene.climb(camera) : await scene.ask(camera);
+            if (!refused) setSheet(null);
+            return refused;
+          }}
+          onRefuse={invited ? scene.drop : undefined}
+          onClose={() => (invited ? setLater(true) : setSheet(null))}
+        />
       ) : null}
       <PresentSheet
         open={desk.picking !== null}

@@ -13,11 +13,14 @@ const SIZES = [
 ];
 
 /** La régie sous le chat de l'hôte : les scènes, puis les commandes. */
-export function LiveDesk({ studio, state, asking, onAsk, onStop }: {
+export function LiveDesk({ studio, state, guests, asked, onCrowd, onPin, onStop }: {
   studio: LiveStudio;
   state: StudioState;
-  asking: boolean;
-  onAsk: () => void;
+  /** À l'antenne, et qui attend une réponse. */
+  guests: number;
+  asked: number;
+  onCrowd: () => void;
+  onPin: () => void;
   onStop: () => void;
 }) {
   const { onAir, scene, inset, busy } = state;
@@ -76,9 +79,14 @@ export function LiveDesk({ studio, state, asking, onAsk, onStop }: {
             Retourner
           </button>
         ) : null}
-        <button type="button" aria-pressed={asking} onClick={onAsk}>
-          <FxIcon name="help" size={21} />
-          Question
+        <button type="button" aria-pressed={guests > 0} disabled={!onAir} onClick={onCrowd}>
+          <FxIcon name="users" size={21} />
+          Invités
+          {asked > 0 ? <i className="lv-count">{asked}</i> : null}
+        </button>
+        <button type="button" onClick={onPin}>
+          <FxIcon name="pin" size={21} />
+          Épingler
         </button>
         <button type="button" className="lv-stop" data-haptic="heavy" onClick={onStop}>
           <FxIcon name="x" size={21} />

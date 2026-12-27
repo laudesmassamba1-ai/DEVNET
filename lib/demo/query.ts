@@ -115,6 +115,7 @@ const COMPOSITE_KEYS: Record<string, string[]> = {
   event_attendees: ["event_id", "user_id"],
   // 113 : une présence par personne et par salon.
   live_viewers: ["live_id", "user_id"],
+  live_guests: ["live_id", "user_id"],
   // 117 : un cours suivi, un jour d'avancement, par personne.
   shift180_courses: ["user_id", "month_number"],
   shift180_days: ["user_id", "day_number"],
@@ -189,10 +190,15 @@ const UPDATE_ALLOWED_COLUMNS: Record<string, string[]> = {
   group_messages: ["text", "is_code", "edited_at"],
   // 110 : un live se referme (`state`, `ended_at`), jamais ailleurs ;
   // une reaction live se recompute (`count`, `updated_at`).
-  lives: ["state", "ended_at", "stage", "prompt", "host_seen_at"],
+  lives: ["state", "ended_at", "stage", "prompt", "host_seen_at", "pin_href", "pin_title", "peak"],
   live_viewers: ["seen_at"],
+  live_guests: ["state", "mic_on", "cam_on", "hushed"],
   live_reactions: ["count", "updated_at"],
 };
+
+/** L'hôte d'un salon encore ouvert. */
+const hostsLive = (store: DemoStore, liveId: unknown, me: string): boolean =>
+  store.lives.some((live) => live.id === liveId && live.host_id === me && live.state === "en_direct");
 
 /**
  * Tables dont le client n'a pas le droit de **modifier**.
@@ -360,6 +366,8 @@ const READ_RULES: Record<string, (row: Row, me: string, store: DemoStore) => boo
   // pour les deux personnes qu'il relie.
   events: (row: Row, me: string): boolean => row.visibility !== "prive" || row.host_id === me,
   live_signals: (row: Row, me: string): boolean => row.to_id === me || row.from_id === me,
+  live_guests: (row: Row, me: string, store: DemoStore): boolean =>
+    row.state === "scene" || row.user_id === me || hostsLive(store, row.live_id, me),
   community_post_votes: (row: Row, me: string, store: DemoStore): boolean =>
     canReadCommunity(store, row.community_id, me),
   // La politique de lecture de `stories` porte un filtre temporel :
@@ -543,6 +551,7 @@ const DELETE_ROW_RULES: Record<string, (row: Row, me: string, store: DemoStore) 
   // 113 : on quitte un salon soi-même ; un signal lu s'efface.
   live_viewers: (row: Row, me: string): boolean => row.user_id === me,
   live_signals: (row: Row, me: string): boolean => row.to_id === me || row.from_id === me,
+  live_guests: (row: Row, me: string, store: DemoStore): boolean => row.user_id === me || hostsLive(store, row.live_id, me),
 
   // `pm_delete` (027) : quitter soi-même, ou administrer le projet.
   project_members: (row: Row, me: string, store: DemoStore): boolean =>
@@ -693,6 +702,10 @@ const INSERT_ROW_RULES: Record<string, (candidate: Row, me: string, store: DemoS
   live_viewers: (candidate: Row, me: string, store: DemoStore): boolean =>
     candidate.user_id === me &&
     store.lives.some((l) => l.id === candidate.live_id && l.state === "en_direct"),
+  // 122 : on demande pour soi, l'hôte invite.
+  live_guests: (candidate: Row, me: string, store: DemoStore): boolean =>
+    (candidate.user_id === me && candidate.state === "demande") ||
+    (candidate.state === "invite" && hostsLive(store, candidate.live_id, me)),
   live_signals: (candidate: Row, me: string, store: DemoStore): boolean =>
     candidate.from_id === me &&
     store.lives.some(
@@ -1001,6 +1014,12 @@ const DERIVED_AFTER_INSERT: Record<string, (row: Row) => void> = {
   live_viewers: (row) => {
     row.joined_at ??= new Date().toISOString();
     row.seen_at ??= new Date().toISOString();
+  },
+  live_guests: (row) => {
+    row.mic_on ??= true;
+    row.cam_on ??= false;
+    row.hushed ??= false;
+    row.created_at ??= new Date().toISOString();
   },
   live_signals: (row) => {
     row.payload ??= "";

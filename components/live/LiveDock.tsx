@@ -16,7 +16,7 @@ export function LiveDock() {
   const { live, state, muted, blocked, ended, analyser } = on;
   const host = live.host;
   const tone = toneFor(host?.pseudo ?? "devnet", host?.avatar_color);
-  const text = ended ? "Le direct est terminé" : state === "direct" ? (host?.prenom ?? "En direct") : "Reconnexion…";
+  const text = ended ? "Le direct est terminé" : on.stage ? (on.stage.mic ? "Tu es à l'antenne, micro ouvert" : "Tu es à l'antenne, micro coupé") : state === "direct" ? (host?.prenom ?? "En direct") : "Reconnexion…";
 
   return (
     <aside className="ld" id="live-dock" aria-label="Direct en cours d’écoute" style={{ "--bgc": tone.bg, "--fgc": tone.fg } as React.CSSProperties}>

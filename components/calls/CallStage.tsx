@@ -9,6 +9,7 @@ import { goDark, native } from "@/lib/native";
 import type { CallParticipant, CallSession } from "@/lib/calls/types";
 import { ParticipantsSheet, useDialogEscape } from "./ParticipantsSheet";
 import { useCall } from "./CallContext";
+import { canPickOutput } from "@/lib/calls/voices";
 
 function clock(startedAt: number | null): string {
   if (!startedAt) return "En attente";
@@ -111,56 +112,27 @@ function Tile({
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [hasVideo, setHasVideo] = useState(false);
-  const [playBlocked, setPlayBlocked] = useState(false);
 
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-    element.srcObject = stream;
-    element.muted = local;
-    setPlayBlocked(false);
     const track = stream?.getVideoTracks()[0];
+    // L'image seule : la voix sort de `lib/calls/voices.ts`.
+    element.srcObject = track ? new MediaStream([track]) : null;
+    element.muted = true;
     const update = () => setHasVideo(Boolean(track && !track.muted));
+    const play = () => void element.play().catch(() => undefined);
     update();
+    if (track) play();
     track?.addEventListener("mute", update);
     track?.addEventListener("unmute", update);
-
-    /* Le flux distant arrive souvent après le geste qui a accepté
-       l’appel. Le navigateur peut alors refuser la lecture automatique :
-       sans ce second appel explicite, la tuile restait noire et muette
-       alors que la connexion était établie. */
-    let alive = true;
-    const play = () => {
-      if (!stream) return;
-      void element
-        .play()
-        .then(() => {
-          if (alive) setPlayBlocked(false);
-        })
-        .catch(() => {
-          if (alive && !local) setPlayBlocked(true);
-        });
-    };
-    play();
     element.addEventListener("loadedmetadata", play);
-    element.addEventListener("canplay", play);
     return () => {
-      alive = false;
       element.removeEventListener("loadedmetadata", play);
-      element.removeEventListener("canplay", play);
       track?.removeEventListener("mute", update);
       track?.removeEventListener("unmute", update);
     };
-  }, [stream, local]);
-
-  const enableSound = useCallback(async () => {
-    try {
-      await ref.current?.play();
-      setPlayBlocked(false);
-    } catch {
-      /* le navigateur attend encore un geste : le bouton reste visible */
-    }
-  }, []);
+  }, [stream]);
 
   const showVideo = Boolean(stream) && hasVideo && (sharing || (video && camOn));
 
@@ -176,7 +148,7 @@ function Tile({
         ref={ref}
         autoPlay
         playsInline
-        muted={local}
+        muted
         className={`call-tile__video ${
           local && video && mirror ? "call-tile__video--mirror" : ""
         }`}
@@ -186,7 +158,7 @@ function Tile({
         <div className="call-tile__fallback">
           <span className={awaiting ? "call-ringing" : undefined}>
             {awaiting ? <svg viewBox="0 0 200 200" aria-hidden="true"><path d={RING} /></svg> : null}
-            <Avatar name={participant.name} color={participant.avatarColor} src={participant.avatarUrl} px={awaiting ? 128 : 104} />
+            <Avatar name={participant.name} handle={participant.pseudo} color={participant.avatarColor} src={participant.avatarUrl} px={awaiting ? 128 : 104} />
           </span>
           {awaiting ? <span className="call-tile__status">Appel en cours…</span> : null}
         </div>
@@ -194,12 +166,6 @@ function Tile({
       {onFlip && showVideo ? (
         <button type="button" className="call-flip" aria-label="Changer de caméra" data-haptic="medium" onClick={onFlip}>
           <Icon name="refresh" size={17} />
-        </button>
-      ) : null}
-      {!local && playBlocked ? (
-        <button type="button" className="call-tile__sound" onClick={() => void enableSound()}>
-          <Icon name="volume" size={15} />
-          Activer le son
         </button>
       ) : null}
       <div className="call-tile__shade">
@@ -250,7 +216,7 @@ function Incoming({ call, kind }: { call: CallSession; kind: "audio" | "video" }
       <div className="call-ringing">
         <svg viewBox="0 0 200 200" aria-hidden="true"><path d={RING} /></svg>
         <Avatar
-          name={group ? call.title : peer?.name ?? call.title}
+          name={group ? call.title : peer?.name ?? call.title} handle={group ? undefined : peer?.pseudo}
           color={peer?.avatarColor}
           src={peer?.avatarUrl}
           px={128}
@@ -412,7 +378,8 @@ function Denied() {
 }
 
 function DevicesSheet({ onClose }: { onClose: () => void }) {
-  const { devices, selectedMic, selectedCam, selectDevice, kind } = useCall();
+  const { devices, selectedMic, selectedCam, selectDevice, selectedOut, selectOutput, kind } = useCall();
+  const outputs = canPickOutput() ? devices.filter((device) => device.kind === "audiooutput" && device.deviceId) : [];
   useDialogEscape(onClose);
   const mics = devices.filter((device) => device.kind === "audioinput");
   const cameras = devices.filter((device) => device.kind === "videoinput");
@@ -446,6 +413,22 @@ function DevicesSheet({ onClose }: { onClose: () => void }) {
             ))}
           </select>
         </label>
+        {outputs.length > 0 ? (
+          <label className="call-muted mt-4 block text-11">
+            Sortie du son
+            <select
+              className="call-select mt-2"
+              value={selectedOut || outputs[0].deviceId}
+              onChange={(event) => void selectOutput(event.target.value)}
+            >
+              {outputs.map((device, index) => (
+                <option key={device.deviceId} value={device.deviceId}>
+                  {device.label || `Sortie ${index + 1}`}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         {kind === "video" ? (
           <label className="call-muted mt-4 block text-11">
             Caméra
@@ -493,6 +476,8 @@ function ActiveCall() {
     flipCamera,
     hangUp,
     minimize,
+    soundBlocked,
+    enableSound,
   } = useCall();
   const [speaker, setSpeaker] = useState(kind === "video");
   const app = native();
@@ -565,6 +550,13 @@ function ActiveCall() {
           );
         })}
       </div>
+
+      {soundBlocked ? (
+        <button type="button" className="call-tile__sound" onClick={() => void enableSound()}>
+          <Icon name="volume" size={18} />
+          Activer le son
+        </button>
+      ) : null}
 
       <div className="call-controls">
         <Control

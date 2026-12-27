@@ -1,8 +1,14 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
+import { ShareInside } from "@/components/ShareInside";
 import { Sheet } from "@/components/Sheet";
+import { objectOf } from "@/lib/objects";
+import { composePost } from "@/lib/ui-events";
+import { LiveSheet } from "@/components/live/LiveSheet";
+import { useSession } from "@/hooks/useSession";
 import { useToast } from "@/components/Toast";
 
 /**
@@ -74,7 +80,11 @@ interface ShareSheetProps {
 
 export function ShareSheet({ open, onClose, url, title, text }: ShareSheetProps) {
   const toast = useToast();
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [talking, setTalking] = useState(false);
+  const { profile } = useSession();
+  const object = objectOf(url);
 
   // Capacité lue à l'initialisation, jamais réécrite : `navigator.share`
   // ne change pas pendant la vie de l'onglet. La feuille est fermée au
@@ -144,8 +154,10 @@ export function ShareSheet({ open, onClose, url, title, text }: ShareSheetProps)
   }
 
   return (
+    <>
     <Sheet open={open} onClose={onClose} title="Partager">
       <div className="px-(--gutter) pb-2">
+        {open && object ? <ShareInside url={url} /> : null}
         {canShareNatively ? (
           <button
             type="button"
@@ -189,14 +201,30 @@ export function ShareSheet({ open, onClose, url, title, text }: ShareSheetProps)
           </button>
         ) : null}
 
-        <a
-          href={url}
-          className="dn-btn-large mt-2"
-        >
-          <Icon name="file" size={12} strokeWidth={2} />
-          Ouvrir la publication
-        </a>
+        {object ? (
+          <button
+            type="button"
+            className="dn-btn-large mt-2"
+            onClick={() => {
+              onClose();
+              composePost(window.location.origin + object.path, router.push);
+            }}
+          >
+            <Icon name="send" size={14} strokeWidth={2} />
+            Publier sur le fil
+          </button>
+        ) : null}
+        {profile && object && object.kind !== "direct" && object.kind !== "membre" ? (
+          <button type="button" className="dn-btn-large mt-2" onClick={() => { onClose(); setTalking(true); }}>
+            <Icon name="mic" size={14} strokeWidth={2} />
+            En parler en direct
+          </button>
+        ) : null}
       </div>
     </Sheet>
+    {talking && profile && object ? (
+      <LiveSheet me={profile.id} about={{ path: object.path, title: title.replace(/\s+/g, " ").trim() }} onClose={() => setTalking(false)} onSchedule={() => router.push("/agenda?nouveau=direct")} />
+    ) : null}
+    </>
   );
 }

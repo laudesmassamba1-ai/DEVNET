@@ -44,6 +44,12 @@ export type CallValue = {
   canManageGuests: boolean;
   /** Un ajout ou un retrait est en vol : les boutons se désactivent. */
   addingGuest: boolean;
+  /** Le navigateur attend un geste avant de laisser sortir les voix. */
+  soundBlocked: boolean;
+  enableSound: () => Promise<void>;
+  /** Sortie choisie ; vide tant que c'est celle du système. */
+  selectedOut: string;
+  selectOutput: (deviceId: string) => Promise<void>;
 
   begin: (input: StartCallInput) => void;
   allowAndStart: () => void;

@@ -278,7 +278,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
                       {comments.map((c) => (
                         <li key={c.id} className="flex items-start gap-2">
                           <Avatar
-                            name={c.author?.prenom ?? "?"}
+                            name={c.author?.prenom ?? "?"} handle={c.author?.pseudo}
                             color={c.author?.avatar_color}
                             size="sm"
                             className="mt-0.5 !text-12"

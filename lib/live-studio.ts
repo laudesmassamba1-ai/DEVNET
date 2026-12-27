@@ -6,11 +6,14 @@
  * on passe à la caméra : y revenir ne redemande rien.
  */
 import { LiveBroadcast } from "@/lib/live-stream";
+import { dropGuest } from "@/lib/live-guests";
 import { updateLive } from "@/lib/lives";
-import { cardColors } from "@/lib/media-kit/card";
+import { cardColors, solid } from "@/lib/media-kit/card";
 import { captureProblem, closeFile, openCamera, openFile, openMic, openScreen, screenSupport } from "@/lib/media-kit/capture";
-import { DEFAULT_INSET, Mixer, type Inset, type Scene } from "@/lib/media-kit/mixer";
-import type { LiveStage } from "@/lib/types";
+import { Voices } from "@/lib/calls/voices";
+import { DEFAULT_INSET, Mixer, type Inset, type Person, type Scene } from "@/lib/media-kit/mixer";
+import { toneFor } from "@/lib/ui/tone";
+import type { LiveGuestWithUser, LiveStage, UserLite } from "@/lib/types";
 
 export type LiveScene = Scene | "voix";
 
@@ -43,7 +46,14 @@ export type StudioState = {
   /** La scène attend un choix : ce téléphone ne filme pas son écran. */
   picking: LiveScene | null;
   busy: boolean;
+  /** Les invités dont le flux arrive vraiment. */
+  heard: string[];
+  /** Le navigateur attend un geste avant de laisser sortir leurs voix. */
+  blocked: boolean;
 };
+
+/** Trois essais de connexion tiennent dans ce délai. */
+const GONE_MS = 50_000;
 
 /** La scène choisie avant l'ouverture de la salle. */
 let first: LiveScene | null = null;
@@ -71,6 +81,8 @@ export class LiveStudio {
     notice: "",
     picking: null,
     busy: false,
+    heard: [],
+    blocked: false,
   };
   private readers = new Set<() => void>();
   private mixer: Mixer | null = null;
@@ -78,12 +90,17 @@ export class LiveStudio {
   private camera: MediaStreamTrack | null = null;
   private screen: MediaStream | null = null;
   private file: HTMLImageElement | HTMLVideoElement | null = null;
+  private guests: LiveGuestWithUser[] = [];
+  private streams = new Map<string, MediaStream>();
+  private absent = new Map<string, number>();
+  private readonly voices = new Voices((blocked) => this.set({ blocked }));
+  private returns = new Map<string, MediaStreamTrack>();
   private sent: { audio: MediaStreamTrack | null; video: MediaStreamTrack | null } = { audio: null, video: null };
 
   constructor(
     private readonly liveId: string,
     private readonly me: string,
-    private readonly card: { title: string; name: string },
+    private readonly card: { title: string; name: string; host: UserLite | null },
   ) {}
 
   subscribe = (read: () => void): (() => void) => {
@@ -98,6 +115,7 @@ export class LiveStudio {
   }
 
   private push(): void {
+    this.broadcast?.setReturns(this.returns);
     void this.broadcast?.setTracks(this.sent.audio, this.sent.video);
   }
 
@@ -110,8 +128,9 @@ export class LiveStudio {
           this.set({ preview: track ? new MediaStream([track]) : null });
           this.push();
         },
-        audio: (track) => {
+        audio: (track, returns) => {
           this.sent.audio = track;
+          this.returns = returns;
           this.push();
         },
       },
@@ -130,7 +149,16 @@ export class LiveStudio {
     } catch (error) {
       return this.set({ busy: false, notice: captureProblem(error, "micro") });
     }
-    this.broadcast = new LiveBroadcast(this.liveId, this.me);
+    this.broadcast = new LiveBroadcast(
+      this.liveId,
+      this.me,
+      (id) => this.guests.some((guest) => guest.user_id === id && guest.state === "scene"),
+      (id, stream) => {
+        if (stream) this.streams.set(id, stream);
+        else this.streams.delete(id);
+        this.seat();
+      },
+    );
     this.set({ onAir: true, busy: false, mic });
     this.stage().setMic(mic);
     if (scene !== "voix") await this.go(scene);
@@ -256,11 +284,59 @@ export class LiveStudio {
     else await this.start("camera");
   }
 
+  /** La liste relue : quelqu'un monte, descend, ou se fait couper. */
+  setGuests(guests: LiveGuestWithUser[]): void {
+    const seen = (list: LiveGuestWithUser[]) => JSON.stringify(list.map((one) => [one.user_id, one.state, one.mic_on, one.cam_on, one.hushed]));
+    if (seen(guests) === seen(this.guests)) return;
+    this.guests = guests;
+    for (const id of this.streams.keys()) {
+      if (!guests.some((guest) => guest.user_id === id && guest.state === "scene")) this.broadcast?.release(id);
+    }
+    this.seat();
+  }
+
+  /** Un invité à l'antenne dont plus rien n'arrive libère sa place. */
+  sweep(): void {
+    const now = Date.now();
+    for (const { user_id, state } of this.guests) {
+      if (state !== "scene" || this.streams.has(user_id)) this.absent.delete(user_id);
+      else if (!this.absent.has(user_id)) this.absent.set(user_id, now);
+      else if (now - this.absent.get(user_id)! > GONE_MS) void dropGuest(this.liveId, user_id);
+    }
+  }
+
+  private seat(): void {
+    if (!this.state.onAir) return;
+    const here = this.guests.filter((guest) => guest.state === "scene" && this.streams.has(guest.user_id));
+    const person = (user: UserLite | null, id: string, rest: Pick<Person, "video" | "audio" | "hushed">): Person => {
+      const tone = toneFor(user?.pseudo ?? "devnet", user?.avatar_color);
+      return { id, name: user?.prenom ?? "Invité", back: solid(tone.bg), front: solid(tone.fg), face: user?.avatar_url, ...rest };
+    };
+    this.stage().setPeople(
+      person(this.card.host, this.me, { video: null, audio: this.state.mic, hushed: this.state.muted }),
+      here.map((guest) => {
+        const stream = this.streams.get(guest.user_id)!;
+        return person(guest.user, guest.user_id, {
+          video: guest.cam_on ? (stream.getVideoTracks()[0] ?? null) : null,
+          audio: stream.getAudioTracks()[0] ?? null,
+          hushed: guest.hushed || !guest.mic_on,
+        });
+      }),
+    );
+    // L'hôte les entend chez lui ; un invité coupé se tait partout.
+    this.voices.sync(Object.fromEntries(here.map((guest) => [guest.user_id, this.streams.get(guest.user_id)!])));
+    for (const guest of here) this.voices.mute(guest.user_id, guest.hushed);
+    this.set({ heard: here.map((guest) => guest.user_id) });
+  }
+
+  enableSound = (): void => void this.voices.play();
+
   toggleMic(): void {
     const { mic, muted } = this.state;
     if (!mic) return;
     mic.enabled = muted;
     this.set({ muted: !muted });
+    if (this.state.heard.length > 0) this.seat();
   }
 
   setInset(change: Partial<Inset>): void {
@@ -294,6 +370,7 @@ export class LiveStudio {
   close(): void {
     this.broadcast?.close();
     this.broadcast = null;
+    this.voices.stop();
     this.closeLens();
     this.closeMain();
     this.mixer?.close();

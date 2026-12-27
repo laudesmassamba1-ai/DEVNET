@@ -7,6 +7,8 @@
  * carte d'article sortante. C'est l'adresse qui décide —
  * `lib/video-embed` ne fait que la lire.
  */
+import { ObjectCard } from "@/components/ObjectCard";
+import { objectOf } from "@/lib/objects";
 import { LinkPreviewCard } from "@/components/LinkPreviewCard";
 import { VideoEmbedCard, VideoFileCard } from "@/components/VideoEmbedCard";
 import { parseVideoUrl } from "@/lib/video-embed";
@@ -22,6 +24,10 @@ type LinkFields = {
 export function PostLinkBlock({ post }: { post: LinkFields }) {
   const url = post.link_url as string;
   if (!url) return null;
+
+  // Un objet de DevNet se montre tel qu'il est maintenant, pas comme un site.
+  const inside = objectOf(url);
+  if (inside) return <ObjectCard object={inside} />;
 
   const video = parseVideoUrl(url);
   if (video?.kind === "plateforme") {

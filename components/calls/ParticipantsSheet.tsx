@@ -146,7 +146,7 @@ export function ParticipantsSheet({ onClose }: { onClose: () => void }) {
           {present.map((participant) => (
             <div key={participant.userId} className="call-sheet__row">
               <Avatar
-                name={participant.name}
+                name={participant.name} handle={participant.pseudo}
                 color={participant.avatarColor}
                 src={participant.avatarUrl}
               />
@@ -217,7 +217,7 @@ export function ParticipantsSheet({ onClose }: { onClose: () => void }) {
                 return (
                   <div key={member.user_id} className="call-sheet__row">
                     <Avatar
-                      name={user.prenom || user.pseudo}
+                      name={user.prenom || user.pseudo} handle={user.pseudo}
                       color={user.avatar_color}
                       src={user.avatar_url}
                     />

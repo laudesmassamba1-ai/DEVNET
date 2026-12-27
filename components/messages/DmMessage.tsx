@@ -3,13 +3,16 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FxIcon } from "@/components/flamme/FxIcon";
+import { InlineExternalLink } from "@/components/InlineExternalLink";
 import { MessageAttachmentView } from "@/components/MessageAttachments";
+import { ObjectCards } from "@/components/ObjectCard";
 import { Receipt } from "@/components/Receipt";
 import { ReportButton } from "@/components/ReportButton";
 import { Sheet } from "@/components/Sheet";
 import type { MessageRow } from "@/lib/message-delivery";
 import { MESSAGE_EMOJIS, type ReactionSummary } from "@/lib/messages";
 import type { StickerRowView } from "@/lib/stickers";
+import { onlyObject } from "@/lib/objects";
 import { splitContent } from "@/lib/text";
 import { clockTime } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
@@ -162,7 +165,8 @@ export function DmMessage({
           />
           {m.is_code
             ? m.text
-            : splitContent(m.text).map((part, i) => {
+            : onlyObject(m.text) ? null : splitContent(m.text).map((part, i) => {
+                if (part.href) return <InlineExternalLink key={i} href={part.href} text={part.text} plain />;
                 const to = part.tag
                   ? `/search?tag=${encodeURIComponent(part.tag)}`
                   : part.mention
@@ -176,6 +180,7 @@ export function DmMessage({
                   <span key={i}>{part.text}</span>
                 );
               })}
+          {m.is_code ? null : <ObjectCards text={m.text} />}
           <span className="tm">
             {pinned ? <FxIcon name="pin" size={12} /> : null}
             {m.edited_at ? "modifié · " : ""}

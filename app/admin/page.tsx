@@ -246,7 +246,7 @@ export default function AdminPage() {
               className="border-b border-line-1 py-4 last:border-b-0"
             >
               <div className="flex items-start gap-3">
-                <Avatar name={r.prenom} color={r.avatar_color} size="md" />
+                <Avatar name={r.prenom} handle={r.pseudo} color={r.avatar_color} size="md" />
 
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-baseline gap-1.5">

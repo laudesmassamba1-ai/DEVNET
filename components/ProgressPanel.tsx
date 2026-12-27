@@ -345,7 +345,7 @@ function LeaderboardCard({ rows }: { rows: LeaderEntry[] }) {
               </span>
 
               <Avatar
-                name={r.prenom}
+                name={r.prenom} handle={r.pseudo}
                 color={r.avatarColor}
                 className="size-6.5 border-(--bw-thin) text-12"
               />

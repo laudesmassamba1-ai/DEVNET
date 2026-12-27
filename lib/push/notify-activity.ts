@@ -248,6 +248,41 @@ export async function dispatchStoryReplyPush(options: {
 }
 
 /**
+ * `lives` — « X est en direct ». Les destinataires sont ceux que la base vient
+ * de prévenir : la règle (abonnés, silences, blocages) n'existe qu'une fois.
+ */
+async function pushLive(actorId: string, row: Row): Promise<void> {
+  const liveId = uuid(row.id);
+  if (!liveId) return;
+  const told = await getPostgresPool().query<{ id: string }>(
+    `select recipient_id::text as id from public.notifications
+      where live_id = $1 and actor_id = $2 and kind = 'live' limit 2000`,
+    [liveId, actorId],
+  );
+  if (told.rows.length === 0) return;
+  await deliver(told.rows.map((one) => one.id), {
+    title: `${await actorName(actorId)} est en direct`,
+    body: excerpt(text(row.title)),
+    url: `/live/${liveId}`,
+    tag: `live-${liveId}`,
+  });
+}
+
+/** `live_guests` — l'hôte propose de monter sur scène. */
+async function pushLiveInvite(actorId: string, row: Row): Promise<void> {
+  const liveId = uuid(row.live_id);
+  if (!liveId || row.state !== "invite") return;
+  await pushOne({
+    actorId,
+    recipientId: uuid(row.user_id),
+    title: (name) => `${name} t'invite sur scène`,
+    body: "Rejoins le direct avec ton micro ou ta caméra.",
+    url: `/live/${liveId}`,
+    tag: `live-invite-${liveId}`,
+  });
+}
+
+/**
  * Point d'entrée de la passerelle REST : la table dit quel geste a eu
  * lieu. Les tables non concernées ne coûtent rien — pas de requête.
  */
@@ -269,6 +304,8 @@ export async function dispatchActivityPush(
   try {
     if (table === "post_likes") await pushLike(actorId, row);
     else if (table === "comments") await pushComment(actorId, row);
+    else if (table === "lives") await pushLive(actorId, row);
+    else if (table === "live_guests") await pushLiveInvite(actorId, row);
     else if (table === "group_messages") await pushGroupMessage(actorId, row);
   } catch (error) {
     console.error(
