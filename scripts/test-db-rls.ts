@@ -271,6 +271,151 @@ async function verifyLiveGuests(client: Client): Promise<void> {
   }
 }
 
+/**
+ * Faire participer la salle (migration 123) : un vote reste secret, un compte ne
+ * se fabrique pas, et l'hôte seul tient son chat.
+ */
+async function verifyLiveRounds(client: Client): Promise<void> {
+  const ids = Array.from({ length: 4 }, () => randomUUID());
+  const [host, ana, bob, eve] = ids;
+  const liveId = randomUUID();
+  for (const id of ids) await client.query("insert into auth.users (id, email) values ($1, $2)", [id, `manche-${id.slice(0, 8)}@devnet.test`]);
+  await client.query("insert into public.lives (id, host_id, title, state, stage) values ($1, $2, 'Essai', 'en_direct', 'voix')", [liveId, host]);
+
+  const as = async <T extends Record<string, unknown>>(user: string | null, sql: string, values: unknown[] = []) => {
+    await client.query("begin");
+    try {
+      await client.query(`set local role ${user ? "authenticated" : "anon"}`);
+      await client.query("select set_config('request.jwt.claim.role', $1, true), set_config('request.jwt.claim.sub', $2, true)", [user ? "authenticated" : "anon", user ?? ""]);
+      const result = await client.query<T>(sql, values);
+      await client.query("commit");
+      return result;
+    } catch (error) {
+      await client.query("rollback");
+      throw error;
+    }
+  };
+  const refused = async (name: string, run: () => Promise<unknown>) => {
+    try {
+      await run();
+      check(name, false, "accepté");
+    } catch (error) {
+      check(name, ["42501", "23514"].includes((error as { code?: string }).code ?? ""), (error as Error).message);
+    }
+  };
+  /** Une écriture que la politique ignore ne touche aucune ligne. */
+  const nothing = async (name: string, run: () => Promise<{ rowCount: number | null }>) => {
+    const { rowCount } = await run();
+    check(name, rowCount === 0, rowCount);
+  };
+  const open = async (kind: string, extra: { options?: string[]; target?: number; ends?: string } = {}, who = host) => {
+    const { rows } = await as<{ id: string }>(
+      who,
+      "insert into public.live_rounds (live_id, kind, title, options, target, ends_at) values ($1, $2, 'On choisit ?', $3, $4, $5) returning id",
+      [liveId, kind, extra.options ?? [], extra.target ?? 0, extra.ends ?? null],
+    );
+    return rows[0].id;
+  };
+  const answer = (who: string, round: string, choice: number | null, word: string | null = null) =>
+    as(who, "insert into public.live_answers (round_id, user_id, choice, word) values ($1, $2, $3, $4)", [round, who, choice, word]);
+  const close = (round: string) => as(host, "update public.live_rounds set state = 'ferme', tally = '[99, 99]', voters = 500 where id = $1", [round]);
+  const say = (who: string, body: string) =>
+    as<{ id: string }>(who, "insert into public.live_messages (live_id, author_id, body) values ($1, $2, $3) returning id", [liveId, who, body]);
+
+  try {
+    await refused("seul l'hôte lance une manche", () => open("sondage", { options: ["Oui", "Non"] }, ana));
+    await refused("un sondage a au moins deux réponses", () => open("sondage", { options: ["Oui"] }));
+    await refused("une manche ne dure pas une journée", () => open("sondage", { options: ["Oui", "Non"], ends: new Date(Date.now() + 86_400_000).toISOString() }));
+
+    const poll = await open("sondage", { options: ["Oui", "Non"] });
+    await answer(ana, poll, 0);
+    await answer(bob, poll, 1);
+    await refused("l'hôte ne vote pas chez lui", () => answer(host, poll, 0));
+    await refused("on ne vote pas pour un autre", () => as(eve, "insert into public.live_answers (round_id, user_id, choice) values ($1, $2, 0)", [poll, bob]));
+    await refused("une réponse inconnue est refusée", () => answer(eve, poll, 5));
+    await as(bob, "update public.live_answers set choice = 0 where round_id = $1 and user_id = $2", [poll, bob]);
+    const own = await as(ana, "select user_id from public.live_answers where round_id = $1", [poll]);
+    check("un vote reste secret", own.rowCount === 1, own.rowCount);
+    const all = await as(host, "select user_id from public.live_answers where round_id = $1", [poll]);
+    check("l'hôte lit toutes les réponses", all.rowCount === 2, all.rowCount);
+    await refused("une question lancée ne se réécrit pas", () => as(host, "update public.live_rounds set title = 'Autre chose' where id = $1", [poll]));
+    await nothing("un spectateur ne ferme pas la manche", () => as(ana, "update public.live_rounds set state = 'ferme' where id = $1", [poll]));
+    await close(poll);
+    const { rows: [count] } = await client.query("select tally, voters from public.live_rounds where id = $1", [poll]);
+    check("le compte vient des votes, pas de l'appareil de l'hôte", JSON.stringify(count.tally) === "[2, 0]" || JSON.stringify(count.tally) === "[2,0]", count);
+    check("le nombre de votants aussi", count.voters === 2, count);
+    await refused("on ne vote plus après la fermeture", () => answer(eve, poll, 0));
+    await refused("une manche fermée ne se rouvre pas", () => as(host, "update public.live_rounds set state = 'ouvert' where id = $1", [poll]));
+
+    const quiz = await open("quiz", { options: ["object", "null"] });
+    await answer(ana, quiz, 0);
+    await answer(bob, quiz, 1);
+    await refused("une réponse de quiz est définitive", () => as(bob, "update public.live_answers set choice = 0 where round_id = $1", [quiz]));
+    await refused("la bonne réponse ne sort pas pendant le quiz", () => as(host, "update public.live_rounds set answer = 0 where id = $1", [quiz]));
+    await close(quiz);
+    await refused("un perdant ne gagne pas", () => as(host, "update public.live_rounds set answer = 0, winners = $2 where id = $1", [quiz, [bob]]));
+    await as(host, "update public.live_rounds set answer = 0, winners = $2 where id = $1", [quiz, [ana]]);
+    await refused("la bonne réponse ne change plus", () => as(host, "update public.live_rounds set answer = 1 where id = $1", [quiz]));
+
+    const lots = await open("tirage");
+    await answer(ana, lots, 0);
+    await close(lots);
+    await refused("on ne gagne pas sans avoir participé", () => as(host, "update public.live_rounds set winners = $2 where id = $1", [lots, [eve]]));
+
+    const first = await open("nuage");
+    await answer(ana, first, null, "  Type   Script ");
+    await answer(bob, first, null, "type script");
+    const second = await open("sondage", { options: ["Oui", "Non"] });
+    const { rows: states } = await client.query("select id, state, tally from public.live_rounds where id = any($1)", [[first, second]]);
+    const cloud = states.find((row) => row.id === first);
+    check("une manche ferme la précédente", cloud.state === "ferme" && states.find((row) => row.id === second).state === "ouvert", states);
+    check("deux écritures d'un mot n'en font qu'un", JSON.stringify(cloud.tally).replace(/ /g, "") === '[["typescript",2]]', cloud.tally);
+
+    const { rows: [question] } = await as<{ id: string }>(ana, "insert into public.live_questions (live_id, author_id, body, votes, state) values ($1, $2, 'Quel éditeur ?', 80, 'antenne') returning id", [liveId, ana]);
+    await as(bob, "insert into public.live_question_votes (question_id, user_id) values ($1, $2)", [question.id, bob]);
+    const { rows: [asked] } = await client.query("select votes, state from public.live_questions where id = $1", [question.id]);
+    check("les appuis se comptent, ils ne se déclarent pas", asked.votes === 1 && asked.state === "attente", asked);
+    await nothing("un spectateur ne passe pas sa question à l'antenne", () => as(ana, "update public.live_questions set state = 'antenne' where id = $1", [question.id]));
+    await nothing("un spectateur ne retire pas la question d'un autre", () => as(bob, "delete from public.live_questions where id = $1", [question.id]));
+
+    const { rows: [line] } = await say(ana, "un mot de trop");
+    await nothing("un spectateur ne retire pas le message d'un autre", () => as(bob, "update public.live_messages set hidden_at = now() where id = $1", [line.id]));
+    await as(host, "update public.live_messages set hidden_at = now() where id = $1", [line.id]);
+    const { rows: [gone] } = await client.query("select body from public.live_messages where id = $1", [line.id]);
+    check("un message retiré n'est plus lisible", gone.body === "·", gone);
+
+    await refused("un spectateur ne fait taire personne", () => as(ana, "insert into public.live_mutes (live_id, user_id) values ($1, $2)", [liveId, bob]));
+    await as(host, "insert into public.live_mutes (live_id, user_id) values ($1, $2)", [liveId, bob]);
+    await refused("sans parole, on n'écrit pas", () => say(bob, "encore moi"));
+    await refused("sans parole, on ne vote pas", () => answer(bob, second, 0));
+    await nothing("on ne se rend pas la parole soi-même", () => as(bob, "delete from public.live_mutes where user_id = $1", [bob]));
+
+    await as(host, "update public.lives set slow_s = 30 where id = $1", [liveId]);
+    await say(eve, "premier");
+    await refused("le chat ralenti attend", () => say(eve, "second"));
+    await say(host, "l'hôte");
+    await say(host, "n'attend pas");
+
+    type Pulse = { pulse: { sig?: string; room?: { viewers: number; hushed: string[] }; answers?: unknown[]; lines: unknown[] } };
+    const pulse = async (who: string | null, sig = "") => (await as<Pulse>(who, "select public.live_pulse($1, null, $2, true) as pulse", [liveId, sig])).rows[0].pulse;
+    const mine = await pulse(ana);
+    check("la salle se relit en un appel", Boolean(mine.sig && mine.room) && mine.lines.length > 0, Object.keys(mine));
+    check("un spectateur ne reçoit pas les réponses des autres", !mine.answers, mine.answers);
+    check("un spectateur ne sait pas qui est sans parole", mine.room?.hushed.length === 0, mine.room?.hushed);
+    check("ce qui n'a pas changé ne repart pas", !(await pulse(ana, mine.sig)).room);
+    check("l'hôte sait qui est sans parole", (await pulse(host)).room?.hushed.length === 1);
+    check("un visiteur sans compte lit la salle", Boolean((await pulse(null)).room));
+
+    await client.query("update public.lives set state = 'termine', ended_at = now() where id = $1", [liveId]);
+    await refused("un direct terminé n'ouvre plus de manche", () => open("sondage", { options: ["Oui", "Non"] }));
+    await refused("un direct terminé ne reçoit plus de vote", () => answer(eve, second, 0));
+  } finally {
+    await client.query("delete from public.event_outbox where actor = any($1::uuid[])", [ids]);
+    await client.query("delete from public.users where id = any($1::uuid[])", [ids]);
+    await client.query("delete from auth.users where id = any($1::uuid[])", [ids]);
+  }
+}
+
 async function main(): Promise<void> {
   loadEnvFiles();
   const databaseUrl = resolveDatabaseUrl();
@@ -372,6 +517,7 @@ async function main(): Promise<void> {
 
     await verifyMemberLimits(client, memberId, adminId);
     await verifyLiveGuests(client);
+    await verifyLiveRounds(client);
     await verifyAccountDeletion(client);
 
     const health = await checkDatabase(2_000);

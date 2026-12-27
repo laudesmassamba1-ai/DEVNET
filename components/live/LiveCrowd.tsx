@@ -6,6 +6,9 @@ import { Avatar } from "@/components/Avatar";
 import { FxFollow } from "@/components/flamme/FxFollow";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import { Sheet } from "@/components/Sheet";
+import { RoomRules } from "@/components/live/RoomRules";
+import type { LiveFeed } from "@/lib/live-feed";
+import { roundsWork } from "@/lib/live-pulse";
 import { fetchAudience, MAX_GUESTS } from "@/lib/live-guests";
 import type { LiveGuestWithUser, UserLite } from "@/lib/types";
 
@@ -35,15 +38,17 @@ function Person({ user, note, still, children }: { user: UserLite | null; note?:
 }
 
 /** Qui est là : à l'antenne, qui attend, qui regarde. L'hôte y mène la scène. */
-export function LiveCrowd({ liveId, hostId, me, guests, act, onClose }: {
-  liveId: string;
+export function LiveCrowd({ feed, hostId, me, guests, act, onProblem, onClose }: {
+  feed: LiveFeed;
   hostId: string;
   me: string | null;
   guests: LiveGuestWithUser[];
   /** Absent : on regarde la liste sans la diriger. */
   act: CrowdActions | null;
+  onProblem: (text: string) => void;
   onClose: () => void;
 }) {
+  const { liveId } = feed;
   const [audience, setAudience] = useState<UserLite[] | null>(null);
   useEffect(() => {
     let alive = true;
@@ -116,6 +121,7 @@ export function LiveCrowd({ liveId, hostId, me, guests, act, onClose }: {
             ))}
           </ul>
         </section>
+        {act && roundsWork() ? <RoomRules feed={feed} onProblem={onProblem} /> : null}
         {act && full ? <p className="lcr-none">La scène a {MAX_GUESTS} places. Fais descendre quelqu&apos;un pour en inviter un autre.</p> : null}
       </div>
     </Sheet>

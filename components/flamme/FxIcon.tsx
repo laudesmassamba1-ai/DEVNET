@@ -9,9 +9,27 @@ import { smooth, stillness } from "@/lib/ui/motion";
  * l'identique (tracés Lucide, trait 1,9, bouts arrondis). Générées depuis
  * `.impeccable/mocks/prototype/index.html` (objet `I`).
  */
-export type FxIconName = "house" | "cal" | "search" | "plus" | "users" | "user" | "bell" | "msg" | "send" | "up" | "down" | "repost" | "bookmark" | "share" | "more" | "phone" | "phoneoff" | "video" | "mic" | "micoff" | "smile" | "sticker" | "image" | "camera" | "file" | "code" | "poll" | "pin" | "play" | "pause" | "back" | "chev" | "x" | "hash" | "vol" | "screen" | "checks" | "check" | "inl" | "outr" | "star" | "fork" | "settings" | "link" | "edit" | "heart" | "award" | "git" | "head" | "sun" | "moon" | "flame" | "zap" | "eye" | "timer" | "lock" | "trend" | "course" | "help" | "flag" | "shield" | "logout" | "live" | "calplus" | "trash" | "copy" | "volx" | "todo" | "crown" | "reply" | "download" | "target" | "trophy" | "layers" | "cap" | "key" | "bulb" | "contrast" | "package" | "globe" | "info" | "verified" | "news" | "offline" | "inbox" | "device" | "book" | "hand";
+export type FxIconName = "house" | "cal" | "search" | "plus" | "users" | "user" | "bell" | "msg" | "send" | "up" | "down" | "repost" | "bookmark" | "share" | "more" | "phone" | "phoneoff" | "video" | "mic" | "micoff" | "smile" | "sticker" | "image" | "camera" | "file" | "code" | "poll" | "pin" | "play" | "pause" | "back" | "chev" | "x" | "hash" | "vol" | "screen" | "checks" | "check" | "inl" | "outr" | "star" | "fork" | "settings" | "link" | "edit" | "heart" | "award" | "git" | "head" | "sun" | "moon" | "flame" | "zap" | "eye" | "timer" | "lock" | "trend" | "course" | "help" | "flag" | "shield" | "logout" | "live" | "calplus" | "trash" | "copy" | "volx" | "todo" | "crown" | "reply" | "download" | "target" | "trophy" | "layers" | "cap" | "key" | "bulb" | "contrast" | "package" | "globe" | "info" | "verified" | "news" | "offline" | "inbox" | "device" | "book" | "hand" | "expand" | "shrink" | "msgoff" | "detach" | "dock" | "turtle";
 
 const PATHS: Record<FxIconName, React.ReactNode> = {
+  expand: (
+    <><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></>
+  ),
+  shrink: (
+    <><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></>
+  ),
+  msgoff: (
+    <><path d="M20.5 14.9A9 9 0 0 0 9.1 3.5"/><path d="m2 2 20 20"/><path d="M5.6 5.6a9 9 0 0 0-1.6 10.5L2 22l5.9-1.9a9 9 0 0 0 10.5-1.7"/></>
+  ),
+  detach: (
+    <><path d="M21 10V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"/><rect x="13" y="13" width="9" height="7" rx="2"/><path d="m7 8 4 4M11 8.5V12H7.5"/></>
+  ),
+  dock: (
+    <><path d="M21 10V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"/><rect x="13" y="13" width="9" height="7" rx="2"/><path d="m11 12-4-4M7 11.5V8h3.5"/></>
+  ),
+  turtle: (
+    <><path d="M12 6v6l3 2"/><path d="M21.8 14a10 10 0 1 1-4.1-10.2"/><path d="M18 8h4M18 11.5h2.5"/></>
+  ),
   hand: (
     <><path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></>
   ),
@@ -319,23 +337,25 @@ export function FxIcon({
     const real = strokes.current;
     const path = ghost.current;
     if (old === name || !real || !path || stillness()) return;
+    // Dans une fenêtre détachée, c'est elle qui donne le rythme : la page peut être cachée.
+    const view = path.ownerDocument.defaultView ?? window;
     const list = pairs(linesOf(old, SHAPES[old]), linesOf(name, SHAPES[name]));
     let frame = 0;
-    const start = performance.now();
+    const start = view.performance.now();
     real.style.visibility = "hidden";
     path.setAttribute("d", drawPairs(list, 0));
     const step = (now: number) => {
       const t = Math.max(0, now - start) / MORPH;
       if (t >= 1) return rest();
       path.setAttribute("d", drawPairs(list, smooth(t)));
-      frame = requestAnimationFrame(step);
+      frame = view.requestAnimationFrame(step);
     };
     const rest = () => {
-      cancelAnimationFrame(frame);
+      view.cancelAnimationFrame(frame);
       real.style.visibility = "";
       path.removeAttribute("d");
     };
-    frame = requestAnimationFrame(step);
+    frame = view.requestAnimationFrame(step);
     return rest;
   }, [name]);
 

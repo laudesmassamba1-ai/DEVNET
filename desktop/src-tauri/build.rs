@@ -8,6 +8,7 @@ fn main() {
         "set_taskbar_badge",
         "focus_window",
         "set_window_fullscreen",
+        "set_window_compact",
     ];
     let attributes = tauri_build::Attributes::new()
         .app_manifest(tauri_build::AppManifest::new().commands(commands));

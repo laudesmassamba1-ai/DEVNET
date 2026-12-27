@@ -15,6 +15,7 @@
     "allow-set-taskbar-badge",
     "allow-focus-window",
     "allow-set-window-fullscreen",
+    "allow-set-window-compact",
     "core:default",
     "notification:default",
     "shell:allow-open"

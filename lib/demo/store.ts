@@ -150,6 +150,12 @@ export interface DemoStore {
   live_viewers: Row[];
   live_guests: Row[];
   live_signals: Row[];
+  /** Manches, réponses, questions et mises en sourdine (migration 123). */
+  live_rounds: Row[];
+  live_answers: Row[];
+  live_questions: Row[];
+  live_question_votes: Row[];
+  live_mutes: Row[];
   /** Rendez-vous et inscriptions (migration 112). */
   events: Row[];
   event_attendees: Row[];
@@ -231,7 +237,7 @@ const TABLES: (keyof DemoStore)[] = [
   "pull_requests",
   "project_pages",
   "reactions", "reposts",
-  "bookmarks", "community_pinned_posts", "community_post_votes", "group_message_pins", "stories", "lives", "live_messages", "live_reactions", "live_viewers", "live_guests", "live_signals", "events", "event_attendees", "shift180_courses", "shift180_days", "shift180_chapters", "shift180_accounts", "shift180_exercises", "shift180_exams", "shift180_certificates", "message_reactions", "message_pins",
+  "bookmarks", "community_pinned_posts", "community_post_votes", "group_message_pins", "stories", "lives", "live_messages", "live_reactions", "live_viewers", "live_guests", "live_signals", "live_rounds", "live_answers", "live_questions", "live_question_votes", "live_mutes", "events", "event_attendees", "shift180_courses", "shift180_days", "shift180_chapters", "shift180_accounts", "shift180_exercises", "shift180_exams", "shift180_certificates", "message_reactions", "message_pins",
   "proofs", "snippets", "review_corrections",
   "project_tasks", "project_applications",
   "project_forks", "project_ratings",
@@ -299,6 +305,11 @@ function seed(): DemoStore {
     live_viewers: [],
     live_guests: [],
     live_signals: [],
+    live_rounds: [],
+    live_answers: [],
+    live_questions: [],
+    live_question_votes: [],
+    live_mutes: [],
     events: structuredClone(DEMO_EVENTS) as unknown as Row[],
     event_attendees: structuredClone(DEMO_EVENT_ATTENDEES) as unknown as Row[],
     shift180_courses: [],

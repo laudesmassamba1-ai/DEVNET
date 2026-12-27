@@ -7,6 +7,7 @@ import { Avatar } from "@/components/Avatar";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import { LiveSheet } from "@/components/live/LiveSheet";
 import { fetchLives } from "@/lib/lives";
+import { useHosting } from "@/lib/live-on";
 import { toneFor } from "@/lib/ui/tone";
 import type { LiveWithHost } from "@/lib/types";
 
@@ -32,6 +33,7 @@ const STAGE = { voix: ["mic", "Voix"], camera: ["video", "Caméra"], ecran: ["sc
 
 export function LiveCard({ live }: { live: LiveWithHost }) {
   const [icon, stage] = STAGE[live.stage ?? "voix"];
+  const mine = useHosting()?.live.id === live.id;
   const tone = toneFor(live.host?.pseudo ?? live.id, live.host?.avatar_color);
   return (
     <Link href={`/live/${live.id}`} className="lvc" style={{ "--bgc": tone.bg, "--fgc": tone.fg } as React.CSSProperties}>
@@ -48,7 +50,7 @@ export function LiveCard({ live }: { live: LiveWithHost }) {
           {live.host?.prenom ?? "Compte supprimé"}
           {live.listeners ? <small>{live.listeners} à l&apos;écoute</small> : null}
         </span>
-        <span className="lvc-go"><FxIcon name="head" size={18} /> Écouter</span>
+        <span className="lvc-go"><FxIcon name={mine ? "expand" : "head"} size={18} /> {mine ? "Ta salle" : "Écouter"}</span>
       </span>
     </Link>
   );

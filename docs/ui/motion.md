@@ -83,7 +83,14 @@ puis se pose.
 | Coche d'un exercice (`s18-trace`) | feedback | Le trait de la coche se dessine quand un contrôle réussit. | `components/shift180/Results.tsx` |
 | `Diplome` | plaisir | Le motif du certificat, unique pour chaque code, se trace anneau par anneau à l'ouverture. | `components/shift180/Diplome.tsx` |
 | `Courbe` | feedback | Les jours validés se tracent de gauche à droite, puis se parcourent. | `components/shift180/Courbe.tsx` |
-| Réactions d'un direct | plaisir | Elles montent en ondulant, sans grossir ni tourner. | `app/dn-plus.css` |
+| `LiveSparks` | plaisir | Les réactions d'un direct montent en ondulant, sans grossir ni tourner. Elles sont clonées hors de React : cent cœurs ne redessinent pas la salle. | `components/live/LiveSparks.tsx` |
+| Parts d'un sondage | feedback | Chaque part entre par la gauche et glisse jusqu'à sa place quand le compte change ; ses coins restent ronds. | `RoundCard.tsx`, `app/dn-direct.css` |
+| Temps d'une manche | hiérarchie | Un trait se retire d'un bord à l'autre pendant la durée exacte de la manche. | `RoundCard.tsx` |
+| Juste ou faux | feedback | Le cercle se trace, puis la coche ou la croix. | `RoundCard.tsx` |
+| Nuage de mots | orientation | Un mot nouveau monte ; quand un mot grossit, ses voisins glissent vers leur nouvelle place. | `RoundCard.tsx` |
+| `RoundMark` | orientation | Le dessin d'une manche retrace son trait au survol, une fois. | `RoundMark.tsx` |
+| Régie flottante | orientation | Elle suit le doigt, finit son élan et se range au bord. De la pastille au panneau, elle s'ouvre depuis sa place. | `useFloat.ts`, `RemotePanel.tsx` |
+| Audience d'un direct | plaisir | Dans le bilan, la courbe se trace du début à la fin. | `LiveEnd.tsx` |
 | `PullLine` | feedback | Tirer vers le bas plie une corde sous le doigt ; elle épaissit et vibre à bout de course, puis oscille deux fois quand on lâche. | `components/flamme/PullLine.tsx` |
 | Appel qui sonne | état | Un contour à lobes tourne lentement autour de l'avatar. Il ne bat pas et ne clignote pas. | `components/calls/CallStage.tsx` |
 

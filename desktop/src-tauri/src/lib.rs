@@ -46,6 +46,10 @@ struct DesktopInfo {
     version: String,
 }
 
+/// En dessous, l'application ne tient plus.
+const MIN_WIDTH: f64 = 380.0;
+const MIN_HEIGHT: f64 = 560.0;
+
 /// La taille que la fenêtre avait la dernière fois.
 #[derive(Serialize, Deserialize)]
 struct Place {
@@ -62,7 +66,7 @@ fn read_place(app: &tauri::AppHandle) -> Place {
     place_file(app)
         .and_then(|file| std::fs::read(file).ok())
         .and_then(|bytes| serde_json::from_slice::<Place>(&bytes).ok())
-        .filter(|place| place.width >= 380.0 && place.height >= 560.0)
+        .filter(|place| place.width >= MIN_WIDTH && place.height >= MIN_HEIGHT)
         .unwrap_or(Place {
             width: 1280.0,
             height: 860.0,
@@ -71,6 +75,10 @@ fn read_place(app: &tauri::AppHandle) -> Place {
 }
 
 fn save_place(window: &tauri::Window) {
+    // Réduite en régie, elle n'a pas sa vraie taille.
+    if window.is_always_on_top().unwrap_or(false) {
+        return;
+    }
     let maximized = window.is_maximized().unwrap_or(false);
     // Agrandie, la fenêtre garde la taille qu'elle reprendra ensuite.
     let mut place = read_place(window.app_handle());
@@ -167,7 +175,7 @@ pub fn run() {
                 })
                 .title("DevNet")
                 .inner_size(place.width, place.height)
-                .min_inner_size(380.0, 560.0)
+                .min_inner_size(MIN_WIDTH, MIN_HEIGHT)
                 .center()
                 .maximized(place.maximized)
                 .visible(false)
@@ -238,7 +246,8 @@ pub fn run() {
             notify_native,
             set_taskbar_badge,
             focus_window,
-            set_window_fullscreen
+            set_window_fullscreen,
+            set_window_compact
         ])
         .run(tauri::generate_context!())
         .expect("DevNet n'a pas pu demarrer");
@@ -406,6 +415,40 @@ fn set_window_fullscreen(window: WebviewWindow, fullscreen: bool) -> Result<(), 
     window
         .set_fullscreen(fullscreen)
         .map_err(|error| error.to_string())
+}
+
+/// La fenetre devient une petite regie, devant toutes les autres, ou
+/// reprend sa taille d'avant.
+///
+/// Le moteur de l'application n'a pas la fenetre flottante de Chrome : la
+/// personne qui diffuse garde ainsi son direct sous les yeux pendant
+/// qu'elle travaille ailleurs.
+#[tauri::command]
+fn set_window_compact(window: WebviewWindow, compact: bool) -> Result<(), String> {
+    let fail = |error: tauri::Error| error.to_string();
+    if compact {
+        save_place(&window.as_ref().window());
+        window.unmaximize().map_err(fail)?;
+        window
+            .set_min_size(Some(tauri::LogicalSize::new(320.0, 420.0)))
+            .map_err(fail)?;
+        window
+            .set_size(tauri::LogicalSize::new(380.0, 640.0))
+            .map_err(fail)?;
+        return window.set_always_on_top(true).map_err(fail);
+    }
+    let place = read_place(window.app_handle());
+    window.set_always_on_top(false).map_err(fail)?;
+    window
+        .set_min_size(Some(tauri::LogicalSize::new(MIN_WIDTH, MIN_HEIGHT)))
+        .map_err(fail)?;
+    window
+        .set_size(tauri::LogicalSize::new(place.width, place.height))
+        .map_err(fail)?;
+    if place.maximized {
+        window.maximize().map_err(fail)?;
+    }
+    Ok(())
 }
 
 /// Pose le badge de la barre des taches (Windows) ou du dock (Linux).
