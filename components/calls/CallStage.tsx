@@ -207,7 +207,7 @@ function Tile({
 function Incoming({ call, kind }: { call: CallSession; kind: "audio" | "video" }) {
   const { acceptIncoming, declineIncoming, me } = useCall();
   const peer = otherParticipants(call, me?.userId)[0];
-  const group = call.scope === "group";
+  const group = call.scope !== "direct";
   return (
     <div className="call-screen flex min-h-0 flex-1 flex-col items-center justify-center gap-6">
       <p className="call-eyebrow call-muted text-11">
@@ -487,7 +487,7 @@ function ActiveCall() {
     (participant) => participant.state === "joined" || participant.state === "invited",
   );
   const tiles =
-    call?.scope === "group"
+    call && call.scope !== "direct"
       ? [...(me ? [me] : []), ...others]
       : [...others, ...(me ? [me] : [])];
   const video = kind === "video";

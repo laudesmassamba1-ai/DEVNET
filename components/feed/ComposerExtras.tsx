@@ -17,7 +17,7 @@ export function extrasProblem(extras: Extras): string | null {
 const TOOL = "dn-tool";
 
 /** Les outils ajoutés à la barre du composeur : sondage, avertissement, heure d'envoi. */
-export function ExtraTools({ extras, onChange }: { extras: Extras; onChange: (next: Extras) => void }) {
+export function ExtraTools({ extras, onChange, bare = false }: { extras: Extras; onChange: (next: Extras) => void; /** Sans heure d'envoi : dans une communauté. */ bare?: boolean }) {
   return (
     <>
       <button type="button" className={TOOL} aria-pressed={extras.poll !== null}
@@ -28,15 +28,15 @@ export function ExtraTools({ extras, onChange }: { extras: Extras; onChange: (ne
         onClick={() => onChange({ ...extras, warning: extras.warning === null ? "" : null })}>
         <FxIcon name="eye" size={16} /> Avertissement
       </button>
-      <button type="button" className={TOOL} aria-pressed={extras.slot !== null}
+      {bare ? null : <button type="button" className={TOOL} aria-pressed={extras.slot !== null}
         onClick={() => onChange({ ...extras, slot: extras.slot ? null : defaultSlot() })}>
         <FxIcon name="timer" size={16} /> Programmer
-      </button>
+      </button>}
     </>
   );
 }
 
-export function ExtraFields({ extras, onChange }: { extras: Extras; onChange: (next: Extras) => void }) {
+export function ExtraFields({ extras, onChange, bare = false }: { extras: Extras; onChange: (next: Extras) => void; /** Sans portée : la communauté la décide. */ bare?: boolean }) {
   const { poll } = extras;
   const [slotMin] = useState(() => defaultSlot(new Date(Date.now() - 86_400_000)).slice(0, 10));
   const setPoll = (next: Partial<PollDraft>) => poll && onChange({ ...extras, poll: { ...poll, ...next } });
@@ -93,7 +93,7 @@ export function ExtraFields({ extras, onChange }: { extras: Extras; onChange: (n
           <p className="lvs-note" role={why ? "alert" : undefined}>{why ?? "Elle part sans toi, même si DevNet est fermé sur ton appareil."}</p>
         </fieldset>
       ) : null}
-      <fieldset className="cx">
+      {bare ? null : <fieldset className="cx">
         <legend>Qui peut la voir</legend>
         <div className="cx-seg" role="group" aria-label="Qui peut voir la publication">
           <SlideMark on={extras.audience} />
@@ -103,7 +103,7 @@ export function ExtraFields({ extras, onChange }: { extras: Extras; onChange: (n
             </button>
           ))}
         </div>
-      </fieldset>
+      </fieldset>}
     </>
   );
 }

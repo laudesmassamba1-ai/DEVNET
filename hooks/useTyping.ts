@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api/client";
 import { news } from "@/lib/news";
+import { fetchPrivacy } from "@/lib/privacy";
 
 /**
  * Qui est en train d'écrire, dans cette conversation ou ce canal.
@@ -50,6 +51,15 @@ export function useTyping(channelName: string | null, me: string | null, others:
   }, [others]);
   /** Les pairs dont le signal n'est pas périmé. */
   const [peers, setPeers] = useState<TypingPeer[]>([]);
+
+  /** Le membre peut choisir de ne pas dire qu'il écrit : rien ne part alors. */
+  const silent = useRef(true);
+  useEffect(() => {
+    if (!me) return;
+    let alive = true;
+    void fetchPrivacy(me).then((privacy) => { if (alive) silent.current = !privacy.show_typing; });
+    return () => { alive = false; };
+  }, [me, channelName]);
 
   /** Dernier signal reçu, par pair — sert à l'expiration. */
   const seen = useRef(new Map<string, number>());
@@ -149,7 +159,7 @@ export function useTyping(channelName: string | null, me: string | null, others:
    */
   const notifyTyping = useCallback(() => {
     const channel = channelRef.current;
-    if (!channel || !me) return;
+    if (!channel || !me || silent.current) return;
 
     const maintenant = Date.now();
     if (maintenant - lastSent.current < TYPING_THROTTLE_MS) return;

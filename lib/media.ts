@@ -21,13 +21,17 @@
  */
 
 import { isDemoMode } from "@/lib/backend";
+import { MAX_FILE_BYTES, cleanFileName, fileMime } from "@/lib/files";
 
-export type MediaKind = "image" | "video" | "audio";
+export type MediaKind = "image" | "video" | "audio" | "file";
 
 export type UploadedMedia = {
   /** URL publique (https en production, data URL en démonstration). */
   url: string;
   kind: MediaKind;
+  /** Nom et poids d'un document. */
+  name?: string;
+  size?: number;
 };
 
 const MB = 1024 * 1024;
@@ -223,10 +227,12 @@ async function uploadInParts(
   path: string,
   kind: MediaKind,
   onProgress?: (progress: UploadProgress) => void,
+  name?: string,
 ): Promise<UploadResult> {
   const { response, body } = await multipartAction({
     action: "create",
     path,
+    name,
     size: prepared.size,
     contentType: prepared.type,
   });
@@ -287,6 +293,7 @@ async function uploadInParts(
     const done = await multipartAction({
       action: "complete",
       path,
+      name,
       uploadId,
       size: prepared.size,
       contentType: prepared.type,
@@ -403,4 +410,30 @@ export async function uploadMedia(
       kind,
     },
   };
+}
+
+/** Envoie un document tel quel : son nom et son poids s'affichent dans la bulle. */
+export async function uploadFile(file: File, onProgress?: (progress: UploadProgress) => void): Promise<UploadResult> {
+  const name = cleanFileName(file.name);
+  if (!fileMime(name)) return { ok: false, error: "Ce genre de fichier n'est pas accepté. Mets-le dans une archive .zip." };
+  if (file.size === 0) return { ok: false, error: "Ce fichier est vide." };
+  if (file.size > MAX_FILE_BYTES) return { ok: false, error: `Fichier trop lourd (${formatBytes(file.size)}) — ${formatBytes(MAX_FILE_BYTES)} maximum.` };
+  const known = { kind: "file" as const, name, size: file.size };
+  if (isDemoMode()) {
+    if (file.size > DEMO_MAX_BYTES) return { ok: false, error: `En démonstration, la limite est de ${formatBytes(DEMO_MAX_BYTES)}.` };
+    return { ok: true, media: { url: await readAsDataUrl(file), ...known } };
+  }
+  const path = `${crypto.randomUUID()}.${name.split(".").pop()!.toLowerCase()}`;
+  if (file.size > MAX_IMAGE_BYTES) {
+    const sent = await uploadInParts(file, path, "file", onProgress, name);
+    return sent.ok ? { ok: true, media: { ...sent.media, ...known } } : sent;
+  }
+  const body = new FormData();
+  body.set("path", path);
+  body.set("name", name);
+  body.set("file", file);
+  const response = await fetch("/api/media", { method: "POST", credentials: "same-origin", body });
+  const payload = (await response.json().catch(() => null)) as { url?: string; error?: string } | null;
+  if (!response.ok || !payload?.url) return { ok: false, error: payload?.error ?? "L'envoi a échoué." };
+  return { ok: true, media: { url: payload.url, ...known } };
 }

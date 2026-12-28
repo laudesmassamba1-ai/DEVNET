@@ -153,7 +153,7 @@ export default function Shift180Page() {
                   onShare={() => setSharing({ text: recapText(validated, total, streakOf(progress, now)), open: true })}
                   onBrowse={() => setPicked("programme")}
                 />
-                {me && mine ? <LinkAccount me={me} mine={mine} onChange={() => void load()} /> : null}
+                {me && mine ? <LinkAccount mine={mine} onChange={() => void load()} /> : null}
                 </>
               ) : view === "diplomes" ? (
                 me ? <Diplomes me={me} passed={mine?.passed ?? []} /> : null

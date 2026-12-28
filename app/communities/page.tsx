@@ -1,26 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Avatar } from "@/components/Avatar";
-import { Field } from "@/components/Field";
-import { Sheet } from "@/components/Sheet";
+import { NewCommunity } from "@/components/communities/NewCommunity";
 import { useToast } from "@/components/Toast";
 import { useSession } from "@/hooks/useSession";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import {
-  VISIBILITY_HELP, VISIBILITY_LABEL, createCommunity, fetchCommunities,
+  VISIBILITY_LABEL, fetchCommunities,
   fetchMyCommunityIds, joinCommunity,
 } from "@/lib/communities";
-import type { Community, CommunityVisibility } from "@/lib/types";
+import type { Community } from "@/lib/types";
 import { SpaceCard, SpaceSkeleton } from "@/components/flamme/SpaceCard";
 import { HouseArt } from "@/components/flamme/HouseArt";
-
-const ICONS = ["globe", "code", "terminal", "bolt", "grid",
-  "layers", "lock", "package", "star", "server"] as const;
-
-const VISIBILITIES: CommunityVisibility[] = ["public", "restricted", "private"];
 
 /**
  * Communautés — la liste des fils publics, dans le balisage de la
@@ -30,18 +25,12 @@ const VISIBILITIES: CommunityVisibility[] = ["public", "restricted", "private"];
 export default function CommunitiesPage() {
   const { profile } = useSession();
   const toast = useToast();
+  const router = useRouter();
 
   const [communities, setCommunities] = useState<Community[] | null>(null);
   const [myIds, setMyIds] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-
-  const [name, setName] = useState("");
-  const [desc, setDesc] = useState("");
-  const [rules, setRules] = useState("");
-  const [icon, setIcon] = useState<(typeof ICONS)[number]>(ICONS[0]);
-  const [visibility, setVisibility] = useState<CommunityVisibility>("public");
-  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     setCommunities(await fetchCommunities());
@@ -83,26 +72,6 @@ export default function CommunitiesPage() {
       ),
     );
     toast("Communauté rejointe");
-  }
-
-  async function create() {
-    if (!profile) return;
-    if (!name.trim()) return toast("Donne un nom à la communauté", "err");
-
-    setBusy(true);
-    const { community, error } = await createCommunity(
-      { name, description: desc, rules, icon, visibility },
-      profile.id,
-    );
-    setBusy(false);
-    if (error) return toast(`Erreur : ${error}`, "err");
-
-    if (community) setMyIds((prev) => new Set(prev).add(community.id));
-    setOpen(false);
-    setName(""); setDesc(""); setRules(""); setIcon(ICONS[0]);
-    setVisibility("public");
-    toast("Communauté créée");
-    await load();
   }
 
   const q = query.trim().toLowerCase();
@@ -203,71 +172,15 @@ export default function CommunitiesPage() {
         )}
       </div>
 
-      <Sheet open={open} onClose={() => setOpen(false)} title="Nouvelle communauté">
-        <Field label="Nom">
-          <input value={name} onChange={(e) => setName(e.target.value)}
-            placeholder="ex: Rust & systèmes"
-            className="h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5
-              text-15 shadow-sh-1 placeholder:text-chalk-4" />
-        </Field>
-
-        <Field label="Description">
-          <textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={2}
-            placeholder="À quoi sert cette communauté ?"
-            className="w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
-              text-15 shadow-sh-1 placeholder:text-chalk-4" />
-        </Field>
-
-        <Field label="Règlement intérieur">
-          <textarea value={rules} onChange={(e) => setRules(e.target.value)} rows={3}
-            placeholder="Une règle par ligne. Affiché en tête du fil."
-            className="w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
-              text-15 shadow-sh-1 placeholder:text-chalk-4" />
-        </Field>
-
-        <Field label="Visibilité">
-          <div className="grid grid-cols-3 gap-2">
-            {VISIBILITIES.map((v) => (
-              <button key={v} type="button" onClick={() => setVisibility(v)}
-                className={`chip mo-press justify-center px-2 py-2.5 text-12 font-bold${visibility === v ? " on" : ""}`}
-                data-active={visibility === v ? "true" : "false"}>
-                {VISIBILITY_LABEL[v]}
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-12 text-chalk-4">{VISIBILITY_HELP[visibility]}</p>
-        </Field>
-
-        <Field label="Icône">
-          <div className="grid grid-cols-5 gap-2">
-            {ICONS.map((k) => (
-              <button key={k} type="button" onClick={() => setIcon(k)}
-                aria-label={`Icône ${k}`} aria-pressed={icon === k}
-                className="flex aspect-square items-center justify-center rounded-(--radius-input)
-                  border border-line-3 text-12 font-bold transition-colors"
-                style={icon === k
-                  ? { background: "var(--color-signal)", color: "var(--color-void)" }
-                  : { background: "var(--color-surface-2)", color: "var(--color-chalk)" }}>
-                {k.slice(0, 1).toUpperCase()}
-              </button>
-            ))}
-          </div>
-        </Field>
-
-        <div className="mt-5 flex gap-2">
-          <button type="button" onClick={() => setOpen(false)}
-            className="rounded-(--radius-input) border border-transparent px-5 text-13
-              font-bold text-chalk-2 transition-colors hover:bg-surface-2 hover:text-chalk">
-            Annuler
-          </button>
-          <button type="button" onClick={create} disabled={busy}
-            className="mo-press flex h-(--h-tap) flex-1 items-center justify-center rounded-(--radius-input)
-              border border-line-3 bg-signal text-13 font-bold text-void shadow-sh-2
-              disabled:opacity-40">
-            Créer
-          </button>
-        </div>
-      </Sheet>
+      {open ? (
+        <NewCommunity
+          onClose={() => setOpen(false)}
+          onCreated={(slug) => {
+            setOpen(false);
+            router.push(`/communities/${slug}`);
+          }}
+        />
+      ) : null}
     </AppShell>
   );
 }

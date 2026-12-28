@@ -209,35 +209,32 @@ async function main() {
     // 4. Message de groupe : tous les membres sauf l'auteur.
     reset([device("https://push.test/g1", other), device("https://push.test/g2", third)]);
     handler = (sql) => {
-      if (sql.includes("from public.group_members")) {
-        return { rows: [{ user_id: author }, { user_id: other }, { user_id: third }] };
-      }
-      if (sql.includes("from public.groups")) return { rows: [{ name: "Équipe" }] };
-      if (sql.includes("from public.users")) return { rows: [{ prenom: "Koffi", pseudo: "koffi" }] };
+      const about = { group_id: group, salon: "Équipe", canal: "général", slug: "general", thread: null, author: "Koffi" };
+      if (sql.includes("group_message_audience")) return { rows: [{ ...about, kind: "message", users: [other] }, { ...about, kind: "mention", users: [third] }] };
       return { rows: [] };
     };
     await dispatchActivityPush(author, "group_messages", null, {
+      id: comment,
       group_id: group,
       channel_id: channel,
       author_id: author,
-      text: "hello groupe",
+      text: "hello **groupe**",
     });
     check("groupe : deux appareils", sent.length === 2, sent.length);
     const endpoints = sent.map((s) => s.endpoint).sort();
     check("groupe : bons destinataires", endpoints.join(",") === "https://push.test/g1,https://push.test/g2", endpoints);
-    check("groupe : titre = nom du groupe", sent[0]?.payload.title === "Équipe", sent[0]?.payload);
+    check("groupe : titre = canal et salon", sent[0]?.payload.title === "#général, Équipe", sent[0]?.payload);
     check("groupe : corps avec auteur", sent[0]?.payload.body === "Koffi : hello groupe", sent[0]?.payload);
-    check("groupe : lien groupe", sent[0]?.payload.url === `/groups/${group}`, sent[0]?.payload);
-    check("groupe : tag canal", sent[0]?.payload.tag === `group-${group}-${channel}`, sent[0]?.payload);
+    check("groupe : lien groupe", sent[0]?.payload.url === `/groups/${group}?c=general&m=${comment}`, sent[0]?.payload);
+    check("groupe : tag canal", sent[0]?.payload.tag === `salon-general-${group}`, sent[0]?.payload);
 
     // 4 bis. Auteur seul dans le groupe : personne à réveiller.
     reset([device("https://push.test/g1", author)]);
     handler = (sql) => {
-      if (sql.includes("from public.group_members")) return { rows: [{ user_id: author }] };
-      if (sql.includes("from public.groups")) return { rows: [{ name: "Solitaire" }] };
       return { rows: [] };
     };
     await dispatchActivityPush(author, "group_messages", null, {
+      id: comment,
       group_id: group,
       channel_id: channel,
       author_id: author,

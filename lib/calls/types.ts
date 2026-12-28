@@ -6,7 +6,8 @@
  * tour, le client et les tests parlent le même langage.
  */
 
-export type CallScope = "direct" | "group";
+/** `prive` : un groupe de messages ; `group` : un salon ; `vocal` : un canal vocal, où l'on entre sans faire sonner. */
+export type CallScope = "direct" | "group" | "prive" | "vocal";
 
 export type CallPhase =
   | "idle"
@@ -69,12 +70,17 @@ export type StartCallInput = {
 export type CallAction = "join" | "decline" | "leave" | "end";
 
 export const CALL_KINDS: CallKind[] = ["audio", "video"];
-export const CALL_SCOPES: CallScope[] = ["direct", "group"];
+export const CALL_SCOPES: CallScope[] = ["direct", "group", "prive", "vocal"];
 
 export function isJoined(call: CallSession, userId: string): boolean {
   return call.participants.some(
     (participant) => participant.userId === userId && participant.state === "joined",
   );
+}
+
+/** Raccrocher ferme-t-il la salle ? Jamais dans un canal vocal : les autres y restent. */
+export function closesForAll(call: CallSession, userId: string): boolean {
+  return call.scope !== "vocal" && (call.scope === "direct" || call.createdBy === userId);
 }
 
 export function callKindLabel(kind: CallKind): string {

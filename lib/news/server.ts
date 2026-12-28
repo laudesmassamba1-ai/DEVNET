@@ -155,7 +155,8 @@ export async function readNews(userId: string, asked: NewsRequest["w"], now = Da
       if (row) reply.e.push([i, ins ? "INSERT" : "UPDATE", n, row, {}]);
       // Même si l'arrivée est dans la même lecture : elle a pu être montrée au
       // tour d'avant. Effacer une ligne jamais reçue ne fait rien à l'écran.
-      else if (del && (await mayKnow(i))) reply.e.push([i, "DELETE", n, {}, watches[i]?.column ? key : {}]);
+      // Une conversation qui a bougé et qu'on ne lit plus : on vient d'en être retiré.
+      else if ((del || tbl === "conversations") && (await mayKnow(i))) reply.e.push([i, "DELETE", n, {}, watches[i]?.column ? key : {}]);
     }
   });
   return reply;

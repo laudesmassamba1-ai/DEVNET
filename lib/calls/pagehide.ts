@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, type RefObject } from "react";
-import type { CallParticipant, CallSession } from "./types";
+import { closesForAll, type CallParticipant, type CallSession } from "./types";
 
 /**
  * Quitter l'onglet libère la salle.
@@ -20,7 +20,7 @@ export function useCallPagehide(
       const current = callRef.current;
       const me = meRef.current;
       if (!current || !me) return;
-      const action = current.scope === "direct" || current.createdBy === me.userId ? "end" : "leave";
+      const action = closesForAll(current, me.userId) ? "end" : "leave";
       try {
         if (!navigator.sendBeacon) return;
         navigator.sendBeacon(

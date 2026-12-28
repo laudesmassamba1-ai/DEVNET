@@ -1,14 +1,16 @@
 "use client";
 
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FxIcon } from "./flamme/FxIcon";
+import { FileCard } from "./messages/FileCard";
 import { ComposerDock } from "./ChatComposer";
 import { MorphIcon } from "./flamme/MorphIcon";
 import { StickerGifPanel, StickerGifPicker } from "./StickerGifPicker";
 import { OfflineVideoButton } from "./OfflineVideoButton";
 import { StickerFace } from "./StickerFace";
 import { VoiceNotePlayer } from "./VoiceNotePlayer";
+import { FILE_ACCEPT } from "@/lib/files";
 import type { Gif } from "@/lib/gifs";
 import type { StickerRowView } from "@/lib/stickers";
 
@@ -31,12 +33,17 @@ export function MessageAttachmentButtons({
   onGif,
   onSticker,
   onMedia,
+  onFiles,
+  onPoll,
 }: {
   disabled?: boolean;
   onGif: (gif: Gif) => void;
   onSticker?: (sticker: StickerRowView) => void;
   /** Le fichier est téléversé par l'appelant, qui connaît le destinataire. */
   onMedia?: (file: File) => void;
+  /** Dans une conversation : photos, documents et sondage, sous un seul bouton. */
+  onFiles?: (files: File[]) => void;
+  onPoll?: () => void;
 }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   /* Dans une conversation, le panneau s'ouvre sous la barre et reste ouvert :
@@ -70,7 +77,7 @@ export function MessageAttachmentButtons({
         <MorphIcon name={docked ? "keyboard" : "sticker"} size={22} />
       </button>
 
-      {onMedia && (
+      {onFiles ? <AttachMenu disabled={disabled} onFiles={onFiles} onPoll={onPoll} /> : onMedia && (
         <label
           aria-label="Envoyer une photo ou une vidéo"
           title={disabled ? "Choisis une conversation" : "Envoyer une photo ou une vidéo"}
@@ -124,18 +131,26 @@ export function MessageAttachmentView({
   mediaType,
   mediaWaveform,
   mediaDurationMs,
+  mediaName,
+  mediaSize,
+  onOpen,
 }: {
   gifUrl?: string;
   gifAlt?: string;
   sticker?: StickerRowView | null;
   mediaUrl?: string;
-  mediaType?: "" | "image" | "video" | "audio";
+  mediaType?: "" | "image" | "video" | "audio" | "file";
   /** Forme mesurée d'une note vocale (migration 104). */
   mediaWaveform?: string;
   /** Durée mesurée d'une note vocale (migration 104). */
   mediaDurationMs?: number;
+  mediaName?: string;
+  mediaSize?: number;
+  /** Voir la photo en grand. */
+  onOpen?: () => void;
 }) {
   if (mediaUrl) {
+    if (mediaType === "file") return <FileCard url={mediaUrl} name={mediaName ?? ""} size={mediaSize ?? 0} />;
     if (mediaType === "audio") {
       return (
         <VoiceNotePlayer
@@ -161,16 +176,7 @@ export function MessageAttachmentView({
         <OfflineVideoButton url={mediaUrl} className="mb-2" />
       </>
     ) : (
-      /* eslint-disable-next-line @next/next/no-img-element */
-      <img
-        data-message-media="photo"
-        src={mediaUrl}
-        alt="Photo jointe"
-        loading="lazy"
-        decoding="async"
-        className="mo-burst my-1 max-h-72 w-full max-w-72 rounded-input
-          border border-line-2 bg-surface-2 object-contain"
-      />
+      <Photo src={mediaUrl} onOpen={onOpen} />
     );
   }
   if (sticker) {
@@ -206,4 +212,62 @@ export function MessageAttachmentView({
     );
   }
   return null;
+}
+
+
+function Photo({ src, onOpen }: { src: string; onOpen?: () => void }) {
+  const photo = (
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      data-message-media="photo"
+      src={src}
+      alt={onOpen ? "" : "Photo jointe"}
+      loading="lazy"
+      decoding="async"
+      className="mo-burst my-1 max-h-72 w-full max-w-72 rounded-input
+        border border-line-2 bg-surface-2 object-contain"
+    />
+  );
+  if (!onOpen) return photo;
+  return <button type="button" className="ms-photo" aria-label="Voir la photo en grand" onClick={(e) => { e.stopPropagation(); onOpen(); }}>{photo}</button>;
+}
+
+/** Un seul bouton pour joindre : les choix se déplient au-dessus de lui. */
+function AttachMenu({ disabled, onFiles, onPoll }: { disabled: boolean; onFiles: (files: File[]) => void; onPoll?: () => void }) {
+  const [open, setOpen] = useState(false);
+  const host = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: Event) => { if (!host.current?.contains(event.target as Node)) setOpen(false); };
+    const key = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", away);
+    window.addEventListener("keydown", key);
+    return () => { document.removeEventListener("pointerdown", away); window.removeEventListener("keydown", key); };
+  }, [open]);
+  const choice = (icon: "image" | "camera" | "file", label: string, accept: string, capture = false) => (
+    <label className={capture ? "ms-att__cam" : undefined}>
+      <input type="file" className="sr-only" accept={accept} multiple={!capture} capture={capture ? "environment" : undefined} onChange={(event) => {
+        const files = [...(event.target.files ?? [])];
+        event.target.value = "";
+        setOpen(false);
+        if (files.length > 0) onFiles(files);
+      }} />
+      <FxIcon name={icon} size={20} />{label}
+    </label>
+  );
+  return (
+    <span className="ms-att" ref={host}>
+      <button type="button" className="message-attach message-attach--media" data-open={open} disabled={disabled} aria-expanded={open} aria-label="Joindre une photo, un fichier ou un sondage" title="Joindre" onClick={() => setOpen((one) => !one)}>
+        <FxIcon name="plus" size={22} />
+      </button>
+      {open ? (
+        <span className="ms-att__menu" role="group" aria-label="Joindre">
+          {choice("image", "Photos et vidéos", "image/*,video/*")}
+          {choice("camera", "Appareil photo", "image/*", true)}
+          {choice("file", "Fichier", FILE_ACCEPT)}
+          {onPoll ? <button type="button" onClick={() => { setOpen(false); onPoll(); }}><FxIcon name="poll" size={20} />Sondage</button> : null}
+        </span>
+      ) : null}
+    </span>
+  );
 }

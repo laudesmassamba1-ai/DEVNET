@@ -12,6 +12,7 @@
  * vers l'URL distante, ou sert les octets de la base pour les anciens médias.
  */
 import { NextResponse } from "next/server";
+import { cleanFileName, fileMatches, fileMime } from "@/lib/files";
 import { imageMetadata, toWebp } from "@/lib/media/image";
 import { currentUserId } from "@/lib/api/server";
 import { putMediaObject } from "@/lib/media-storage";
@@ -210,10 +211,13 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  const kind = kindOf(file.type);
+  // Un document se demande explicitement : sans nom, c'est une photo ou une voix.
+  const wanted = form.get("name");
+  const name = typeof wanted === "string" ? cleanFileName(wanted) : "";
+  const kind = name ? (fileMime(name) ? "file" as const : null) : kindOf(file.type);
   if (!kind) {
     return NextResponse.json(
-      { error: "formats acceptés : photos, vidéos et notes vocales" },
+      { error: name ? "ce genre de fichier n'est pas accepté" : "formats acceptés : photos, vidéos et notes vocales" },
       { status: 415, headers: NO_STORE },
     );
   }
@@ -233,7 +237,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   if (file.size > max) {
     return NextResponse.json(
       {
-        error: `${kind === "image" ? "Photo" : kind === "audio" ? "Note vocale" : "Vidéo"} trop lourde (${Math.round(file.size / 1024 / 1024)} Mo) — ${max / 1024 / 1024} Mo maximum.`,
+        error: `${kind === "file" ? "Fichier trop lourd" : `${kind === "image" ? "Photo" : kind === "audio" ? "Note vocale" : "Vidéo"} trop lourde`} (${Math.round(file.size / 1024 / 1024)} Mo) — ${max / 1024 / 1024} Mo maximum.`,
       },
       { status: 413, headers: NO_STORE },
     );
@@ -245,8 +249,16 @@ export async function POST(request: Request): Promise<NextResponse> {
   // Le type déclaré ne suffit jamais : on lit les octets. Un fichier dont
   // la signature ne correspond pas à la famille annoncée est refusé avant
   // tout stockage, y compris quand le client est un script.
-  const sniffed = sniffMedia(bytes);
-  if (kind === "audio") {
+  const sniffed = kind === "file" ? null : sniffMedia(bytes);
+  if (kind === "file") {
+    if (!fileMatches(name, bytes.subarray(0, 65_536))) {
+      return NextResponse.json(
+        { error: "le contenu du fichier ne correspond pas à son nom" },
+        { status: 415, headers: NO_STORE },
+      );
+    }
+    mime = fileMime(name)!;
+  } else if (kind === "audio") {
     // Conteneurs qu'un navigateur produit pour une note vocale : Ogg/WAV/MP3
     // sont reconnus comme audio, WebM et MP4 comme vidéo par leur en-tête.
     const container = sniffed
@@ -472,11 +484,11 @@ export async function POST(request: Request): Promise<NextResponse> {
      rend le chemin exclusif ; l'écriture ne part que si elle est acquise. */
   const reserved = await withUser(ownerId, (query) =>
     query<{ path: string }>(
-      `insert into public.media_files (path, owner_id, mime, kind, bytes, byte_size, url)
-       values ($1, $2, $3, $4, ''::bytea, $5, '')
+      `insert into public.media_files (path, owner_id, mime, kind, bytes, byte_size, url, name)
+       values ($1, $2, $3, $4, ''::bytea, $5, '', $6)
        on conflict (path) do nothing
        returning path`,
-      [requested, ownerId, mime, kind, bytes.length],
+      [requested, ownerId, mime, kind, bytes.length, name],
     ),
   );
   if (reserved.length === 0) {
@@ -490,7 +502,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   // doit pas empêcher de publier. On retombe alors sur les octets en base.
   let remoteUrl = "";
   try {
-    remoteUrl = (await putMediaObject(requested, new Uint8Array(bytes), mime)) ?? "";
+    remoteUrl = (await putMediaObject(requested, new Uint8Array(bytes), kind === "file" ? "application/octet-stream" : mime)) ?? "";
     if (!remoteUrl) {
       recordMetric("media.storage.fallback_total", 1, { reason: "unconfigured" });
     }
@@ -590,7 +602,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     // Une note vocale n'est ni une image ni une vidéo : elle n'a pas de
     // dossier de modération visuelle. Le texte et les médias visuels gardent
     // le leur.
-    if (kind !== "audio") {
+    if (kind !== "audio" && kind !== "file") {
       await analyzeMedia({
         targetId: requested,
         authorId: ownerId,
@@ -607,7 +619,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json(
       {
         path: requested,
-        url: remoteUrl || `/api/media/${encodeURIComponent(requested)}`,
+        // Un document passe toujours par DevNet : c'est là que se vérifie le droit de le lire.
+        url: (kind !== "file" && remoteUrl) || `/api/media/${encodeURIComponent(requested)}`,
       },
       { headers: NO_STORE },
     );

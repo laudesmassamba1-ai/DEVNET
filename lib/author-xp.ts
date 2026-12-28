@@ -25,7 +25,7 @@ export async function loadAuthorXp(
       .limit(AUTHOR_ACTIVITY_LIMIT),
     api
       .from("group_messages")
-      .select("id, author_id, is_code, created_at")
+      .select("id, author_id, is_code, created_at, event, webhook_id")
       .in("author_id", unique)
       .order("created_at", { ascending: false })
       .limit(AUTHOR_ACTIVITY_LIMIT),
@@ -37,7 +37,8 @@ export async function loadAuthorXp(
 
   return xpByAuthor(
     (posts.data ?? []) as XpActivityRow[],
-    (messages.data ?? []) as XpActivityRow[],
+    // Une arrivée ou un robot n'est pas un message que quelqu'un a écrit.
+    ((messages.data ?? []) as (XpActivityRow & { event?: string | null; webhook_id?: string | null })[]).filter((one) => !one.event && !one.webhook_id),
   );
 }
 

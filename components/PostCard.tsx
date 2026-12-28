@@ -15,6 +15,7 @@ import { Motion, useInView } from "./Motion";
 import { ReportButton } from "./ReportButton";
 import { MENU_ROW, InlineVideo } from "./feed/PostCardMedia";
 import { FxPostActs, FxPostHead } from "./flamme/FxPost";
+import { PostPlace } from "./communities/PostPlace";
 import { StickerReactions } from "@/components/flamme/StickerReactions";
 import { QuoteComposer } from "./QuoteComposer";
 import { QuotedPostCard } from "./QuotedPostCard";
@@ -62,6 +63,8 @@ function PostCardInner({
   onBookmark,
   onHide,
   onQuoted,
+  onTeam,
+  here,
 }: {
   post: PostWithAuthor;
   liked: boolean;
@@ -129,6 +132,10 @@ function PostCardInner({
   onHide?: (post: PostWithAuthor) => void;
   /** Une citation vient d'être publiée : le parent peut rafraîchir sa vue. */
   onQuoted?: (id: string) => void;
+  /** Ouvre les outils de modération de l'équipe sur cette publication. */
+  onTeam?: (post: PostWithAuthor) => void;
+  /** Communauté où l'on lit déjà la publication : son nom ne se répète pas. */
+  here?: string;
 }) {
   const router = useRouter();
 
@@ -322,6 +329,8 @@ function PostCardInner({
             post={post} name={name} pseudo={pseudo} kindLabel={kindLabel}
             onOpenProfile={onOpenProfile} onMenu={() => setMenuOpen(true)}
           />
+
+        <PostPlace post={post} here={here} />
 
         {/* ── Le sujet ──
             La première ligne du texte, quand elle tient en un sujet : le
@@ -639,6 +648,20 @@ function PostCardInner({
               >
                 <Icon name="eye-off" size={15} />
                 Pas intéressé
+              </button>
+            ) : null}
+
+            {onTeam ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onTeam(post);
+                }}
+                className={MENU_ROW}
+              >
+                <Icon name="shield" size={15} />
+                Modération
               </button>
             ) : null}
 

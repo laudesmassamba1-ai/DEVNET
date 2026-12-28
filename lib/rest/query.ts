@@ -623,8 +623,8 @@ const MODERATED_FIELDS: Record<string, string[]> = {
  *
  * Un refus est un `422` explicite, sans révéler la règle exacte.
  */
-async function moderateWrite(
-  table: RestTable,
+export async function moderateWrite(
+  table: Pick<RestTable, "name">,
   rows: RestRow[],
 ): Promise<PendingFlag[]> {
   const fields = MODERATED_FIELDS[table.name];

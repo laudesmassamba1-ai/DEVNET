@@ -3,6 +3,7 @@
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 
+import { FxIcon } from "@/components/flamme/FxIcon";
 import { Icon } from "@/components/Icon";
 
 /**
@@ -19,14 +20,21 @@ export type LightboxImage = {
   src: string;
   alt: string;
   caption?: string;
+  video?: boolean;
 };
 
 export function MediaLightbox({
   image,
   onClose,
+  onMove,
+  place,
 }: {
   image: LightboxImage | null;
   onClose: () => void;
+  /** Photo précédente ou suivante ; absent quand il n'y en a qu'une. */
+  onMove?: (step: -1 | 1) => void;
+  /** « 3 sur 12 » */
+  place?: string;
 }) {
   const [mounted, setMounted] = useState(false);
   const [zoomed, setZoomed] = useState(false);
@@ -36,14 +44,27 @@ export function MediaLightbox({
   // dernière valeur sans rejouer l'effet, sinon le zoom repart de zéro.
   const closeRefCallback = useRef(onClose);
 
+  const move = useRef(onMove);
+  const open = image !== null;
+
   useEffect(() => {
     closeRefCallback.current = onClose;
-  }, [onClose]);
+    move.current = onMove;
+  }, [onClose, onMove]);
+
+  // Une autre photo se montre entière.
+  const shown = useRef(image?.src);
+  useEffect(() => {
+    if (shown.current === image?.src) return;
+    shown.current = image?.src;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- la photo a changé, le zoom repart
+    setZoomed(false);
+  }, [image?.src]);
 
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
-    if (!image) return;
+    if (!open) return;
     setZoomed(false);
     const previous = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
@@ -55,6 +76,8 @@ export function MediaLightbox({
         event.preventDefault();
         closeRefCallback.current();
       }
+      if (event.key === "ArrowLeft") move.current?.(-1);
+      if (event.key === "ArrowRight") move.current?.(1);
       if (event.key === "Tab") {
         const focusables = panelRef.current?.querySelectorAll<HTMLElement>(
           "button:not([disabled]), a[href]",
@@ -79,13 +102,13 @@ export function MediaLightbox({
       document.body.style.overflow = previousOverflow;
       if (previous?.isConnected) previous.focus();
     };
-  }, [image]);
+  }, [open]);
 
   if (!mounted || !image) return null;
 
   return createPortal(
     <div
-      className="fixed inset-0 z-(--z-modal) flex flex-col bg-void/95 text-chalk"
+      className="fixed inset-0 z-(--z-modal) flex flex-col bg-void/[.985] text-chalk"
       role="dialog"
       aria-modal="true"
       aria-label="Image agrandie"
@@ -103,10 +126,16 @@ export function MediaLightbox({
               {image.caption || "Média de la publication"}
             </p>
             <p className="mt-0.5 text-11 text-chalk-4">
-              Clique sur l’image pour zoomer
+              {place ?? "Clique sur l’image pour zoomer"}
             </p>
           </div>
-          <button
+          {onMove ? ([-1, 1] as const).map((step) => (
+            <button key={step} type="button" onClick={() => onMove(step)} aria-label={step < 0 ? "Photo précédente" : "Photo suivante"}
+              className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line-3 bg-surface/10 text-chalk-2 transition-colors hover:bg-surface/25 hover:text-chalk">
+              <span className={step < 0 ? "" : "rotate-180"}><FxIcon name="back" size={19} /></span>
+            </button>
+          )) : null}
+          {image.video ? null : <button
             type="button"
             onClick={() => setZoomed((value) => !value)}
             aria-pressed={zoomed}
@@ -117,7 +146,7 @@ export function MediaLightbox({
               hover:bg-surface/25 hover:text-chalk"
           >
             <Icon name={zoomed ? "eye-off" : "search"} size={17} />
-          </button>
+          </button>}
           <a
             href={image.src}
             target="_blank"
@@ -146,8 +175,9 @@ export function MediaLightbox({
 
         <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
           <div className="flex min-h-full items-center justify-center py-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            {image.video ? <video key={image.src} src={image.src} controls autoPlay playsInline className="max-h-[calc(100dvh-9rem)] max-w-full rounded-(--radius-card)" />
+              /* eslint-disable-next-line @next/next/no-img-element */
+              : <img
               src={image.src}
               alt={image.alt}
               onClick={() => setZoomed((value) => !value)}
@@ -156,7 +186,7 @@ export function MediaLightbox({
                   ? "max-h-none max-w-none cursor-zoom-out"
                   : "max-h-[calc(100dvh-9rem)] max-w-full cursor-zoom-in"
               }`}
-            />
+            />}
           </div>
         </div>
       </div>

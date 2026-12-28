@@ -40,6 +40,8 @@ export interface OAuthState {
   verifier: string;
   /** `nonce` OIDC, vérifié dans le jeton d'accès. */
   nonce: string;
+  /** Code `lnk_…` à échanger au retour, quand le membre en a collé un. */
+  ticket?: string;
   /** Date de scellement, en millisecondes. */
   t: number;
 }
@@ -62,6 +64,7 @@ export async function openState(
       typeof parsed.next !== "string" ||
       typeof parsed.verifier !== "string" ||
       typeof parsed.nonce !== "string" ||
+      (parsed.ticket !== undefined && typeof parsed.ticket !== "string") ||
       typeof parsed.t !== "number"
     ) {
       return null;

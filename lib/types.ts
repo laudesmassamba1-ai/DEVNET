@@ -192,7 +192,7 @@ export interface Post {
   /** Photo ou vidéo de la publication (migration 056) — URL du bucket `media`. */
   media_url?: string;
   /** `image`, `video`, ou vide quand la publication n'a pas de fichier. */
-  media_type?: "" | "image" | "video" | "audio";
+  media_type?: "" | "image" | "video" | "audio" | "file";
   /**
    * Article partagé (migration 082).
    *
@@ -259,6 +259,12 @@ export interface Post {
    * lecture et d'écriture suit alors `communities.visibility`.
    */
   community_id?: string | null;
+  /** 148 : étiquette, état tenu par l'équipe, commentaires fermés, réponse retenue. */
+  flair_id?: string | null;
+  state?: "" | "attente" | "retire";
+  state_note?: string;
+  locked?: boolean;
+  answer_id?: string | null;
   created_at: string;
 }
 
@@ -330,6 +336,12 @@ export interface Comment {
   /** Sticker joint — un identifiant du catalogue, jamais un caractère. */
   sticker_id?: string | null;
   created_at: string;
+  /** 148 : votes, correction, épingle et retrait par l'équipe. */
+  score?: number;
+  state?: "" | "retire";
+  state_note?: string;
+  pinned?: boolean;
+  edited_at?: string | null;
 }
 
 /** Un commentaire avec son auteur résolu, pour l'affichage. */
@@ -582,6 +594,10 @@ export interface GroupMember {
   /** Rôle créé par le salon, en plus de `role`. */
   role_id?: string | null;
   joined_at: string;
+  /** Le nom porté dans ce salon ; vide : le prénom (147). */
+  nickname?: string;
+  /** Jusqu'à quand cette personne ne peut pas écrire (147). */
+  quiet_until?: string | null;
 }
 
 export interface Group {
@@ -597,6 +613,11 @@ export interface Group {
   /** Qui peut entrer, et les règles du lieu (migration 127). */
   visibility?: "public" | "demande" | "secret";
   rules?: string;
+  /** Migration 147 : l'allure du salon, le canal d'accueil et le réglage de départ. */
+  photo_url?: string;
+  banner_url?: string;
+  welcome_channel?: string | null;
+  default_notify?: "tout" | "mentions";
 }
 
 /**
@@ -620,7 +641,23 @@ export interface CommunityMember {
   user_id: string;
   role: CommunityRole;
   joined_at: string;
+  /** 148 : l'étiquette portée ici, et l'annonce des nouvelles publications. */
+  flair_id?: string | null;
+  notify?: boolean;
 }
+
+/** Une étiquette de publication ou de membre (148). */
+export interface CommunityFlair {
+  id: string;
+  community_id: string;
+  kind: "post" | "member";
+  name: string;
+  tone: number;
+  staff_only: boolean;
+  position: number;
+}
+export interface CommunityRule { id: string; community_id: string; title: string; body: string; position: number }
+export interface CommunityGuide { id: string; community_id: string; title: string; body: string; position: number; updated_at: string }
 
 export interface Community {
   id: string;
@@ -636,6 +673,14 @@ export interface Community {
   created_by: string;
   member_count: number;
   created_at: string;
+  /** Migration 148. */
+  photo_url?: string;
+  banner_url?: string;
+  topic?: string;
+  welcome?: string;
+  /** Ce que l'équipe relit avant parution. */
+  approval?: "libre" | "nouveaux" | "tous";
+  flair_required?: boolean;
 }
 
 /** Une communauté lue avec son créateur joint, pour l'en-tête. */
@@ -643,7 +688,7 @@ export interface CommunityWithAuthor extends Community {
   author?: UserLite | null;
 }
 
-export interface GroupMessage {
+export interface GroupMessage extends MessageLife {
   id: string;
   group_id: string;
   /** Canal de rattachement ; absent sur les messages écrits avant les canaux. */
@@ -662,13 +707,19 @@ export interface GroupMessage {
   gif_alt?: string;
   /** Photo ou vidéo jointe (migration 056) — URL du bucket `media`. */
   media_url?: string;
-  media_type?: "" | "image" | "video" | "audio";
+  media_type?: "" | "image" | "video" | "audio" | "file";
   /** Forme mesurée d'une note vocale (migration 104). */
   media_waveform?: string;
   /** Durée mesurée d'une note vocale, en millisecondes (migration 104). */
   media_duration_ms?: number;
   /** Dernière correction du message ; absent sur un message d'origine (094). */
   edited_at?: string | null;
+  /** Le fil où il a été écrit ; vide dans le canal (147). */
+  thread_id?: string | null;
+  /** « rejoint » ou « epingle » : le salon parle, pas une personne (147). */
+  event?: string;
+  /** Écrit par un robot du salon (147). */
+  webhook_id?: string | null;
   created_at: string;
 }
 
@@ -1037,6 +1088,8 @@ export interface Notification {
   post_id: string | null;
   comment_id: string | null;
   conversation_id: string | null;
+  /** Le canal de salon où l'on écrit : une ligne par canal (147). */
+  channel_id?: string | null;
   /** Le direct annoncé aux abonnés (migration 122). */
   live_id?: string | null;
   /** L'écran où répondre à une demande (migration 124). */
@@ -1178,9 +1231,44 @@ export interface Conversation {
   participants: string[];
   last_message: string;
   last_message_at: string;
+  /** `groupe` : jusqu'à cent personnes (migration 146). Absent : à deux. */
+  kind?: "duo" | "groupe";
+  title?: string;
+  about?: string;
+  photo_url?: string;
+  created_by?: string | null;
+  created_at?: string;
+  admins?: string[];
+  only_admins_write?: boolean;
+  only_admins_edit?: boolean;
+  only_admins_add?: boolean;
+  /** Durée de vie des nouveaux messages, en secondes ; 0 : ils restent. */
+  ttl_s?: number;
+  last_author?: string | null;
+  last_event?: string;
+  last_id?: string | null;
 }
 
-export interface DirectMessage {
+/** Ce qu'un message porte de plus depuis la migration 146, en privé comme en salon. */
+export interface MessageLife {
+  forwarded?: boolean;
+  /** Personnes citées, parmi celles de la conversation. */
+  mentions?: string[];
+  media_name?: string;
+  media_size?: number;
+  /** Le texte porte la question, puis un choix par ligne. */
+  poll?: "" | "un" | "plusieurs";
+  poll_closed_at?: string | null;
+}
+
+export interface DirectMessage extends MessageLife {
+  /** Supprimé pour tous : il n'en reste que la trace. */
+  deleted_at?: string | null;
+  expires_at?: string | null;
+  /** Ce qui s'est passé dans le groupe ; vide pour un message écrit. */
+  event?: string;
+  event_targets?: string[];
+  event_note?: string;
   id: string;
   conversation_id: string;
   /** Message auquel celui-ci répond, s'il en est un. */
@@ -1201,7 +1289,7 @@ export interface DirectMessage {
   gif_alt?: string;
   /** Photo ou vidéo jointe (migration 056) — URL du bucket `media`. */
   media_url?: string;
-  media_type?: "" | "image" | "video" | "audio";
+  media_type?: "" | "image" | "video" | "audio" | "file";
   /** Forme mesurée d'une note vocale (migration 104). */
   media_waveform?: string;
   /** Durée mesurée d'une note vocale, en millisecondes (migration 104). */
@@ -1292,7 +1380,7 @@ export interface QuotedPost {
   gif_url?: string;
   gif_alt?: string;
   media_url?: string;
-  media_type?: "" | "image" | "video" | "audio";
+  media_type?: "" | "image" | "video" | "audio" | "file";
   link_url?: string;
   link_title?: string;
   link_description?: string;
@@ -1315,6 +1403,13 @@ export type PostWithAuthor = Post & {
   /** Aperçu de la publication citée, quand il a été joint à la lecture. */
   quoted?: QuotedPost | null;
   feed_at?: string;
+  /** Où elle a été publiée, et son étiquette (148). */
+  community?: Pick<Community, "id" | "slug" | "name" | "visibility"> | null;
+  flair?: Pick<CommunityFlair, "id" | "name" | "tone"> | null;
+  /** Ce que son auteur est dans la communauté où on la lit, et l'épingle. */
+  author_role?: CommunityRole | null;
+  author_flair?: Pick<CommunityFlair, "id" | "name" | "tone"> | null;
+  is_pinned?: boolean;
 };
 
 /**

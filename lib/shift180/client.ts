@@ -2,6 +2,7 @@
 import { api } from "@/lib/api/client";
 import type { DayProgress, Shift180Day } from "@/lib/shift180/course";
 import { fetchProgramme, type Chapter } from "@/lib/shift180/lesson";
+import type { Linked } from "@/lib/shift180/sync";
 
 export type Catalog = { kind: "ok"; days: Shift180Day[]; chapters: Chapter[] } | { kind: "offline" };
 
@@ -10,7 +11,11 @@ export async function fetchCatalog(): Promise<Catalog> {
   return programme ? { kind: "ok", ...programme } : { kind: "offline" };
 }
 
-export type Mine = { months: number[]; progress: DayProgress[]; chapters: number[]; linked: boolean; /** Les exercices réussis. */ passed: number[] };
+export type Mine = { months: number[]; progress: DayProgress[]; chapters: number[]; /** Mon compte Shift180, tel qu'il a répondu la dernière fois. */ linked: Linked | null; /** Les exercices réussis. */ passed: number[] };
+
+type AccountRow = { linked_at: string; synced_at: string | null; done_count: number | null; current_day: number | null; streak: number | null; remote_at: string | null; via: Linked["via"] };
+const linkOf = (row: AccountRow | undefined): Linked | null =>
+  row ? { linkedAt: row.linked_at, syncedAt: row.synced_at, count: row.done_count, current: row.current_day, streak: row.streak, updatedAt: row.remote_at, via: row.via } : null;
 
 /** Mes cours et mon avancement ; `null` si la lecture a échoué. */
 export async function fetchMine(me: string): Promise<Mine | null> {
@@ -18,7 +23,7 @@ export async function fetchMine(me: string): Promise<Mine | null> {
     api.from("shift180_courses").select("month_number, started_at").eq("user_id", me).order("month_number", { ascending: true }),
     api.from("shift180_days").select("day_number, checks, done_at").eq("user_id", me).order("day_number", { ascending: true }),
     api.from("shift180_chapters").select("chapter_number").eq("user_id", me),
-    api.from("shift180_accounts").select("linked_at").eq("user_id", me),
+    api.from("shift180_accounts").select("linked_at, synced_at, done_count, current_day, streak, remote_at, via").eq("user_id", me),
     api.from("shift180_exercises").select("day_number").eq("user_id", me),
   ]);
   if (courses.error || days.error) return null;
@@ -26,7 +31,7 @@ export async function fetchMine(me: string): Promise<Mine | null> {
     months: ((courses.data ?? []) as { month_number: number }[]).map((row) => row.month_number),
     progress: ((days.data ?? []) as DayProgress[]).map((row) => ({ ...row, checks: row.checks ?? [] })),
     chapters: ((chapters.data ?? []) as { chapter_number: number }[]).map((row) => row.chapter_number),
-    linked: (account.data ?? []).length > 0,
+    linked: linkOf(((account.data ?? []) as AccountRow[])[0]),
     passed: ((exercises.data ?? []) as { day_number: number }[]).map((row) => row.day_number),
   };
 }
@@ -72,38 +77,46 @@ export async function saveChapter(me: string, chapter: number, done: boolean): P
   return !error;
 }
 
-export type LinkAnswer = { ok: true; done: Record<string, string> } | { ok: false; why: "code" | "slow" | "session" | "refused" | "down" };
+export type LinkAnswer =
+  | { ok: true; account: Linked | null; brought: number; /** Relié, mais Shift180 n'a pas rendu l'avancement. */ unread: boolean }
+  | { ok: false; why: "code" | "enflesh" | "slow" | "session" | "refused" | "down" };
 
-/** Échange le code (`code`), ou relit un compte déjà relié (`null`). */
+/** Échange le code (`code`), ou relit un compte déjà relié (`null`). Le serveur range tout. */
 export async function askAccount(code: string | null): Promise<LinkAnswer> {
   try {
-    const response = await fetch("/api/shift180/account", code === null ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) });
-    const body = (await response.json().catch(() => null)) as { done?: Record<string, string> } | null;
-    if (response.ok) return { ok: true, done: body?.done ?? {} };
-    const why = ({ 400: "code", 401: "session", 403: "refused", 429: "slow" } as const)[response.status as 400];
+    const response = await fetch("/api/shift180/account", code === null ? { cache: "no-store" } : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) });
+    const body = (await response.json().catch(() => null)) as { account?: Linked | null; brought?: number; unread?: boolean } | null;
+    if (response.ok) return { ok: true, account: body?.account ?? null, brought: body?.brought ?? 0, unread: body?.unread ?? false };
+    const why = ({ 400: "code", 401: "session", 403: "refused", 409: "enflesh", 429: "slow" } as const)[response.status as 400];
     return { ok: false, why: why ?? "down" };
   } catch {
     return { ok: false, why: "down" };
   }
 }
 
-/** Reprend les jours validés sur Shift180, sans toucher à ceux d'ici. */
-export async function bringDays(me: string, mine: Mine, done: Record<string, string>): Promise<number> {
-  const here = new Set(mine.progress.filter((row) => row.done_at).map((row) => row.day_number));
-  const fresh = Object.entries(done).map(([day, at]) => ({ day: Number(day), at })).filter((one) => !here.has(one.day));
-  const kept = await Promise.all(
-    fresh.map(({ day, at }) => saveDay(me, { day_number: day, checks: mine.progress.find((row) => row.day_number === day)?.checks ?? [], done_at: at })),
-  );
-  const months = new Set(fresh.map((one) => Math.floor((one.day - 1) / 30) + 1));
-  await Promise.all([...months].filter((one) => !mine.months.includes(one)).map((one) => followMonth(me, one)));
-  return kept.filter(Boolean).length;
+/** DevNet peut-il ouvrir Enflesh Account ? Tant qu'Enflesh n'a pas enregistré DevNet, non. */
+export async function enfleshOpen(): Promise<boolean> {
+  return fetch("/api/shift180/account?etat=1", { cache: "no-store" })
+    .then(async (response) => response.ok && ((await response.json()) as { enflesh?: boolean }).enflesh === true)
+    .catch(() => false);
 }
 
-export async function markLinked(me: string, linked: boolean): Promise<boolean> {
-  const { error } = linked
-    ? await api.from("shift180_accounts").upsert({ user_id: me, linked_at: new Date().toISOString() }, { onConflict: "user_id" })
-    : await api.from("shift180_accounts").delete().eq("user_id", me);
-  return !error;
+/** Part chez Enflesh Account ; le code éventuel est échangé au retour. */
+export async function startEnflesh(ticket: string | null): Promise<boolean> {
+  const response = await fetch("/api/enflesh/authorize", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ticket, next: "/shift180" }) }).catch(() => null);
+  const url = response?.ok ? ((await response.json().catch(() => null)) as { url?: string } | null)?.url : null;
+  if (!url) return false;
+  window.location.assign(url);
+  return true;
+}
+
+let lastSync = 0;
+/** Au retour sur les cours, on relit Shift180 sans que le membre le demande, une fois toutes les trois minutes. */
+export async function syncQuietly(): Promise<number> {
+  if (Date.now() - lastSync < 3 * 60_000) return 0;
+  lastSync = Date.now();
+  const answer = await askAccount(null);
+  return answer.ok ? answer.brought : 0;
 }
 
 export async function dropAccount(): Promise<boolean> {

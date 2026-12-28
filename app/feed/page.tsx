@@ -28,6 +28,7 @@ import { Motion } from "@/components/Motion";
 import { LinkPreviewCard } from "@/components/LinkPreviewCard";
 import { useMentionSuggest } from "@/components/MentionSuggest";
 import { PostCard } from "@/components/PostCard";
+import { RemoteImage } from "@/components/RemoteImage";
 import { PostOwnerTools } from "@/components/PostOwnerTools";
 import { Sheet } from "@/components/Sheet";
 import { Shift180Card } from "@/components/shift180/Shift180Card";
@@ -1911,8 +1912,7 @@ function FeedScreen() {
         {gif && (
           <Motion role="none" className="mb-3">
             <div className="relative overflow-hidden rounded-(--radius-input) border border-line-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <RemoteImage
                 src={gif.preview}
                 alt={gif.alt}
                 className="max-h-55 w-full object-contain bg-surface-2"

@@ -4,8 +4,21 @@ import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
 import type { CallParticipant } from "@/lib/calls/types";
-import { fetchMembers, ROLE_LABEL, type MemberRow } from "@/lib/groups/members";
+import type { AvatarColor } from "@/lib/types";
+import { api } from "@/lib/api/client";
+import { fetchPeople } from "@/lib/inbox";
+import { fetchMembers, ROLE_LABEL } from "@/lib/groups/members";
 import { useCall } from "./CallContext";
+
+/** Quelqu'un qu'on peut faire entrer dans l'appel : un membre du salon, ou du groupe de messages. */
+type Reachable = { user_id: string; user: { id: string; prenom: string; pseudo: string; avatar_color: AvatarColor; avatar_url?: string | null } | null; note?: string };
+
+async function reachable(scope: "group" | "prive", id: string): Promise<Reachable[]> {
+  if (scope === "group") return (await fetchMembers(id)).map((one) => ({ user_id: one.user_id, user: one.user, note: ROLE_LABEL[one.role] }));
+  const { data } = await api.from("conversations").select("participants").eq("id", id).maybeSingle();
+  const people = await fetchPeople((data as { participants: string[] } | null)?.participants ?? []);
+  return [...people.values()].map((one) => ({ user_id: one.id, user: one }));
+}
 
 /** Libellé court d'un état de participant. */
 export function stateLabel(state: CallParticipant["state"]): string {
@@ -49,7 +62,7 @@ export function ParticipantsSheet({ onClose }: { onClose: () => void }) {
     addParticipant,
     removeParticipant,
   } = useCall();
-  const [members, setMembers] = useState<MemberRow[]>([]);
+  const [members, setMembers] = useState<Reachable[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -61,11 +74,12 @@ export function ParticipantsSheet({ onClose }: { onClose: () => void }) {
     panelRef.current?.focus();
   }, []);
 
-  const groupId = call?.scope === "group" ? call.contextId : null;
+  const scope = call?.scope === "group" || call?.scope === "prive" ? call.scope : null;
+  const groupId = scope ? call!.contextId : null;
   useEffect(() => {
-    if (!groupId) return;
+    if (!groupId || !scope) return;
     let alive = true;
-    void fetchMembers(groupId)
+    void reachable(scope, groupId)
       .then((rows) => {
         if (alive) setMembers(rows);
       })
@@ -78,7 +92,7 @@ export function ParticipantsSheet({ onClose }: { onClose: () => void }) {
     return () => {
       alive = false;
     };
-  }, [groupId]);
+  }, [groupId, scope]);
 
   const rows = call?.participants ?? [];
   const present = rows.filter(
@@ -95,7 +109,7 @@ export function ParticipantsSheet({ onClose }: { onClose: () => void }) {
       })
     : [];
 
-  async function invite(member: MemberRow) {
+  async function invite(member: Reachable) {
     const user = member.user;
     if (!user || busy || addingGuest) return;
     setBusy(user.id);
@@ -226,7 +240,7 @@ export function ParticipantsSheet({ onClose }: { onClose: () => void }) {
                         {user.prenom || user.pseudo}
                       </p>
                       <p className="call-muted truncate text-11">
-                        @{user.pseudo} · {ROLE_LABEL[member.role]}
+                        @{user.pseudo}{member.note ? ` · ${member.note}` : ""}
                       </p>
                     </div>
                     <button

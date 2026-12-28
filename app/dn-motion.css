@@ -57,9 +57,10 @@
 
 /* ══ 2. Le sillage entre deux sections (`Sillage`) ══════════════════ */
 .sillage { position: absolute; inset: 0; z-index: 8; overflow: hidden; pointer-events: none; contain: strict; }
-.sillage > i { position: absolute; top: 0; bottom: 0; left: 0; display: block; width: 46%; opacity: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bgc) 34%, transparent) 88%, var(--bgc)); clip-path: polygon(0 0, 72% 0, 100% 50%, 72% 100%, 0 100%, 28% 50%); }
-.sillage > i:nth-child(2) { width: 26%; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--p) 46%, transparent)); clip-path: polygon(0 0, 50% 0, 100% 50%, 50% 100%, 0 100%, 50% 50%); }
-.sillage > i:nth-child(3) { width: 16%; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tx) 26%, transparent)); clip-path: polygon(18% 0, 22% 0, 100% 50%, 22% 100%, 18% 100%, 96% 50%); }
+/* Deux voiles sans bord : une arête franche, haute comme l'écran, se lisait
+   comme un trait vertical, et noir quand la bande prenait la couleur du texte. */
+.sillage > i { position: absolute; top: -10%; bottom: -10%; left: 0; display: block; width: 72%; opacity: 0; background: radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--bgc) 40%, transparent), color-mix(in srgb, var(--bgc) 16%, transparent) 55%, transparent); }
+.sillage > i:nth-child(2) { width: 40%; background: radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--p) 26%, transparent), transparent); }
 .dn .screen .wrap > :not(.hdr) { animation: mo-fade .26s ease backwards; }
 
 /* ══ 3. Les icônes ══════════════════════════════════════════════════

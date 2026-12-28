@@ -8,6 +8,7 @@
  * imbriquées, `single` en erreur, `contains`, `ilike`, et écritures.
  */
 
+import { saveSessionId } from "../lib/demo/session";
 import { demoFrom, demoChannel } from "../lib/demo/query";
 import { getStore, resetStore } from "../lib/demo/store";
 
@@ -44,6 +45,7 @@ async function main() {
     Object.keys(first.author as object));
 
   // --- 3. eq + order + limit (chat de groupe) ---
+  saveSessionId("u-koffi");
   const msgs = await demoFrom("group_messages")
     .select("*")
     .eq("group_id", "g-1")

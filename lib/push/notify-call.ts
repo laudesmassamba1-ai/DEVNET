@@ -33,11 +33,13 @@ export async function dispatchCallPush(call: CallSession): Promise<void> {
   const url =
     call.scope === "group"
       ? `/groups/${call.contextId}?call=${call.id}`
-      : `/messages?call=${call.id}`;
+      : call.scope === "prive"
+        ? `/messages?c=${encodeURIComponent(call.contextId)}&call=${call.id}`
+        : `/messages?call=${call.id}`;
 
   try {
     await sendPushToUsers(recipients, {
-      title: call.scope === "group" ? `${who} · ${call.title || "Appel de groupe"}` : who,
+      title: call.scope !== "direct" ? `${who} · ${call.title || "Appel de groupe"}` : who,
       body: call.kind === "video" ? "Appel vidéo entrant" : "Appel audio entrant",
       url,
       tag: `call-${call.id}`,

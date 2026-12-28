@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
 import { Sheet } from "./Sheet";
+import { RemoteImage } from "./RemoteImage";
 import { isAllowedGifUrl, searchGifs, type Gif, type GifProvider } from "@/lib/gifs";
 import { focusOnMount } from "@/lib/focus-on-mount";
 
@@ -125,8 +126,7 @@ export function GifPickerContent({ onPick, focus = true }: { onPick: (gif: Gif) 
                     border border-line-2 bg-surface-2 transition-[border-color,transform]
                     duration-(--d-fast) hover:border-signal active:translate-y-px"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <RemoteImage
                     src={gif.preview}
                     alt=""
                     loading="lazy"

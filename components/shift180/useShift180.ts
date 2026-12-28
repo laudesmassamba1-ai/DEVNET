@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { echoDay, fetchCatalog, fetchMine, followMonth, leaveMonth, saveChapter, saveDay, savePass, type Catalog, type Mine } from "@/lib/shift180/client";
+import { echoDay, fetchCatalog, fetchMine, followMonth, leaveMonth, saveChapter, saveDay, savePass, syncQuietly, type Catalog, type Mine } from "@/lib/shift180/client";
 import type { DayProgress } from "@/lib/shift180/course";
 import { cachedQuery, invalidateCache } from "@/lib/queryCache";
 
@@ -34,6 +34,8 @@ export function useShift180(me: string | null) {
     if (!me) return;
     void Promise.all([fetchCatalog(), readMine(me)]).then(([catalog, mine]) => {
       if (alive) setState({ catalog, mine, failed: mine === null });
+      /* Compte relié : ce qui a avancé là-bas arrive ici sans rien demander. */
+      if (mine?.linked) void syncQuietly().then((brought) => brought > 0 && window.dispatchEvent(new Event(CHANGED)));
     });
     const again = () => void load();
     window.addEventListener(CHANGED, again);

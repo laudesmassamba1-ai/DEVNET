@@ -7,6 +7,7 @@
  * est écarté avant l'insertion. Les deux écrans de messagerie passent
  * par ici, pour que le privé et le canal aient exactement la même règle.
  */
+import { cleanFileName } from "./files";
 import { isAllowedGifUrl, type Gif } from "./gifs";
 import { isWaveform } from "./voice/waveform";
 
@@ -16,7 +17,10 @@ export type MessageAttachment =
   | {
       kind: "media";
       url: string;
-      mediaType: "image" | "video" | "audio";
+      mediaType: "image" | "video" | "audio" | "file";
+      /** Nom et poids d'un document. */
+      name?: string;
+      size?: number;
       /** Forme mesurée par l'enregistreur, pour une note vocale. */
       waveform?: string;
       durationMs?: number;
@@ -28,7 +32,9 @@ export type AttachmentColumns = {
   gif_alt: string;
   sticker_id: string | null;
   media_url: string;
-  media_type: "" | "image" | "video" | "audio";
+  media_type: "" | "image" | "video" | "audio" | "file";
+  media_name: string;
+  media_size: number;
   media_waveform: string;
   media_duration_ms: number;
 };
@@ -40,6 +46,9 @@ export type AttachmentColumns = {
  */
 export function isAllowedMediaUrl(raw: unknown): raw is string {
   if (typeof raw !== "string") return false;
+  // Rangé chez DevNet : le droit de le lire se vérifie à chaque ouverture.
+  if (/^\/api\/media\/[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/.test(raw)) return true;
+  if (/^data:(?:application|text)\/[a-z0-9.+-]+;base64,/i.test(raw)) return true;
   if (/^data:(image|video|audio)\/[a-z0-9.+-]+;base64,/i.test(raw)) return true;
   try {
     const url = new URL(raw);
@@ -59,6 +68,8 @@ const EMPTY: AttachmentColumns = {
   sticker_id: null,
   media_url: "",
   media_type: "",
+  media_name: "",
+  media_size: 0,
   media_waveform: "",
   media_duration_ms: 0,
 };
@@ -93,11 +104,9 @@ export function attachmentColumns(attachment?: MessageAttachment): AttachmentCol
       ...EMPTY,
       media_url: attachment.url,
       media_type:
-        attachment.mediaType === "video"
-          ? "video"
-          : attachment.mediaType === "audio"
-            ? "audio"
-            : "image",
+        ["video", "audio", "file"].includes(attachment.mediaType) ? attachment.mediaType : "image",
+      media_name: attachment.mediaType === "file" ? cleanFileName(attachment.name ?? "") : "",
+      media_size: attachment.mediaType === "file" ? Math.max(0, Math.round(attachment.size ?? 0)) : 0,
       media_waveform: waveform,
       media_duration_ms: durationMs,
     };

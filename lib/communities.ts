@@ -1,385 +1,193 @@
 import { api } from "@/lib/api/client";
+import { call, plainError } from "@/lib/api/call";
+import { withAuthorXp } from "@/lib/author-xp";
 import { withQuotedPosts } from "@/lib/quoted-posts";
 import { AUTHOR_COLUMNS } from "@/lib/social";
-import { slugify, uniqueSlug } from "@/lib/groups/channels";
 import type {
-  AvatarColor, Community, CommunityMember, CommunityRole,
+  AvatarColor, Community, CommunityFlair, CommunityGuide, CommunityMember, CommunityRole, CommunityRule,
   CommunityVisibility, PostWithAuthor,
 } from "@/lib/types";
 
 /**
- * Les communautés — des fils publics, distincts des groupes.
+ * Les communautés : des fils par sujet, distincts des salons.
  *
- * Cette couche ne décide de **rien** : la RLS de la migration 028 tranche
- * ce qui est lisible et écrivable ; ici on ne fait que le révéler à
- * l'écran, pour qu'un bouton n'apparaisse que là où il fonctionnera. La
- * même frontière que `lib/groups/members.ts`.
+ * Cette couche ne décide de rien. La base dit ce qui se lit et s'écrit
+ * (migrations 028 et 148) ; l'écran le montre pour qu'un bouton n'apparaisse
+ * que là où il marche.
  */
 
 const COMMUNITY_COLUMNS =
-  "id, slug, name, description, rules, icon, visibility, created_by, member_count, created_at";
+  "id, slug, name, description, rules, icon, visibility, created_by, member_count, created_at, photo_url, banner_url, topic, welcome, approval, flair_required";
+const POST_COLUMNS = `*, author:users!posts_author_id_fkey(${AUTHOR_COLUMNS}), community:communities(id, slug, name, visibility), flair:community_flairs(id, name, tone)`;
+
+export type Flair = Pick<CommunityFlair, "id" | "name" | "tone">;
 
 /** Une adhésion avec le profil résolu, pour la liste des membres. */
 export interface CommunityMemberRow extends CommunityMember {
-  user: {
-    id: string;
-    prenom: string;
-    pseudo: string;
-    avatar_color: AvatarColor;
-    avatar_url?: string;
-    account_type: string;
-  } | null;
+  user: { id: string; prenom: string; pseudo: string; avatar_color: AvatarColor; avatar_url?: string; account_type: string } | null;
+  flair?: Flair | null;
 }
 
-/** Libellés des rôles, dans l'ordre de lecture d'une liste. */
-export const ROLE_LABEL: Record<CommunityRole, string> = {
-  owner: "créateur",
-  moderator: "modérateur",
-  member: "membre",
-};
-
-/** Libellés des visibilités, pour le sélecteur et l'en-tête. */
-export const VISIBILITY_LABEL: Record<CommunityVisibility, string> = {
-  public: "Public",
-  restricted: "Restreint",
-  private: "Privé",
-};
-
-/**
- * Ce que dit la visibilité, en une ligne — affiché sous le sélecteur pour
- * qu'on choisisse en connaissance de cause.
- */
+export const ROLE_LABEL: Record<CommunityRole, string> = { owner: "Créateur", moderator: "Modération", member: "Membre" };
+export const VISIBILITY_LABEL: Record<CommunityVisibility, string> = { public: "Ouverte", restricted: "Membres seulement", private: "Privée" };
+/** Ce que dit l'accès, sous le choix. */
 export const VISIBILITY_HELP: Record<CommunityVisibility, string> = {
-  public: "Tout le monde peut la voir et y publier.",
-  restricted: "Tout le monde peut la voir. Il faut la rejoindre pour publier.",
-  private: "Seuls ses membres peuvent la voir.",
+  public: "Tout le monde peut la lire et y publier.",
+  restricted: "Tout le monde peut la lire. Il faut la rejoindre pour publier.",
+  private: "Seuls ses membres la voient. On y entre sur demande ou invitation.",
 };
+export const VISIBILITY_ICON: Record<CommunityVisibility, "globe" | "users" | "lock"> = { public: "globe", restricted: "users", private: "lock" };
+export const TOPICS = ["Web", "Algorithmique", "Python", "Data & IA", "Cybersécurité", "Mobile", "Systèmes", "Carrière", "École"];
 
-/** L'équipe — les deux rôles qui modèrent. Même liste que la RLS (028). */
+/** L'équipe : les deux rôles qui modèrent. Même liste que la base. */
 export function isCommunityStaff(role: CommunityRole | null | undefined): boolean {
   return role === "owner" || role === "moderator";
 }
 
+/** Mes adhésions, une photo ou un nom ont changé : la colonne de gauche se relit. */
+export const COMMUNITIES_EVENT = "devnet:communities-changed";
+export const communitiesChanged = () => window.dispatchEvent(new Event(COMMUNITIES_EVENT));
+
 /** Toutes les communautés lisibles, les plus peuplées d'abord. */
 export async function fetchCommunities(): Promise<Community[]> {
-  const { data } = await api
-    .from("communities")
-    .select(COMMUNITY_COLUMNS)
-    .order("member_count", { ascending: false })
-    .order("created_at", { ascending: false });
-
+  const { data } = await api.from("communities").select(COMMUNITY_COLUMNS).order("member_count", { ascending: false }).order("created_at", { ascending: false });
   return (data as Community[] | null) ?? [];
 }
 
-/** Une communauté par son adresse publique — `null` si elle est hors de portée. */
+/** Une communauté par son adresse ; `null` si je n'ai pas le droit de la lire. */
 export async function fetchCommunityBySlug(slug: string): Promise<Community | null> {
-  const { data } = await api
-    .from("communities")
-    .select(COMMUNITY_COLUMNS)
-    .eq("slug", slug)
-    .maybeSingle();
-
+  const { data } = await api.from("communities").select(COMMUNITY_COLUMNS).eq("slug", slug).maybeSingle();
   return (data as Community | null) ?? null;
 }
 
-/** Les adhésions d'un utilisateur — pour distinguer « les miennes ». */
+/** Ce qu'on voit d'une communauté avant d'y entrer. */
+export interface CommunityCard {
+  id: string; slug: string; name: string; description: string; photo_url: string; topic: string; visibility: CommunityVisibility; member_count: number;
+  asked: boolean; invited: boolean; ban: { reason: string; until: string | null } | null;
+}
+export const fetchCard = async (slug: string): Promise<CommunityCard | null> => (await call<CommunityCard>("community_card", { p_slug: slug })).data;
+
+/** Où j'en suis avec les miennes : rôle, nouveautés, et ce qui attend l'équipe. */
+export interface MyCommunity { id: string; role: CommunityRole; notify: boolean; flair_id: string | null; fresh: number; waiting: number }
+export const fetchMine = async (): Promise<MyCommunity[]> => (await call<MyCommunity[]>("my_communities")).data ?? [];
+export const seeCommunity = (id: string) => call<null>("see_community", { p_community: id });
+
 export async function fetchMyCommunityIds(userId: string): Promise<Set<string>> {
-  const { data } = await api
-    .from("community_members")
-    .select("community_id")
-    .eq("user_id", userId);
-
-  return new Set(
-    ((data as { community_id: string }[] | null) ?? []).map((r) => r.community_id),
-  );
+  const { data } = await api.from("community_members").select("community_id").eq("user_id", userId);
+  return new Set(((data as { community_id: string }[] | null) ?? []).map((r) => r.community_id));
 }
 
-/** La liste des membres, profils joints. */
-export async function fetchCommunityMembers(
-  communityId: string,
-): Promise<CommunityMemberRow[]> {
-  const { data } = await api
-    .from("community_members")
-    .select(
-      "community_id, user_id, role, joined_at, user:users(id, prenom, pseudo, avatar_color, avatar_url, account_type)",
-    )
-    .eq("community_id", communityId)
-    .order("joined_at", { ascending: true });
-
-  return (data as CommunityMemberRow[] | null) ?? [];
+const MEMBER_COLUMNS = "community_id, user_id, role, joined_at, flair_id, user:users(id, prenom, pseudo, avatar_color, avatar_url, account_type), flair:community_flairs(id, name, tone)";
+const RANK: Record<CommunityRole, number> = { owner: 0, moderator: 1, member: 2 };
+export async function fetchCommunityMembers(communityId: string): Promise<CommunityMemberRow[]> {
+  const { data } = await api.from("community_members").select(MEMBER_COLUMNS).eq("community_id", communityId).order("joined_at", { ascending: true }).limit(500);
+  return ((data as CommunityMemberRow[] | null) ?? []).sort((a, b) => RANK[a.role] - RANK[b.role]);
 }
 
-/** Le rôle du visiteur, lu dans la liste déjà chargée. */
-export function myRole(
-  members: CommunityMemberRow[],
-  userId: string | null,
-): CommunityRole | null {
-  if (!userId) return null;
-  return (members.find((m) => m.user_id === userId)?.role as CommunityRole) ?? null;
+/** Ce qui entoure le fil : règles, étiquettes, guides et équipe. */
+export interface CommunityParts { rules: CommunityRule[]; flairs: CommunityFlair[]; guides: CommunityGuide[]; team: CommunityMemberRow[] }
+export const NO_PARTS: CommunityParts = { rules: [], flairs: [], guides: [], team: [] };
+export async function fetchParts(communityId: string): Promise<CommunityParts> {
+  const of = (table: string, columns: string) => api.from(table).select(columns).eq("community_id", communityId).order("position", { ascending: true });
+  const [rules, flairs, guides, team] = await Promise.all([
+    of("community_rules", "id, community_id, title, body, position"),
+    of("community_flairs", "id, community_id, kind, name, tone, staff_only, position"),
+    of("community_pages", "id, community_id, title, body, position, updated_at"),
+    api.from("community_members").select(MEMBER_COLUMNS).eq("community_id", communityId).in("role", ["owner", "moderator"]),
+  ]);
+  return {
+    rules: (rules.data as CommunityRule[] | null) ?? [],
+    flairs: (flairs.data as CommunityFlair[] | null) ?? [],
+    guides: (guides.data as CommunityGuide[] | null) ?? [],
+    team: ((team.data as CommunityMemberRow[] | null) ?? []).sort((a, b) => RANK[a.role] - RANK[b.role]),
+  };
 }
 
-/**
- * Créer une communauté et y inscrire son créateur comme `owner`.
- *
- * Le slug est dérivé du nom puis rendu unique contre les slugs lisibles :
- * c'est l'adresse publique du fil, elle ne doit pas collisionner. La
- * seconde écriture (l'adhésion `owner`) est ce qui rend la communauté
- * administrable — sans elle, personne n'aurait le rôle dont dépendent les
- * politiques de 028.
- */
-export async function createCommunity(
-  input: {
-    name: string;
-    description: string;
-    rules: string;
-    icon: string;
-    visibility: CommunityVisibility;
-  },
-  ownerId: string,
-): Promise<{ community: Community | null; error: string | null }> {
-  const taken = await fetchCommunities();
-  const slug = uniqueSlug(slugify(input.name), taken.map((c) => c.slug));
-
-  const { data, error } = await api
-    .from("communities")
-    .insert({
-      slug,
-      name: input.name.trim(),
-      description: input.description.trim(),
-      rules: input.rules.trim(),
-      icon: input.icon,
-      visibility: input.visibility,
-      created_by: ownerId,
-      member_count: 1,
-    })
-    .select(COMMUNITY_COLUMNS)
-    .single();
-
-  if (error) return { community: null, error: error.message };
-  const community = data as Community;
-
-  const { error: joinError } = await api
-    .from("community_members")
-    .insert({ community_id: community.id, user_id: ownerId, role: "owner" });
-
-  return { community, error: joinError?.message ?? null };
-}
-
-/**
- * Modifier l'identité d'une communauté (nom, description, règlement,
- * icône, visibilité). Le slug et le créateur ne se réécrivent pas.
- */
-export async function updateCommunity(
-  id: string,
-  patch: Partial<Pick<Community, "name" | "description" | "rules" | "icon" | "visibility">>,
-): Promise<{ error: string | null }> {
+export const createCommunity = async (values: { name: string; about: string; topic: string; access: CommunityVisibility; model: string; photo: string }): Promise<{ slug?: string; error?: string }> => {
+  const { data, error } = await call<string>("create_community", { p_name: values.name, p_about: values.about, p_topic: values.topic, p_visibility: values.access, p_model: values.model, p_photo: values.photo });
+  return data ? { slug: data } : { error: plainError(error, "La communauté n'a pas été créée, réessaie") };
+};
+export type CommunityPatch = Partial<Pick<Community, "name" | "description" | "visibility" | "photo_url" | "banner_url" | "topic" | "welcome" | "approval" | "flair_required">>;
+export async function updateCommunity(id: string, patch: CommunityPatch): Promise<{ error: string | null }> {
   const { error } = await api.from("communities").update(patch).eq("id", id);
   return { error: error?.message ?? null };
 }
-
-/** Supprimer une communauté — le créateur seul (`communities_delete`, 028). */
 export async function deleteCommunity(id: string): Promise<{ error: string | null }> {
   const { error } = await api.from("communities").delete().eq("id", id);
   return { error: error?.message ?? null };
 }
 
-/**
- * Rejoindre une communauté. La ligne est **la sienne** et le rôle posé est
- * `member` : c'est la seule auto-adhésion que la RLS accepte (028).
- */
-export async function joinCommunity(
-  communityId: string,
-  userId: string,
-): Promise<{ error: string | null }> {
-  const { error } = await api
-    .from("community_members")
-    .insert({ community_id: communityId, user_id: userId, role: "member" });
-
+/** Rejoindre : ma ligne, en simple membre. Rejoindre deux fois n'est pas une erreur. */
+export async function joinCommunity(communityId: string, userId: string): Promise<{ error: string | null }> {
+  const { error } = await api.from("community_members").insert({ community_id: communityId, user_id: userId, role: "member" });
+  return { error: error && !/duplicate|unique/i.test(error.message) ? error.message : null };
+}
+export async function leaveCommunity(communityId: string, userId: string): Promise<{ error: string | null }> {
+  const { error } = await api.from("community_members").delete().eq("community_id", communityId).eq("user_id", userId);
   return { error: error?.message ?? null };
 }
-
-/** Quitter une communauté — sa propre ligne. */
-export async function leaveCommunity(
-  communityId: string,
-  userId: string,
-): Promise<{ error: string | null }> {
-  const { error } = await api
-    .from("community_members")
-    .delete()
-    .eq("community_id", communityId)
-    .eq("user_id", userId);
-
-  return { error: error?.message ?? null };
+export const askCommunity = async (id: string, note: string) => (await call<null>("request_community", { p_community: id, p_note: note })).error;
+export const inviteTo = async (id: string, user: string) => (await call<null>("invite_to_community", { p_community: id, p_user: user })).error;
+/** Mon étiquette ici, ou l'annonce des nouvelles publications. */
+export async function setMine(communityId: string, userId: string, patch: { flair_id?: string | null; notify?: boolean }): Promise<string | null> {
+  const { error } = await api.from("community_members").update(patch).eq("community_id", communityId).eq("user_id", userId);
+  return error?.message ?? null;
 }
 
-/** Régler le rôle d'un membre — l'équipe seule (`028`). */
-export async function setCommunityMemberRole(
-  communityId: string,
-  userId: string,
-  role: CommunityRole,
-): Promise<{ error: string | null }> {
-  const { error } = await api
-    .from("community_members")
-    .update({ role })
-    .eq("community_id", communityId)
-    .eq("user_id", userId);
+/* ── Le fil ── */
 
-  return { error: error?.message ?? null };
+/** Une publication lue dans une communauté. */
+export type CommunityPost = PostWithAuthor;
+
+export type FeedSort = "chaud" | "nouveau" | "top" | "discute";
+export const SORTS: { id: FeedSort; label: string }[] = [{ id: "chaud", label: "En vue" }, { id: "nouveau", label: "Récentes" }, { id: "top", label: "Mieux notées" }, { id: "discute", label: "Discutées" }];
+export const PERIODS: { days: number; label: string }[] = [{ days: 1, label: "Aujourd'hui" }, { days: 7, label: "Semaine" }, { days: 30, label: "Mois" }, { days: 365, label: "Année" }, { days: 0, label: "Toujours" }];
+export interface FeedAsk { community?: string | null; sort: FeedSort; days?: number; flair?: string | null; words?: string; offset?: number }
+export const FEED_PAGE = 20;
+
+/** Ce que des gens sont dans une communauté : leur rôle et leur étiquette. */
+export async function fetchStanding(communityId: string, users: (string | null)[]): Promise<Map<string, { role: CommunityRole; flair: Flair | null }>> {
+  const ids = [...new Set(users.filter((one): one is string => Boolean(one)))];
+  if (ids.length === 0) return new Map();
+  const { data } = await api.from("community_members").select("user_id, role, flair_id, flair:community_flairs(id, name, tone)").eq("community_id", communityId).in("user_id", ids);
+  return new Map(((data as { user_id: string; role: CommunityRole; flair: Flair | null }[] | null) ?? []).map((one) => [one.user_id, { role: one.role, flair: one.flair }]));
 }
 
-/** Retirer un membre — l'équipe seule, ou soi-même (`028`). */
-export async function removeCommunityMember(
-  communityId: string,
-  userId: string,
-): Promise<{ error: string | null }> {
-  const { error } = await api
-    .from("community_members")
-    .delete()
-    .eq("community_id", communityId)
-    .eq("user_id", userId);
-
-  return { error: error?.message ?? null };
+async function dress(rows: CommunityPost[], community?: string | null): Promise<CommunityPost[]> {
+  const [full, standing] = await Promise.all([withAuthorXp(rows).then(withQuotedPosts), community ? fetchStanding(community, rows.map((one) => one.author_id)) : null]);
+  return standing ? full.map((one) => ({ ...one, author_role: standing.get(String(one.author_id))?.role ?? null, author_flair: standing.get(String(one.author_id))?.flair ?? null })) : full;
+}
+async function byIds(ids: string[], community?: string | null): Promise<CommunityPost[]> {
+  if (ids.length === 0) return [];
+  const { data } = await api.from("posts").select(POST_COLUMNS).in("id", ids);
+  const place = new Map(ids.map((id, i) => [id, i]));
+  return dress(((data as CommunityPost[] | null) ?? []).sort((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0)), community);
 }
 
-/** Une publication lue avec sa communauté, pour estampiller la carte. */
-export interface CommunityPost extends PostWithAuthor {
-  community?: Pick<Community, "id" | "slug" | "name" | "visibility"> | null;
-  is_pinned?: boolean;
-  pinned_at?: string | null;
-}
-
-/** Identifiants des publications épinglées, du plus récemment épinglé au plus ancien. */
-export async function fetchCommunityPinnedPostIds(
-  communityId: string,
-): Promise<string[]> {
-  const { data, error } = await api
-    .from("community_pinned_posts")
-    .select("post_id, created_at")
-    .eq("community_id", communityId)
-    .order("created_at", { ascending: false });
-  if (error) return [];
-  return ((data as { post_id: string; created_at: string }[] | null) ?? [])
-    .map((row) => row.post_id);
-}
-
-/** Épingle ou désépingle une publication — la RLS réserve ce geste à l'équipe. */
-export async function toggleCommunityPostPin(
-  communityId: string,
-  postId: string,
-  actorId: string,
-): Promise<{ pinned: boolean; error: string | null }> {
-  if (!communityId || !postId || !actorId) {
-    return { pinned: false, error: "Publication ou communauté introuvable" };
-  }
-  const { data: existing, error: readError } = await api
-    .from("community_pinned_posts")
-    .select("post_id")
-    .eq("community_id", communityId)
-    .eq("post_id", postId)
-    .maybeSingle();
-  if (readError) return { pinned: false, error: readError.message };
-
-  if (existing) {
-    const { error } = await api
-      .from("community_pinned_posts")
-      .delete()
-      .eq("community_id", communityId)
-      .eq("post_id", postId);
-    return error ? { pinned: true, error: error.message } : { pinned: false, error: null };
-  }
-
-  const { error } = await api.from("community_pinned_posts").insert({
-    community_id: communityId,
-    post_id: postId,
-    pinned_by: actorId,
-    created_at: new Date().toISOString(),
+/** Une page de fil, dans l'ordre que la base a calculé. */
+export async function fetchFeed(ask: FeedAsk): Promise<{ posts: CommunityPost[]; more: boolean; failed: boolean }> {
+  const { data, error } = await call<string[]>("community_feed", {
+    p_community: ask.community ?? null, p_sort: ask.sort, p_days: ask.sort === "top" || ask.sort === "discute" ? ask.days || null : null,
+    p_flair: ask.flair ?? null, p_words: ask.words?.trim() || null, p_offset: ask.offset ?? 0, p_limit: FEED_PAGE,
   });
-  if (error && /duplicate key|23505/i.test(error.message)) {
-    return { pinned: true, error: null };
-  }
-  return error ? { pinned: false, error: error.message } : { pinned: true, error: null };
+  return { posts: await byIds(data ?? [], ask.community), more: (data ?? []).length === FEED_PAGE, failed: Boolean(error) };
 }
-
-/**
- * Le fil d'une communauté : ses publications, les plus récentes d'abord.
- *
- * La sélection joint la communauté pour que la carte sache dans quel fil
- * elle est lue ; sans cela, une publication de communauté serait
- * indistinguable d'une publication ordinaire.
- */
-export async function fetchCommunityPosts(
-  communityId: string,
-  limit = 30,
-): Promise<CommunityPost[]> {
-  const [page, pins] = await Promise.all([
-    api
-      .from("posts")
-      .select(
-        // `posts` → `users` passe par cinq chemins : la contrainte d'auteur
-        // doit être nommée, sinon PostgREST répond 300 (voir `lib/social.ts`).
-        `*, author:users!posts_author_id_fkey(${AUTHOR_COLUMNS}), community:communities(id, slug, name, visibility)`,
-      )
-      .eq("community_id", communityId)
-      .order("created_at", { ascending: false })
-      .limit(limit),
-    api
-      .from("community_pinned_posts")
-      .select("post_id, created_at")
-      .eq("community_id", communityId)
-      .order("created_at", { ascending: false }),
-  ]);
-  const pinRows = (pins.data as { post_id: string; created_at: string }[] | null) ?? [];
-  const pinnedIds = pinRows.map((row) => row.post_id);
-  const pinnedAt = new Map(pinRows.map((row) => [row.post_id, row.created_at]));
-
-  // Une épingle ancienne doit rester visible même si elle a quitté les
-  // trente dernières publications. On recharge donc explicitement les
-  // publications épinglées, puis on fusionne par identifiant.
-  const pinnedPage = pinnedIds.length > 0
-    ? await api
-        .from("posts")
-        .select(
-          `*, author:users!posts_author_id_fkey(${AUTHOR_COLUMNS}), community:communities(id, slug, name, visibility)`,
-        )
-        .eq("community_id", communityId)
-        .in("id", pinnedIds)
-    : { data: [], error: null };
-  const byId = new Map<string, CommunityPost>();
-  for (const row of ((page.data as CommunityPost[] | null) ?? [])) byId.set(row.id, row);
-  for (const row of ((pinnedPage.data as CommunityPost[] | null) ?? [])) byId.set(row.id, row);
-  const rows = await withQuotedPosts([...byId.values()]);
-  return rows
-    .map((row) => ({
-      ...row,
-      is_pinned: pinnedAt.has(row.id),
-      pinned_at: pinnedAt.get(row.id) ?? null,
-    }))
-    .sort((a, b) => {
-      if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
-      if (a.is_pinned && b.is_pinned && a.pinned_at !== b.pinned_at) {
-        return String(b.pinned_at).localeCompare(String(a.pinned_at));
-      }
-      return b.created_at.localeCompare(a.created_at);
-    });
+export async function fetchPinned(communityId: string): Promise<CommunityPost[]> {
+  const { data } = await api.from("community_pinned_posts").select("post_id, created_at").eq("community_id", communityId).order("created_at", { ascending: false }).limit(6);
+  return (await byIds(((data as { post_id: string }[] | null) ?? []).map((one) => one.post_id), communityId)).filter((one) => !one.state).map((one) => ({ ...one, is_pinned: true }));
 }
+/** Mes publications qui attendent l'équipe, pour qu'elles ne semblent pas perdues. */
+export async function fetchMyWaiting(communityId: string, userId: string): Promise<CommunityPost[]> {
+  const { data } = await api.from("posts").select(POST_COLUMNS).eq("community_id", communityId).eq("author_id", userId).neq("state", "").order("created_at", { ascending: false }).limit(5);
+  return dress((data as CommunityPost[] | null) ?? [], communityId);
+}
+/** L'onglet « Communautés » du fil : les miennes, ou toutes si je n'en suis aucune. */
+export const fetchCommunityFeed = async (): Promise<CommunityPost[]> => (await fetchFeed({ sort: "chaud" })).posts;
 
-/**
- * Les publications des communautés **publiques et restreintes**, pour
- * l'onglet « Communautés » du fil.
- *
- * Les publications d'une communauté `private` sont écartées ici : leur fil
- * ne se lit qu'en y entrant, pas depuis le fil général.
- */
-export async function fetchCommunityFeed(limit = 30): Promise<CommunityPost[]> {
-  const { data } = await api
-    .from("posts")
-    .select(
-      `*, author:users!posts_author_id_fkey(${AUTHOR_COLUMNS}), community:communities(id, slug, name, visibility)`,
-    )
-    .not("community_id", "is", null)
-    .order("created_at", { ascending: false })
-    .limit(limit);
-
-  const rows = await withQuotedPosts((data as CommunityPost[] | null) ?? []);
-  return rows.filter((r) => r.community?.visibility !== "private");
+/** Épingle ou détache une publication ; la base réserve ce geste à l'équipe. */
+export async function pinPost(communityId: string, postId: string, me: string, on: boolean): Promise<string | null> {
+  const { error } = on
+    ? await api.from("community_pinned_posts").insert({ community_id: communityId, post_id: postId, pinned_by: me })
+    : await api.from("community_pinned_posts").delete().eq("community_id", communityId).eq("post_id", postId);
+  return error && !/duplicate|23505/i.test(error.message) ? error.message : null;
 }

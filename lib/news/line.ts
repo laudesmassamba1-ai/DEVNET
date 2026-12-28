@@ -54,7 +54,7 @@ export async function tellLine(): Promise<void> {
        aimed as (
          select 'message' as word, m.user_id from moved join public.conversation_members m on m.conversation_id = scopes[1] where tbl = 'direct_messages'
          union select 'message', u::uuid from moved, unnest(scopes) u where tbl = 'conversations'
-         union select 'message', g.user_id from moved join public.group_members g on g.group_id::text = scopes[1] where tbl in ('group_messages', 'group_message_pins')
+         union select 'message', g.user_id from moved join public.group_members g on g.group_id::text = scopes[1] where tbl in ('group_messages', 'group_message_pins', 'group_threads', 'channels')
          union select 'fil', c.user_id from moved join public.community_members c on c.community_id::text = scopes[1]
                 where tbl in ('community_members', 'community_pinned_posts') or (tbl = 'posts' and cardinality(scopes) > 0)
          union select 'projet', p.user_id from moved join public.project_members p on p.project_id::text = scopes[1] where tbl in ('project_sessions', 'git_files')

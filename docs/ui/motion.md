@@ -71,7 +71,7 @@ puis se pose.
 | Geste | But | Ce qu'il fait | Où |
 |---|---|---|---|
 | `SlideMark` | orientation | Le repère d'une barre court jusqu'à l'onglet choisi et laisse un sillage qui s'affine. Il part au clic, avant la page. | `components/flamme/SlideMark.tsx` |
-| `Sillage` | orientation | Un trait traverse l'écran dans le sens de la section ouverte. | `components/flamme/Sillage.tsx` |
+| `Sillage` | orientation | Un voile de couleur, sans bord franc, traverse l'écran dans le sens de la section ouverte. | `components/flamme/Sillage.tsx` |
 | `Trace` | feedback | Un trait part du point touché et fait le tour du bouton. Le bouton ne bouge pas ; s'il change de largeur, le trait suit. | `components/flamme/Trace.tsx` |
 | `Swap` | feedback | Un libellé devient le suivant : les lettres communes voyagent, les chiffres roulent dans le sens du compte. | `components/flamme/Swap.tsx` |
 | `bloomIn`, `bloomOut` | orientation | Un bouton devient la feuille, ou la salle, qu'il ouvre ; elle y retourne en se fermant. | `lib/ui/bloom.ts` |

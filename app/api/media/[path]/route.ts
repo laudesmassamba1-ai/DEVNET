@@ -22,6 +22,7 @@
  * car la réponse dépend alors du réglage de la personne qui regarde.
  */
 import { currentUserId } from "@/lib/api/server";
+import { attachmentHeader } from "@/lib/files";
 import { withAnon, withUser, type UserQuery } from "@/platform/infrastructure/postgres/with-user";
 import { hidesSensitiveMedia, isSensitiveMedia } from "@/lib/trust-safety/media-visibility";
 
@@ -33,6 +34,8 @@ interface Row extends Record<string, unknown> {
   bytes: Buffer | null;
   url: string | null;
   is_private: boolean;
+  kind: string;
+  name: string;
 }
 
 const PUBLIC_IMMUTABLE = "public, max-age=31536000, immutable";
@@ -54,7 +57,7 @@ export async function GET(
     const userId = await currentUserId().catch(() => null);
     const read = (query: UserQuery) =>
       query<Row>(
-        `select mime, bytes, url,
+        `select mime, bytes, url, kind, name,
                 public.media_file_is_private($1) as is_private
            from public.media_files
           where path = $1
@@ -83,6 +86,22 @@ export async function GET(
       );
     }
 
+    // Un document se télécharge : il n'est jamais interprété par la page.
+    if (media.kind === "file") {
+      const upstream = media.url && /^https:\/\//i.test(media.url) ? await fetch(media.url, { cache: "no-store" }) : null;
+      if (upstream && (!upstream.ok || !upstream.body)) return new Response("fichier indisponible", { status: 502 });
+      if (!upstream && !media.bytes?.length) return new Response("introuvable", { status: 404 });
+      return new Response(upstream ? upstream.body : new Uint8Array(media.bytes!), {
+        headers: {
+          "Content-Type": media.mime.startsWith("text/") ? "text/plain; charset=utf-8" : media.mime,
+          "Content-Disposition": attachmentHeader(media.name || path),
+          "Content-Security-Policy": "sandbox; default-src 'none'",
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": PRIVATE_NO_STORE,
+        },
+      });
+    }
+
     const cache = media.is_private ? PRIVATE_NO_STORE : PUBLIC_IMMUTABLE;
     const shared: Record<string, string> = media.is_private || flagged ? {} : { "CDN-Cache-Control": SHARED_HOUR };
 
@@ -96,7 +115,7 @@ export async function GET(
         if (!upstream.ok || !upstream.body) {
           return new Response("média indisponible", { status: 502 });
         }
-        const mime = /^(image|video)\/[a-z0-9.+-]+$/i.test(media.mime)
+        const mime = /^(image|video|audio)\/[a-z0-9.+-]+$/i.test(media.mime)
           ? media.mime
           : "application/octet-stream";
         return new Response(upstream.body, {
@@ -123,7 +142,7 @@ export async function GET(
       return new Response("introuvable", { status: 404 });
     }
 
-    const mime = /^(image|video)\/[a-z0-9.+-]+$/i.test(media.mime)
+    const mime = /^(image|video|audio)\/[a-z0-9.+-]+$/i.test(media.mime)
       ? media.mime
       : "application/octet-stream";
 

@@ -37,9 +37,10 @@ export function ThreadSkeleton() {
 const EMPTY = {
   search: { art: "loupe", title: "Aucun résultat", hint: "Essaie un prénom, un pseudo ou un mot du dernier message." },
   unread: { art: "coche", title: "Tout est lu", hint: "Les nouveaux messages apparaîtront ici." },
-  favorites: { art: "coeur", title: "Aucun favori", hint: "Touche l'étoile dans une conversation pour l'ajouter ici." },
-  archived: { art: "livres", title: "Aucune archive", hint: "Archive une conversation depuis son menu pour la ranger ici." },
-  all: { art: "coucou", title: "Pas encore de discussion", hint: "Écris à un membre pour commencer." },
+  favorites: { art: "coeur", title: "Rien d'épinglé", hint: "Appuie longtemps sur une conversation pour la garder en haut." },
+  archived: { art: "livres", title: "Aucune archive", hint: "Appuie longtemps sur une conversation pour la ranger ici." },
+  groups: { art: "coucou", title: "Aucun groupe", hint: "Crée un groupe pour parler à plusieurs." },
+  all: { art: "coucou", title: "Pas encore de conversation", hint: "Écris à un membre pour commencer." },
 } as const;
 
 export function InboxEmpty({
@@ -64,7 +65,7 @@ export function InboxEmpty({
             Nouvelle conversation
           </button>
         ) : (
-          <button type="button" className="btn soft" onClick={onAll}>Voir toutes les discussions</button>
+          <button type="button" className="btn soft" onClick={onAll}>Voir toutes les conversations</button>
         )}
       </div>
     </div>

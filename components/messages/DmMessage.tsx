@@ -1,220 +1,148 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { memo, useState } from "react";
+import { Avatar } from "@/components/Avatar";
 import { FxIcon } from "@/components/flamme/FxIcon";
-import { InlineExternalLink } from "@/components/InlineExternalLink";
 import { MessageAttachmentView } from "@/components/MessageAttachments";
+import { CodePart, MessageText } from "@/components/messages/MessageText";
+import { PollCard } from "@/components/messages/PollCard";
+import { useSwipe } from "@/components/messages/useSwipe";
 import { ObjectCards } from "@/components/ObjectCard";
 import { Receipt } from "@/components/Receipt";
 import { ReportButton } from "@/components/ReportButton";
 import { Sheet } from "@/components/Sheet";
+import type { Person } from "@/lib/conversations";
 import type { MessageRow } from "@/lib/message-delivery";
+import type { MessageVote } from "@/lib/message-poll";
+import { messagePreview } from "@/lib/message-preview";
+import { plainText } from "@/lib/message-format";
+import { toneOf } from "@/lib/message-thread";
 import { MESSAGE_EMOJIS, type ReactionSummary } from "@/lib/messages";
+import { onlyObject } from "@/lib/object-links";
 import type { StickerRowView } from "@/lib/stickers";
-import { onlyObject } from "@/lib/objects";
-import { splitContent } from "@/lib/text";
 import { clockTime } from "@/lib/utils";
-import { haptic } from "@/lib/haptics";
 
-/** Une bulle de message privé : citation, pièce jointe, texte, accusé, réactions. */
-export function DmMessage({
-  message: m,
-  mine,
-  parent,
-  sticker,
-  story,
-  receipt,
-  latest,
-  pinned,
-  reactions,
-  first,
-  last,
-  onOpen,
-  onReact,
-  onReply,
-  onRetry,
+/** Ce qu'une bulle peut demander à la conversation. Un seul objet stable : une
+ *  bulle ne se redessine que si son message change. */
+export type BubbleActs = {
+  open: (message: MessageRow) => void;
+  reply: (message: MessageRow) => void;
+  react: (id: string, emoji: string) => void;
+  who: (message: MessageRow) => void;
+  retry: (id: string) => void;
+  vote: (message: MessageRow, choice: number, on: boolean) => void;
+  endPoll: (id: string) => void;
+  view: (id: string) => void;
+  jump: (id: string) => void;
+  select: (id: string) => void;
+};
+
+export const NO_REACTIONS: ReactionSummary[] = [];
+export const NO_VOTES: MessageVote[] = [];
+
+/** Une bulle : auteur, citation, pièce jointe, texte, accusé, réactions. */
+export const DmMessage = memo(function DmMessage({
+  message: m, me, mine, author, parent, sticker, story, receipt, latest, starred, pinned, reactions, votes, names, first, last, selecting, selected, found, act,
 }: {
   message: MessageRow;
+  me: { id: string; pseudo: string };
   mine: boolean;
-  parent: MessageRow | null;
+  /** En groupe : qui parle. `undefined` à deux, où cela se voit déjà. */
+  author?: Person | null;
+  /** `undefined` : rien de cité ; `null` : le message cité n'est pas chargé. */
+  parent: MessageRow | null | undefined;
   sticker: StickerRowView | null;
   /** `undefined` : pas une réponse à une story ; `null` : story expirée. */
   story: { caption: string } | null | undefined;
   receipt: "envoye" | "lu" | null;
   latest: boolean;
+  starred: boolean;
   pinned: boolean;
   reactions: ReactionSummary[];
+  votes: MessageVote[];
+  names: ReadonlyMap<string, string>;
   /** Premier et dernier d'une suite du même auteur : la suite se serre, seule
    *  sa dernière bulle porte la pointe. */
   first: boolean;
   last: boolean;
-  onOpen: () => void;
-  onReact: (emoji: string) => void;
-  onReply: () => void;
-  onRetry: () => void;
+  selecting: boolean;
+  selected: boolean;
+  found: string;
+  act: BubbleActs;
 }) {
-  const router = useRouter();
   /* Seul un message qui vient d'arriver entre en scène : ouvrir un fil ne
      fait pas danser tout son historique. */
   const [fresh] = useState(() => Date.now() - Date.parse(m.created_at) < 4000);
-  const line = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; y: number; dx: number; on: boolean; timer: number } | null>(null);
   const stored = !m.deliveryStatus;
+  const gone = Boolean(m.deleted_at);
+  const live = stored && !gone;
 
-  /* Au doigt : tirer la bulle vers la droite pour répondre, la tenir pour
-     ouvrir ses actions. Le déplacement s'écrit sur l'élément, sans rendu. */
-  const drop = (reply: boolean) => {
-    const state = drag.current;
-    if (!state) return;
-    window.clearTimeout(state.timer);
-    drag.current = null;
-    const el = line.current;
-    if (!el) return;
-    el.style.transition = "";
-    el.style.transform = "";
-    el.style.removeProperty("--pull");
-    if (reply && state.dx >= 56) onReply();
-  };
-  const swipe = {
-    onPointerDown: (e: React.PointerEvent) => {
-      if (e.pointerType === "mouse" || !e.isPrimary) return;
-      drag.current = {
-        x: e.clientX,
-        y: e.clientY,
-        dx: 0,
-        on: false,
-        timer: window.setTimeout(() => {
-          drop(false);
-          haptic("medium");
-          onOpen();
-        }, 420),
-      };
-    },
-    onPointerMove: (e: React.PointerEvent) => {
-      const state = drag.current;
-      const el = line.current;
-      if (!state || !el) return;
-      const dx = e.clientX - state.x;
-      const dy = Math.abs(e.clientY - state.y);
-      if (!state.on) {
-        if (dy > 10 || dx < -10) return drop(false);
-        if (dx < 10 || dy > dx || !stored) return;
-        state.on = true;
-        window.clearTimeout(state.timer);
-        el.setPointerCapture(e.pointerId);
-        el.style.transition = "none";
-      }
-      const before = state.dx;
-      state.dx = Math.max(0, dx - 10);
-      // Passé le seuil, la bulle résiste : on sent que le geste est pris.
-      const shown = state.dx < 56 ? state.dx : 56 + (state.dx - 56) * 0.25;
-      el.style.transform = `translateX(${shown}px)`;
-      el.style.setProperty("--pull", String(Math.min(1, state.dx / 56)));
-      if (before < 56 && state.dx >= 56) haptic("light");
-    },
-    onPointerUp: () => drop(true),
-    onPointerCancel: () => drop(false),
-  };
-  // Un sticker se pose nu : pas de bulle autour.
-  const bare = Boolean(sticker) && !m.text && !parent;
+  const { line, handlers } = useSwipe({ live, off: selecting, onReply: () => act.reply(m), onHold: () => act.open(m) });
+  // Un sticker ou quelques emojis se posent nus : pas de bulle autour.
+  const bare = !gone && Boolean(sticker) && !m.text && parent === undefined;
+  const called = author !== undefined && first && !mine;
 
   return (
     <div
       id={`dm-msg-${m.id}`}
-      className={`m ${mine ? "me" : "them"}${first ? " dm-first" : ""}${last ? " dm-last" : ""}${fresh ? " dm-fresh" : ""}`}
+      className={`m ${mine ? "me" : "them"}${first ? " dm-first" : ""}${last ? " dm-last" : ""}${fresh ? " dm-fresh" : ""}${author !== undefined && !mine ? " ms-in" : ""}`}
+      data-selected={selecting ? selected : undefined}
+      onClickCapture={selecting ? (e) => { e.preventDefault(); e.stopPropagation(); if (live) act.select(m.id); } : undefined}
     >
-      <div className="dm-line" ref={line} {...swipe}>
-        <span className="dm-pull" aria-hidden="true">
-          <FxIcon name="reply" size={18} />
-        </span>
+      {selecting ? <span className="ms-tick" data-on={selected} aria-hidden="true"><FxIcon name="check" size={15} /></span> : null}
+      {author !== undefined && !mine && last ? (
+        <span className="ms-face"><Avatar name={author?.prenom ?? m.author_name} handle={author?.pseudo} color={author?.avatar_color} src={author?.avatar_url} px={32} /></span>
+      ) : null}
+      <div className="dm-line" ref={line} {...handlers}>
+        <span className="dm-pull" aria-hidden="true"><FxIcon name="reply" size={18} /></span>
         <div
-          className={`bub${m.is_code ? " dm-code" : ""}${bare ? " dm-bare" : ""}`}
-          style={{ whiteSpace: "pre-wrap" }}
-          onContextMenu={(e) => {
-            e.preventDefault();
-            onOpen();
-          }}
+          className={`bub${bare ? " dm-bare" : ""}${gone ? " ms-gone" : ""}${m.poll && !gone ? " ms-wide" : ""}`}
+          onContextMenu={(e) => { if (selecting) return; e.preventDefault(); act.open(m); }}
         >
-          {parent ? (
-            <button
-              type="button"
-              className="quote dm-quote"
-              onClick={() =>
-                document.getElementById(`dm-msg-${parent.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
-              }
-            >
-              <b>{parent.author_name}</b>
-              {parent.text || "Pièce jointe"}
-            </button>
-          ) : null}
-          {story !== undefined ? (
-            <span className="quote dm-quote">
-              <b>Story</b>
-              {story === null ? "Story expirée" : story.caption.trim() || "Sans légende"}
-            </span>
-          ) : null}
-          <MessageAttachmentView
-            gifUrl={m.gif_url}
-            gifAlt={m.gif_alt}
-            mediaUrl={m.media_url}
-            mediaType={m.media_type}
-            mediaWaveform={m.media_waveform}
-            mediaDurationMs={m.media_duration_ms}
-            sticker={sticker}
-          />
-          {m.is_code
-            ? m.text
-            : onlyObject(m.text) ? null : splitContent(m.text).map((part, i) => {
-                if (part.href) return <InlineExternalLink key={i} href={part.href} text={part.text} plain />;
-                const to = part.tag
-                  ? `/search?tag=${encodeURIComponent(part.tag)}`
-                  : part.mention
-                    ? `/u/${encodeURIComponent(part.mention)}`
-                    : null;
-                return to ? (
-                  <button key={i} type="button" className="dm-link" onClick={() => router.push(to)}>
-                    {part.text}
-                  </button>
-                ) : (
-                  <span key={i}>{part.text}</span>
-                );
-              })}
-          {m.is_code ? null : <ObjectCards text={m.text} />}
+          {called ? <span className="ms-name" data-tone={toneOf(m.author_id)}>{author?.prenom || m.author_name || "Ancien membre"}</span> : null}
+          {gone ? <span className="ms-gone__say"><FxIcon name="trash" size={15} />{mine ? "Tu as supprimé ce message" : "Message supprimé"}</span> : (
+            <>
+              {m.forwarded ? <span className="ms-fwd"><FxIcon name="share" size={13} />Transféré</span> : null}
+              {parent !== undefined ? (
+                <button type="button" className="quote dm-quote" onClick={() => act.jump(m.reply_to_id!)}>
+                  <b>{parent ? (parent.author_id === me.id ? "Toi" : names.get(parent.author_id) ?? parent.author_name) : "Message d'origine"}</b>
+                  {parent ? (parent.deleted_at ? "Message supprimé" : plainText(messagePreview(parent)) || "Pièce jointe") : "Touche pour le retrouver"}
+                </button>
+              ) : null}
+              {story !== undefined ? <span className="quote dm-quote"><b>Story</b>{story === null ? "Story expirée" : story.caption.trim() || "Sans légende"}</span> : null}
+              <MessageAttachmentView
+                gifUrl={m.gif_url} gifAlt={m.gif_alt} mediaUrl={m.media_url} mediaType={m.media_type} mediaWaveform={m.media_waveform} mediaDurationMs={m.media_duration_ms}
+                mediaName={m.media_name} mediaSize={m.media_size} sticker={sticker} onOpen={() => act.view(m.id)}
+              />
+              {m.poll ? (
+                <PollCard text={m.text} many={m.poll === "plusieurs"} closed={Boolean(m.poll_closed_at)} votes={votes} me={me.id} names={names}
+                  onVote={(choice, on) => act.vote(m, choice, on)} onEnd={mine && stored ? () => act.endPoll(m.id) : undefined} />
+              ) : m.is_code ? <CodePart text={m.text} /> : !m.text || onlyObject(m.text) ? null : <MessageText text={m.text} me={me.pseudo} found={found} />}
+              {m.is_code || m.poll ? null : <ObjectCards text={m.text} />}
+            </>
+          )}
           <span className="tm">
             {pinned ? <FxIcon name="pin" size={12} /> : null}
-            {m.edited_at ? "modifié · " : ""}
+            {starred ? <FxIcon name="star" size={12} /> : null}
+            {m.expires_at && !gone ? <FxIcon name="timer" size={12} /> : null}
+            {m.edited_at && !gone ? "modifié · " : ""}
             {m.deliveryStatus === "sending" ? "Envoi…" : m.deliveryStatus === "queued" ? "En attente du réseau" : clockTime(m.created_at)}
-            {!m.deliveryStatus && receipt ? <Receipt state={receipt} isLatest={latest} /> : null}
+            {live && receipt ? <Receipt state={receipt} isLatest={latest} /> : null}
           </span>
         </div>
-        <span className="dm-tools">
-          {stored ? (
-            <button type="button" aria-label="Répondre" title="Répondre" onClick={onReply}>
-              <FxIcon name="reply" size={18} />
-            </button>
-          ) : null}
-          <button type="button" aria-label="Actions du message" title="Réagir et plus" aria-haspopup="dialog" onClick={onOpen}>
-            <FxIcon name="smile" size={18} />
-          </button>
-        </span>
+        {selecting ? null : (
+          <span className="dm-tools">
+            {live ? <button type="button" aria-label="Répondre" title="Répondre" onClick={() => act.reply(m)}><FxIcon name="reply" size={18} /></button> : null}
+            <button type="button" aria-label="Actions du message" title="Réagir et plus" aria-haspopup="dialog" onClick={() => act.open(m)}><FxIcon name="smile" size={18} /></button>
+          </span>
+        )}
       </div>
-      {m.deliveryStatus === "failed" ? (
-        <button type="button" className="dm-retry" onClick={onRetry}>
-          Échec de l&apos;envoi · Réessayer
-        </button>
-      ) : null}
-      {reactions.length > 0 ? (
+      {m.deliveryStatus === "failed" ? <button type="button" className="dm-retry" onClick={() => act.retry(m.id)}>Pas envoyé. Réessayer</button> : null}
+      {reactions.length > 0 && !gone ? (
         <div className="reacts">
           {reactions.map((r) => (
-            <button
-              key={r.emoji}
-              type="button"
-              className="dm-react"
-              aria-pressed={r.mine}
-              aria-label={`Réaction ${r.emoji}, ${r.count}`}
-              onClick={() => onReact(r.emoji)}
-            >
+            <button key={r.emoji} type="button" className="dm-react" aria-pressed={r.mine} aria-label={`Réaction ${r.emoji}, ${r.count}`} onClick={() => act.react(m.id, r.emoji)}
+              onContextMenu={(e) => { e.preventDefault(); act.who(m); }}>
               {r.emoji} {r.count > 1 ? <span key={r.count}>{r.count}</span> : null}
             </button>
           ))}
@@ -222,106 +150,69 @@ export function DmMessage({
       ) : null}
     </div>
   );
-}
+});
 
 /** Tout ce qu'on peut faire d'un message, dans une feuille. */
-export function DmActions({
-  message,
-  me,
-  pinned,
-  mineReaction,
-  onClose,
-  onReact,
-  onReply,
-  onCopy,
-  onForward,
-  onPin,
-  onEdit,
-  onDelete,
-}: {
+export function DmActions({ message, me, starred, pinned, mineReaction, may, onClose, onReact, onMoreEmojis, onDelete, on }: {
   message: MessageRow;
   me: string;
+  starred: boolean;
   pinned: boolean;
   mineReaction: Set<string>;
+  /** Ce que mon rôle dans la conversation permet. */
+  may: { write: boolean; pin: boolean; erase: boolean };
   onClose: () => void;
   onReact: (emoji: string) => void;
-  onReply: () => void;
-  onCopy: () => void;
-  onForward: () => void;
-  onPin: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
+  onMoreEmojis: () => void;
+  onDelete: (everyone: boolean) => void;
+  on: { reply: () => void; copy: () => void; forward: () => void; select: () => void; star: () => void; pin: () => void; edit: () => void; info?: () => void; alone?: () => void };
 }) {
-  const [confirming, setConfirming] = useState(false);
+  const [erasing, setErasing] = useState(false);
   const mine = message.author_id === me;
-  const run = (action: () => void) => () => {
-    onClose();
-    action();
-  };
+  const gone = Boolean(message.deleted_at);
   // Un message pas encore arrivé n'existe pas en base : rien à y accrocher.
-  const stored = !message.deliveryStatus;
+  const live = !message.deliveryStatus && !gone;
+  const run = (action: () => void) => () => { onClose(); action(); };
+  const everyone = live && (mine || may.erase);
 
+  if (erasing) {
+    return (
+      <Sheet open onClose={onClose} title="Supprimer ce message ?">
+        <div className="dm-acts">
+          {everyone ? <button type="button" className="dm-del" onClick={run(() => onDelete(true))}><FxIcon name="trash" size={20} /> Pour tout le monde</button> : null}
+          <button type="button" className={everyone ? undefined : "dm-del"} onClick={run(() => onDelete(false))}><FxIcon name="msgoff" size={20} /> Seulement pour moi</button>
+          <button type="button" onClick={onClose}><FxIcon name="x" size={20} /> Annuler</button>
+        </div>
+      </Sheet>
+    );
+  }
   return (
     <Sheet open onClose={onClose} title="Message">
-      <p className="dm-extract">{message.text || "Pièce jointe"}</p>
-      {stored ? (
+      <p className="dm-extract">{gone ? "Message supprimé" : plainText(messagePreview(message)) || "Pièce jointe"}</p>
+      {live ? (
         <div className="dm-emojis" role="group" aria-label="Réagir">
           {MESSAGE_EMOJIS.map((emoji, i) => (
-            <button
-              key={emoji}
-              type="button"
-              aria-label={`Réagir ${emoji}`}
-              aria-pressed={mineReaction.has(emoji)}
-              style={{ "--i": i } as React.CSSProperties}
-              onClick={run(() => onReact(emoji))}
-            >
-              {emoji}
-            </button>
+            <button key={emoji} type="button" aria-label={`Réagir ${emoji}`} aria-pressed={mineReaction.has(emoji)} style={{ "--i": i } as React.CSSProperties} onClick={run(() => onReact(emoji))}>{emoji}</button>
           ))}
+          <button type="button" className="ms-more" aria-label="Tous les emojis" style={{ "--i": MESSAGE_EMOJIS.length } as React.CSSProperties} onClick={run(onMoreEmojis)}><FxIcon name="plus" size={20} /></button>
         </div>
       ) : null}
       <div className="dm-acts">
-        {stored ? (
-          <button type="button" onClick={run(onReply)}>
-            <FxIcon name="reply" size={20} /> Répondre
-          </button>
-        ) : null}
-        {message.text ? (
-          <button type="button" onClick={run(onCopy)}>
-            <FxIcon name="copy" size={20} /> Copier le texte
-          </button>
-        ) : null}
-        {stored ? (
+        {live && may.write ? <button type="button" onClick={run(on.reply)}><FxIcon name="reply" size={20} /> Répondre</button> : null}
+        {live && on.alone ? <button type="button" onClick={run(on.alone)}><FxIcon name="msg" size={20} /> Répondre en privé</button> : null}
+        {!gone && message.text ? <button type="button" onClick={run(on.copy)}><FxIcon name="copy" size={20} /> Copier le texte</button> : null}
+        {live ? (
           <>
-            <button type="button" onClick={run(onForward)}>
-              <FxIcon name="share" size={20} /> Transférer
-            </button>
-            <button type="button" onClick={run(onPin)}>
-              <FxIcon name="pin" size={20} /> {pinned ? "Désépingler" : "Épingler"}
-            </button>
+            <button type="button" onClick={run(on.forward)}><FxIcon name="share" size={20} /> Transférer</button>
+            {mine && message.text && !message.poll && may.write ? <button type="button" onClick={run(on.edit)}><FxIcon name="edit" size={20} /> Modifier</button> : null}
+            {may.pin ? <button type="button" onClick={run(on.pin)}><FxIcon name="pin" size={20} /> {pinned ? "Désépingler" : "Épingler pour tous"}</button> : null}
+            <button type="button" onClick={run(on.star)}><FxIcon name="star" size={20} /> {starred ? "Retirer des importants" : "Garder dans mes importants"}</button>
+            {mine && on.info ? <button type="button" onClick={run(on.info)}><FxIcon name="info" size={20} /> Qui a lu</button> : null}
+            <button type="button" onClick={run(on.select)}><FxIcon name="checks" size={20} /> Sélectionner</button>
           </>
         ) : null}
-        {mine && stored ? (
-          <>
-            {message.text ? (
-              <button type="button" onClick={run(onEdit)}>
-                <FxIcon name="edit" size={20} /> Modifier
-              </button>
-            ) : null}
-            <button type="button" className="dm-del" onClick={() => (confirming ? run(onDelete)() : setConfirming(true))}>
-              <FxIcon name="trash" size={20} /> {confirming ? "Confirmer la suppression" : "Supprimer"}
-            </button>
-          </>
-        ) : null}
-        {!mine ? (
-          <ReportButton
-            me={me}
-            targetId={message.id}
-            targetType="direct_message"
-            targetAuthorId={message.author_id}
-            targetLabel="ce message privé"
-          />
-        ) : null}
+        <button type="button" className="dm-del" onClick={() => setErasing(true)}><FxIcon name="trash" size={20} /> Supprimer</button>
+        {!mine && !gone ? <ReportButton me={me} targetId={message.id} targetType="direct_message" targetAuthorId={message.author_id} targetLabel="ce message privé" /> : null}
       </div>
     </Sheet>
   );

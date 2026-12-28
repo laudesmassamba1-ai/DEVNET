@@ -195,7 +195,7 @@ export async function fetchUnreadSummary(me: string): Promise<UnreadSummary> {
   const { data } = await api
     .from("notifications")
     .select(
-      "id, recipient_id, actor_id, kind, post_id, comment_id, conversation_id, sanction_id, code_mention_id, mention_message, link_path, project_id, code_path, code_line, created_at, read_at",
+      "id, recipient_id, actor_id, kind, post_id, comment_id, conversation_id, channel_id, sanction_id, code_mention_id, mention_message, link_path, project_id, code_path, code_line, created_at, read_at",
     )
     .eq("recipient_id", me)
     .is("read_at", null)
@@ -333,43 +333,6 @@ export async function clearNotifications(me: string): Promise<{ error: string | 
   return { error: error?.message ?? null };
 }
 
-/**
- * Le nombre de messages non lus d'une conversation.
- *
- * Lu dans la table des notifications, pas dans une table de lecture
- * séparée — même source de vérité que le compteur de la cloche, donc
- * les deux ne peuvent pas se contredire. Une conversation sans
- * notification non lue vaut zéro, ce qui est aussi le cas d'une
- * conversation dont on a tout lu.
- *
- * On ne renvoie qu'un ensemble : la liste des conversations suffit à
- * afficher « non lu », et un décompte ajouterait une information que
- * l'écran ne montre pas.
- */
-export async function fetchUnreadConversations(
-  me: string,
-): Promise<Record<string, number>> {
-  if (!me) return {};
-
-  const { data } = await api
-    .from("notifications")
-    .select("conversation_id")
-    .eq("recipient_id", me)
-    .eq("kind", "message")
-    .is("read_at", null);
-
-  // Un compteur par conversation, comme la pastille d'un tchat. Sans
-  // lui, « y a-t-il du nouveau » perd la quantité — et la quantité est
-  // précisément ce qui décide de remonter ou non dans la liste.
-  const counts: Record<string, number> = {};
-  for (const row of (data as { conversation_id: string | null }[]) ?? []) {
-    if (row.conversation_id) {
-      counts[row.conversation_id] = (counts[row.conversation_id] ?? 0) + 1;
-    }
-  }
-  return counts;
-}
-
 /* ── Rendu ──────────────────────────────────────────────────────── */
 
 /**
@@ -390,6 +353,9 @@ export async function fetchUnreadConversations(
  */
 export function notificationHref(group: NotificationGroup): string {
   const n = group.latest;
+  // L'adresse vient de la base ; on n'ouvre jamais ailleurs que chez nous.
+  const given = n.link_path && /^\/(?!\/)/.test(n.link_path) ? n.link_path : null;
+  if (n.channel_id) return given ?? "/groups";
 
   switch (group.kind) {
     case "like":
@@ -415,8 +381,7 @@ export function notificationHref(group: NotificationGroup): string {
       return n.actor?.pseudo ? `/u/${n.actor.pseudo}` : "/search";
     case "demande":
     case "reponse":
-      // L'adresse vient de la base ; on n'ouvre jamais ailleurs que chez nous.
-      return n.link_path && /^\/(?!\/)/.test(n.link_path) ? n.link_path : "/notifications";
+      return given ?? "/notifications";
     case "moderation":
     case "appeal":
       return "/settings/protection";

@@ -13,6 +13,8 @@
  * ou absent ne doit pas faire échouer le geste lui-même.
  */
 import { getPostgresPool, hasDatabaseUrl } from "@/platform/infrastructure/postgres/pool";
+import { plainText } from "@/lib/message-format";
+import { messagePreview } from "@/lib/message-preview";
 import type { PushTopic } from "./allowed";
 import { sendPushToUsers } from "./web-push";
 
@@ -158,56 +160,30 @@ async function pushComment(actorId: string, row: Row): Promise<void> {
 }
 
 /**
- * `group_messages` — un message dans un canal de groupe.
+ * `group_messages` — un message dans un canal de salon.
  *
- * Tous les membres du groupe reçoivent la bannière, sauf l'auteur. La
- * liste vient de `group_members`, pas du client : une personne absente du
- * groupe ne doit pas pouvoir être notifiée en forgeant une requête.
+ * Qui est prévenu, et comment, se décide en base (`group_message_audience`) :
+ * la bannière et la cloche suivent donc la même règle — niveau choisi pour le
+ * salon ou le canal, sourdine, canal privé, personnes citées.
  */
-async function pushGroupMessage(actorId: string, row: Row): Promise<void> {
-  const groupId = uuid(row.group_id);
-  if (!groupId) return;
-
-  const pool = getPostgresPool();
-  const [members, group, actor] = await Promise.all([
-    pool.query<{ user_id: string }>(
-      `select user_id::text as user_id from public.group_members where group_id = $1`,
-      [groupId],
-    ),
-    pool.query<{ name: string }>(`select name from public.groups where id = $1`, [groupId]),
-    pool.query<{ prenom: string | null; pseudo: string | null }>(
-      `select prenom, pseudo from public.users where id = $1`,
-      [actorId],
-    ),
-  ]);
-
-  const recipients = members.rows.map((r) => r.user_id).filter((id) => id && id !== actorId);
-  if (recipients.length === 0) return;
-
-  const groupName = text(group.rows[0]?.name) || "Groupe";
-  const name = actor.rows[0]?.prenom || actor.rows[0]?.pseudo || "Quelqu'un";
-  const words = text(row.text);
-  const hasGif = Boolean(text(row.gif_url));
-  const hasSticker = Boolean(text(row.sticker_id));
-  const hasMedia = Boolean(text(row.media_url));
-  const detail = words
-    ? words
-    : hasGif
-      ? "a envoyé un GIF."
-      : hasSticker
-        ? "a envoyé un sticker."
-        : hasMedia
-          ? "a envoyé un média."
-          : "a envoyé un message.";
-
-  const channelId = uuid(row.channel_id) || groupId;
-  await deliver(recipients, {
-    title: groupName,
-    body: excerpt(`${name} : ${detail}`),
-    url: `/groups/${groupId}`,
-    tag: `group-${groupId}-${channelId}`,
-    about: { kind: "groupe", groupId },
-  });
+export async function pushGroupMessage(actorId: string, row: Row): Promise<void> {
+  const id = uuid(row.id);
+  if (!id) return;
+  const { rows } = await getPostgresPool().query<{ users: string[]; kind: string; group_id: string; salon: string; canal: string; slug: string; thread: string | null; author: string }>(
+    `select a.kind, array_agg(a.user_id::text) as users, m.group_id::text as group_id, g.name as salon, c.name as canal, c.slug, m.thread_id::text as thread, m.author_name as author
+       from public.group_messages m join public.groups g on g.id = m.group_id join public.channels c on c.id = m.channel_id
+       cross join lateral public.group_message_audience(m.id) a
+      where m.id = $1 group by a.kind, m.group_id, g.name, c.name, c.slug, m.thread_id, m.author_name`,
+    [id],
+  );
+  const words = plainText(messagePreview(row as Parameters<typeof messagePreview>[0])) || "a envoyé un message";
+  await Promise.all(rows.map((one) => deliver(one.users, {
+    title: `#${one.canal || one.slug}, ${one.salon}`,
+    body: excerpt(`${one.author || "Quelqu'un"} : ${words}`),
+    url: `/groups/${one.group_id}?c=${one.slug}${one.thread ? `&fil=${one.thread}` : ""}&m=${id}`,
+    tag: `salon-${one.slug}-${one.group_id}`,
+    about: { kind: one.kind === "mention" ? "mention" : "groupe" },
+  })));
 }
 
 /**

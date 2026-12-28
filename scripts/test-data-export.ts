@@ -26,7 +26,7 @@ const LEFT_OUT: Record<string, string> = {
   live_viewers: "trace", live_guests: "trace", live_mutes: "trace", live_reactions: "trace", live_question_votes: "trace", channel_pace: "trace", story_views: "trace", project_sessions: "trace", bot_runs: "trace",
   shift180_accounts: "trace", shift180_chapters: "trace", enflesh_links: "trace",
   // Rattachées à un salon, une communauté, un projet ou une autre personne.
-  channels: "commun", channel_members: "commun", communities: "commun", community_pinned_posts: "commun", group_bans: "commun", group_invites: "commun", group_log: "commun",
+  channels: "commun", channel_members: "commun", communities: "commun", community_pinned_posts: "commun", community_bans: "commun", community_log: "commun", community_pages: "commun", group_bans: "commun", group_invites: "commun", group_log: "commun",
   group_message_pins: "commun", message_pins: "commun", project_forks: "commun", project_links: "commun", code_mentions: "commun", story_stickers: "commun",
   // Travail de l'équipe de modération et d'administration.
   admin_audit_log: "équipe", moderation_blocked_domains: "équipe", moderation_blocked_media: "équipe", moderation_case_events: "équipe", moderation_cases: "équipe", moderation_flags: "équipe",
@@ -60,7 +60,8 @@ async function main() {
   await db.query("insert into public.follows (follower_id, followee_id) values ($1, $2)", [bob, ana]);
   // Un salon quitté : ses messages y restent, et restent à elle.
   const group = (await db.query("insert into public.groups (name, created_by, visibility) values ('Salon', $1, 'secret') returning id", [bob])).rows[0].id;
-  await db.query("insert into public.group_messages (group_id, author_id, author_name, text) values ($1, $2, 'Ana', 'mot-d-ana au salon'), ($1, $3, 'Bob', 'mot-de-bob au salon')", [group, ana, bob]);
+  const canal = (await db.query("insert into public.channels (group_id, slug, name, topic) values ($1, 'general', 'général', '') returning id", [group])).rows[0].id;
+  await db.query("insert into public.group_messages (group_id, channel_id, author_id, author_name, author_color, text) values ($1, $4, $2, 'Ana', '', 'mot-d-ana au salon'), ($1, $4, $3, 'Bob', '', 'mot-de-bob au salon')", [group, ana, bob, canal]);
 
   let text = "";
   for await (const chunk of exportChunks(ana, { email: "ana" })) text += chunk;

@@ -79,7 +79,8 @@ const forwarded = createForwardedMessage(
 assert.equal(forwarded.conversation_id, "conversation-2");
 assert.equal(forwarded.author_id, "user-2");
 assert.equal(forwarded.author_name, "Moussa");
-assert.equal(forwarded.text, "↪ Transféré\nVoici le correctif");
+assert.equal(forwarded.text, "Voici le correctif");
+assert.equal(forwarded.forwarded, true);
 assert.equal(forwarded.gif_url, "https://media.example.test/patch.gif");
 assert.equal(forwarded.reply_to_id, null);
 assert.equal(forwarded.story_id, null);
