@@ -11,14 +11,15 @@
  * des participants et les enveloppes de négociation transitent.
  */
 import { usingDemoData } from "@/lib/api/client";
-import type {
-  CallAction,
-  CallParticipant,
-  CallScope,
-  CallSession,
-  CallSignal,
-  SignalKind,
-  StartCallInput,
+import {
+  closesForAll,
+  type CallAction,
+  type CallParticipant,
+  type CallScope,
+  type CallSession,
+  type CallSignal,
+  type SignalKind,
+  type StartCallInput,
 } from "./types";
 
 export type StartTransportInput = StartCallInput & {
@@ -167,12 +168,18 @@ const demoTransport: CallTransport = {
 
   async start(input) {
     return mutateStore((store) => {
+      const me = demoParticipant(input)[0];
+      const room = input.scope === "vocal" ? store.calls.find((one) => one.scope === "vocal" && one.contextId === input.contextId && one.status === "active") : undefined;
+      if (room) {
+        room.participants = [...room.participants.filter((one) => one.userId !== me.userId), me];
+        return room;
+      }
       const call: CallSession = {
         id: id(),
         scope: input.scope as CallScope,
         contextId: input.contextId,
         kind: input.kind,
-        status: "ringing",
+        status: input.scope === "vocal" ? "active" : "ringing",
         title: input.title,
         createdBy: input.me,
         createdAt: new Date().toISOString(),
@@ -205,7 +212,7 @@ const demoTransport: CallTransport = {
       // Dans un groupe, raccrocher ne coupe pas l'appel des autres, sauf pour
       // le créateur qui ferme la salle.
       const endsForEveryone =
-        action === "end" && (call.scope === "direct" || call.createdBy === me);
+        action === "end" && closesForAll(call, me);
 
       if (endsForEveryone) {
         call.status = "ended";

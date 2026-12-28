@@ -22,13 +22,14 @@ import { useCallPagehide } from "@/lib/calls/pagehide";
 import { useIncomingCalls } from "@/lib/calls/useIncomingCalls";
 import { createSpeakingWatcher } from "@/lib/calls/speaking";
 import { Voices } from "@/lib/calls/voices";
-import type {
-  CallKind,
-  CallMediaState,
-  CallParticipant,
-  CallSession,
-  SignalKind,
-  StartCallInput,
+import {
+  closesForAll,
+  type CallKind,
+  type CallMediaState,
+  type CallParticipant,
+  type CallSession,
+  type SignalKind,
+  type StartCallInput,
 } from "@/lib/calls/types";
 import { CallContext, type CallPhase, type CallValue } from "./CallContext";
 import { useParticipantAdmin } from "./useParticipantAdmin";
@@ -483,10 +484,9 @@ export function CallProvider({ children }: { children: ReactNode }) {
       finish();
       return;
     }
-    const closeForAll =
-      current.scope === "direct" || (current.scope === "group" && current.createdBy === me.userId);
+    const closeForAll = closesForAll(current, me.userId);
     void endForEveryone(current, me.userId, closeForAll ? "end" : "leave");
-    finish(current.scope === "group" && !closeForAll ? "Tu as quitté l’appel." : "Appel terminé.");
+    finish(current.scope === "vocal" ? undefined : closeForAll ? "Appel terminé." : "Tu as quitté l’appel.");
   }, [endForEveryone, finish, transport]);
 
   const tick = useCallback(async () => {
@@ -561,7 +561,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
           // Ligne ouverte : on est prévenu à chaque enveloppe, la relecture
           // n'est plus qu'un filet.
           const lined = news().wired;
-          const wait = connected ? (lined ? 12_000 : 1_500) : lined ? 1_000 : 300;
+          // Seul dans un canal vocal, rien ne presse : quelqu'un entrera peut-être dans une heure.
+          const room = callRef.current;
+          const waiting = room?.scope === "vocal" && !room.participants.some((one) => one.state === "joined" && one.userId !== meRef.current?.userId);
+          const wait = waiting ? (lined ? 12_000 : 3_000) : connected ? (lined ? 12_000 : 1_500) : lined ? 1_000 : 300;
           if (pollRef.current) window.clearTimeout(pollRef.current);
           pollRef.current = window.setTimeout(loop, wokenRef.current ? 0 : wait);
           wokenRef.current = false;
@@ -883,7 +886,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
     selectedCam,
     permission,
     cameraPermission,
-    canManageGuests: Boolean(call && me && call.createdBy === me.userId && phase !== "idle"),
+    canManageGuests: Boolean(call && me && call.scope !== "vocal" && call.createdBy === me.userId && phase !== "idle"),
     addingGuest,
     soundBlocked,
     enableSound: voices.play,

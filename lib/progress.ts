@@ -89,7 +89,7 @@ async function safe<T>(p: PromiseLike<{ data: unknown }>, fallback: T): Promise<
 export async function loadProgress(profile: ProgressProfile): Promise<Progress> {
   const today = todayKey();
 
-  const [posts, messages] = await Promise.all([
+  const [posts, written] = await Promise.all([
     safe(
       api
         .from("posts")
@@ -102,7 +102,7 @@ export async function loadProgress(profile: ProgressProfile): Promise<Progress> 
     safe(
       api
         .from("group_messages")
-        .select("id, text, is_code, created_at")
+        .select("id, text, is_code, created_at, event, webhook_id")
         .eq("author_id", profile.id)
         .order("created_at", { ascending: true })
         .limit(400),
@@ -110,6 +110,8 @@ export async function loadProgress(profile: ProgressProfile): Promise<Progress> 
     ),
   ]);
 
+  // Une arrivée dans un salon n'est pas un message écrit.
+  const messages = (written as (ScorableMessage & { event?: string | null; webhook_id?: string | null })[]).filter((one) => !one.event && !one.webhook_id);
   const likesByPost: Record<string, number> = {};
   for (const p of posts) likesByPost[p.id] = p.likes ?? 0;
 

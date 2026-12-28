@@ -1,8 +1,9 @@
 /** Accès, invitations, exclusions et statistiques d'un salon (migration 127). */
-import { api, usingDemoData } from "@/lib/api/client";
+import { api } from "@/lib/api/client";
 import { call } from "@/lib/api/call";
 import { AUTHOR_COLUMNS } from "@/lib/post-projections";
-import type { UserLite } from "@/lib/types";
+import { waitText } from "@/lib/groups/roles";
+import type { Group, UserLite } from "@/lib/types";
 
 export const ACCESS = [
   { id: "public", label: "Ouvert", hint: "Tout le monde peut entrer." },
@@ -40,7 +41,6 @@ export type Keeping = Awaited<ReturnType<typeof fetchKeeping>>;
 
 /** As-tu déjà demandé à entrer ? */
 export async function hasRequested(group: string, me: string): Promise<boolean> {
-  if (usingDemoData()) return false;
   const { data } = await api.from("group_join_requests").select("user_id").eq("group_id", group).eq("user_id", me).maybeSingle();
   return Boolean(data);
 }
@@ -56,9 +56,10 @@ export async function dropInvite(id: string): Promise<string | null> {
   const { error } = await api.from("group_invites").delete().eq("id", id);
   return error?.message ?? null;
 }
-export async function saveGroup(id: string, values: { name: string; description: string; visibility: string; rules: string }): Promise<string | null> {
-  const { error } = await api.from("groups").update(values).eq("id", id);
-  return error?.message ?? null;
+export async function saveGroup(id: string, values: Partial<Pick<Group, "name" | "description" | "category" | "visibility" | "rules" | "photo_url" | "banner_url" | "welcome_channel" | "default_notify">>): Promise<string | null> {
+  const { data, error } = await api.from("groups").update(values).eq("id", id).select("id");
+  if (error) return error.message;
+  return Array.isArray(data) && data.length === 0 ? "réservé au propriétaire" : null;
 }
 export const inviteUrl = (code: string) => `${window.location.origin}/groups/rejoindre/${code}`;
 export const requestGroup = (group: string, note: string) => call("request_group", { p_group: group, p_note: note });
@@ -71,11 +72,19 @@ export const unbanMember = (group: string, user: string) => call("unban_group_me
 export const fetchGroupStats = (group: string) => call<GroupStats>("group_stats", { p_group: group });
 
 const SAID: Record<string, string> = {
-  entree: "est entré", accepte: "a été accepté", refuse: "a été refusé", exclu: "a été retiré", banni: "a été exclu", debanni: "peut revenir", role: "a changé de rôle", message_supprime: "a eu un message supprimé",
+  entree: "est entré", accepte: "a été accepté", refuse: "a été refusé", exclu: "a été retiré", banni: "a été exclu", debanni: "peut revenir", message_supprime: "a eu un message supprimé",
+  parole: "peut de nouveau écrire", cede: "a reçu le salon",
 };
+const DID: Record<string, string> = { canal_cree: "a créé le canal", canal_change: "a changé le canal", canal_supprime: "a supprimé le canal", robot: "a ajouté le robot" };
 /** Une ligne du journal, en une phrase. */
 export function entryText(one: GroupEntry): string {
-  if (one.action === "reglages") return `${one.actor?.prenom ?? "Quelqu'un"} a changé les réglages`;
+  const actor = one.actor?.prenom ?? "Quelqu'un";
+  if (one.action === "reglages") return `${actor} a changé les réglages`;
+  if (DID[one.action]) return `${actor} ${DID[one.action]} ${one.detail}`;
   const by = one.actor && one.actor.id !== one.target?.id && one.action !== "entree" ? ` par ${one.actor.prenom}` : "";
-  return `${one.target?.prenom ?? "Un compte supprimé"} ${SAID[one.action] ?? one.action}${by}`;
+  const target = one.target?.prenom ?? "Un compte supprimé";
+  if (one.action === "role") return one.actor && one.actor.id !== one.target?.id ? `${actor} a changé le rôle de ${target}` : `Le rôle de ${target} a changé`;
+  if (one.action === "silence") return `${target} ne peut pas écrire pendant ${waitText(Number(one.detail) * 60)}${by}`;
+  if (one.action === "surnom") return one.detail ? `${target} s'appelle « ${one.detail} » ici${by}` : `${target} a repris son nom${by}`;
+  return `${target} ${SAID[one.action] ?? one.action}${by}`;
 }

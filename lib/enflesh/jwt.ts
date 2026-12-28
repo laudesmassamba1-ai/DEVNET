@@ -1,6 +1,6 @@
 /**
- * Vérification des jetons d'accès Enflesh (JWT RS256) via le JWKS du
- * fournisseur OIDC, en WebCrypto natif — aucune dépendance.
+ * Vérification des jetons d'accès Enflesh (JWT ES384 ou RS256) via le
+ * JWKS du fournisseur OIDC, en WebCrypto natif — aucune dépendance.
  *
  * Le jeton est vérifié **avant** tout appel : signature, `iss`, `aud`,
  * `exp`, `iat`, et `nonce` quand il est attendu. Un jeton qui ne passe
@@ -29,7 +29,16 @@ interface Jwk {
   use?: string;
   n?: string;
   e?: string;
+  crv?: string;
+  x?: string;
+  y?: string;
 }
+
+/** Enflesh Account signe en ES384 ; WorkOS, qu'il remplace, signait en RS256. */
+const SIGNATURES = {
+  RS256: { kty: "RSA", key: { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, check: { name: "RSASSA-PKCS1-v1_5" } },
+  ES384: { kty: "EC", key: { name: "ECDSA", namedCurve: "P-384" }, check: { name: "ECDSA", hash: "SHA-384" } },
+} as const;
 
 let jwksCache: { url: string; keys: Jwk[]; at: number } | null = null;
 const JWKS_TTL_MS = 10 * 60 * 1000;
@@ -61,22 +70,13 @@ function base64UrlToJson<T>(value: string): T {
   return JSON.parse(new TextDecoder().decode(base64UrlToBytes(value))) as T;
 }
 
-async function importRsaKey(jwk: Jwk): Promise<CryptoKey> {
-  if (jwk.kty !== "RSA" || !jwk.n || !jwk.e) throw new Error("Clé JWKS non RSA");
-  return crypto.subtle.importKey(
-    "jwk",
-    {
-      kty: "RSA",
-      alg: "RS256",
-      use: "sig",
-      n: jwk.n,
-      e: jwk.e,
-      ext: true,
-    },
-    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-    true,
-    ["verify"],
-  );
+async function importKey(jwk: Jwk, alg: keyof typeof SIGNATURES): Promise<CryptoKey> {
+  const { kty, key } = SIGNATURES[alg];
+  const whole = kty === "RSA" ? jwk.n && jwk.e : jwk.crv === "P-384" && jwk.x && jwk.y;
+  /* Le type de clé doit suivre l'algorithme annoncé : jamais l'inverse. */
+  if (jwk.kty !== kty || !whole) throw new Error("Clé JWKS inattendue");
+  const parts = kty === "RSA" ? { n: jwk.n, e: jwk.e } : { crv: jwk.crv, x: jwk.x, y: jwk.y };
+  return crypto.subtle.importKey("jwk", { kty, ...parts, ext: true }, key, true, ["verify"]);
 }
 
 function audienceMatches(aud: string | string[] | undefined, audience: string): boolean {
@@ -96,7 +96,8 @@ export async function verifyAccessToken(
     const parts = token.split(".");
     if (parts.length !== 3) return null;
     const header = base64UrlToJson<{ alg?: string; kid?: string }>(parts[0]);
-    if (header.alg !== "RS256") return null;
+    const alg = header.alg;
+    if (alg !== "RS256" && alg !== "ES384") return null;
     const payload = base64UrlToJson<EnfleshAccessToken>(parts[1]);
     if (!payload || typeof payload.sub !== "string" || typeof payload.exp !== "number") return null;
 
@@ -114,8 +115,8 @@ export async function verifyAccessToken(
       const jwk = header.kid ? keys.find((k) => k.kid === header.kid) : keys[0];
       if (!jwk) return false;
       return crypto.subtle.verify(
-        { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-        await importRsaKey(jwk),
+        SIGNATURES[alg].check,
+        await importKey(jwk, alg),
         signature as BufferSource,
         signed as BufferSource,
       );

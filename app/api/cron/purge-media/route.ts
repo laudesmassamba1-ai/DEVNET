@@ -11,6 +11,7 @@
  * de lignes supprimées.
  */
 import { NextResponse } from "next/server";
+import { purgeExpiredMessages } from "@/lib/messages-server";
 import { purgeChangeLog } from "@/lib/news/server";
 import { purgeExpiredTrustSafety } from "@/lib/trust-safety/retention";
 import {
@@ -57,9 +58,9 @@ export async function GET(request: Request): Promise<NextResponse> {
       evidence: 0,
       runs: 0,
     }));
-    const changes = await purgeChangeLog().catch(() => 0);
+    const [changes, messages] = await Promise.all([purgeChangeLog().catch(() => 0), purgeExpiredMessages().catch(() => 0)]);
     return NextResponse.json(
-      { ok: true, removed, trustSafety, changes },
+      { ok: true, removed, trustSafety, changes, messages },
       { headers: NO_STORE },
     );
   } catch (error) {

@@ -96,7 +96,7 @@ export async function searchPeople(query: string): Promise<SearchResult<UserLite
 
   const { data, error } = await api
     .from("users")
-    .select("id, prenom, pseudo, avatar_color, account_type, verified, filiere, niveau")
+    .select("id, prenom, pseudo, avatar_color, avatar_url, account_type, verified, filiere, niveau")
     .or(`pseudo.ilike.${pattern},prenom.ilike.${pattern}`)
     .order("followers", { ascending: false })
     .limit(PEOPLE_LIMIT);

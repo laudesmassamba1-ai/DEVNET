@@ -50,7 +50,7 @@ export function CallButtons({
     begin({ scope, kind, contextId, title, participants });
   }
 
-  const where = scope === "group" ? "le groupe" : title;
+  const where = scope === "direct" ? title : "le groupe";
   return (
     <>
       <button

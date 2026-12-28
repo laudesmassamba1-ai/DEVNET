@@ -6,6 +6,7 @@ import { Swap } from "@/components/flamme/Swap";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import { Icon, asIconName } from "@/components/Icon";
 import { Skeleton } from "@/components/Skeleton";
+import { RemoteImage } from "@/components/RemoteImage";
 import { toneFor } from "@/lib/ui/tone";
 
 /**
@@ -23,6 +24,7 @@ export function SpaceCard({
   href,
   onJoin,
   joinLabel = "Rejoindre",
+  photo,
 }: {
   seed: string;
   icon: string | null | undefined;
@@ -37,15 +39,15 @@ export function SpaceCard({
   onJoin?: () => void | Promise<void>;
   /** « Voir » quand la porte est derrière la page. */
   joinLabel?: string;
+  /** La photo du lieu, à la place de son icône. */
+  photo?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const tone = toneFor(seed);
   const style = { "--bgc": tone.bg, "--fgc": tone.fg } as React.CSSProperties;
   const body = (
     <>
-      <span className="sp-art" aria-hidden="true">
-        <Icon name={asIconName(icon, "groups")} size={104} />
-      </span>
+      {photo ? <RemoteImage className="sp-pic" src={photo} alt="" loading="lazy" /> : <span className="sp-art" aria-hidden="true"><Icon name={asIconName(icon, "groups")} size={104} /></span>}
       {label ? <span className="sp-tag">{label}</span> : null}
       <b>{name}</b>
       {description ? <span className="sp-desc">{description}</span> : null}

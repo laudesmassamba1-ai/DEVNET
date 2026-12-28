@@ -1,6 +1,7 @@
 /** Conversations archivées, conversations et salons en sourdine (migration 127). */
 import { api, usingDemoData } from "@/lib/api/client";
 import { call } from "@/lib/api/call";
+import type { Standing } from "@/lib/inbox";
 
 export type Quiet = { conversations: { id: string; archived_at: string | null; muted_until: string | null }[]; groups: { id: string; muted_until: string }[] };
 const NONE: Quiet = { conversations: [], groups: [] };
@@ -28,7 +29,7 @@ export const isMuted = (until: string | null | undefined) => Boolean(until && Da
 export const isArchived = (archived: string | null | undefined, lastMessage: string | null | undefined) =>
   Boolean(archived && (!lastMessage || Date.parse(archived) >= Date.parse(lastMessage)));
 
-export async function setConversation(me: string, id: string, values: { archived_at?: string | null; muted_until?: string | null }): Promise<string | null> {
+export async function setConversation(me: string, id: string, values: Partial<Pick<Standing, "archived_at" | "muted_until" | "pinned_at" | "marked_unread" | "notify_level">>): Promise<string | null> {
   const { error } = await api.from("conversation_members").update(values).eq("conversation_id", id).eq("user_id", me);
   last = null;
   return error?.message ?? null;

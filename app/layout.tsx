@@ -46,6 +46,8 @@ import "./dn-direct.css";
 import "./dn-motion.css";
 import "./dn-studio.css";
 import "./dn-more.css";
+import "./dn-messages.css";
+import "./dn-salons.css";
 // La peau du thème par défaut, `flamme` : formes, flamme et animations.
 import "./flamme.css";
 import "./flamme-ui.css";

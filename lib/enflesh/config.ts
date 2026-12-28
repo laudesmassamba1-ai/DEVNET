@@ -1,18 +1,19 @@
 /**
  * Configuration Enflesh API Standard v1 (OAuth 2.1 / OIDC).
  *
- * La passerelle est publique et répond déjà (`/v1/health` 200), mais le
- * client OAuth DevNet n'existe pas encore : il doit être créé dans
- * WorkOS AuthKit par Enflesh (client ID, secret, redirect URI, scopes).
- * Tant que ces variables sont absentes, `configured()` est `false` et
- * toutes les routes répondent 503 propre — comme GitHub sans coffre —
- * jamais une redirection de succès ni un appel sans clé.
+ * Vérifié le 28/12/2026 : Enflesh Account est en ligne (page d'autorisation,
+ * échange de code en JSON, clés ES384), mais il répond « Application inconnue »
+ * à DevNet. Il manque donc l'inscription de DevNet chez Enflesh : identifiant,
+ * secret, adresse de retour et émetteur (`iss`). Tant qu'ils sont absents,
+ * `enfleshConfigured()` est faux, les routes répondent 503 et l'écran n'offre
+ * que le code à 6 signes.
  *
  * Les variables sont lues depuis l'environnement **serveur** uniquement.
- * Aucun `NEXT_PUBLIC_` : la clé client et le secret ne doivent jamais
- * atteindre le navigateur.
  */
 
+/** Les adresses réelles d'Enflesh Account : celles des PDF ne répondent plus. */
+export const ENFLESH_ACCOUNT_URL = "https://enflesh-account-a9j.pages.dev";
+export const ENFLESH_ACCOUNT_API = "https://zixdpsvtytkyprzzixha.supabase.co/functions/v1/account";
 export const ENFLESH_DEFAULT_BASE_URL = "https://enflesh-api.pages.dev";
 export const ENFLESH_SANDBOX_BASE_URL = "https://enflesh-api-sandbox.pages.dev";
 
@@ -53,9 +54,9 @@ export function enfleshConfig(
     baseUrl,
     clientId: (env.ENFLESH_CLIENT_ID ?? "").trim(),
     clientSecret: env.ENFLESH_CLIENT_SECRET ?? "",
-    authorizeUrl: (env.ENFLESH_AUTHORIZE_URL ?? "").trim(),
-    tokenUrl: (env.ENFLESH_TOKEN_URL ?? "").trim(),
-    jwksUrl: (env.ENFLESH_JWKS_URL ?? "").trim(),
+    authorizeUrl: (env.ENFLESH_AUTHORIZE_URL ?? "").trim() || `${ENFLESH_ACCOUNT_URL}/authorize`,
+    tokenUrl: (env.ENFLESH_TOKEN_URL ?? "").trim() || `${ENFLESH_ACCOUNT_API}/auth/token`,
+    jwksUrl: (env.ENFLESH_JWKS_URL ?? "").trim() || `${ENFLESH_ACCOUNT_API}/auth/jwks`,
     redirectUri: (env.ENFLESH_REDIRECT_URI ?? "").trim(),
     issuer: (env.ENFLESH_ISSUER ?? "").trim(),
     cryptSecret: env.ENFLESH_CRYPT_KEY ?? env.GITHUB_CRYPT_KEY ?? "",

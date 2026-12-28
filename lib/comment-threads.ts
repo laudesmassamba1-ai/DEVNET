@@ -10,9 +10,9 @@ export interface CommentThreadNode {
  *
  * Les parents absents deviennent des racines visibles. Une relation qui
  * créerait un cycle est ignorée plutôt que de faire planter le rendu.
- * Les frères gardent l'ordre chronologique pour conserver la lecture.
+ * Les frères gardent l'ordre chronologique, ou celui que `order` donne.
  */
-export function buildCommentThreads(rows: CommentWithAuthor[]): CommentThreadNode[] {
+export function buildCommentThreads(rows: CommentWithAuthor[], order?: (rows: CommentWithAuthor[]) => CommentWithAuthor[]): CommentThreadNode[] {
   const byId = new Map(rows.map((row) => [row.id, row]));
   const safeParent = new Map<string, string>();
   const chronological = [...rows].sort((a, b) =>
@@ -52,7 +52,7 @@ export function buildCommentThreads(rows: CommentWithAuthor[]): CommentThreadNod
   }
 
   const roots: CommentThreadNode[] = [];
-  for (const comment of chronological) {
+  for (const comment of order ? order(chronological) : chronological) {
     const node = nodes.get(comment.id)!;
     const parentId = safeParent.get(comment.id);
     const parent = parentId ? nodes.get(parentId) : undefined;

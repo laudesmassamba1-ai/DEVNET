@@ -1,4 +1,6 @@
-import { api } from "@/lib/api/client";
+import { call } from "@/lib/api/call";
+import { api, usingDemoData } from "@/lib/api/client";
+import { markConversationRead as clearBell } from "@/lib/notifications";
 
 /**
  * Accusés de lecture et état de conversation.
@@ -120,37 +122,9 @@ export async function fetchConversationReadMarks(
   conversationId: string,
 ): Promise<Record<string, string | null>> {
   if (!conversationId) return {};
-
-  const { data, error } = await api
-    .from("conversation_members")
-    .select("user_id, last_read_at")
-    .eq("conversation_id", conversationId);
-
-  if (error) return {};
-
-  const out: Record<string, string | null> = {};
-  for (const row of (data as { user_id: string; last_read_at: string | null }[]) ?? []) {
-    out[row.user_id] = row.last_read_at ?? null;
-  }
-  return out;
-}
-
-/** Les instants de lecture d'un canal, pour le « lu par n sur m ». */
-export async function fetchChannelReadMarks(
-  channelId: string,
-): Promise<{ userId: string; readAt: string | null }[]> {
-  if (!channelId) return [];
-
-  const { data, error } = await api
-    .from("channel_members")
-    .select("user_id, last_read_at")
-    .eq("channel_id", channelId);
-
-  if (error) return [];
-
-  return ((data as { user_id: string; last_read_at: string | null }[]) ?? []).map(
-    (r) => ({ userId: r.user_id, readAt: r.last_read_at ?? null }),
-  );
+  // Qui cache sa lecture n'y figure pas : la base décide, pas l'écran.
+  const { data } = await call<{ user_id: string; at: string | null }[]>("conversation_reads", { p_conversation: conversationId });
+  return Object.fromEntries((data ?? []).map((row) => [row.user_id, row.at]));
 }
 
 /**
@@ -176,41 +150,8 @@ export async function markConversationRead(
     .update({ last_read_at: at })
     .eq("conversation_id", conversationId)
     .eq("user_id", me);
+  // En base, la cloche de cette conversation s'éteint avec la lecture.
+  if (usingDemoData()) await clearBell(me, conversationId);
 
   return { error: error?.message ?? null };
-}
-
-/** Même chose pour un canal : c'est l'appartenance qui porte la ligne. */
-export async function markChannelRead(
-  channelId: string,
-  me: string,
-  at: string = new Date().toISOString(),
-): Promise<{ error: string | null }> {
-  if (!channelId || !me) return { error: null };
-
-  const { error } = await api
-    .from("channel_members")
-    .update({ last_read_at: at })
-    .eq("channel_id", channelId)
-    .eq("user_id", me);
-
-  return { error: error?.message ?? null };
-}
-
-/**
- * Les members d'un canal avec leur état de lecture.
- *
- * Sert au « lu par n sur m » : sans le nombre de membres, on ne peut pas
- * afficher de fraction.
- */
-export async function fetchChannelReaders(channelId: string): Promise<string[]> {
-  if (!channelId) return [];
-
-  const { data, error } = await api
-    .from("channel_members")
-    .select("user_id")
-    .eq("channel_id", channelId);
-
-  if (error) return [];
-  return ((data as { user_id: string }[]) ?? []).map((r) => r.user_id);
 }

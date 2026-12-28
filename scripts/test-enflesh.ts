@@ -79,6 +79,13 @@ async function main(): Promise<void> {
     full.baseUrl === "https://enflesh-api.pages.dev",
   );
 
+  const real = enfleshConfig({});
+  check(
+    "config : adresses réelles d'Enflesh Account par défaut",
+    real.authorizeUrl === "https://enflesh-account-a9j.pages.dev/authorize" && real.tokenUrl.endsWith("/auth/token") && real.jwksUrl.endsWith("/auth/jwks"),
+    real,
+  );
+
   // ── PKCE ────────────────────────────────────────────────────
   const verifier = generateCodeVerifier();
   check("pkce : verifier 43 à 128 caractères", verifier.length >= 43 && verifier.length <= 128);
@@ -104,6 +111,9 @@ async function main(): Promise<void> {
   check("oauth : redirect_uri", authParams.get("redirect_uri") === "https://devnet.example/api/enflesh/callback");
 
   check("isRelativePath : interne accepté", isRelativePath("/shift180"));
+  const withTicket = await openState(SECRET, await sealState(SECRET, { u: "00000000-0000-4000-8000-000000000001", next: "/shift180", verifier, nonce, ticket: "lnk_secret123", t: Date.now() }));
+  check("oauth : le code lnk_ voyage dans l'état scellé", withTicket?.ticket === "lnk_secret123");
+  check("oauth : le code lnk_ n'est jamais dans l'adresse", !authUrl.includes("lnk_"));
   check("isRelativePath : // refusé", !isRelativePath("//evil.example"));
   check("isRelativePath : backslash refusé", !isRelativePath("/\\evil.example"));
 
@@ -215,7 +225,39 @@ async function main(): Promise<void> {
     "jwt : signature altérée refusée",
     (await verifyAccessToken(`${token.slice(0, -4)}AAAA`, full, { nonce, now: nowSec })) === null,
   );
+
+  /* Enflesh Account signe en ES384 (vu dans son JWKS le 28/12/2026). */
+  const ec = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-384" }, true, ["sign", "verify"]);
+  const ecJwk = await crypto.subtle.exportKey("jwk", ec.publicKey);
+  const ecConfig = { ...full, jwksUrl: "https://compte.example/auth/jwks" };
+  globalThis.fetch = (async () => new Response(JSON.stringify({ keys: [{ ...ecJwk, kid: "ec", alg: "ES384", use: "sig" }] }), { status: 200 })) as typeof fetch;
+  const signEc = async (claims: Record<string, unknown>) => {
+    const head = b64u(new TextEncoder().encode(JSON.stringify({ alg: "ES384", kid: "ec", typ: "JWT" })));
+    const body = b64u(new TextEncoder().encode(JSON.stringify(claims)));
+    const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-384" }, ec.privateKey, new TextEncoder().encode(`${head}.${body}`));
+    return `${head}.${body}.${b64u(new Uint8Array(sig))}`;
+  };
+  const ecToken = await signEc(validClaims);
+  check("jwt ES384 : jeton valide accepté", (await verifyAccessToken(ecToken, ecConfig, { nonce, now: nowSec }))?.sub === "usr_01JABC");
+  check("jwt ES384 : aud erroné refusé", (await verifyAccessToken(await signEc({ ...validClaims, aud: "autre" }), ecConfig, { nonce, now: nowSec })) === null);
+  check("jwt ES384 : signature altérée refusée", (await verifyAccessToken(`${ecToken.slice(0, -8)}AAAAAAAA`, ecConfig, { nonce, now: nowSec })) === null);
+  const none = `${b64u(new TextEncoder().encode(JSON.stringify({ alg: "none", kid: "ec" })))}.${ecToken.split(".")[1]}.`;
+  check("jwt : « alg none » refusé", (await verifyAccessToken(none, ecConfig, { nonce, now: nowSec })) === null);
   globalThis.fetch = originalFetch;
+
+  // ── Avancement rendu par Enflesh ────────────────────────────
+  const { fromSummary } = await import("../lib/enflesh/progress");
+  const summary = (completedCount: number, lastCompletedDay: number | null) => ({
+    schemaVersion: "1" as const,
+    product: "shift180" as const,
+    subject: { id: "usr_01JABC" },
+    summary: { completedCount, totalDays: 180 as const, currentDay: completedCount + 1, calendarStreak: 2, lastCompletedDay, updatedAt: "2026-12-10T08:00:00.000Z" },
+    generatedAt: "2026-12-12T12:00:00.000Z",
+  });
+  const three = fromSummary(summary(3, 3));
+  check("résumé : trois jours d'affilée repris", Object.keys(three.done).join() === "1,2,3" && three.count === 3 && three.current === 4, three);
+  check("résumé : jours troués, aucun inventé", Object.keys(fromSummary(summary(3, 7)).done).length === 0);
+  check("résumé : compte vide", fromSummary(summary(0, null)).count === 0);
 
   // ── Cache LRU ───────────────────────────────────────────────
   clearCachedSummaries();

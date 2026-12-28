@@ -52,7 +52,7 @@ export async function fetchMembers(groupId: string): Promise<MemberRow[]> {
   const { data } = await api
     .from("group_members")
     .select(
-      "group_id, user_id, role, role_id, joined_at, " +
+      "group_id, user_id, role, role_id, joined_at, nickname, quiet_until, " +
         "user:users(id, prenom, pseudo, avatar_color, avatar_url, account_type, verified, is_admin)",
       )
     .eq("group_id", groupId)

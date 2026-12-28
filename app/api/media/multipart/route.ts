@@ -28,6 +28,7 @@ import {
   presignPartUrl,
   startMultipartUpload,
 } from "@/lib/media-storage";
+import { MAX_FILE_BYTES, cleanFileName, fileMatches, fileMime } from "@/lib/files";
 import { matchesDeclaredType, sniffMedia } from "@/lib/media-signature";
 import { withUser } from "@/platform/infrastructure/postgres/with-user";
 
@@ -60,6 +61,8 @@ async function releaseReservation(ownerId: string, path: string): Promise<void> 
 
 type Body = {
   action?: string;
+  /** Nom d'un document ; absent pour une photo ou une vidéo. */
+  name?: string;
   path?: string;
   size?: number;
   contentType?: string;
@@ -84,36 +87,38 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "nom de fichier invalide" }, { status: 400, headers: NO_STORE });
   }
   const path = body.path;
+  const name = typeof body.name === "string" ? cleanFileName(body.name) : "";
+  const kindFor = (mime: string) => (name ? (fileMime(name) ? "file" as const : null) : kindOf(mime));
 
   try {
     if (body.action === "create") {
       const size = Number(body.size);
       const mime = String(body.contentType ?? "");
-      if (!Number.isFinite(size) || size <= 0 || size > MULTIPART_MAX_BYTES) {
+      if (!Number.isFinite(size) || size <= 0 || size > (name ? MAX_FILE_BYTES : MULTIPART_MAX_BYTES)) {
         return NextResponse.json(
           {
-            error: `Fichier trop lourd — ${Math.round(MULTIPART_MAX_BYTES / 1024 / 1024)} Mo maximum.`,
+            error: `Fichier trop lourd — ${Math.round((name ? MAX_FILE_BYTES : MULTIPART_MAX_BYTES) / 1024 / 1024)} Mo maximum.`,
           },
           { status: 413, headers: NO_STORE },
         );
       }
-      if (!kindOf(mime)) {
+      const declaredKind = kindFor(mime);
+      if (!declaredKind) {
         return NextResponse.json(
-          { error: "Formats acceptés : photos et vidéos." },
+          { error: name ? "Ce genre de fichier n'est pas accepté." : "Formats acceptés : photos et vidéos." },
           { status: 415, headers: NO_STORE },
         );
       }
-      const declaredKind = kindOf(mime);
       /* Réservation avant tout envoi : sans elle, deux comptes pouvaient
          viser la même clé, le second assemblant ses parties par-dessus le
          fichier du premier avant que la base ne refuse l'insertion. */
       const reserved = await withUser(ownerId, (query) =>
         query<{ path: string }>(
-          `insert into public.media_files (path, owner_id, mime, kind, bytes, byte_size, url)
-           values ($1, $2, $3, $4, ''::bytea, $5, '')
+          `insert into public.media_files (path, owner_id, mime, kind, bytes, byte_size, url, name)
+           values ($1, $2, $3, $4, ''::bytea, $5, '', $6)
            on conflict (path) do nothing
            returning path`,
-          [path, ownerId, mime, declaredKind, size],
+          [path, ownerId, name ? fileMime(name) : mime, declaredKind, size, name],
         ),
       );
       if (reserved.length === 0) {
@@ -127,7 +132,7 @@ export async function POST(request: Request) {
       let partCount: number;
       let urls: string[];
       try {
-        uploadId = await startMultipartUpload(path, mime);
+        uploadId = await startMultipartUpload(path, name ? "application/octet-stream" : mime);
         partSize = multipartPartSize(size);
         partCount = Math.ceil(size / partSize);
         urls = await Promise.all(
@@ -148,7 +153,7 @@ export async function POST(request: Request) {
     if (body.action === "complete") {
       const uploadId = String(body.uploadId ?? "");
       const mime = String(body.contentType ?? "");
-      const declaredKind = kindOf(mime);
+      const declaredKind = kindFor(mime);
       const size = Number(body.size);
       const parts = Array.isArray(body.parts) ? body.parts : [];
       if (!UPLOAD_ID.test(uploadId) || !declaredKind) {
@@ -213,8 +218,10 @@ export async function POST(request: Request) {
           { status: 400, headers: NO_STORE },
         );
       }
-      const sniffed = sniffMedia(inspection.prefix);
-      if (!sniffed || sniffed.kind !== declaredKind || !matchesDeclaredType(sniffed, mime)) {
+      const sniffed = name
+        ? fileMatches(name, inspection.prefix) ? { kind: "file" as const, mime: fileMime(name)! } : null
+        : sniffMedia(inspection.prefix);
+      if (!sniffed || sniffed.kind !== declaredKind || (sniffed.kind !== "file" && !matchesDeclaredType(sniffed, mime))) {
         await deleteMediaObject(path);
         return NextResponse.json(
           { error: "le contenu ne correspond pas au type annoncé" },
@@ -238,7 +245,7 @@ export async function POST(request: Request) {
           { status: 409, headers: NO_STORE },
         );
       }
-      return NextResponse.json({ path, url }, { headers: NO_STORE });
+      return NextResponse.json({ path, url: name ? `/api/media/${encodeURIComponent(path)}` : url }, { headers: NO_STORE });
     }
 
     if (body.action === "abort") {

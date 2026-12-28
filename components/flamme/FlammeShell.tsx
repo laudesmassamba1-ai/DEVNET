@@ -14,7 +14,7 @@ import { getBackFallback } from "@/lib/navigation";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useMode } from "@/hooks/useMode";
 import { haptic } from "@/lib/haptics";
-import { fetchCommunities, fetchMyCommunityIds } from "@/lib/communities";
+import { COMMUNITIES_EVENT, fetchCommunities, fetchMyCommunityIds } from "@/lib/communities";
 import type { Community, User } from "@/lib/types";
 import { SlideMark } from "@/components/flamme/SlideMark";
 import { Sillage } from "@/components/flamme/Sillage";
@@ -198,7 +198,7 @@ export function FlammeShell({
       setCommunities(null);
       return;
     }
-    void (async () => {
+    const read = async () => {
       const [all, mine] = await Promise.all([
         fetchCommunities(),
         fetchMyCommunityIds(profile.id),
@@ -207,9 +207,13 @@ export function FlammeShell({
       const joined = all.filter((c) => mine.has(c.id)).slice(0, 5);
       joinedCache = { me: profile.id, list: joined };
       setCommunities(joined);
-    })();
+    };
+    const again = () => void read();
+    again();
+    window.addEventListener(COMMUNITIES_EVENT, again);
     return () => {
       alive = false;
+      window.removeEventListener(COMMUNITIES_EVENT, again);
     };
   }, [profile?.id]);
   /* Les deux écrans qui portent leur propre colonne (liste + volet) comme

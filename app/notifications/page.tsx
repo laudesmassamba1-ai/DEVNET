@@ -388,13 +388,13 @@ export default function NotificationsPage() {
                     </>
                   ) : (
                     <>
-                      <b>{name}</b> {asked ? latest.mention_message : notificationPhrase(group.kind, group.count)}
+                      <b>{name}</b> {asked || latest.channel_id ? latest.mention_message : notificationPhrase(group.kind, group.count)}
                       {group.count > 1 && (
                         <span className="meta mono" style={{ fontSize: 12 }}>
                           ×{group.count}
                         </span>
                       )}
-                      {latest.mention_message && !asked ? (
+                      {latest.mention_message && !asked && !latest.channel_id ? (
                         <span className="meta">« {latest.mention_message} »</span>
                       ) : excerpt ? (
                         <span className="meta">« {excerpt} »</span>

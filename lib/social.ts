@@ -948,7 +948,7 @@ export async function fetchPostById(id: string): Promise<PostWithAuthor | null> 
 
   const { data } = await api
     .from("posts")
-    .select(`*, author:${POST_AUTHOR_COLUMNS}`)
+    .select(`*, author:${POST_AUTHOR_COLUMNS}, community:communities(id, slug, name, visibility), flair:community_flairs(id, name, tone)`)
     .eq("id", id)
     .maybeSingle();
 

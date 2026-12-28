@@ -7,7 +7,7 @@
  *      on ne sait plus qui a demandé la connexion.
  *   2. **le code.** Enflesh le donne une seule fois ; l'échange avec
  *      le `code_verifier` PKCE échoue → refus.
- *   3. **le jeton.** RS256 vérifié via JWKS (`iss`, `aud`, `exp`,
+ *   3. **le jeton.** Signature vérifiée via JWKS (`iss`, `aud`, `exp`,
  *      `nonce`). Le jeton qui ne passe pas n'ouvre rien.
  *   4. **l'identité.** `GET /v1/me` : l'identifiant Enflesh vient de la
  *      passerelle, pas du navigateur.
@@ -29,10 +29,11 @@ import {
   STATE_COOKIE,
   stateExpired,
 } from "@/lib/enflesh/oauth";
-import { getMe } from "@/lib/enflesh/client";
 import { verifyAccessToken } from "@/lib/enflesh/jwt";
 import { requireConfig, sessionUserId, setTokenCookie } from "@/app/api/enflesh/_shared";
-import { exchangeCode } from "@/lib/enflesh/client";
+import { exchangeCode, getMe, getShift180Summary, linkShift180 } from "@/lib/enflesh/client";
+import { fromSummary } from "@/lib/enflesh/progress";
+import { keepRemote } from "@/lib/shift180/sync";
 import { withUser } from "@/platform/infrastructure/postgres/with-user";
 import type { EnfleshTokens } from "@/lib/enflesh/session";
 
@@ -114,8 +115,20 @@ export async function GET(request: Request) {
     return fail("failed", state.next);
   }
 
+  /* Le code `lnk_…` rapproche ce compte Enflesh de son compte Shift180 ; puis
+     on range tout de suite l'avancement. Un échec ici n'annule pas la liaison. */
+  let outcome = "ok";
+  if (state.ticket) {
+    const joined = await linkShift180(gate.config, exchanged.accessToken, state.ticket, `link-${crypto.randomUUID()}`).catch(() => null);
+    if (!joined?.ok) outcome = "failed";
+  }
+  if (outcome === "ok") {
+    const summary = await getShift180Summary(gate.config, exchanged.accessToken).catch(() => null);
+    if (summary?.ok) await keepRemote(state.u, fromSummary(summary.data), "enflesh").catch(() => undefined);
+  }
+
   const destination = new URL(state.next, root);
-  destination.searchParams.set("shift180", "ok");
+  destination.searchParams.set("shift180", outcome);
   const response = NextResponse.redirect(destination);
   response.headers.set("cache-control", "no-store");
   await setTokenCookie(response, request, gate.config, tokens);

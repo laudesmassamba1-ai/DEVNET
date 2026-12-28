@@ -190,11 +190,14 @@ export async function checkDirectMessage(input: {
   conversationId: string;
   text: string;
 }): Promise<IncomingDecision> {
-  const recipients = await getPostgresPool().query<{ user_id: string }>(
-    `select user_id from public.conversation_members
-      where conversation_id = $1 and user_id <> $2`,
+  const recipients = await getPostgresPool().query<{ user_id: string; kind: string }>(
+    `select m.user_id, c.kind from public.conversation_members m join public.conversations c on c.id = m.conversation_id
+      where m.conversation_id = $1 and m.user_id <> $2`,
     [input.conversationId, input.senderId],
   );
+  // Dans un groupe, chacun a accepté d'être là : la base vérifie l'appartenance
+  // et les règles du groupe. Les mots filtrés d'une personne ne coupent pas les autres.
+  if (recipients.rows[0]?.kind === "groupe") return { allowed: true };
   for (const recipient of recipients.rows) {
     /*
      * La messagerie privée est réservée aux amis : les deux personnes

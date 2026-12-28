@@ -9,6 +9,7 @@ import {
   type RestQuery,
 } from "@/lib/rest/query";
 import { withAnon, withUser } from "@/platform/infrastructure/postgres/with-user";
+import { noteLastMessage } from "@/lib/messages-server";
 import { dispatchDirectMessagePush } from "@/lib/push/notify-message";
 import { dispatchActivityPush, dispatchRequestPush } from "@/lib/push/notify-activity";
 import { rateLimit } from "@/lib/security/rate-limit";
@@ -274,8 +275,11 @@ async function handle(
     // des autres participants. La passerelle reste le seul chemin : le
     // navigateur n'a rien à déclencher lui-même, et un client tiers qui
     // écrirait par la même route déclencherait la même chose.
-    if (callerId && method === "POST" && path[0] === "direct_messages") {
-      await dispatchDirectMessagePush(callerId, output.rows);
+    if (callerId && (method === "POST" || method === "PATCH") && path[0] === "direct_messages") {
+      // Un envoi qui ne demande pas de réponse (partage, file hors ligne) compte aussi.
+      const written = output.rows ?? (Array.isArray(body) ? body : [body]) as Record<string, unknown>[];
+      await noteLastMessage(callerId, written);
+      if (method === "POST") await dispatchDirectMessagePush(callerId, written);
     }
 
     // Même principe pour un like ou un commentaire : la bannière part

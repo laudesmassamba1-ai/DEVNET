@@ -1,3 +1,4 @@
+import { mayWrite } from "@/lib/trust-safety/incoming";
 import type { SqlPool } from "@/platform/infrastructure/postgres/pool";
 import type {
   CallKind,
@@ -44,12 +45,14 @@ export async function loadCalls(
     `
     select c.id::text as id, c.scope, c.context_id, c.kind, c.status,
            c.created_by::text as created_by, c.created_at::text as created_at,
-           c.ended_at::text as ended_at, g.name as group_title,
+           c.ended_at::text as ended_at, coalesce(g.name, p.title, v.name) as group_title,
            cp.user_id::text as user_id, cp.state,
            cp.joined_at::text as joined_at,
            u.prenom, u.pseudo, u.avatar_color, u.avatar_url
       from public.calls c
-      left join public.groups g on g.id::text = c.context_id
+      left join public.groups g on c.scope = 'group' and g.id::text = c.context_id
+      left join public.conversations p on c.scope = 'prive' and p.id = c.context_id
+      left join public.channels v on c.scope = 'vocal' and v.id::text = c.context_id
       join public.call_participants cp on cp.call_id = c.id
       join public.users u on u.id = cp.user_id
      where c.id = any($1::uuid[])
@@ -64,7 +67,7 @@ export async function loadCalls(
     if (!call) {
       const others = rows.filter((item) => item.id === row.id && item.user_id !== viewerId);
       const title =
-        row.scope === "group"
+        row.scope !== "direct"
           ? row.group_title ?? "Appel de groupe"
           : others[0]?.prenom || others[0]?.pseudo || "Appel";
       call = {
@@ -179,6 +182,7 @@ export async function startCall(
     return { ok: false, error: "Destinataire invalide.", status: 400 };
   }
 
+  if (scope === "vocal") return enterVoice(pool, { userId, kind, channelId: contextId });
   const participantIds: string[] = [];
   if (scope === "direct") {
     if (contextId === userId) {
@@ -188,7 +192,29 @@ export async function startCall(
     if ((other.rowCount ?? 0) === 0) {
       return { ok: false, error: "Compte introuvable.", status: 404 };
     }
+    // Mêmes portes que pour écrire : un inconnu ou une personne bloquée ne fait pas sonner un téléphone.
+    const { rows: [door] } = await pool.query<{ blocked: boolean; closed: boolean }>(
+      `select exists (select 1 from public.user_blocks where (blocker_id = $1 and blocked_id = $2) or (blocker_id = $2 and blocked_id = $1)) as blocked,
+              exists (select 1 from public.user_safety_settings where user_id = $2 and who_can_call = 'nobody') as closed`,
+      [userId, contextId],
+    );
+    if (door?.blocked || !(await mayWrite(userId, contextId))) {
+      return { ok: false, error: "Vous devez vous suivre tous les deux pour vous appeler.", status: 403 };
+    }
+    if (door?.closed) return { ok: false, error: "Cette personne ne prend pas d'appels sur DevNet.", status: 403 };
     participantIds.push(userId, contextId);
+  } else if (scope === "prive") {
+    const { rows: people } = await pool.query<{ user_id: string }>(
+      `select m.user_id::text as user_id
+         from public.conversation_members m join public.conversations c on c.id = m.conversation_id
+         left join public.user_safety_settings s on s.user_id = m.user_id
+        where m.conversation_id = $1 and c.kind = 'groupe' and (m.user_id = $2 or coalesce(s.who_can_call, 'contacts') <> 'nobody')
+        order by (m.user_id = $2) desc, m.joined_at asc limit ${MAX_CALL_PARTICIPANTS}`,
+      [contextId, userId],
+    );
+    if (people[0]?.user_id !== userId) return { ok: false, error: "Tu n'es pas dans ce groupe.", status: 403 };
+    if (people.length < 2) return { ok: false, error: "Il n'y a personne à appeler dans ce groupe.", status: 409 };
+    participantIds.push(...people.map((one) => one.user_id));
   } else {
     const membership = await pool.query(
       `select 1 from public.group_members where group_id = $1 and user_id = $2`,
@@ -245,6 +271,64 @@ export async function startCall(
   }
 }
 
+/**
+ * Entrer dans un canal vocal : on rejoint la salle ouverte, ou on l'ouvre.
+ * Personne n'est appelé ; qui passe dans le salon voit qui y parle.
+ */
+async function enterVoice(pool: SqlPool, input: { userId: string; kind: CallKind; channelId: string }): Promise<StartResult> {
+  const { userId, kind, channelId } = input;
+  const { rows: [door] } = await pool.query<{ open: boolean }>(
+    `select exists (select 1 from public.channels where id = $2 and kind = 'vocal') and public.user_sees_channel($1, $2) as open`,
+    [userId, channelId],
+  );
+  if (!door?.open) return { ok: false, error: "Ce canal vocal ne t'est pas ouvert.", status: 403 };
+  const client = await pool.connect();
+  let callId = "";
+  try {
+    await client.query("begin");
+    await client.query("select pg_advisory_xact_lock(hashtext('vocal'), hashtext($1))", [channelId]);
+    // Qui a fermé son ordinateur sans raccrocher ne garde pas sa place.
+    await client.query(
+      `update public.call_participants p set state = 'left', left_at = now()
+         from public.calls c
+        where c.id = p.call_id and c.scope = 'vocal' and c.context_id = $1 and c.status = 'active' and p.state = 'joined' and p.user_id <> $2
+          and not exists (select 1 from public.user_presence s where s.user_id = p.user_id and s.seen_at > now() - interval '4 minutes')`,
+      [channelId, userId],
+    );
+    const { rows: [room] } = await client.query<{ id: string; seats: number }>(
+      `select c.id::text as id, (select count(*)::int from public.call_participants p where p.call_id = c.id and p.state = 'joined' and p.user_id <> $2) as seats
+         from public.calls c where c.scope = 'vocal' and c.context_id = $1 and c.status = 'active' order by c.created_at desc limit 1`,
+      [channelId, userId],
+    );
+    if (room && room.seats >= MAX_CALL_PARTICIPANTS) {
+      await client.query("rollback");
+      return { ok: false, error: `Ce canal est plein : ${MAX_CALL_PARTICIPANTS} personnes au plus.`, status: 409 };
+    }
+    if (room && room.seats > 0) callId = room.id;
+    else {
+      if (room) await client.query("update public.calls set status = 'ended', ended_at = now() where id = $1", [room.id]);
+      const made = await client.query<{ id: string }>(
+        `insert into public.calls (scope, context_id, kind, status, created_by) values ('vocal', $1, $2, 'active', $3) returning id::text as id`,
+        [channelId, kind, userId],
+      );
+      callId = made.rows[0].id;
+    }
+    await client.query(
+      `insert into public.call_participants (call_id, user_id, state, joined_at) values ($1, $2, 'joined', now())
+         on conflict (call_id, user_id) do update set state = 'joined', joined_at = now(), left_at = null`,
+      [callId, userId],
+    );
+    await client.query("commit");
+  } catch (error) {
+    await client.query("rollback").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+  const call = await loadOne(pool, callId, userId);
+  return call ? { ok: true, call } : { ok: false, error: "Le canal vocal ne s'est pas ouvert, réessaie.", status: 500 };
+}
+
 export async function actOnCall(
   pool: SqlPool,
   callId: string,
@@ -282,7 +366,7 @@ export async function actOnCall(
       [callId, userId],
     );
   } else {
-    if (call.scope === "group" && call.created_by !== userId) {
+    if (call.scope === "vocal" || (call.scope !== "direct" && call.created_by !== userId)) {
       // Dans un groupe, raccrocher ne doit pas couper l'appel des autres.
       await pool.query(
         `update public.call_participants set state = 'left', left_at = now()

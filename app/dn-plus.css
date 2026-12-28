@@ -794,10 +794,16 @@ html:has(.dn .pane.open) .ld { top: calc(66px + var(--sa-t)); bottom: auto; }
 .dn .s18-credits a { text-decoration: underline; text-underline-offset: 3px; }
 .dn .s18-link { display: grid; gap: 6px; padding: 22px; border-radius: 30px; background: var(--card); }
 .dn .s18-link > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 8px; }
+.dn .s18-link > small { color: var(--tx2); font-size: 14.5px; line-height: 1.45; }
+.dn .s18-remote { display: flex; flex-wrap: wrap; gap: 10px 34px; margin: 4px 0 2px; }
+.dn .s18-remote > div { display: grid; }
+.dn .s18-remote dt { color: var(--tx2); font-size: 14.5px; }
+.dn .s18-remote dd { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .s18-code { display: grid; gap: 10px; }
 .s18-code p { color: var(--tx2); font-size: 16px; line-height: 1.5; }
 .s18-code label { font-weight: 750; }
 .s18-code input { width: 100%; height: 64px; border: 2px solid var(--line2); border-radius: 18px; background: transparent; color: var(--tx); font-size: 30px; font-weight: 800; letter-spacing: .28em; text-align: center; }
+.s18-code input[data-long] { font-size: 16px; font-weight: 650; letter-spacing: 0; text-align: left; padding: 0 16px; }
 .s18-code input:focus { border-color: var(--or); outline: none; }
 .s18-code [role="alert"] { min-height: 24px; color: var(--ctx); }
 .s18-code .btn { justify-content: center; height: 52px; border-radius: 26px; background: var(--or); color: var(--ink); font-weight: 800; }

@@ -1,9 +1,11 @@
 "use client";
 
-import { createContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import { MorphIcon } from "@/components/flamme/MorphIcon";
+import { citable, emojiQueryAt, emojisLike, MentionList, type Citable } from "@/components/messages/MentionList";
 import { VoiceBar } from "@/components/voice/VoiceBar";
+import { applyMention, mentionQueryAt } from "@/lib/mention-suggest";
 import type { RecordedNote } from "@/lib/voice/note";
 import { stillness } from "@/lib/ui/motion";
 
@@ -54,6 +56,11 @@ export function ChatComposer({
   attachments,
   onVoice,
   resetKey,
+  people,
+  emojis,
+  onFiles,
+  onEditLast,
+  onEscape,
 }: {
   id: string;
   value: string;
@@ -84,7 +91,21 @@ export function ChatComposer({
   /** Change de valeur pour vider le brouillon local après un envoi ou un
    *  changement de fil, sans re-rendre tout l’écran à chaque touche. */
   resetKey?: string | number;
+  /** Les personnes qu'on peut citer avec « @ ». */
+  people?: Citable[];
+  /** Les emojis du salon, proposés après « : ». */
+  emojis?: { id: string; name: string; url: string }[];
+  /** Une image ou un fichier collé dans le champ. */
+  onFiles?: (files: File[]) => void;
+  /** Flèche haut dans un champ vide : reprendre son dernier message. */
+  onEditLast?: () => void;
+  onEscape?: () => void;
 }) {
+  const listId = useId();
+  const [caret, setCaret] = useState(0);
+  const [choice, setChoice] = useState(0);
+  /** Une liste refermée avec Échap ne revient pas pour la même arobase. */
+  const [shut, setShut] = useState(-1);
   const ref = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState(value);
   const [speaking, setSpeaking] = useState(false);
@@ -130,6 +151,27 @@ export function ChatComposer({
     el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
   }, [draft]);
 
+  const naming = !code ? emojiQueryAt(draft, caret) : null;
+  const asking = naming ?? (people && !code ? mentionQueryAt(draft, caret) : null);
+  const choices = asking && asking.start !== shut ? (naming ? emojisLike(emojis ?? [], asking.query) : citable(people!, asking)) : [];
+  const at = Math.min(choice, Math.max(0, choices.length - 1));
+
+  function cite(one: Citable) {
+    if (!asking) return;
+    const emoji = one.url ? `:${one.pseudo}:` : one.pseudo;
+    const next = one.kind === "emoji"
+      ? { text: `${draft.slice(0, asking.start)}${emoji} ${draft.slice(caret)}`, caret: asking.start + emoji.length + 1 }
+      : applyMention(draft, caret, asking, one.pseudo);
+    setDraft(next.text);
+    lastValue.current = next.text;
+    onValueChange(next.text);
+    setCaret(next.caret);
+    requestAnimationFrame(() => {
+      ref.current?.focus();
+      ref.current?.setSelectionRange(next.caret, next.caret);
+    });
+  }
+
   const empty = draft.trim().length === 0;
   const talk = Boolean(onVoice) && empty;
 
@@ -172,6 +214,7 @@ export function ChatComposer({
   return (
     <ComposerDock.Provider value={dock}>
     <div className="chat-composer" ref={host}>
+    <MentionList id={listId} choices={choices} index={at} onPick={cite} onIndex={setChoice} />
     <div className="chat-composer-row" data-writing={!empty}>
       <div className="chat-composer-field">
         {attachments}
@@ -186,9 +229,46 @@ export function ChatComposer({
           onChange={(e) => {
             setDraft(e.target.value);
             onValueChange(e.target.value);
+            setCaret(e.target.selectionStart ?? e.target.value.length);
+            setChoice(0);
+            if (!e.target.value) setShut(-1);
             onTyping?.();
           }}
+          onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
+          onPaste={(e) => {
+            const files = [...e.clipboardData.files];
+            // Un tableur colle son texte et son image : on garde le texte.
+            if (!onFiles || files.length === 0 || e.clipboardData.types.includes("text/plain")) return;
+            e.preventDefault();
+            onFiles(files);
+          }}
+          role={people ? "combobox" : undefined}
+          aria-expanded={people ? choices.length > 0 : undefined}
+          aria-controls={choices.length > 0 ? listId : undefined}
+          aria-autocomplete={people ? "list" : undefined}
           onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if (choices.length > 0) {
+              const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+              if (step) {
+                e.preventDefault();
+                return setChoice((at + step + choices.length) % choices.length);
+              }
+              if (e.key === "Enter" || e.key === "Tab") {
+                e.preventDefault();
+                return cite(choices[at]);
+              }
+              if (e.key === "Escape") {
+                e.preventDefault();
+                e.stopPropagation();
+                return setShut(asking!.start);
+              }
+            }
+            if (e.key === "ArrowUp" && !draft && onEditLast) {
+              e.preventDefault();
+              return onEditLast();
+            }
+            if (e.key === "Escape" && onEscape) return onEscape();
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
               onSend();

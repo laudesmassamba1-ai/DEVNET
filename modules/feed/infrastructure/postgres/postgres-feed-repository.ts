@@ -52,6 +52,12 @@ const QUOTED_JSON = `case when qp.id is null then null else json_build_object(
     ) end
   ) end as quoted`;
 
+/** La communauté et l'étiquette d'une publication ; `row` est l'alias de sa ligne. */
+const placeJson = (row: string) => `(select json_build_object('id', co.id, 'slug', co.slug, 'name', co.name, 'visibility', co.visibility)
+         from public.communities co where co.id = ${row}.community_id) as community,
+       (select json_build_object('id', fl.id, 'name', fl.name, 'tone', fl.tone)
+         from public.community_flairs fl where fl.id = ${row}.flair_id) as flair`;
+
 /** Auteur joint, à la forme attendue par `AuthorWithBadge`. */
 const AUTHOR_JSON = `case when u.id is null then null else json_build_object(
     'id', u.id, 'prenom', u.prenom, 'pseudo', u.pseudo,
@@ -183,6 +189,8 @@ export class PostgresFeedRepository implements FeedRepository {
       `and not exists (
          select 1 from public.feed_hidden_posts h
           where h.user_id = $2 and h.post_id = p.id)`,
+      // Ce qui attend la relecture d'une équipe, ou qu'elle a retiré, reste dans sa file.
+      `and p.state = ''`,
       mutedWords("$2"),
     ];
 
@@ -259,7 +267,7 @@ export class PostgresFeedRepository implements FeedRepository {
     try {
       rows = await this.dependencies.asUser(readerId, (query) =>
         query<Record<string, unknown>>(
-          `select v.*, ${AUTHOR_JSON}, ${QUOTED_JSON},
+          `select v.*, ${AUTHOR_JSON}, ${QUOTED_JSON}, ${placeJson("v")},
                   greatest(v.created_at, coalesce(v.reposted_at, v.created_at)) as feed_at,
                   case when ru.id is null then null else json_build_object(
                     'id', ru.id, 'prenom', ru.prenom, 'pseudo', ru.pseudo,
@@ -319,6 +327,8 @@ export class PostgresFeedRepository implements FeedRepository {
       `and not exists (
          select 1 from public.feed_hidden_posts h
           where h.user_id = $2 and h.post_id = p.id)`,
+      // Ce qui attend la relecture d'une équipe, ou qu'elle a retiré, reste dans sa file.
+      `and p.state = ''`,
       mutedWords("$2"),
     ];
     if (mode === "recent" && request.before) {
@@ -343,7 +353,7 @@ export class PostgresFeedRepository implements FeedRepository {
     try {
       rows = await this.dependencies.asUser(readerId, (query) =>
         query<Record<string, unknown>>(
-          `select p.*, ${AUTHOR_JSON}, ${QUOTED_JSON},
+          `select p.*, ${AUTHOR_JSON}, ${QUOTED_JSON}, ${placeJson("p")},
                   p.created_at as feed_at,
                   null::uuid as reposter_id,
                   null::timestamptz as reposted_at,
@@ -389,7 +399,7 @@ export class PostgresFeedRepository implements FeedRepository {
       this.dependencies
         .asUser(readerId, (query) =>
           query<Record<string, unknown>>(
-            `select p.*, ${AUTHOR_JSON}, ${QUOTED_JSON},
+            `select p.*, ${AUTHOR_JSON}, ${QUOTED_JSON}, ${placeJson("p")},
                     (select count(*) from public.reports r
                       where r.post_id = p.id and r.status = 'open')::int as open_reports,
                     greatest(p.created_at, coalesce(rp.created_at, p.created_at)) as feed_at,
@@ -415,6 +425,7 @@ export class PostgresFeedRepository implements FeedRepository {
                 and not exists (
                   select 1 from public.feed_hidden_posts h
                    where h.user_id = $1 and h.post_id = p.id)
+                and p.state = ''
                 ${mutedWords("$1")}
               order by feed_at desc
               limit 240`,

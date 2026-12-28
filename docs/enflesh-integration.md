@@ -44,7 +44,15 @@ qu'il veut, coche les points d'un jour, le valide, et partage s'il le souhaite.
   DevNet les a déjà, on ne les redemande pas. Son API ne crée pas de compte.
 - **Relier un compte Shift180** (facultatif) : le membre crée un code dans
   Shift180, DevNet l'échange (`POST /v1/links`, droit `links:write`) et reprend
-  les jours validés (`progress:read`). `app/api/shift180/account`.
+  les jours validés et les points cochés (`progress:read`).
+  `app/api/shift180/account`, rangé par `lib/shift180/sync.ts`. DevNet relit le
+  compte tout seul quand le membre ouvre ses cours, et l'écran montre ce que
+  Shift180 répond (jours, jour en cours, série), y compris quand c'est zéro.
+- **Deux codes existent dans Shift180** (Paramètres, Connexions) : celui à 6
+  signes, pour les applications tierces, que DevNet échange lui-même ; et
+  `lnk_…`, pour Enflesh Account, que seule l'autorisation OAuth peut échanger. Le
+  champ de DevNet reconnaît les deux ; le second marchera dès qu'Enflesh aura
+  inscrit DevNet (voir « Ce qu'il faut à Enflesh »).
 - **Renvoyer un jour à Shift180** demande `progress:write`, pas encore accordé :
   l'appel est prêt et reste sans effet d'ici là.
 - **Accès** : `SHIFT180_API_KEY` sert à la liaison. `SHIFT180_CLIENT_ID` et
@@ -64,17 +72,22 @@ qu'il veut, coche les points d'un jour, le valide, et partage s'il le souhaite.
   Enflesh. La liaison par code s'arrêtera avec elles : il faudra alors passer par
   l'autorisation OAuth décrite plus bas.
 
-La liaison OAuth décrite ci-dessous reste côté serveur, sans écran.
+La liaison OAuth décrite ci-dessous s'ouvre depuis le même écran, une fois DevNet
+inscrit chez Enflesh.
 
 ## État
 
 - **Passerelles vivantes** : `https://enflesh-api.pages.dev/v1/health`
   → 200, sandbox idem, API Shift180 directe (`yivntxzdlnsakbxwbzta`)
   → 200.
-- **Pas de client OAuth DevNet** : l'identité est WorkOS AuthKit, dont
-  le domaine d'autorisation réel n'est pas dans les documents
-  (`enflesh-account.pages.dev` ne résout pas). Sans client, les routes
-  répondent 503 propre.
+- **Enflesh Account est en ligne** (vérifié le 28/12/2026) : page
+  d'autorisation `https://enflesh-account-a9j.pages.dev/authorize`, échange de
+  code et clés sur `https://zixdpsvtytkyprzzixha.supabase.co/functions/v1/account`
+  (`/auth/token`, corps JSON ; `/auth/jwks`, clés ES384). Ce sont les valeurs par
+  défaut de `lib/enflesh/config.ts`.
+- **DevNet n'y est pas inscrit** : son identifiant d'application y reçoit
+  `invalid_client`. Tant que c'est le cas, les routes répondent 503 et l'écran
+  n'offre que le code à 6 signes.
 
 ## Architecture
 
@@ -82,7 +95,7 @@ La liaison OAuth décrite ci-dessous reste côté serveur, sans écran.
   mode dégradé.
 - `lib/enflesh/oauth.ts` — PKCE S256, `state` scellé (enveloppe AES-GCM
   de `lib/github/crypto.ts`), `authorizeUrl`, `publicOrigin`.
-- `lib/enflesh/jwt.ts` — vérification RS256 via JWKS (WebCrypto natif,
+- `lib/enflesh/jwt.ts` — vérification ES384 et RS256 via JWKS (WebCrypto natif,
   aucun import), `iss`/`aud`/`exp`/`iat`/`nonce`.
 - `lib/enflesh/client.ts` — passerelle : `/v1/me`, `/v1/me/profile`,
   `/v1/products/shift180/me/summary`, `PUT .../me/progress/{day}`,
@@ -133,12 +146,13 @@ Scopes demandés : `openid profile offline_access shift180.progress.read`.
 
 ## Ce qu'il faut à Enflesh
 
-1. Créer le client OAuth DevNet (WorkOS AuthKit) : client ID, secret,
-   redirect URI, scopes ci-dessus.
-2. Donner les URLs réelles d'autorisation, de token et de JWKS, et
-   l'`iss` attendu.
+1. Inscrire DevNet dans Enflesh Account : identifiant et secret de client, avec
+   l'adresse de retour `https://devnet-brown.vercel.app/api/enflesh/callback` et
+   les droits ci-dessus.
+2. Donner l'émetteur (`iss`) attendu dans les jetons.
 3. Enregistrer l'abonnement webhook `io.enflesh.shift180.progress.completed`
    sur `https://<origine>/api/enflesh/webhooks` et donner le secret
    `whsec_…` une seule fois.
 
-Sans ces éléments, l'intégration reste livrée en mode « non configuré ».
+Poser ensuite `ENFLESH_CLIENT_ID`, `ENFLESH_CLIENT_SECRET`, `ENFLESH_REDIRECT_URI`
+et `ENFLESH_ISSUER` : l'écran propose alors aussi le code Enflesh.

@@ -98,6 +98,8 @@ export function notificationKey(n: {
   post_id?: string | null;
   comment_id?: string | null;
   conversation_id?: string | null;
+  /** Le canal d'un salon : la phrase et l'adresse viennent de la base (147). */
+  channel_id?: string | null;
   sanction_id?: string | null;
   code_mention_id?: string | null;
   live_id?: string | null;
@@ -108,7 +110,7 @@ export function notificationKey(n: {
     n.actor_id ?? "",
     n.post_id ?? "",
     n.comment_id ?? "",
-    n.conversation_id ?? "",
+    n.conversation_id ?? n.channel_id ?? "",
     n.sanction_id ?? "",
     n.code_mention_id ?? "",
     n.live_id ?? "",
@@ -127,7 +129,7 @@ export function notificationKey(n: {
 export function groupKey(n: DisplayNotification): string {
   const target =
     n.kind === "message"
-      ? (n.conversation_id ?? "")
+      ? (n.conversation_id ?? n.channel_id ?? "")
       : n.kind === "live"
         ? (n.live_id ?? "")
       : n.kind === "demande" || n.kind === "reponse"
@@ -141,7 +143,7 @@ export function groupKey(n: DisplayNotification): string {
             // branche, toutes les mentions de code d'une même personne
             // seraient repliées en une seule ligne, et leurs messages
             // distincts disparaîtraient derrière le plus récent.
-            ? (n.post_id ?? n.code_mention_id ?? "")
+            ? (n.post_id ?? n.code_mention_id ?? n.channel_id ?? "")
             : (n.post_id ?? "");
   return `${n.kind}|${n.actor_id ?? ""}|${target}`;
 }

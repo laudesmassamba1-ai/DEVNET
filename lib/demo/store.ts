@@ -1,3 +1,4 @@
+import { demoGroupMessages, demoGroups, demoReads, demoVotes } from "./private-seed";
 import {
   DEMO_COMMUNITIES, DEMO_COMMUNITY_MEMBERS,
   DEMO_CONVERSATIONS, DEMO_DIRECT_MESSAGES, DEMO_GROUP_MESSAGES,
@@ -28,6 +29,8 @@ import {
   DEMO_EVENTS, DEMO_EVENT_ATTENDEES,
   DEMO_LIVE_REACTIONS,
 } from "./profond";
+import { dressCommunities } from "./communautes-seed";
+import { dressSalons, SALON_SEED, salonChannels, salonMessages, salonReads, salonVotes } from "./salons-seed";
 import { extractTags } from "../tags";
 import { replayNotifications } from "./notifications";
 import {
@@ -129,6 +132,16 @@ export interface DemoStore {
    */
   communities: Row[];
   community_members: Row[];
+  /** 148 */
+  community_rules: Row[];
+  community_flairs: Row[];
+  community_pages: Row[];
+  community_bans: Row[];
+  community_requests: Row[];
+  community_invites: Row[];
+  community_reports: Row[];
+  community_log: Row[];
+  comment_votes: Row[];
   /** Votes positifs/négatifs des communautés (migration 097). */
   community_post_votes: Row[];
   /** Réactions par publication (migration 016). */
@@ -169,6 +182,22 @@ export interface DemoStore {
   shift180_certificates: Row[];
   /** Réactions sur un message, privé ou de groupe. */
   message_reactions: Row[];
+  /** Messages privés complets (migration 146). */
+  message_hidden: Row[];
+  message_votes: Row[];
+  conversation_pins: Row[];
+  user_safety_settings: Row[];
+  /** Salons complets (migration 147). */
+  channel_categories: Row[];
+  channel_access: Row[];
+  group_roles: Row[];
+  group_threads: Row[];
+  group_webhooks: Row[];
+  group_emojis: Row[];
+  group_join_requests: Row[];
+  group_invites: Row[];
+  group_bans: Row[];
+  group_log: Row[];
   /** Épingles : comme les signets, elles sont privées. */
   message_pins: Row[];
   /**
@@ -213,6 +242,9 @@ export interface DemoStore {
  * fonctionnalité est cassée.
  *
  * À monter dès que le seed change de contenu, pas seulement de forme.
+ * v25 : les communautés complètes (migration 148).
+ * v24 : les salons complets (migration 147).
+ * v23 : les groupes de messages (migration 146).
  * v22 : les cours Shift180 (migration 117).
  * v21 : tâches, présences et signaux des directs (migration 113).
  * v20 : l'agenda (`events`, `event_attendees`, migration 112).
@@ -222,12 +254,13 @@ export interface DemoStore {
  * v11 : les tables `communities` et `community_members` (migration 028) et
  * la colonne `posts.community_id`.
  */
-const KEY = "devnet.demo.v22";
+const KEY = "devnet.demo.v25";
 
 const TABLES: (keyof DemoStore)[] = [
   "users", "posts", "groups",
   "group_messages", "conversations", "direct_messages", "conversation_members",
-  "channels", "channel_members",
+  "channels", "channel_members", "channel_categories", "channel_access", "group_roles", "group_threads", "group_webhooks", "group_emojis",
+  "group_join_requests", "group_invites", "group_bans", "group_log",
   "projects", "project_members",
   "git_commits", "git_refs", "git_files", "git_commit_files", "code_mentions", "post_projects",
   "notifications", "reports", "friend_requests",
@@ -237,26 +270,40 @@ const TABLES: (keyof DemoStore)[] = [
   "pull_requests",
   "project_pages",
   "reactions", "reposts",
-  "bookmarks", "community_pinned_posts", "community_post_votes", "group_message_pins", "stories", "lives", "live_messages", "live_reactions", "live_viewers", "live_guests", "live_signals", "live_rounds", "live_answers", "live_questions", "live_question_votes", "live_mutes", "events", "event_attendees", "shift180_courses", "shift180_days", "shift180_chapters", "shift180_accounts", "shift180_exercises", "shift180_exams", "shift180_certificates", "message_reactions", "message_pins",
+  "bookmarks", "community_pinned_posts", "community_post_votes", "group_message_pins", "stories", "lives", "live_messages", "live_reactions", "live_viewers", "live_guests", "live_signals", "live_rounds", "live_answers", "live_questions", "live_question_votes", "live_mutes", "events", "event_attendees", "shift180_courses", "shift180_days", "shift180_chapters", "shift180_accounts", "shift180_exercises", "shift180_exams", "shift180_certificates", "message_reactions", "message_pins", "message_hidden", "message_votes", "conversation_pins", "user_safety_settings",
   "proofs", "snippets", "review_corrections",
   "project_tasks", "project_applications",
   "project_forks", "project_ratings",
-  "communities", "community_members",
+  "communities", "community_members", "community_rules", "community_flairs", "community_pages", "community_bans", "community_requests", "community_invites", "community_reports", "community_log", "comment_votes",
 ];
 
 function seed(): DemoStore {
-  return {
+  const store: DemoStore = {
     users: structuredClone(DEMO_USERS) as unknown as Row[],
     posts: structuredClone(DEMO_POSTS) as unknown as Row[],
     groups: structuredClone(DEMO_GROUPS) as unknown as Row[],
-    group_messages: structuredClone(DEMO_GROUP_MESSAGES) as unknown as Row[],
-    conversations: structuredClone(DEMO_CONVERSATIONS) as unknown as Row[],
-    direct_messages: structuredClone(DEMO_DIRECT_MESSAGES) as unknown as Row[],
-    // La table de jonction est vide au départ : elle se remplit au
-    // chargement par le rejeu du déclencheur, exactement comme en base.
-    conversation_members: [],
-    channels: structuredClone(DEMO_CHANNELS) as unknown as Row[],
-    channel_members: structuredClone(DEMO_CHANNEL_MEMBERS) as unknown as Row[],
+    group_messages: [...(structuredClone(DEMO_GROUP_MESSAGES) as unknown as Row[]), ...salonMessages()],
+    conversations: [...(structuredClone(DEMO_CONVERSATIONS) as unknown as Row[]), ...demoGroups()],
+    direct_messages: [...(structuredClone(DEMO_DIRECT_MESSAGES) as unknown as Row[]), ...demoGroupMessages()],
+    // La table de jonction se remplit au chargement par le rejeu du
+    // déclencheur, exactement comme en base ; seules les lectures sont posées.
+    conversation_members: demoReads(),
+    message_hidden: [],
+    message_votes: [...demoVotes(), ...salonVotes()],
+    conversation_pins: [],
+    user_safety_settings: [],
+    channels: [...(structuredClone(DEMO_CHANNELS) as unknown as Row[]), ...salonChannels()],
+    channel_members: [...(structuredClone(DEMO_CHANNEL_MEMBERS) as unknown as Row[]).filter((one) => !(one.user_id === "u-koffi" && String(one.channel_id) <= "ch-3")), ...salonReads()],
+    channel_categories: SALON_SEED.channel_categories(),
+    channel_access: [],
+    group_roles: SALON_SEED.group_roles(),
+    group_threads: SALON_SEED.group_threads(),
+    group_webhooks: SALON_SEED.group_webhooks(),
+    group_emojis: SALON_SEED.group_emojis(),
+    group_join_requests: SALON_SEED.group_join_requests(),
+    group_invites: SALON_SEED.group_invites(),
+    group_bans: [],
+    group_log: SALON_SEED.group_log(),
     projects: structuredClone(DEMO_PROJECTS) as unknown as Row[],
     project_members: structuredClone(DEMO_PROJECT_MEMBERS) as unknown as Row[],
     git_commits: structuredClone([
@@ -296,6 +343,7 @@ function seed(): DemoStore {
     reposts: structuredClone(DEMO_REPOSTS) as unknown as Row[],
     bookmarks: structuredClone(DEMO_BOOKMARKS) as unknown as Row[],
     community_pinned_posts: [],
+    community_rules: [], community_flairs: [], community_pages: [], community_bans: [], community_requests: [], community_invites: [], community_reports: [], community_log: [], comment_votes: [],
     community_post_votes: [],
     group_message_pins: [],
     stories: structuredClone(DEMO_STORIES) as unknown as Row[],
@@ -341,6 +389,9 @@ function seed(): DemoStore {
     project_forks: [],
     project_ratings: [],
   };
+  dressSalons(store);
+  dressCommunities(store);
+  return store;
 }
 
 /**
@@ -431,6 +482,8 @@ function syncCounters(store: DemoStore): DemoStore {
         (m) => m.conversation_id === c.id && m.user_id === uid,
       );
       return {
+        joined_at: (c.created_at ?? null) as string | null,
+        ...previous,
         conversation_id: c.id as string,
         user_id: uid,
         last_read_at: (previous?.last_read_at ?? null) as string | null,

@@ -1,15 +1,18 @@
-/** Rôles créés par un salon et mode lent des canaux (migration 134). */
-import { api, usingDemoData } from "@/lib/api/client";
+/** Rôles créés par un salon et mode lent des canaux (migrations 134 et 147). */
+import { api } from "@/lib/api/client";
 
 export const RIGHTS = [
   { id: "epingler", label: "Épingler pour tous" },
-  { id: "effacer", label: "Effacer un message" },
-  { id: "canaux", label: "Régler les canaux" },
+  { id: "effacer", label: "Effacer un message, fermer un fil" },
+  { id: "canaux", label: "Créer et régler les canaux" },
+  { id: "annoncer", label: "Écrire dans les annonces, citer tout le monde" },
   { id: "inviter", label: "Inviter et accepter" },
-  { id: "exclure", label: "Exclure un membre" },
+  { id: "exclure", label: "Couper la parole, exclure" },
+  { id: "emojis", label: "Ajouter des emojis" },
 ] as const;
 export type Right = (typeof RIGHTS)[number]["id"];
-export type CustomRole = { id: string; name: string; rights: Right[] };
+/** `color` : 0 sans couleur, sinon une des six teintes. `shown` : à part dans la liste des membres. */
+export type CustomRole = { id: string; name: string; rights: Right[]; color?: number; position?: number; shown?: boolean };
 export const ROLES_MAX = 10;
 
 /** Les attentes proposées, en secondes ; la base refuse les autres. */
@@ -36,12 +39,11 @@ export function rightsOf(staff: boolean, roleId: string | null | undefined, role
 }
 
 export async function fetchRoles(group: string): Promise<CustomRole[]> {
-  if (usingDemoData()) return [];
-  const { data } = await api.from("group_roles").select("id, name, rights").eq("group_id", group).order("created_at", { ascending: true });
-  return (data as CustomRole[] | null) ?? [];
+  const { data } = await api.from("group_roles").select("id, name, rights, color, position, shown, created_at").eq("group_id", group).order("created_at", { ascending: true });
+  return ((data as CustomRole[] | null) ?? []).sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
 }
-export async function saveRole(group: string, role: { id?: string; name: string; rights: Right[] }): Promise<string | null> {
-  const values = { name: role.name.trim(), rights: role.rights };
+export async function saveRole(group: string, role: Omit<CustomRole, "id"> & { id?: string }): Promise<string | null> {
+  const values = { name: role.name.trim(), rights: role.rights, color: role.color ?? 0, position: role.position ?? 0, shown: role.shown ?? false };
   const { error } = role.id
     ? await api.from("group_roles").update(values).eq("id", role.id)
     : await api.from("group_roles").insert({ group_id: group, ...values });
@@ -51,9 +53,4 @@ export async function saveRole(group: string, role: { id?: string; name: string;
 export async function dropRole(id: string): Promise<string | null> {
   const { error } = await api.from("group_roles").delete().eq("id", id);
   return error ? "Rôle non supprimé, réessaie." : null;
-}
-export async function saveChannel(id: string, values: { name: string; topic: string; slow_s: number }): Promise<string | null> {
-  const { data, error } = await api.from("channels").update(values).eq("id", id).select("id");
-  if (error || (Array.isArray(data) && data.length === 0)) return "Canal non modifié, réessaie.";
-  return null;
 }

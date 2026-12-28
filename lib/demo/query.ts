@@ -1,8 +1,11 @@
+import { messagePreview } from "@/lib/message-preview";
 import {
   getStore, isTable, newId, save, type DemoStore, type Row,
 } from "./store";
 import { loadSessionId } from "./session";
 import { makeProof } from "@/lib/proofs";
+import { afterCommunityDrop, afterCommunityRows, COMMUNITY_DEFAULTS, COMMUNITY_DELETE, COMMUNITY_READ, COMMUNITY_UPDATE, keepCommunityRow, refuseCommunityDrop, refuseCommunityRow } from "./communautes-rules";
+import { afterSalonRows, memberCan, refuseSalonDrop, refuseSalonRow, SALON_DEFAULTS, SALON_DELETE, SALON_READ, SALON_UPDATE } from "./salons-rules";
 import { LIVE_COLUMNS, LIVE_DEFAULTS, LIVE_DELETE, LIVE_INSERT, LIVE_READ, LIVE_UPDATE, liveDeleted, liveInserted, liveUpdated, oneOnAir } from "./directs";
 
 /**
@@ -42,18 +45,20 @@ type Filter = (row: Row) => boolean;
  * requêtes pourtant identiques.
  */
 const EMBED_RE =
-  /([A-Za-z_][A-Za-z0-9_]*)\s*:\s*([A-Za-z_][A-Za-z0-9_]*)(?:![A-Za-z_][A-Za-z0-9_]*)?\s*\(([^)]*)\)/g;
+  /([A-Za-z_][A-Za-z0-9_]*)\s*:\s*([A-Za-z_][A-Za-z0-9_]*)(?:!([A-Za-z_][A-Za-z0-9_]*))?\s*\(([^)]*)\)/g;
 
 /** Convertit `"id, prenom"` en `["id", "prenom"]`. `null` = toutes les colonnes. */
-function parseColumns(select: string): { plain: string[] | null; embeds: { alias: string; table: string; cols: string[] }[] } {
+function parseColumns(select: string): { plain: string[] | null; embeds: { alias: string; table: string; cols: string[]; via: string }[] } {
   const plain: string[] = [];
-  const embeds: { alias: string; table: string; cols: string[] }[] = [];
+  const embeds: { alias: string; table: string; cols: string[]; via: string }[] = [];
 
-  const rest = select.replace(EMBED_RE, (_m, alias: string, table: string, cols: string) => {
+  const rest = select.replace(EMBED_RE, (_m, alias: string, table: string, hint: string | undefined, cols: string) => {
     embeds.push({
       alias,
       table,
       cols: cols.split(",").map((c) => c.trim()).filter(Boolean),
+      // `group_log_target_id_fkey` dit la colonne : `target_id`.
+      via: /_([a-z]+_id)_fkey$/.exec(hint ?? "")?.[1] ?? "",
     });
     return "";
   });
@@ -134,10 +139,24 @@ const COMPOSITE_KEYS: Record<string, string[]> = {
   follows: ["follower_id", "followee_id"],
   group_members: ["group_id", "user_id"],
   community_members: ["community_id", "user_id"],
+  community_bans: ["community_id", "user_id"],
+  community_requests: ["community_id", "user_id"],
+  community_invites: ["community_id", "user_id"],
+  comment_votes: ["comment_id", "user_id"],
   community_pinned_posts: ["community_id", "post_id"],
   community_post_votes: ["post_id", "user_id"],
   group_message_pins: ["group_id", "message_id"],
+  // 147
+  channel_access: ["channel_id", "user_id"],
+  channel_members: ["channel_id", "user_id"],
+  group_join_requests: ["group_id", "user_id"],
+  group_bans: ["group_id", "user_id"],
   conversation_members: ["conversation_id", "user_id"],
+  // 146
+  message_hidden: ["user_id", "message_id"],
+  message_votes: ["target_type", "target_id", "user_id", "choice"],
+  conversation_pins: ["conversation_id", "message_id"],
+  user_safety_settings: ["user_id"],
   // Depuis la migration 019, la clé de `project_sessions` est la paire
   // (projet, personne) : une session est une personne dans un projet, pas
   // un fichier. Sans cette ligne, le moteur fabriquerait un `id` que le
@@ -182,8 +201,7 @@ const CLIENT_CANT_WRITE = new Set<string>([]);
  */
 const UPDATE_ALLOWED_COLUMNS: Record<string, string[]> = {
   community_post_votes: ["vote"],
-  conversation_members: ["last_read_at"],
-  channel_members: ["last_read_at"],
+  conversation_members: ["last_read_at", "archived_at", "muted_until", "pinned_at", "marked_unread", "notify_level"],
   // 041 : un message privé se corrige, il ne se déplace pas. Le `revoke
   // update (…)` de la migration ferme `conversation_id`, `author_id` et
   // `created_at` ; cette liste est le même contrat côté démo. Sans elle,
@@ -192,7 +210,11 @@ const UPDATE_ALLOWED_COLUMNS: Record<string, string[]> = {
   direct_messages: ["text", "is_code", "edited_at"],
   // 094 : même contrat de correction que les messages privés ; le message
   // ne change ni d'auteur, ni de canal, ni de groupe, ni de date.
-  group_messages: ["text", "is_code", "edited_at"],
+  group_messages: ["text", "is_code", "edited_at", "mentions"],
+  // 147
+  group_threads: ["title", "closed", "pinned"],
+  channel_categories: ["name", "position"],
+  channels: ["name", "topic", "kind", "category_id", "slow_s", "position", "is_private", "allowed_roles"],
   // 110 : un live se referme (`state`, `ended_at`), jamais ailleurs ;
   // une reaction live se recompute (`count`, `updated_at`).
   lives: ["state", "ended_at", "stage", "prompt", "host_seen_at", "pin_href", "pin_title", "peak", "slow_s", "spot_id", "air_id"],
@@ -235,7 +257,7 @@ const CLIENT_CANT_UPDATE = new Set(["comments"]);
  * l'insertion **et** la mise à jour : sans politique d'insertion,
  * Postgres le refuse, donc le démo aussi.
  */
-const CLIENT_CANT_INSERT = new Set(["notifications", "conversation_members"]);
+const CLIENT_CANT_INSERT = new Set(["notifications", "conversation_members", "message_votes", "channel_members", "channel_access", "group_webhooks", "group_bans", "group_log", "group_join_requests"]);
 
 /**
  * Colonnes hors du droit de mise à jour, par table.
@@ -337,6 +359,8 @@ const OWNED_BY: Record<string, string> = {
   notifications: "recipient_id",
   bookmarks: "user_id",
   message_pins: "user_id",
+  message_hidden: "user_id",
+  user_safety_settings: "user_id",
   // La connexion GitHub est strictement personnelle (migration 004,
   // `gh_self_read`) : ni lisible ni modifiable par un autre, même membre
   // du même projet. Sans cette entrée, le mode démo laisserait lire la
@@ -369,12 +393,21 @@ const OWNED_BY: Record<string, string> = {
  */
 const READ_RULES: Record<string, (row: Row, me: string, store: DemoStore) => boolean> = {
   ...LIVE_READ,
+  ...SALON_READ,
+  ...COMMUNITY_READ,
   // 113 : une tâche privée n'existe que pour son auteur, un signal que
   // pour les deux personnes qu'il relie.
   events: (row: Row, me: string): boolean => row.visibility !== "prive" || row.host_id === me,
   live_signals: (row: Row, me: string): boolean => row.to_id === me || row.from_id === me,
   live_guests: (row: Row, me: string, store: DemoStore): boolean =>
     row.state === "scene" || row.user_id === me || hostsLive(store, row.live_id, me),
+  // 146 : on lit les conversations où l'on est ; un message retiré chez soi ou effacé avec la discussion ne revient pas.
+  conversations: (row: Row, me: string): boolean => ((row.participants as string[]) ?? []).includes(me),
+  direct_messages: (row: Row, me: string, store: DemoStore): boolean => {
+    const mine = store.conversation_members.find((one) => one.conversation_id === row.conversation_id && one.user_id === me);
+    if (!mine || (mine.sees_from && String(row.created_at) <= String(mine.sees_from))) return false;
+    return !store.message_hidden.some((one) => one.user_id === me && one.message_id === row.id);
+  },
   community_post_votes: (row: Row, me: string, store: DemoStore): boolean =>
     canReadCommunity(store, row.community_id, me),
   // La politique de lecture de `stories` porte un filtre temporel :
@@ -539,12 +572,12 @@ function canReadCommunity(store: DemoStore, cid: unknown, me: string | null): bo
  */
 const DELETE_ROW_RULES: Record<string, (row: Row, me: string, store: DemoStore) => boolean> = {
   ...LIVE_DELETE,
+  ...SALON_DELETE,
+  ...COMMUNITY_DELETE,
   // `gm_delete` (005, étendue en 020) : l'auteur, le créateur du groupe,
   // ou — depuis 020 — l'équipe (owner | moderator) du groupe.
   group_messages: (row: Row, me: string, store: DemoStore): boolean =>
-    row.author_id === me ||
-    store.groups.find((g) => g.id === row.group_id)?.created_by === me ||
-    isStaff(store, row.group_id, me),
+    row.author_id === me || memberCan(store, me, row.group_id, "effacer"),
 
   // `dm_delete` (005) : l'auteur, et personne d'autre. Un privé ne se
   // modère pas — il n'y a pas de « groupe » pour porter un rôle, donc pas
@@ -621,6 +654,8 @@ const DELETE_ROW_RULES: Record<string, (row: Row, me: string, store: DemoStore) 
  * l'annoncer, pas deviner.
  */
 const UPDATE_ROW_RULES: Record<string, (row: Row, me: string, store: DemoStore) => boolean> = {
+  ...SALON_UPDATE,
+  ...COMMUNITY_UPDATE,
   ...LIVE_UPDATE,
   // 037 : `users_update` (001) n'autorisait que la ligne de soi, et laissait
   // donc `verified` écrivable par son propre titulaire. On ajoute la branche
@@ -1121,11 +1156,18 @@ const DERIVED_AFTER_INSERT: Record<string, (row: Row) => void> = {
   direct_messages: (row) => {
     row.is_code ??= false;
     row.edited_at ??= null;
+    row.event ??= "";
+    row.deleted_at ??= null;
+    row.mentions ??= [];
+    row.forwarded ??= false;
+    row.poll ??= "";
+    row.poll_closed_at ??= null;
   },
-  /** Les messages de groupe gardent eux aussi l'horodatage de correction. */
-  group_messages: (row) => {
-    row.edited_at ??= null;
+  conversation_pins: (row) => {
+    row.created_at ??= new Date().toISOString();
   },
+  ...SALON_DEFAULTS,
+  ...COMMUNITY_DEFAULTS,
   /**
    * Les valeurs par défaut de la migration 028 (`communities`).
    *
@@ -1202,7 +1244,10 @@ const CASCADE: Record<string, { table: string; fk: string }[]> = {
   project_forks: [{ table: "project_forks", fk: "fork_id" }],
   // Migration 028 : supprimer une communauté emporte ses adhésions
   // (`on delete cascade`). Ses posts, eux, survivent — voir `SET_NULL`.
-  communities: [{ table: "community_members", fk: "community_id" }],
+  communities: ["community_members", "community_rules", "community_flairs", "community_pages", "community_bans", "community_requests", "community_invites", "community_reports", "community_log", "community_pinned_posts"].map((table) => ({ table, fk: "community_id" })),
+  // Migration 147 : un canal emporte ses messages, ses fils et ses robots.
+  channels: ["group_messages", "group_threads", "group_webhooks", "channel_members", "channel_access", "group_message_pins"].map((table) => ({ table, fk: "channel_id" })),
+  group_messages: [{ table: "group_message_pins", fk: "message_id" }, { table: "group_threads", fk: "id" }, { table: "group_messages", fk: "thread_id" }],
   // Migration 029 : retirer une extension emporte ses installations. Sans ce
   // rejeu, les lignes d'installation resteraient, pointant vers une extension
   // qui n'existe plus — et le compteur de la personne compterait une
@@ -1224,6 +1269,8 @@ const CASCADE: Record<string, { table: string; fk: string }[]> = {
  */
 const SET_NULL: Record<string, { table: string; fk: string }[]> = {
   communities: [{ table: "posts", fk: "community_id" }],
+  channel_categories: [{ table: "channels", fk: "category_id" }],
+  group_roles: [{ table: "group_members", fk: "role_id" }],
 };
 
 /**
@@ -1267,6 +1314,15 @@ function prochainNumero(rows: Row[], par: string, groupe: string): number {
       return Number.isFinite(n) && n > max ? n : max;
     }, 0) + 1
   );
+}
+
+/** `touch_conversation` (146) : la liste suit le dernier message. */
+function afterPrivateMessages(store: DemoStore, rows: Row[]): void {
+  for (const row of rows) {
+    const place = store.conversations.find((one) => one.id === row.conversation_id);
+    if (place) Object.assign(place, { last_message_at: row.created_at, last_author: row.author_id, last_event: row.event, last_id: row.id, last_message: messagePreview(row as Parameters<typeof messagePreview>[0]) });
+    for (const one of store.conversation_members) if (one.conversation_id === row.conversation_id) one.hidden_at = null;
+  }
 }
 
 /** Vrai si une ligne viole la clé primaire déclarée de sa table. */
@@ -1711,8 +1767,11 @@ class Query<S = Row[]> {
 
         const kept = rows.filter((r) => !removable(r));
         const removed = rows.filter(removable);
+        const no = refuseSalonDrop(this.table, removed, store) ?? refuseCommunityDrop(this.table, removed, deleter, store);
+        if (no) return { data: null, error: { message: no } };
         store[this.table] = kept;
         for (const row of removed) liveDeleted(this.table, row, store);
+        afterCommunityDrop(this.table, removed, store);
 
         // `on delete cascade`.
         //
@@ -1832,7 +1891,7 @@ class Query<S = Row[]> {
         // destinataire — une ligne qui afficherait le destinataire
         // mettrait le nom du lecteur partout au lieu de celui qui a
         // écrit.
-        const found =
+        const found = e.via && e.via in row ? related.find((u) => u.id === row[e.via]) ?? null :
           related.find((u) => u.id === row.user_id) ??
           related.find((u) => u.id === row.author_id) ??
           related.find((u) => u.id === row.actor_id) ??
@@ -1851,6 +1910,8 @@ class Query<S = Row[]> {
           // à la fois `author_id` et `community_id`, et l'auteur doit
           // gagner — un fil ne s'affiche pas sous le nom de son rayon.
           related.find((u) => u.id === row.community_id) ??
+          // L'étiquette d'une publication ou d'un membre (148).
+          related.find((u) => u.id === row.flair_id) ??
           // `owner_id` : une extension joint son auteur (migration 029). Une
           // extension n'a ni `author_id` ni `user_id`, donc cette ligne ne
           // peut pas voler la place d'un autre rattachement.
@@ -2176,6 +2237,13 @@ class Query<S = Row[]> {
       }
     }
 
+    // Les salons disent pourquoi, avec la phrase de la base.
+    const writer = loadSessionId();
+    for (const candidate of input) {
+      const no = writer ? refuseSalonRow(this.table, candidate, writer, store) ?? refuseCommunityRow(this.table, candidate, writer, store) : null;
+      if (no) return { data: null, error: { message: no } };
+    }
+
     const insertRule = INSERT_ROW_RULES[this.table];
     if (insertRule) {
       const inserter = loadSessionId();
@@ -2268,6 +2336,9 @@ class Query<S = Row[]> {
     }
     for (const row of created) liveInserted(this.table, row, store);
     save(store);
+    if (this.table === "direct_messages") afterPrivateMessages(store, created);
+    afterSalonRows(this.table, created, store, notify);
+    afterCommunityRows(this.table, created, store);
     for (const r of created) notify(this.table, "INSERT", r);
 
     if (!this.returning) return { data: null, error: null };
@@ -2479,6 +2550,8 @@ class Query<S = Row[]> {
       if (!this.matches(row)) continue;
       if (rowRule && (updater === null || !rowRule(row, updater, store))) continue;
       const next = { ...row, ...patch };
+      const no = updater ? keepCommunityRow(this.table, row, next, updater, store) : null;
+      if (no) return { data: null, error: { message: no } };
 
       // Déclencheur `sync_report_resolution` : `resolved_at` est **dérivé**
       // de `status`, jamais écrit par le client. On conserve la date
@@ -2676,6 +2749,9 @@ const listeners = new Map<string, Listener[]>();
  * frappe mais pas celle de l'autre onglet du même écran.
  */
 const broadcasts = new Map<string, (payload: Record<string, unknown>) => void>();
+
+/** Pour les gestes rejoués hors du moteur de requêtes (`private.ts`). */
+export const notifyDemo = (table: string, event: "INSERT" | "UPDATE" | "DELETE", row: Row): void => notify(table, event, row);
 
 /** Notifie les abonnés d'un changement local (équivalent realtime). */
 function notify(table: string, event: "INSERT" | "UPDATE" | "DELETE", row: Row): void {

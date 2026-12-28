@@ -1,7 +1,7 @@
 /** Les règles de Shift180 dans DevNet et la lecture de son catalogue. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { linkAccount, readAccount, readCode, readDone, writeDay } from "../lib/shift180/account";
+import { linkAccount, readAccount, readCode, readDone, readRemote, readTicket, writeDay } from "../lib/shift180/account";
 import type { Lesson, LessonNode, Programme } from "../lib/shift180/lesson";
 import { parse } from "./import-shift180";
 import { catalogConfig, readCatalogOnce, readDays, shift180Catalog } from "../lib/shift180/catalog";
@@ -132,11 +132,20 @@ async function account() {
   let status = 200;
   globalThis.fetch = (async (url: string, init: RequestInit) => {
     seen.push({ url, method: init.method, body: init.body ? JSON.parse(String(init.body)) : null });
-    return new Response(JSON.stringify({ completedAtByDay: { "3": "2026-12-01T08:00:00.000Z" } }), { status });
+    return new Response(JSON.stringify({ completedCount: 1, currentDay: 4, calendarStreak: 1, completedAtByDay: { "3": "2026-12-01T08:00:00.000Z" }, checklistByDay: { "4": { "1": true, "2": false } }, updatedAt: "2026-12-01T08:00:00.000Z" }), { status });
   }) as typeof fetch;
   assert.deepEqual(await linkAccount(key, "membre", "AB2CD3"), { ok: true, value: null });
   assert.deepEqual(seen[0], { url: "https://exemple.test/v1/links", method: "POST", body: { externalUserId: "membre", code: "AB2CD3" } });
-  assert.deepEqual(await readAccount(key, "membre"), { ok: true, value: { 3: "2026-12-01T08:00:00.000Z" } });
+  assert.deepEqual(await readAccount(key, "membre"), {
+    ok: true,
+    value: { done: { 3: "2026-12-01T08:00:00.000Z" }, checks: { 4: [1] }, count: 1, current: 4, streak: 1, updatedAt: "2026-12-01T08:00:00.000Z" },
+  });
+  /* Un compte neuf : zéro jour, et rien d'inventé. L'écran le dit au membre. */
+  const empty = readRemote({ completedCount: 0, currentDay: 1, completedAtByDay: {} });
+  assert.deepEqual([empty.count, empty.current, empty.done, empty.checks], [0, 1, {}, {}]);
+  assert.equal(readTicket(" lnk_abc-DEF_123 "), "lnk_abc-DEF_123");
+  assert.equal(readTicket("AB2CD3"), null, "le code à 6 signes n'est pas un ticket Enflesh");
+  assert.equal(readTicket("lnk_<script>"), null);
   await writeDay(key, "membre", 3, true, [1, 2]);
   assert.deepEqual(seen[2], { url: "https://exemple.test/v1/users/membre/progress/3", method: "PUT", body: { completed: true, checklistState: { "1": true, "2": true } } });
   await writeDay(key, "membre", 3, false, []);

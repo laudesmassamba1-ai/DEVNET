@@ -4,8 +4,9 @@
  * Il remplace les relectures complètes du fil, des messages, des groupes, de la
  * cloche et de la sonnerie. La réponse ne porte que les nouveautés.
  */
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { currentUserId } from "@/lib/api/server";
+import { noteSeen } from "@/lib/messages-server";
 import { lineTicket } from "@/lib/news/line";
 import { readNews } from "@/lib/news/server";
 import { MAX_WATCHES, type NewsReply, type NewsRequest } from "@/lib/news/watched";
@@ -32,6 +33,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   try {
     const userId = await currentUserId();
     if (!userId) return NextResponse.json({ error: "session requise" }, { status: 401, headers: NO_STORE });
+    after(() => noteSeen(userId));
     const reply: NewsReply = await readNews(userId, ask.w);
     if (ask.line) reply.line = lineTicket(userId);
     return NextResponse.json(reply, { headers: NO_STORE });

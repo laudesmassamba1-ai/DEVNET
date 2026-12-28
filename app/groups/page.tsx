@@ -1,378 +1,137 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { Avatar } from "@/components/Avatar";
-import { AppShell } from "@/components/AppShell";
-import { Icon, asIconName } from "@/components/Icon";
-import { FxIcon } from "@/components/flamme/FxIcon";
-import { Sheet } from "@/components/Sheet";
-import { useToast } from "@/components/Toast";
-import { api } from "@/lib/api/client";
-import { cachedQuery, invalidateCache, peekCachedQuery } from "@/lib/queryCache";
-import { useSession } from "@/hooks/useSession";
-import type { Group } from "@/lib/types";
 import { useRouter } from "next/navigation";
-import { AccessField } from "@/components/groups/GroupDesk";
-import type { Access } from "@/lib/groups/admin";
-import { SpaceCard, SpaceSkeleton } from "@/components/flamme/SpaceCard";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AppShell } from "@/components/AppShell";
+import { FxIcon } from "@/components/flamme/FxIcon";
 import { HouseArt } from "@/components/flamme/HouseArt";
+import { SpaceCard, SpaceSkeleton } from "@/components/flamme/SpaceCard";
+import { NewSalon } from "@/components/groups/NewSalon";
+import { GroupPhoto } from "@/components/messages/PeerAvatar";
+import { useToast } from "@/components/Toast";
+import { useSession } from "@/hooks/useSession";
+import { api } from "@/lib/api/client";
+import { fold } from "@/lib/fold";
+import { faceOf, fetchMyGroups, readGroup, type MyGroup } from "@/lib/groups/salon";
+import { cachedQuery, invalidateCache, peekCachedQuery } from "@/lib/queryCache";
+import { isMuted } from "@/lib/quiet";
+import type { Group } from "@/lib/types";
+import { listTime } from "@/lib/utils";
 
-const ICONS = ["code", "server", "terminal", "bolt", "grid",
-  "layers", "lock", "globe", "package", "star"] as const;
-const CATEGORIES = ["Groupe", "Algorithmique", "Web", "Data & IA", "Cybersécurité", "Mobile", "Carrière"];
+const SORTS = [
+  { id: "monde", label: "Les plus suivis" },
+  { id: "recents", label: "Les plus récents" },
+] as const;
 
 export default function GroupsPage() {
   const { profile } = useSession();
   const toast = useToast();
-
-  const [groups, setGroups] = useState<Group[] | null>(() => {
-    if (typeof window === "undefined") return null;
-    return peekCachedQuery<Group[]>("groupsList");
-  });
-  /**
-   * Les groupes dont je suis membre.
-   *
-   * L'adhésion est une **ligne** dans `group_members` — c'est la source
-   * de vérité, et la seule que la RLS laisse écrire. `groups.members`
-   * n'était qu'un tableau dénormalisé que le client ne peut plus mettre
-   * à jour : classer les groupes sur lui, c'est se fier à un cache que
-   * personne ne maintient.
-   */
-  const [myGroupIds, setMyGroupIds] = useState<Set<string>>(() => {
-    if (typeof window === "undefined") return new Set();
-    return new Set(peekCachedQuery<string[]>("groupMemberships") ?? []);
-  });
-  const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [desc, setDesc] = useState("");
-  const [category, setCategory] = useState(CATEGORIES[0]);
-  const [emoji, setEmoji] = useState<(typeof ICONS)[number]>(ICONS[0]);
-  const [access, setAccess] = useState<Access>("public");
-  const [busy, setBusy] = useState(false);
   const router = useRouter();
+  const me = profile?.id ?? null;
+  const [groups, setGroups] = useState<Group[] | null>(() => (typeof window === "undefined" ? null : peekCachedQuery<Group[]>("groupsList")));
+  const [mine, setMine] = useState<Map<string, MyGroup> | null>(null);
+  const [words, setWords] = useState("");
+  const [about, setAbout] = useState("");
+  const [sort, setSort] = useState<(typeof SORTS)[number]["id"]>("monde");
+  const [creating, setCreating] = useState(false);
 
   const load = useCallback(async () => {
-    const rows = await cachedQuery("groupsList", [], async () => {
-      const { data } = await api
-        .from("groups").select("*").order("created_at", { ascending: false });
-      return (data as Group[]) ?? [];
-    }, 60_000);
-    setGroups(rows);
-  }, []);
-
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      const rows = await cachedQuery("groupsList", [], async () => {
-        const { data } = await api
-          .from("groups").select("*").order("created_at", { ascending: false });
+    const [rows, standing] = await Promise.all([
+      cachedQuery("groupsList", [], async () => {
+        const { data } = await api.from("groups").select("*").order("created_at", { ascending: false });
         return (data as Group[]) ?? [];
-      }, 60_000);
-      if (alive) setGroups(rows);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  // Mes adhésions — une requête, une fois : c'est ce qui distingue « mes
-  // groupes » de « découvrir », et c'est la même vérité que le bouton
-  // Rejoindre écrit.
+      }, 60_000),
+      me ? fetchMyGroups() : Promise.resolve([]),
+    ]);
+    return { rows, standing: new Map(standing.map((one) => [one.id, one])) };
+  }, [me]);
   useEffect(() => {
-    if (!profile?.id) return;
     let alive = true;
+    void load().then(({ rows, standing }) => { if (alive) { setGroups(rows); setMine(standing); } }, () => { if (alive) setGroups((prev) => prev ?? []); });
+    return () => { alive = false; };
+  }, [load]);
 
-    cachedQuery("groupMemberships", [profile.id], async () => {
-      const { data } = await api
-        .from("group_members")
-        .select("group_id")
-        .eq("user_id", profile.id);
-      return (data as { group_id: string }[] | null) ?? [];
-    }, 60_000).then((rows) => {
-      if (!alive) return;
-      setMyGroupIds(new Set(rows.map((r) => r.group_id)));
-    });
-
-    return () => {
-      alive = false;
-    };
-  }, [profile?.id]);
-
-  /**
-   * Rejoindre un groupe — on écrit une **adhésion**, pas un compteur.
-   *
-   * L'ancien chemin recopiait `groups.members` et `member_count`. Deux
-   * raisons de ne plus le faire : la RLS réserve la mise à jour du
-   * groupe à son créateur (un rejoignant n'écrit donc rien), et le
-   * compteur est un cache recalculé par un déclencheur. Écrire la ligne
-   * d'adhésion est la seule action juste — et la seule que la base
-   * accepte de quelqu'un qui n'a pas créé le groupe.
-   */
-  async function join(g: Group) {
-    if (!profile) return;
+  async function join(group: Group) {
+    if (!me) return router.push("/login");
     // Sur demande : la page du salon montre ses règles et la porte.
-    if (g.visibility === "demande") return router.push(`/groups/${g.id}`);
-    const { error } = await api
-      .from("group_members")
-      .insert({ group_id: g.id, user_id: profile.id, role: "member" });
-
-    // Rejoindre deux fois n'est pas une faute : la clé primaire
-    // `(group_id, user_id)` la refuse. On ne crie que sur un vrai refus.
-    if (error && !/duplicate|unique/i.test(error.message)) {
-      return toast("Impossible de rejoindre", "err");
-    }
-
+    if (group.visibility === "demande" || group.rules) return router.push(`/groups/${group.id}`);
+    const { error } = await api.from("group_members").insert({ group_id: group.id, user_id: me, role: "member" });
+    // Entrer deux fois n'est pas une faute.
+    if (error && !/duplicate|unique/i.test(error.message)) return toast("Tu n'as pas pu entrer, réessaie", "err");
     invalidateCache("groupsList");
     invalidateCache("groupMemberships");
-    setMyGroupIds((prev) => new Set(prev).add(g.id));
-    setGroups((prev) =>
-      (prev ?? []).map((x) =>
-        x.id === g.id ? { ...x, member_count: (x.member_count || 0) + 1 } : x,
-      ),
-    );
-    toast("Groupe rejoint");
+    router.push(`/groups/${group.id}`);
+  }
+  async function readAll() {
+    const waiting = [...(mine?.values() ?? [])].filter((one) => one.unread || one.mentions);
+    setMine((prev) => new Map([...(prev ?? [])].map(([id, one]) => [id, { ...one, unread: false, mentions: 0 }])));
+    const results = await Promise.all(waiting.map((one) => readGroup(one.id)));
+    if (results.some((one) => one.error)) { toast("Certains salons n'ont pas suivi, réessaie", "err"); setMine((await load()).standing); }
+    window.dispatchEvent(new Event("devnet:unread-changed"));
   }
 
-  async function create() {
-    if (!profile) return;
-    if (!name.trim()) return toast("Donne un nom au groupe", "err");
-
-    setBusy(true);
-    const { data, error } = await api
-      .from("groups")
-      .insert({
-        name: name.trim(),
-        description: desc.trim(),
-        category,
-        emoji,
-        visibility: access,
-        created_by: profile.id,
-        members: [profile.id],
-        member_count: 1,
-      })
-      .select("id")
-      .single();
-
-    setBusy(false);
-    if (error) return toast(`Erreur : ${error.message}`, "err");
-
-    // Tout groupe naît avec son #général : sans canal, l'écran du groupe
-    // n'a ni discussion active ni composeur — un chargement sans fin.
-    // Le backfill de 004_foundation.sql fait la même chose pour les
-    // groupes créés avant les canaux.
-    const gid = (data as { id: string } | null)?.id;
-    let setupError: string | null = null;
-    if (gid) {
-      // Le créateur est membre **owner** de son groupe : sans cette
-      // ligne, il ne serait membre d'aucun rôle, les fonctions de rôle
-      // le liraient comme un inconnu, et il ne pourrait pas être
-      // reconnu comme propriétaire dans la salle des membres.
-      const { error: ownerError } = await api.from("group_members").insert({
-        group_id: gid,
-        user_id: profile.id,
-        role: "owner",
-      });
-      if (ownerError) setupError = `rôle de créateur non enregistré (${ownerError.message})`;
-      invalidateCache("groupsList");
-      invalidateCache("groupMemberships");
-      setMyGroupIds((prev) => new Set(prev).add(gid));
-      const { error: channelError } = await api.from("channels").insert({
-        group_id: gid,
-        slug: "general",
-        name: "général",
-        topic: "Conversation principale du groupe.",
-        position: 0,
-        created_by: profile.id,
-      });
-      // Un groupe sans canal s'ouvre sur un écran qui ne peut rien
-      // afficher. Le groupe existe déjà : on le dit au lieu de laisser
-      // croire que tout est prêt.
-      if (channelError) {
-        setupError = setupError
-          ? `${setupError} ; canal #général non créé (${channelError.message})`
-          : `canal #général non créé (${channelError.message})`;
-      }
-    }
-
-    setOpen(false);
-    setName(""); setDesc("");
-    if (setupError) {
-      toast(`Salon créé, mais ${setupError}.`, "err");
-    } else {
-      toast("Salon créé");
-    }
-    load();
-  }
-
-  const q = query.trim().toLowerCase();
-  const visible = (groups ?? []).filter(
-    (g) => !q
-      || g.name.toLowerCase().includes(q)
-      || g.description.toLowerCase().includes(q),
-  );
-
-  const amMember = (g: Group) =>
-    myGroupIds.has(g.id) || g.created_by === profile?.id;
-
-  const mine = visible.filter(amMember);
-  const others = visible.filter((g) => !amMember(g));
+  const needle = fold(words.trim());
+  const visible = useMemo(() => (groups ?? []).filter((one) => !needle || fold(`${one.name} ${one.description}`).includes(needle)), [groups, needle]);
+  const inside = visible.filter((one) => mine?.has(one.id)).sort((a, b) => {
+    const [x, y] = [mine!.get(a.id)!, mine!.get(b.id)!];
+    return Number(y.mentions > 0) - Number(x.mentions > 0) || (y.last_at ?? "").localeCompare(x.last_at ?? "");
+  });
+  const others = visible.filter((one) => mine && !mine.has(one.id));
+  const topics = [...new Set(others.map((one) => one.category).filter(Boolean))].sort();
+  const found = others.filter((one) => !about || one.category === about)
+    .sort((a, b) => (sort === "monde" ? (b.member_count || 0) - (a.member_count || 0) : b.created_at.localeCompare(a.created_at)));
+  const unread = inside.some((one) => mine!.get(one.id)!.unread || mine!.get(one.id)!.mentions);
 
   return (
-    <AppShell
-      title="Salons"
-      path="~/groupes"
-      action={
-        <button
-          type="button"
-          className="btn pri"
-          style={{ height: 36, padding: "0 14px", fontSize: 13 }}
-          data-tour="groups-new"
-          onClick={() => setOpen(true)}
-        >
-          <FxIcon name="plus" size={16} />
-          Créer
-        </button>
-      }
-    >
+    <AppShell title="Salons" path="~/salons" action={<button type="button" className="btn pri sl-new" data-tour="groups-new" onClick={() => setCreating(true)}><FxIcon name="plus" size={16} />Créer</button>}>
       <div data-tour="groups-list">
-        <label className="search" style={{ marginTop: 4 }}>
-          <FxIcon name="search" size={20} />
-          <input
-            aria-label="Rechercher un salon"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Rechercher un salon"
-          />
-        </label>
-
-        {groups === null && (
-          <SpaceSkeleton label="Chargement des salons" />
-        )}
-
-        {groups !== null && visible.length === 0 && (
+        <label className="search sl-q"><FxIcon name="search" size={20} /><input aria-label="Chercher un salon" value={words} onChange={(e) => setWords(e.target.value)} placeholder="Chercher un salon" /></label>
+        {groups === null || mine === null ? <SpaceSkeleton label="Chargement des salons" /> : visible.length === 0 ? (
           <div className="dn-empty" role="status">
-            <HouseArt file="coucou" />
-            <b>{q ? "Aucun résultat" : "Pas encore de salon"}</b>
-            <p>{q ? "Essaie un autre nom, ou crée ce salon." : "Tu peux créer le premier et inviter des membres."}</p>
+            <HouseArt file={needle ? "loupe" : "coucou"} />
+            <b>{needle ? "Aucun salon ne correspond" : "Pas encore de salon"}</b>
+            <button type="button" className="btn soft" onClick={() => setCreating(true)}>Créer un salon</button>
           </div>
-        )}
+        ) : null}
 
-        {mine.length > 0 && (
-          <>
-            <div className="sec-t">
-              <h2 className="disp">Mes salons</h2>
+        {inside.length > 0 ? (
+          <section>
+            <div className="sec-t"><h2 className="disp">Mes salons</h2>{unread ? <button type="button" className="dm-link" onClick={() => void readAll()}>Tout marquer comme lu</button> : null}</div>
+            <ul className="sl-l casc">
+              {inside.map((one) => {
+                const its = mine!.get(one.id)!;
+                const quiet = isMuted(its.muted_until);
+                return (
+                  <li key={one.id}>
+                    <Link href={`/groups/${one.id}`} className="sl-c" data-unread={(its.unread && !quiet) || undefined}>
+                      <GroupPhoto id={one.id} title={one.name} photo={faceOf(one)} px={54} />
+                      <span><b>{one.name}</b><small>{one.description || `${one.member_count} membre${one.member_count > 1 ? "s" : ""}`}</small></span>
+                      <span className="sl-e">{its.last_at ? <time dateTime={its.last_at}>{listTime(its.last_at)}</time> : null}{its.mentions > 0 ? <i className="sal-n">{its.mentions}</i> : quiet ? <FxIcon name="belloff" size={16} /> : its.unread ? <i className="sl-dot" aria-label="Non lu" /> : null}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : null}
+
+        {others.length > 0 ? (
+          <section>
+            <div className="sec-t sl-t"><h2 className="disp">Découvrir</h2>
+              <label className="fdp"><span className="sr-only">Ordre</span><select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>{SORTS.map((one) => <option key={one.id} value={one.id}>{one.label}</option>)}</select></label>
             </div>
-            <div className="sp-grid casc">
-              {mine.map((g) => (
-                <SpaceCard
-                  key={g.id}
-                  seed={g.id}
-                  icon={g.emoji}
-                  name={g.name}
-                  description={g.description}
-                  members={Math.max(1, g.member_count || 1)}
-                  label={g.visibility === "secret" ? "Secret" : g.category}
-                  href={`/groups/${g.id}`}
-                />
+            {topics.length > 1 ? <div className="pck sl-p" data-overflow-ok><button type="button" aria-pressed={!about} onClick={() => setAbout("")}>Tous</button>{topics.map((one) => <button key={one} type="button" aria-pressed={about === one} onClick={() => setAbout(about === one ? "" : one)}>{one}</button>)}</div> : null}
+            <div className="sp-grid casc" key={`${about}${sort}`}>
+              {found.map((one) => (
+                <SpaceCard key={one.id} seed={one.id} icon={one.emoji} photo={faceOf(one)} name={one.name} description={one.description} members={Math.max(1, one.member_count || 1)}
+                  label={one.visibility === "demande" ? "Sur demande" : one.category} joinLabel={one.visibility === "demande" || one.rules ? "Voir" : undefined} onJoin={() => join(one)} />
               ))}
             </div>
-          </>
-        )}
-
-        {others.length > 0 && (
-          <>
-            <div className="sec-t" style={{ paddingTop: 18 }}>
-              <h2 className="disp">Découvrir</h2>
-            </div>
-            <div className="sp-grid casc">
-              {others.map((g) => (
-                <SpaceCard
-                  key={g.id}
-                  seed={g.id}
-                  icon={g.emoji}
-                  name={g.name}
-                  description={g.description}
-                  members={Math.max(1, g.member_count || 1)}
-                  label={g.visibility === "demande" ? "Sur demande" : g.category}
-                  joinLabel={g.visibility === "demande" ? "Voir" : undefined}
-                  onJoin={() => join(g)}
-                />
-              ))}
-            </div>
-          </>
-        )}
+          </section>
+        ) : null}
       </div>
-
-      <Sheet open={open} onClose={() => setOpen(false)} title="Nouveau salon">
-        <div className="mb-4">
-          <label className="label mb-1.5 block text-chalk">
-            Nom
-          </label>
-          <input value={name} aria-label="Nom du salon" onChange={(e) => setName(e.target.value)}
-            placeholder="ex: Algo & Structures L2"
-            className="h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5
-              text-15 shadow-sh-1 placeholder:text-chalk-4" />
-        </div>
-
-        <div className="mb-4">
-          <label className="label mb-1.5 block text-chalk">
-            Description
-          </label>
-          <textarea value={desc} aria-label="Description du salon" onChange={(e) => setDesc(e.target.value)} rows={2}
-            placeholder="À quoi sert ce salon ?"
-            className="w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 py-3
-              text-15 shadow-sh-1 placeholder:text-chalk-4" />
-        </div>
-
-        <div className="mb-4"><AccessField value={access} onChange={setAccess} /></div>
-
-        <div className="mb-4">
-          <label className="label mb-1.5 block text-chalk">
-            Catégorie
-          </label>
-          <select value={category} aria-label="Catégorie du salon" onChange={(e) => setCategory(e.target.value)}
-            className="h-(--h-input) w-full cursor-pointer rounded-(--radius-input) border border-line-3
-              bg-surface px-3.5 text-15 shadow-sh-1">
-            {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-          </select>
-        </div>
-
-        <div className="mb-4">
-          <label className="label mb-1.5 block text-chalk">
-            Icône
-          </label>
-          <div className="mt-1.5 grid grid-cols-5 gap-1.5">
-            {ICONS.map((name) => (
-              <button key={name} type="button" onClick={() => setEmoji(name)}
-                aria-label={`Icône ${name}`} aria-pressed={emoji === name}
-                className={`flex aspect-square items-center justify-center rounded-(--radius-input)
-                  border-(--bw-thin) text-signal-d transition-[transform,border-color]
-                  ${emoji === name
-                    ? "border-line-3 bg-surface"
-                    : "border-line-2 bg-surface-2 hover:border-line-3"}`}
-              >
-                <Icon name={name} size={18} strokeWidth={1.7} />
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-1 flex gap-2.5">
-          <button type="button" onClick={() => setOpen(false)}
-            className="rounded-(--radius-input) border border-transparent px-5 text-13
-              font-bold text-chalk-2 transition-colors hover:bg-surface-2 hover:text-chalk">
-            Annuler
-          </button>
-          <button type="button" onClick={create} disabled={busy}
-            className="mo-press flex h-(--h-tap) flex-1 items-center justify-center rounded-(--radius-input)
-              border border-line-3 bg-signal text-13 font-bold text-void shadow-sh-2
-              disabled:opacity-40">
-            Créer
-          </button>
-        </div>
-      </Sheet>
+      {creating ? <NewSalon onClose={() => setCreating(false)} onCreated={(id) => { invalidateCache("groupsList"); invalidateCache("groupMemberships"); router.push(`/groups/${id}`); }} /> : null}
     </AppShell>
   );
 }

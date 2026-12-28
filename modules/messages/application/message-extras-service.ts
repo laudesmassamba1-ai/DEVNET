@@ -38,13 +38,14 @@ export function createMessageExtrasService(
       if (targetIds.length === 0) return {};
 
       const rows = await getRepository().listReactions(targetType, targetIds);
-      const acc: Record<string, Map<string, { count: number; mine: boolean }>> = {};
+      const acc: Record<string, Map<string, { count: number; mine: boolean; people: string[] }>> = {};
 
       for (const row of rows) {
         const id = String(row.target_id);
         const byEmoji = (acc[id] ??= new Map());
-        const entry = byEmoji.get(row.emoji) ?? { count: 0, mine: false };
+        const entry = byEmoji.get(row.emoji) ?? { count: 0, mine: false, people: [] };
         entry.count += 1;
+        entry.people.push(row.user_id);
         if (me && row.user_id === me) entry.mine = true;
         byEmoji.set(row.emoji, entry);
       }
@@ -62,6 +63,7 @@ export function createMessageExtrasService(
             emoji,
             count: value.count,
             mine: value.mine,
+            people: value.people,
           }));
       }
 

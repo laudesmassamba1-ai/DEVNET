@@ -83,9 +83,12 @@ export function SlideMark({
 
     const pieces = (box: Box) => {
       const cap = Math.max(1, Math.min(box.round, box.w / 2));
+      /* Le milieu passe sous les bouts : posés bord à bord, un arrondi de
+         pixel laissait voir le fond entre eux, en trait vertical. */
+      const under = Math.min(3, cap / 3);
       return {
         left: `translate(${box.l.toFixed(2)}px, ${box.t.toFixed(2)}px)`,
-        middle: `translate(${(box.l + cap - 0.5).toFixed(2)}px, ${box.t.toFixed(2)}px) scaleX(${Math.max(0, box.w - cap * 2 + 1).toFixed(2)})`,
+        middle: `translate(${(box.l + cap - under).toFixed(2)}px, ${box.t.toFixed(2)}px) scaleX(${Math.max(0, box.w - (cap - under) * 2).toFixed(2)})`,
         right: `translate(${(box.l + box.w - cap).toFixed(2)}px, ${box.t.toFixed(2)}px)`,
       };
     };

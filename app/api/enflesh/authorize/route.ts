@@ -28,7 +28,9 @@ import {
   STATE_TTL_MS,
   validUserId,
 } from "@/lib/enflesh/oauth";
-import { requireConfig, sessionUserId } from "@/app/api/enflesh/_shared";
+import { errorResponse, requireConfig, sessionUserId } from "@/app/api/enflesh/_shared";
+import type { EnfleshConfig } from "@/lib/enflesh/config";
+import { readTicket } from "@/lib/shift180/account";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -59,27 +61,37 @@ export async function GET(request: Request) {
     );
   }
 
+  const { url: target, state, secure } = await prepare(request, gate.config, user, next);
+  return withState(NextResponse.redirect(target), state, secure);
+}
+
+/**
+ * Le même départ, demandé par l'écran : le code `lnk_…` voyage dans le corps
+ * puis dans l'état scellé, jamais dans une adresse.
+ */
+export async function POST(request: Request) {
+  const gate = await requireConfig();
+  if ("response" in gate) return gate.response;
+  const user = await sessionUserId();
+  if (!user) return errorResponse("no-session", 401);
+  const body = (await request.json().catch(() => null)) as { ticket?: unknown; next?: unknown } | null;
+  const next = typeof body?.next === "string" && isRelativePath(body.next) ? body.next : "/shift180";
+  const ticket = readTicket(body?.ticket);
+  if (body?.ticket && !ticket) return NextResponse.json({ error: "Code illisible." }, { status: 400, headers: { "cache-control": "no-store" } });
+  const { url, state, secure } = await prepare(request, gate.config, user, next, ticket ?? undefined);
+  return withState(NextResponse.json({ url }), state, secure);
+}
+
+async function prepare(request: Request, config: EnfleshConfig, user: string, next: string, ticket?: string) {
   const origin = publicOrigin(request);
-  const secure = origin.startsWith("https:");
   const verifier = generateCodeVerifier();
   const nonce = generateOpaque();
-  const state = await sealState(gate.config.cryptSecret, {
-    u: user,
-    next,
-    verifier,
-    nonce,
-    t: Date.now(),
-  });
+  const state = await sealState(config.cryptSecret, { u: user, next, verifier, nonce, ...(ticket ? { ticket } : {}), t: Date.now() });
+  const url = authorizeUrl({ config, redirectUri: `${origin}/api/enflesh/callback`, state, codeChallenge: await codeChallenge(verifier), nonce });
+  return { url, state, secure: origin.startsWith("https:") };
+}
 
-  const response = NextResponse.redirect(
-    authorizeUrl({
-      config: gate.config,
-      redirectUri: `${origin}/api/enflesh/callback`,
-      state,
-      codeChallenge: await codeChallenge(verifier),
-      nonce,
-    }),
-  );
+function withState(response: NextResponse, state: string, secure: boolean): NextResponse {
   response.headers.set("cache-control", "no-store");
   response.cookies.set(STATE_COOKIE, state, {
     httpOnly: true,

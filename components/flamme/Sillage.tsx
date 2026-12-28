@@ -6,10 +6,10 @@ import { settle, stillness } from "@/lib/ui/motion";
 /**
  * Le sillage : ce que laisse le passage d'une section à une autre.
  *
- * Le chevron de la marque traverse l'écran dans la couleur de la section où
- * l'on arrive, vers l'avant ou vers l'arrière selon l'ordre de la colonne ;
- * sa traînée s'étire derrière lui puis se dissout. Il passe au-dessus d'un
- * contenu déjà là : rien n'attend, rien n'est bloqué.
+ * Un voile de la couleur de la section où l'on arrive traverse l'écran, vers
+ * l'avant ou vers l'arrière selon l'ordre de la colonne, puis se dissout. Il
+ * n'a aucun bord franc : sur un téléphone, une arête se voyait comme un trait
+ * vertical. Il passe au-dessus d'un contenu déjà là : rien n'attend.
  *
  * `transform` et `opacity` seulement : il court pendant que la page se monte.
  */
@@ -51,7 +51,6 @@ export function Sillage({ section, tone }: { section: number; tone: number }) {
       aria-hidden="true"
       style={{ "--bgc": `var(--av-${tone})` } as React.CSSProperties}
     >
-      <i />
       <i />
       <i />
     </div>

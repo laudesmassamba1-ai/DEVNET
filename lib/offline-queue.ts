@@ -17,8 +17,8 @@
  * message privé n'a rien à faire dans un stockage synchrone lisible par
  * tous les scripts de la page. Elle est purgée avec la session.
  */
-import { messagePreview } from "./message-preview";
 import { api } from "@/lib/api/client";
+import { insertColumns } from "@/lib/message-delivery";
 import type { DirectMessage } from "@/lib/types";
 
 export const OFFLINE_QUEUE_EVENT = "devnet:offline-queue";
@@ -201,33 +201,11 @@ export function isRetryableOfflineError(error: unknown): boolean {
 async function executeMutation(mutation: QueuedMutation): Promise<void> {
   if (mutation.kind === "message") {
     const message = mutation.message;
-    const { error } = await api.from("direct_messages").insert({
-      id: message.id,
-      conversation_id: message.conversation_id,
-      author_id: message.author_id,
-      author_name: message.author_name,
-      text: message.text,
-      is_code: message.is_code ?? false,
-      gif_url: message.gif_url ?? "",
-      gif_alt: message.gif_alt ?? "",
-      sticker_id: message.sticker_id ?? null,
-      media_url: message.media_url ?? "",
-      media_type: message.media_type ?? "",
-      media_waveform: message.media_waveform ?? "",
-      media_duration_ms: message.media_duration_ms ?? 0,
-      reply_to_id: message.reply_to_id ?? null,
-    });
+    const { error } = await api.from("direct_messages").insert(insertColumns(message));
 
     // 23505 signifie que le message est déjà arrivé : la réponse a été
     // perdue, pas l'écriture. C'est le cas idempotent attendu.
     if (error && error.code !== "23505") throw error;
-
-    if (!error) {
-      await api.from("conversations").update({
-        last_message: messagePreview(message),
-        last_message_at: message.created_at,
-      }).eq("id", message.conversation_id);
-    }
 
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent(OFFLINE_MUTATION_SENT_EVENT, {

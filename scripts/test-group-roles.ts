@@ -5,7 +5,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
-import { rightsOf, slowLeft, waitText } from "../lib/groups/roles";
+import { RIGHTS, rightsOf, slowLeft, waitText } from "../lib/groups/roles";
 import { closePostgresPool } from "../platform/infrastructure/postgres/pool";
 import { withUser } from "../platform/infrastructure/postgres/with-user";
 
@@ -106,7 +106,7 @@ async function main() {
   check("le deuxième attend", await as(simple, write, [group, channel, simple]), "lent");
   await db.query("delete from public.group_messages where author_id = $1", [simple]);
   check("effacer son message ne raccourcit rien", await as(simple, write, [group, channel, simple]), "lent");
-  check("antidater non plus", await as(simple, "insert into public.group_messages (group_id, channel_id, author_id, author_name, text, created_at) values ($1, $2, $3, 'x', 'mot', '2020-01-01') returning id", [group, channel, simple]), "lent");
+  check("antidater non plus", await as(simple, "insert into public.group_messages (group_id, channel_id, author_id, author_name, text, created_at) values ($1, $2, $3, 'x', 'mot', '2020-01-01') returning id", [group, channel, simple]), "refus");
   check("se dire d'un autre salon est refusé", await as(simple, write, [elsewhere, channel, simple]), "refus");
   check("l'équipe n'attend pas", [await as(modo, write, [group, channel, modo]), await as(modo, write, [group, channel, modo])], [1, 1]);
   check("un rôle qui efface non plus", [await as(helper, write, [group, channel, helper]), await as(helper, write, [group, channel, helper])], [1, 1]);
@@ -122,7 +122,7 @@ async function main() {
   check("dix rôles au plus", await as(chef, make, [group, "R10", []]), "dix");
 
   // ── Ce que l'écran en déduit ──
-  check("l'équipe a tout", rightsOf(true, null, []).size, 5);
+  check("l'équipe a tout", rightsOf(true, null, []).size, RIGHTS.length);
   check("un rôle donne ses droits", [...rightsOf(false, "a", [{ id: "a", name: "A", rights: ["inviter"] }])], ["inviter"]);
   check("sans rôle, rien", rightsOf(false, null, []).size, 0);
   check("le refus se relit", [slowLeft("mode lent : encore 12 s"), slowLeft("autre"), slowLeft(undefined)], [12, null, null]);

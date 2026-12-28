@@ -229,8 +229,9 @@ async function tokenRequest(
   try {
     const response = await fetch(config.tokenUrl, {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
-      body: body.toString(),
+      /* Enflesh Account ne lit que du JSON (vérifié le 28/12/2026). */
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify(Object.fromEntries(body)),
     });
     if (!response.ok) return null;
     const data = (await response.json().catch(() => null)) as Record<string, unknown> | null;

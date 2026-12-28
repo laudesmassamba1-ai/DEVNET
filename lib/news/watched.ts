@@ -18,7 +18,7 @@ export interface Watched {
 }
 
 const COMMUNITY = "select public.can_read_community($1::uuid) as ok";
-const CHANNEL = "select exists (select 1 from public.channels c where c.id = $1::uuid and public.is_group_member(c.group_id)) as ok";
+const CHANNEL = "select public.can_see_channel($1::uuid) as ok";
 const GROUP = "select public.is_group_member($1::uuid) as ok";
 const CONVERSATION = "select exists (select 1 from public.conversations c where c.id = $1) as ok";
 const PROJECT = "select public.can_read_project($1::uuid) as ok";
@@ -28,8 +28,13 @@ export const WATCHED: Readonly<Record<string, Watched>> = {
   stories: { keys: ["id"], give: ["id"], scopes: {}, open: true },
   direct_messages: { keys: ["id"], give: null, scopes: { conversation_id: CONVERSATION }, replays: "conversation_id" },
   conversations: { keys: ["id"], give: ["id"], scopes: { participants: "" } },
+  // Qui a lu : la ligne dit seulement de relire, l'heure passe par `conversation_reads`.
+  conversation_members: { keys: ["conversation_id", "user_id"], give: ["conversation_id", "user_id"], scopes: { conversation_id: CONVERSATION } },
   group_messages: { keys: ["id"], give: null, scopes: { group_id: GROUP, channel_id: CHANNEL }, replays: "channel_id" },
   group_message_pins: { keys: ["channel_id", "message_id"], give: ["channel_id", "message_id"], scopes: { group_id: GROUP, channel_id: CHANNEL } },
+  // Un canal qui change fait relire la liste ; un fil arrive tel quel.
+  channels: { keys: ["id"], give: ["id"], scopes: { group_id: GROUP } },
+  group_threads: { keys: ["id"], give: null, scopes: { channel_id: CHANNEL } },
   community_members: { keys: ["community_id", "user_id"], give: ["community_id", "user_id"], scopes: { community_id: COMMUNITY } },
   community_pinned_posts: { keys: ["community_id", "post_id"], give: ["community_id", "post_id"], scopes: { community_id: COMMUNITY } },
   project_sessions: { keys: ["project_id", "user_id"], give: ["project_id", "user_id"], scopes: { project_id: PROJECT } },

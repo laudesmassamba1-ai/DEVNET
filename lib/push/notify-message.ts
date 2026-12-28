@@ -16,6 +16,7 @@
  * service de notification, serait pire.
  */
 import { getPostgresPool, hasDatabaseUrl } from "@/platform/infrastructure/postgres/pool";
+import { messagePreview } from "@/lib/message-preview";
 import { sendPushToUsers } from "./web-push";
 
 const BODY_MAX = 120;
@@ -24,6 +25,8 @@ type InsertedMessage = {
   conversation_id?: unknown;
   text?: unknown;
   author_id?: unknown;
+  mentions?: unknown;
+  reply_to_id?: unknown;
 };
 
 export async function dispatchDirectMessagePush(
@@ -52,15 +55,20 @@ async function push(
   const message = rows[rows.length - 1] as InsertedMessage;
   const conversationId =
     typeof message.conversation_id === "string" ? message.conversation_id : "";
-  const text = typeof message.text === "string" ? message.text.trim() : "";
+  const text = messagePreview(message as Parameters<typeof messagePreview>[0]);
   if (!conversationId) return;
 
   const pool = getPostgresPool();
   try {
-    const conversation = await pool.query<{ participants: string[] }>(
-      `select participants from public.conversations where id = $1`,
-      [conversationId],
+    const conversation = await pool.query<{ participants: string[]; kind: string; title: string; answered: string | null }>(
+      `select participants, kind, title,
+              (select d.author_id::text from public.direct_messages d where d.id::text = $2) as answered
+         from public.conversations where id = $1`,
+      [conversationId, typeof message.reply_to_id === "string" ? message.reply_to_id : ""],
     );
+    const group = conversation.rows[0]?.kind === "groupe" ? conversation.rows[0].title || "Groupe" : null;
+    const named = [...(Array.isArray(message.mentions) ? message.mentions : []), conversation.rows[0]?.answered]
+      .filter((id): id is string => typeof id === "string");
     const recipients = (conversation.rows[0]?.participants ?? []).filter(
       (id) => id && id !== authorId,
     );
@@ -73,11 +81,11 @@ async function push(
     const name = author.rows[0]?.prenom || author.rows[0]?.pseudo || "Nouveau message";
 
     await sendPushToUsers(recipients, {
-      title: name,
-      body: text.length > BODY_MAX ? `${text.slice(0, BODY_MAX - 1)}…` : text,
+      title: group ?? name,
+      body: `${group ? `${name} : ` : ""}${text.length > BODY_MAX ? `${text.slice(0, BODY_MAX - 1)}…` : text}`,
       url: `/messages?c=${encodeURIComponent(conversationId)}`,
       tag: `dm-${conversationId}`,
-      about: { kind: "message", conversationId },
+      about: { kind: "message", conversationId, named },
     });
   } catch (error) {
     console.error(

@@ -10,6 +10,8 @@ export type PushTopic = {
   kind: "like" | "follow" | "mention" | "comment" | "message" | "live" | "demande" | "reponse" | "groupe";
   conversationId?: string;
   groupId?: string;
+  /** Personnes citées ou à qui l'on répond : le réglage « mentions » les laisse passer. */
+  named?: string[];
 };
 
 /** L'heure qu'il est chez ce membre. Un fuseau inconnu vaut celui de Paris. */
@@ -34,11 +36,12 @@ export async function acceptPush(userIds: string[], topic: PushTopic): Promise<s
   try {
     const { rows } = await getPostgresPool().query<Row>(
       `select u.id::text as id, p.quiet_kinds, p.muted_kinds, p.quiet_from, p.quiet_to, p.timezone,
-              (exists (select 1 from public.conversation_members m where m.user_id = u.id and m.conversation_id = $2 and m.muted_until > now())
+              (exists (select 1 from public.conversation_members m where m.user_id = u.id and m.conversation_id = $2
+                         and (m.muted_until > now() or m.notify_level = 'rien' or (m.notify_level = 'mentions' and not u.id = any ($4::uuid[]))))
                or exists (select 1 from public.group_members g where g.user_id = u.id and g.group_id::text = $3 and g.muted_until > now())) as muted
          from unnest($1::uuid[]) as u(id)
          left join public.notification_preferences p on p.user_id = u.id`,
-      [userIds, topic.conversationId ?? "", topic.groupId ?? ""],
+      [userIds, topic.conversationId ?? "", topic.groupId ?? "", topic.named ?? []],
     );
     return rows
       .filter((one) => !one.muted

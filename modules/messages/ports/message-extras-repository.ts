@@ -40,6 +40,8 @@ export interface ReactionSummary {
   count: number;
   /** La réaction a-t-elle été posée par le lecteur ? */
   mine: boolean;
+  /** Qui l'a posée : « qui a réagi » se lit en touchant la pastille. */
+  people?: string[];
 }
 
 /** Les réactions visibles, indexées par identifiant de message. */
