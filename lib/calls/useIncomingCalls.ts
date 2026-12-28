@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { focusWindow, isDesktop, notifyNative } from "@/lib/desktop";
+import { isDemoMode } from "@/lib/backend";
+import { news, onNews } from "@/lib/news";
 import { loop } from "@/lib/sounds";
 import { participantFrom, type CallTransport } from "./transport";
 import type { CallKind, CallParticipant, CallPhase, CallSession } from "./types";
@@ -99,55 +101,16 @@ export function useIncomingCalls({
     };
 
     void look();
-
-    /* Le rythme du sondage est **adaptatif**. Une seconde pleine par
-     * utilisateur, c'est 60 millions de requêtes par minute à un million
-     * d'onglets ouverts — l'inverse d'un service qui tient. La sonnerie
-     * reste instantanée (1 s tant qu'un appel entre), l'onglet actif
-     * reste réactif (3 s), l'onglet tranquille se détend (8 s), et un
-     * onglet masqué ne sonde presque plus (15 s) — c'est aussi la part
-     * « puissance » : un téléphone dont l'écran est éteint ne doit pas
-     * réveiller son processeur toutes les secondes. Un léger décalage
-     * aléatoire empêche un million d'onglets de frapper la porte à la
-     * même milliseconde. */
-    let timer: number | null = null;
-    let lastActivity = Date.now();
-    const noteActivity = () => {
-      lastActivity = Date.now();
-    };
-    window.addEventListener("pointerdown", noteActivity, { passive: true });
-    window.addEventListener("keydown", noteActivity, { passive: true });
-
-    const delayFor = (): number => {
-      if (incomingRef.current) return 1_000;
-      if (document.visibilityState === "hidden" && !isDesktop()) return 15_000;
-      return Date.now() - lastActivity < 30_000 ? 3_000 : 8_000;
-    };
-    const schedule = () => {
-      if (cancelled) return;
-      const base = delayFor();
-      timer = window.setTimeout(() => {
-        void look().finally(schedule);
-      }, base * (1 + Math.random() * 0.2));
-    };
-    schedule();
-
-    // Revenir à l'onglet : revérifier tout de suite, sans attendre le
-    // cycle tranquille — un appel a pu sonner pendant l'absence.
-    const onVisible = () => {
-      if (document.visibilityState !== "visible" || incomingRef.current) return;
-      if (timer !== null) window.clearTimeout(timer);
-      timer = null;
-      void look().finally(schedule);
-    };
-    document.addEventListener("visibilitychange", onVisible);
-
+    // Le veilleur sait si un appel sonne : on ne lit l'appel qu'à ce moment-là.
+    const stop = onNews("ring", (id) => {
+      if (id) void look();
+    });
+    // La démonstration n'a pas de serveur à écouter.
+    const timer = isDemoMode() ? window.setInterval(() => void look(), 3_000) : null;
     return () => {
       cancelled = true;
-      if (timer !== null) window.clearTimeout(timer);
-      window.removeEventListener("pointerdown", noteActivity);
-      window.removeEventListener("keydown", noteActivity);
-      document.removeEventListener("visibilitychange", onVisible);
+      stop();
+      if (timer !== null) window.clearInterval(timer);
     };
   }, [
     dismissedRef,
@@ -168,26 +131,29 @@ export function useIncomingCalls({
     if (phase !== "incoming" || !profile?.id) return;
     const callId = incomingRef.current?.id;
     if (!callId) return;
-    const timer = window.setInterval(() => {
-      void (async () => {
-        try {
-          const fresh = await transport().get(callId);
-          const mine = fresh?.participants.find(
-            (participant) => participant.userId === profile.id,
-          );
-          const over =
-            !fresh ||
-            fresh.status === "ended" ||
-            (!mine || mine.state !== "invited");
-          if (!over || incomingRef.current?.id !== callId) return;
-          incomingRef.current = null;
-          setIncoming(null);
-          setPhase("idle");
-        } catch {
-          /* le prochain tour réessaie */
-        }
-      })();
-    }, 1_500);
-    return () => window.clearInterval(timer);
+    const check = async () => {
+      try {
+        const fresh = await transport().get(callId);
+        const mine = fresh?.participants.find(
+          (participant) => participant.userId === profile.id,
+        );
+        const over =
+          !fresh ||
+          fresh.status === "ended" ||
+          (!mine || mine.state !== "invited");
+        if (!over || incomingRef.current?.id !== callId) return;
+        incomingRef.current = null;
+        setIncoming(null);
+        setPhase("idle");
+      } catch {
+        /* le prochain tour réessaie */
+      }
+    };
+    const stop = onNews("call", () => void check());
+    const timer = window.setInterval(() => void check(), news().wired ? 8_000 : 1_500);
+    return () => {
+      stop();
+      window.clearInterval(timer);
+    };
   }, [incomingRef, phase, profile?.id, setIncoming, setPhase, transport]);
 }

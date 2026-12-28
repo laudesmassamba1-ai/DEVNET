@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api/client";
+import { news } from "@/lib/news";
 
 /**
  * Qui est en train d'écrire, dans cette conversation ou ce canal.
@@ -39,7 +40,14 @@ export interface TypingPeer {
   userId: string;
 }
 
-export function useTyping(channelName: string | null, me: string | null) {
+const NOBODY: readonly string[] = [];
+
+/** `others` : à qui le signal est destiné. Sans ligne ouverte, il reste entre les onglets de cet appareil. */
+export function useTyping(channelName: string | null, me: string | null, others: readonly string[] = NOBODY) {
+  const othersRef = useRef(others);
+  useEffect(() => {
+    othersRef.current = others;
+  }, [others]);
   /** Les pairs dont le signal n'est pas périmé. */
   const [peers, setPeers] = useState<TypingPeer[]>([]);
 
@@ -61,19 +69,25 @@ export function useTyping(channelName: string | null, me: string | null) {
     const table = new Map<string, number>();
     seen.current = table;
 
+    const hear = (userId: string, typing: boolean) => {
+      // On ignore son propre signal : l'auteur ne se voit pas taper.
+      if (userId === me) return;
+      if (typing) table.set(userId, Date.now());
+      else if (!table.delete(userId)) return;
+      setPeers(Array.from(table.keys()).map((id) => ({ userId: id })));
+    };
     const channel = api
       .channel(channelName)
       .on("broadcast", { event: "typing" }, (message) => {
         const signal = message.payload as { userId?: string; typing?: boolean } | null;
-        // On ignore son propre signal : l'auteur ne se voit pas taper.
-        if (!signal?.userId || signal.userId === me) return;
-
-        if (signal.typing) table.set(signal.userId, Date.now());
-        else table.delete(signal.userId);
-
-        setPeers(Array.from(table.keys()).map((userId) => ({ userId })));
+        if (signal?.userId) hear(signal.userId, signal.typing === true);
       })
       .subscribe();
+    // Entre deux appareils, le signal passe par la ligne ouverte. On ne croit
+    // que les membres de cette discussion.
+    const stopLine = news().onTyping((room, from, on) => {
+      if (room === channelName && othersRef.current.includes(from)) hear(from, on);
+    });
 
     channelRef.current = channel;
 
@@ -87,7 +101,11 @@ export function useTyping(channelName: string | null, me: string | null) {
           event: "typing",
           payload: { userId: me, typing: false },
         });
+        // Rien n'a été annoncé si on n'a pas tapé : inutile de dire qu'on arrête.
+        if (lastSent.current > 0) news().sendTyping(channelName, othersRef.current, false);
+        lastSent.current = 0;
       }
+      stopLine();
       void api.removeChannel(channel);
       if (channelRef.current === channel) channelRef.current = null;
       table.clear();
@@ -142,7 +160,8 @@ export function useTyping(channelName: string | null, me: string | null) {
       event: "typing",
       payload: { userId: me, typing: true },
     });
-  }, [me]);
+    if (channelName) news().sendTyping(channelName, othersRef.current, true);
+  }, [me, channelName]);
 
   /**
    * À appeler quand on cesse d'écrire (message envoyé, feuille fermée) :
@@ -152,13 +171,15 @@ export function useTyping(channelName: string | null, me: string | null) {
   const stopTyping = useCallback(() => {
     const channel = channelRef.current;
     if (!channel || !me) return;
+    if (channelName && lastSent.current > 0) news().sendTyping(channelName, othersRef.current, false);
+    lastSent.current = 0;
 
     void channel.send({
       type: "broadcast",
       event: "typing",
       payload: { userId: me, typing: false },
     });
-  }, [me]);
+  }, [me, channelName]);
 
   return { peers, notifyTyping, stopTyping };
 }

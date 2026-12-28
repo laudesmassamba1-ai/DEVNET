@@ -79,3 +79,7 @@ jobs:
       - run: npm run test:db-rls
       - run: npm run test:stories-postgres
       - run: npm run test:stories-audience
+      - run: npm run test:news
+      - run: npm run test:media-reach
+      - run: npm run test:message-requests
+      - run: npm run test:group-roles

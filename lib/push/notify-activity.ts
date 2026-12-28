@@ -328,7 +328,7 @@ export async function dispatchActivityPush(
 export const REQUEST_SOURCES = new Set([
   "follow_requests", "group_join_requests", "job_applications", "mentor_requests",
   "answer_follow_request", "request_group", "answer_group_request", "invite_to_group", "answer_application",
-  "answer_mentor_request", "join_team", "award_team",
+  "answer_mentor_request", "join_team", "award_team", "message_requests",
 ]);
 
 /**

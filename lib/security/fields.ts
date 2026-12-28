@@ -23,6 +23,7 @@ import {
 const PROTECTED_FIELDS: Record<string, readonly string[]> = {
   direct_messages: ["text"],
   group_messages: ["text"],
+  message_requests: ["text"],
   story_replies: ["body"],
   conversations: ["last_message"],
   reports: ["details"],

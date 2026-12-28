@@ -29,7 +29,7 @@ export const dynamic = "force-dynamic";
 
 /** Le fournisseur doit répondre vite : au-delà, l'utilisateur a déjà renoncé. */
 const TIMEOUT_MS = 4500;
-const CACHE = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
+const CACHE = "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400";
 
 function fail(error: string, status: number, configured = true): NextResponse {
   return NextResponse.json(

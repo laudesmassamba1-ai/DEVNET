@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { currentUserId } from "@/lib/api/server";
+import { tellLine } from "@/lib/news/line";
 import { getPostgresPool } from "@/platform/infrastructure/postgres/pool";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { addGuest, isUuid, removeGuest } from "@/lib/calls/server";
@@ -87,6 +88,7 @@ export async function POST(request: NextRequest, context: Context): Promise<Next
         { status: result.status, headers: NO_STORE },
       );
     }
+    after(tellLine);
     return NextResponse.json({ call: result.call }, { headers: NO_STORE });
   } catch (error) {
     console.error(

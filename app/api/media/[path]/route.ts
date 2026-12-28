@@ -15,6 +15,11 @@
  * Le cache suit la même règle : immuable pour un média public, interdit pour
  * un média privé — une réponse autorisée une fois ne doit pas survivre à la
  * perte du droit.
+ *
+ * Un média public et jamais signalé est aussi gardé une heure par le réseau de
+ * diffusion : la même image demandée par cent personnes ne coûte plus cent
+ * exécutions et trois cents lectures en base. Un média signalé n'y entre pas,
+ * car la réponse dépend alors du réglage de la personne qui regarde.
  */
 import { currentUserId } from "@/lib/api/server";
 import { withAnon, withUser, type UserQuery } from "@/platform/infrastructure/postgres/with-user";
@@ -31,6 +36,7 @@ interface Row extends Record<string, unknown> {
 }
 
 const PUBLIC_IMMUTABLE = "public, max-age=31536000, immutable";
+const SHARED_HOUR = "public, max-age=3600";
 const PRIVATE_NO_STORE = "private, no-store, max-age=0";
 
 export async function GET(
@@ -55,13 +61,13 @@ export async function GET(
           limit 1`,
         [path],
       );
-    const rows = userId ? await withUser(userId, read) : await withAnon(read);
+    const [rows, flagged] = await Promise.all([userId ? withUser(userId, read) : withAnon(read), isSensitiveMedia(path)]);
     const media = rows[0];
     if (!media) return new Response("introuvable", { status: 404 });
 
     // Un média signalé par l'heuristique n'est pas caché pour tout le
     // monde : seule la personne qui a demandé le filtre le voit masqué.
-    if (userId && (await hidesSensitiveMedia(userId)) && (await isSensitiveMedia(path))) {
+    if (userId && flagged && (await hidesSensitiveMedia(userId))) {
       return new Response(
         `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480" role="img" aria-label="Média masqué">
           <rect width="640" height="480" fill="transparent"/>
@@ -78,6 +84,7 @@ export async function GET(
     }
 
     const cache = media.is_private ? PRIVATE_NO_STORE : PUBLIC_IMMUTABLE;
+    const shared: Record<string, string> = media.is_private || flagged ? {} : { "CDN-Cache-Control": SHARED_HOUR };
 
     // Un média privé n'est jamais redirigé vers son URL de stockage :
     // l'URL publique de R2/Blob ne vérifie aucune permission, et la
@@ -106,7 +113,8 @@ export async function GET(
            * de cache faisait repayer un aller-retour à chaque rechargement
            * de fil pour un fichier qui ne bougera pas.
            */
-          "Cache-Control": "public, max-age=31536000, immutable",
+          "Cache-Control": PUBLIC_IMMUTABLE,
+          ...shared,
         },
       });
     }
@@ -124,6 +132,7 @@ export async function GET(
         "Content-Type": mime,
         "Content-Length": String(media.bytes.length),
         "Cache-Control": cache,
+        ...shared,
       },
     });
   } catch (error) {

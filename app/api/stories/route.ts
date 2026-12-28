@@ -10,9 +10,10 @@
  * pose de sticker. Sans session, la lecture rend un fil vide et le geste est
  * refusé : personne n'agit au nom de personne.
  */
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { readStoryAction, StoriesRepositoryError } from "@/modules/stories";
 import { currentUserId } from "@/lib/api/server";
+import { tellLine } from "@/lib/news/line";
 import { getServerStoriesRepository } from "@/platform/server-container";
 import { dispatchStoryReplyPush } from "@/lib/push/notify-activity";
 import { evaluateText, recordModerationFlag } from "@/lib/moderation/service";
@@ -119,6 +120,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           conversationId: result.conversationId,
           body: action.value.body || "un sticker",
         });
+        after(tellLine);
         return NextResponse.json(
           {
             ok: true,

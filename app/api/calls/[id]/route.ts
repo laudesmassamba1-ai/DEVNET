@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
+import { tellLine } from "@/lib/news/line";
 import { currentUserId } from "@/lib/api/server";
 import { getPostgresPool } from "@/platform/infrastructure/postgres/pool";
 import { actOnCall, isUuid, loadOne } from "@/lib/calls/server";
@@ -71,6 +72,7 @@ export async function POST(request: NextRequest, context: Context): Promise<Next
     if (!call) {
       return NextResponse.json({ error: "appel introuvable" }, { status: 404, headers: NO_STORE });
     }
+    after(tellLine);
     return NextResponse.json({ call }, { headers: NO_STORE });
   } catch {
     return NextResponse.json({ error: "action impossible" }, { status: 503, headers: NO_STORE });

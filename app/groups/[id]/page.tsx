@@ -20,6 +20,8 @@ import { ReportButton } from "@/components/ReportButton";
 import { TypingLine } from "@/components/TypingDots";
 import { ChatComposer, ComposerBar } from "@/components/ChatComposer";
 import { BanButton, GroupDesk } from "@/components/groups/GroupDesk";
+import { SlowLine } from "@/components/groups/SlowLine";
+import { fetchRoles, rightsOf, slowLeft, waitText, type CustomRole } from "@/lib/groups/roles";
 import { JoinGate } from "@/components/groups/JoinGate";
 import { useToast } from "@/components/Toast";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
@@ -115,6 +117,11 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
    */
   const [members, setMembers] = useState<MemberRow[] | null>(null);
   const [openMembers, setOpenMembers] = useState(false);
+  /** Rôles inventés par le salon. */
+  const [roles, setRoles] = useState<CustomRole[]>([]);
+  /** Mode lent : instant où l'on pourra réécrire, par canal, et si l'on attend encore. */
+  const [freeAt, setFreeAt] = useState<Record<string, number>>({});
+  const [held, setHeld] = useState(false);
   const [busyMember, setBusyMember] = useState<string | null>(null);
   /** La suppression de message attend sa confirmation, en ligne. */
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
@@ -159,7 +166,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
 
       const { data: chans } = await api
         .from("channels")
-        .select("id, slug, name, topic, position, is_private")
+        .select("id, slug, name, topic, position, is_private, slow_s")
         .eq("group_id", id)
         .order("position", { ascending: true });
 
@@ -277,6 +284,13 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
     setGroup((g) => (g ? { ...g, member_count: rows.length } : g));
   }, [id]);
 
+  const loadRoles = useCallback(async () => setRoles(await fetchRoles(id)), [id]);
+  useEffect(() => {
+    void (async () => {
+      await loadRoles();
+    })();
+  }, [loadRoles]);
+
   useEffect(() => {
     let alive = true;
     void (async () => {
@@ -292,8 +306,11 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
   }, [id]);
 
   const role = myRole(members ?? [], profile?.id);
-  const canModerate = isStaff(role);
+  const memberIds = useMemo(() => (members ?? []).map((one) => one.user_id), [members]);
   const isCreator = group?.created_by === profile?.id;
+  const staff = isStaff(role) || isCreator;
+  const myRoleId = members?.find((one) => one.user_id === profile?.id)?.role_id;
+  const rights = useMemo(() => rightsOf(staff, myRoleId, roles), [staff, myRoleId, roles]);
   /** Lecture ouverte ou porte fermée : tant qu'on n'est pas membre, on ne peut pas écrire. */
   const outside = Boolean(profile && group && members !== null && !role && !isCreator);
 
@@ -320,10 +337,11 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
         .from("group_messages")
         .select("*")
         .eq("channel_id", channelId)
-        .order("created_at", { ascending: true })
+        .order("created_at", { ascending: false })
         .limit(100);
       if (!alive) return;
-      const rows = (data as GroupMessage[]) ?? [];
+      // Les cent derniers, remis dans l'ordre de lecture.
+      const rows = ((data as GroupMessage[]) ?? []).reverse();
       setLoaded({ channelId, rows });
       setReplyTo(null);
 
@@ -391,6 +409,15 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
     if (messages) scrollDown();
   }, [messages, scrollDown]);
 
+  /* L'attente d'un canal lent se calcule depuis mon dernier message, pour
+     survivre à un rechargement ; un refus de la base la corrige. */
+  const slow = active?.slow_s && !rights.has("effacer") ? active.slow_s : 0;
+  const until = useMemo(() => {
+    if (!slow || !channelId) return 0;
+    const mine = (messages ?? []).reduce((last, one) => (one.author_id === profile?.id ? Math.max(last, Date.parse(one.created_at)) : last), 0);
+    return Math.max(mine ? mine + slow * 1000 : 0, freeAt[channelId] ?? 0);
+  }, [slow, channelId, messages, freeAt, profile?.id]);
+
   /**
    * L'indicateur de frappe du canal ouvert.
    *
@@ -407,6 +434,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
   const { peers: typingPeers, notifyTyping } = useTyping(
     active ? `gc-typing-${active.id}` : null,
     profile?.id ?? null,
+    memberIds,
   );
 
   /** Prénoms des pairs qui tapent, résolus pour l'affichage. */
@@ -534,7 +562,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
   }
 
   async function toggleSharedPin(messageId: string) {
-    if (!profile || !active || !canModerate) return;
+    if (!profile || !active || !rights.has("epingler")) return;
     const wasPinned = sharedPins.has(messageId);
     setSharedPins((prev) => {
       const next = new Set(prev);
@@ -637,6 +665,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
     const body = text.trim();
     // Mêmes règles que le privé : média seul accepté, URL filtrée.
     if (!canSendMessage(body, attachment)) return;
+    if (held) return toast("Ce canal est en mode lent : attends avant d’écrire à nouveau.", "err");
     const media = attachmentColumns(attachment);
 
     setSending(true);
@@ -659,7 +688,13 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
     });
 
     setSending(false);
-    if (error) return toast(`Erreur : ${error.message}`, "err");
+    const wait = slowLeft(error?.message);
+    if (wait !== null) {
+      setFreeAt((prev) => ({ ...prev, [active.id]: Date.now() + wait * 1000 }));
+      return toast(`Ce canal est en mode lent : encore ${waitText(wait)}.`, "err");
+    }
+    if (error) return toast("Message non envoyé, réessaie.", "err");
+    if (slow) setFreeAt((prev) => ({ ...prev, [active.id]: Date.now() + slow * 1000 }));
     setText("");
     setReplyTo(null);
     // On annonce le gain, sans toast d'erreur : répondre dans un groupe
@@ -735,14 +770,16 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
   }
 
   /** Régler le rôle d'un membre — réservé au créateur par la RLS. */
-  async function changeRole(member: MemberRow, next: GroupRole) {
+  async function changeRole(member: MemberRow, choice: string) {
+    const custom = roles.find((one) => one.id === choice);
+    const next: GroupRole = choice === "moderator" ? "moderator" : "member";
     if (busyMember) return;
     setBusyMember(member.user_id);
-    const { error } = await setMemberRole(id, member.user_id, next);
+    const { error } = await setMemberRole(id, member.user_id, next, custom?.id ?? null);
     setBusyMember(null);
     if (error) return toast("Rôle refusé", "err");
     await loadMembers();
-    toast(`${member.user?.prenom ?? "Membre"} → ${ROLE_LABEL[next]}`);
+    toast(`${member.user?.prenom ?? "Membre"} : ${custom?.name ?? ROLE_LABEL[next]}`);
   }
 
   /** Retirer un membre — l'équipe visant un membre simple, ou le créateur. */
@@ -787,7 +824,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
         position: ordered.length,
         created_by: profile.id,
       })
-      .select("id, slug, name, topic, position, is_private")
+      .select("id, slug, name, topic, position, is_private, slow_s")
       .single();
 
     setCreating(false);
@@ -851,7 +888,10 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                   />
                 ) : null}
                 {group && profile && (role || isCreator) ? (
-                  <GroupDesk me={profile.id} group={group} staff={canModerate || isCreator} creator={isCreator}
+                  <GroupDesk me={profile.id} group={group} staff={staff} creator={isCreator}
+                    rights={rights} channels={ordered} roles={roles}
+                    onChannel={(next) => setChannels((prev) => (prev ?? []).map((one) => (one.id === next.id ? next : one)))}
+                    onRoles={() => { void loadRoles(); void loadMembers(); }}
                     onChanged={(next) => { setGroup((g) => (g ? { ...g, ...next } : g)); void loadMembers(); }} onMembers={() => setOpenMembers(true)} />
                 ) : null}
                 <IconButton label="Membres du groupe" name="groups"
@@ -1005,9 +1045,9 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                       }
                       onTogglePin={() => void togglePin(m.id)}
                       sharedPinned={sharedPins.has(m.id)}
-                      onToggleSharedPin={canModerate ? () => void toggleSharedPin(m.id) : undefined}
+                      onToggleSharedPin={rights.has("epingler") ? () => void toggleSharedPin(m.id) : undefined}
                       onDelete={
-                        mine || canModerate
+                        mine || rights.has("effacer")
                           ? () => setPendingDelete(m.id)
                           : undefined
                       }
@@ -1097,6 +1137,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                 </button>
               </div>
             )}
+            {slow && channelId ? <SlowLine key={channelId} seconds={slow} until={until} onHeld={setHeld} /> : null}
             <ChatComposer
               id="composer-channel"
               value={text}
@@ -1115,6 +1156,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
               onVoice={active && !editingMessage && !uploadingMedia ? attachVoice : undefined}
               onTyping={notifyTyping}
               sending={sending}
+              held={held && !editingMessage}
               disabled={!active}
               placeholder={editingMessage ? "Corriger le message…" : active ? "Message…" : "Aucun canal"}
               code={asCode}
@@ -1244,15 +1286,17 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
         {members !== null && (
           <ul className="flex flex-col gap-1">
             {members.map((m) => {
-              const staff = m.role === "owner" || m.role === "moderator";
+              const named = roles.find((one) => one.id === m.role_id);
+              const lead = m.role === "owner" || m.role === "moderator";
+              const other = m.user_id !== profile?.id;
               return (
                 <li
                   key={m.user_id}
-                  className="flex items-center gap-2.5 card-flat-2 px-2.5 py-2"
+                  className="mbr card-flat-2 px-2.5 py-2"
                 >
                   <Avatar
                     name={m.user?.prenom ?? "?"} handle={m.user?.pseudo}
-                    color={m.user?.avatar_color}
+                    color={m.user?.avatar_color} src={m.user?.avatar_url}
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-13 font-bold text-chalk">
@@ -1271,60 +1315,43 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
                     </p>
                   </div>
 
-                  <span
-                    className={`shrink-0 text-12 font-bold
-                      ${
-                        m.role === "owner"
-                          ? "text-warn"
-                          : staff
-                            ? "text-signal"
-                            : "text-chalk-4"
-                      }`}
-                  >
-                    {ROLE_LABEL[m.role]}
-                  </span>
+                  {/* Rôle : le créateur seul le règle, jamais le sien. */}
+                  {isCreator && other && m.role !== "owner" ? (
+                    <select
+                      className="mbr-r"
+                      aria-label={`Rôle de ${m.user?.prenom ?? "ce membre"}`}
+                      disabled={busyMember === m.user_id}
+                      value={m.role === "moderator" ? "moderator" : (named?.id ?? "member")}
+                      onChange={(e) => void changeRole(m, e.target.value)}
+                    >
+                      <option value="member">Membre</option>
+                      <option value="moderator">Modérateur</option>
+                      {roles.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
+                    </select>
+                  ) : (
+                    <span className={`shrink-0 text-12 font-bold ${m.role === "owner" ? "text-warn" : lead || named ? "text-signal" : "text-chalk-4"}`}>
+                      {named?.name ?? ROLE_LABEL[m.role]}
+                    </span>
+                  )}
 
-                  {/* Rôle — le créateur seul règle les rôles, et jamais
-                      le sien ni celui du propriétaire. */}
-                  {isCreator && m.user_id !== profile?.id && m.role !== "owner" && (
+                  {/* On n'exclut qu'un membre simple ; un rôle du salon
+                      n'exclut pas quelqu'un qui en porte un aussi. */}
+                  {rights.has("exclure") && other && m.role === "member" && (staff || !m.role_id) && (
+                    <BanButton group={id} user={m.user_id} name={m.user?.prenom ?? "ce membre"} onDone={() => void loadMembers()} />
+                  )}
+                  {rights.has("exclure") && other && m.role === "member" && (staff || !m.role_id) && (
                     <button
                       type="button"
                       disabled={busyMember === m.user_id}
-                      onClick={() =>
-                        void changeRole(
-                          m,
-                          m.role === "moderator" ? "member" : "moderator",
-                        )
-                      }
-                      className="mo-press shrink-0 rounded-(--radius-chip) border border-line-3
-                        px-2 py-1 text-12 font-bold
-                        text-chalk-2 transition-colors hover:border-signal hover:text-signal
-                        disabled:opacity-40"
+                      onClick={() => void kickMember(m)}
+                      aria-label={`Retirer ${m.user?.prenom ?? "ce membre"} du groupe`}
+                      className="mo-press flex size-7.5 shrink-0 items-center justify-center
+                        rounded-(--radius-chip) text-chalk-4 transition-colors
+                        hover:text-danger disabled:opacity-40"
                     >
-                      {m.role === "moderator" ? "révoquer" : "nommer"}
+                      <Icon name="close" size={14} />
                     </button>
                   )}
-
-                  {/* Retrait — l'équipe vise un membre simple ; un autre
-                      modérateur ou le propriétaire n'est pas une cible. */}
-                  {canModerate && m.user_id !== profile?.id && m.role === "member" && (
-                    <BanButton group={id} user={m.user_id} name={m.user?.prenom ?? "ce membre"} onDone={() => void loadMembers()} />
-                  )}
-                  {canModerate &&
-                    m.user_id !== profile?.id &&
-                    m.role === "member" && (
-                      <button
-                        type="button"
-                        disabled={busyMember === m.user_id}
-                        onClick={() => void kickMember(m)}
-                        aria-label={`Retirer ${m.user?.prenom ?? "ce membre"} du groupe`}
-                        className="mo-press flex size-7.5 shrink-0 items-center justify-center
-                          rounded-(--radius-chip) text-chalk-4 transition-colors
-                          hover:text-danger disabled:opacity-40"
-                      >
-                        <Icon name="close" size={14} />
-                      </button>
-                    )}
                 </li>
               );
             })}
@@ -1332,7 +1359,7 @@ export default function GroupChatPage({ params }: { params: Promise<{ id: string
         )}
 
         <p className="mt-3 text-12 leading-[1.5] text-chalk-4">
-          Le créateur gère les rôles.
+          Le créateur donne les rôles. Il en crée de nouveaux dans les infos du salon.
         </p>
 
         {profile && role !== "owner" && (

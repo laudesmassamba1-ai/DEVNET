@@ -17,8 +17,8 @@ import {
  *
  * Un seul bouton, parce que les états sont exclusifs : on ne peut pas
  * « suivre » et « demander » en même temps. Le libellé dit toujours ce
- * que le clic va faire, et l'état « amis » est le seul qui mène à
- * l'écriture.
+ * que le clic va faire. Écrire reste possible sans être amis : le premier
+ * message part alors comme une demande.
  */
 export function FriendActionButton({
   me,
@@ -141,6 +141,12 @@ export function FriendActionButton({
         />
         {friendship === null ? "…" : label}
       </button>
+
+      {friendship !== null && state !== "friends" && (
+        <button type="button" onClick={onMessage} aria-label={`Écrire à ${targetPseudo}`} className="btn soft dn-btn-ico">
+          <Icon name="messages" size={16} />
+        </button>
+      )}
 
       {state === "incoming" && (
         <button

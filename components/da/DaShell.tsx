@@ -7,13 +7,12 @@ import { FlammeShell } from "@/components/flamme/FlammeShell";
 import { useSession } from "@/hooks/useSession";
 import { fetchUnreadSummary } from "@/lib/notifications";
 import { announce } from "@/lib/alerts";
+import { onNews } from "@/lib/news";
 import { OPEN_POST_COMPOSER_EVENT } from "@/lib/ui-events";
-import { isDesktop } from "@/lib/desktop";
 import type { ShellSlot } from "@/lib/ui/shell-slots";
 
 /** Gardés si la coque se démonte (visite d'une page publique). */
 let lastUnread = { total: 0, message: 0 };
-const UNREAD_MS = 30_000;
 
 export function DaShell({ slot }: { slot: ShellSlot | null }) {
   /* La palette s'ouvre au clavier, partout où la coque est là. */
@@ -99,18 +98,12 @@ export function DaShell({ slot }: { slot: ShellSlot | null }) {
     // sans ce signal, la cloche gardait le chiffre du chargement.
     const onChanged = () => void load();
     window.addEventListener("devnet:unread-changed", onChanged);
-    // Un onglet caché laisse les alertes au service worker ou à l'application.
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible" || isDesktop()) void load();
-    }, UNREAD_MS);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void load();
-    };
-    document.addEventListener("visibilitychange", onVisible);
+    // Le veilleur prévient quand les non-lus changent ; un onglet caché laisse
+    // les alertes au service worker ou à l'application.
+    const stop = onNews("bell", onChanged);
     return () => {
       alive = false;
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
+      stop();
       window.removeEventListener("devnet:unread-changed", onChanged);
     };
   }, [profile?.id]);

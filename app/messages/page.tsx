@@ -14,7 +14,9 @@ import { ChatComposer } from "@/components/ChatComposer";
 import { messagePreview } from "@/lib/message-preview";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import { plainError } from "@/lib/api/call";
-import { workTogether } from "@/lib/work-ties";
+import { FirstMessage, RequestsRow, RequestsSheet } from "@/components/messages/Requests";
+import { answerMessageRequest, fetchMessageRequests, fetchStanding, type MessageRequest } from "@/lib/message-requests";
+import { onNews } from "@/lib/news";
 import { useToast } from "@/components/Toast";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { badgeFor, xpOf } from "@/lib/verification";
@@ -196,6 +198,10 @@ export default function MessagesPage() {
   const [userSearch, setUserSearch] = useState("");
   const [users, setUsers] = useState<UserLite[]>([]);
   const [friendRequests, setFriendRequests] = useState<IncomingFriendRequest[]>([]);
+  const [messageRequests, setMessageRequests] = useState<MessageRequest[]>([]);
+  const [requestsOpen, setRequestsOpen] = useState(false);
+  /** Une personne qu'on ne suit pas mutuellement : son premier message est une demande. */
+  const [askTo, setAskTo] = useState<UserLite | null>(null);
 
   /* La palette de commandes peut demander « nouvelle conversation ».
      Depuis un autre écran, le drapeau passe par l'adresse ; depuis
@@ -223,11 +229,24 @@ export default function MessagesPage() {
   useEffect(() => {
     if (!profile?.id) return;
     let alive = true;
-    void fetchIncomingFriendRequests(profile.id).then((rows) => {
-      if (alive) setFriendRequests(rows);
-    });
+    const read = () => {
+      void fetchIncomingFriendRequests(profile.id).then((rows) => {
+        if (alive) setFriendRequests(rows);
+      });
+      void fetchMessageRequests().then((rows) => {
+        if (alive) setMessageRequests(rows);
+      });
+    };
+    read();
+    const stop = onNews("bell", read);
+    if (new URLSearchParams(window.location.search).has("demandes")) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- ouverture demandée par la notification
+      setRequestsOpen(true);
+      window.history.replaceState({}, "", window.location.pathname);
+    }
     return () => {
       alive = false;
+      stop();
     };
   }, [profile?.id]);
   /** Messages non lus par conversation, avec leur quantité. */
@@ -334,6 +353,7 @@ export default function MessagesPage() {
   const { peers: typingPeers, notifyTyping, stopTyping } = useTyping(
     active ? `dm-typing-${active.conv.id}` : null,
     profile?.id ?? null,
+    active?.conv.participants,
   );
 
   /**
@@ -689,17 +709,32 @@ export default function MessagesPage() {
     toast(action === "accept" ? "Demande d'ami acceptée" : "Demande refusée");
   }
 
+  async function answerRequest(request: MessageRequest, accept: boolean) {
+    const { data, error } = await answerMessageRequest(request.id, accept);
+    if (error) return toast(error, "err");
+    setMessageRequests((prev) => prev.filter((row) => row.id !== request.id));
+    if (!accept || !data?.conversation) return toast("Demande refusée");
+    setRequestsOpen(false);
+    await startConversation(request.person);
+    void refresh();
+  }
+
   async function startConversation(other: UserLite) {
     if (!profile) return;
 
     /*
-     * Écrire demande un accord mutuel. Le bouton « Écrire » n'est plus
-     * le premier contact : il faut d'abord une demande d'ami acceptée.
-     * Le contrôle est ici, au seul endroit qui crée une conversation,
-     * donc aussi pour l'arrivée par `?to=pseudo`.
+     * Une conversation s'ouvre entre personnes qui se suivent, ou qui ont
+     * déjà dit oui. Sinon, le premier message part comme une demande. Le
+     * contrôle est ici, au seul endroit qui crée une conversation, donc
+     * aussi pour l'arrivée par `?to=pseudo`.
      */
     const friendship = await fetchFriendship(profile.id, other.id);
-    if (friendship.state !== "friends" && !(await workTogether(profile.id, other.id))) {
+    const standing = friendship.state === "friends" ? "ouvert" : await fetchStanding(other.id);
+    if (standing !== "ouvert") {
+      setOpenNew(false);
+      if (standing === "aucune") return setAskTo(other);
+      if (standing === "recue") return setRequestsOpen(true);
+      if (standing === "envoyee") return toast(`Ton message attend la réponse de ${other.prenom}.`);
       toast(
         friendship.state === "outgoing"
           ? `Ta demande à @${other.pseudo} attend une réponse.`
@@ -1454,6 +1489,8 @@ export default function MessagesPage() {
             ))}
           </div>
 
+          <RequestsRow messages={messageRequests} friends={friendRequests} onOpen={() => setRequestsOpen(true)} />
+
           {visibleConvs === null && <ConversationSkeleton />}
           {visibleConvs?.length === 0 && (
             <InboxEmpty
@@ -1725,49 +1762,11 @@ export default function MessagesPage() {
         />
       ) : null}
 
-      <Sheet open={openNew} onClose={() => setOpenNew(false)} title="Nouvelle conversation">
-        {friendRequests.length > 0 && (
-          <section className="mb-4 rounded-(--radius-card) border border-line-2 bg-surface-2 p-2.5">
-            <p className="mb-2 text-12 font-bold text-chalk-3">
-              Demandes d&apos;ami
-            </p>
-            {friendRequests.map((request) => (
-              <div key={request.id} className="mb-1.5 flex items-center gap-2.5 rounded-(--radius-input) bg-surface p-2 last:mb-0">
-                <Avatar
-                  name={request.sender?.prenom} handle={request.sender?.pseudo}
-                  color={request.sender?.avatar_color}
-                  src={request.sender?.avatar_url}
-                  size="sm"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-13 font-bold">
-                    {request.sender?.prenom ?? "Un compte"}
-                  </p>
-                  <p className="truncate text-12 text-chalk-4">
-                    @{request.sender?.pseudo ?? "inconnu"}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void respondFriendRequest(request, "accept")}
-                  className="btn-action inline-flex h-8 items-center gap-1 rounded-(--radius-chip) border border-line-3 px-2.5 text-12 font-bold hover:border-signal hover:text-signal"
-                >
-                  <Icon name="check" size={12} />
-                  Accepter
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void respondFriendRequest(request, "decline")}
-                  aria-label={`Refuser la demande de ${request.sender?.pseudo ?? "ce compte"}`}
-                  className="btn-action inline-flex size-8 items-center justify-center rounded-(--radius-chip) border border-line-2 text-chalk-3 hover:border-danger hover:text-danger"
-                >
-                  <Icon name="close" size={12} />
-                </button>
-              </div>
-            ))}
-          </section>
-        )}
+      <RequestsSheet open={requestsOpen} onClose={() => setRequestsOpen(false)} messages={messageRequests} friends={friendRequests}
+        onAnswer={answerRequest} onFriend={respondFriendRequest} />
+      <FirstMessage key={askTo?.id ?? "personne"} person={askTo} onClose={() => setAskTo(null)} />
 
+      <Sheet open={openNew} onClose={() => setOpenNew(false)} title="Nouvelle conversation">
         <input value={userSearch} aria-label="Rechercher un pseudo" onChange={(e) => setUserSearch(e.target.value)}
           placeholder="Rechercher un pseudo…"
           className="mb-3 h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface

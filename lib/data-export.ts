@@ -12,6 +12,7 @@
  * Le fichier part au fil de la lecture, une page à la fois.
  */
 import { loadRestSchema } from "@/lib/rest/schema";
+import { openProtectedRow } from "@/lib/security/fields";
 import { getPostgresPool } from "@/platform/infrastructure/postgres/pool";
 
 type Section = {
@@ -21,6 +22,8 @@ type Section = {
   mine?: string[];
   /** Quand la ligne n'est à lui que par une autre table. */
   where?: string;
+  /** Table réservée au serveur : les seules colonnes à donner. */
+  columns?: string[];
 };
 
 const own = (key: string, table: string, ...mine: string[]): Section => ({ key, table, mine });
@@ -56,6 +59,8 @@ export const EXPORT_SECTIONS: Section[] = [
   own("reglages_de_securite", "user_safety_settings", "user_id"),
   own("messages_prives_envoyes", "direct_messages", "author_id"),
   own("conversations", "conversation_members", "user_id"),
+  // L'état reste dehors : il dirait à quelqu'un que sa demande a été refusée.
+  { key: "demandes_de_message_envoyees", table: "message_requests", mine: ["sender_id"], columns: ["id", "recipient_id", "text", "created_at"] },
   own("reactions_aux_messages", "message_reactions", "user_id"),
   own("salons_crees", "groups", "created_by"),
   own("salons_rejoints", "group_members", "user_id"),
@@ -116,6 +121,9 @@ const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
 
 /** La requête d'une section, ou `null` si la table n'est pas lisible ici. */
 async function sectionSql(section: Section): Promise<string | null> {
+  if (section.columns) {
+    return `select ${section.columns.map((name) => `b.${quote(name)}`).join(", ")} from public.${quote(section.table)} b where ${(section.mine ?? []).map((name) => `b.${quote(name)} = $1`).join(" or ")} order by b.${quote(section.columns[0])} limit ${PAGE} offset $2`;
+  }
   const table = (await loadRestSchema()).tables.get(section.table);
   if (!table) return null;
   const columns = [...table.columns.entries()].filter(([name, column]) => column.readable && !NEVER.has(name)).map(([name]) => `b.${quote(name)}`);
@@ -135,7 +143,8 @@ export async function* exportChunks(me: string, account: Record<string, unknown>
     for (let from = 0, first = true; ; from += PAGE) {
       const { rows } = await getPostgresPool().query<Record<string, unknown>>(sql, [me, from]);
       for (const row of rows) {
-        yield `${first ? "\n" : ",\n"}${JSON.stringify(row)}`;
+        // Les textes chiffrés au repos sortent lisibles : ce sont les siens.
+        yield `${first ? "\n" : ",\n"}${JSON.stringify(await openProtectedRow(section.table, row))}`;
         first = false;
       }
       if (rows.length < PAGE) break;
