@@ -16,7 +16,7 @@ export function Senses() {
     const disarm = armAudio();
     const releaseTaps = armIosTaps();
     const onClick = (event: MouseEvent) => {
-      const el = (event.target as Element | null)?.closest?.<HTMLElement>("button, a, [role], summary, label");
+      const el = (event.target as Element | null)?.closest?.<HTMLElement>("button, a, [role], summary, label:not([data-haptic-trigger])");
       if (!el || el.matches(":disabled, [aria-disabled='true']")) return;
       const asked = el.dataset.haptic as HapticKind | "none" | undefined;
       if (asked === "none") return;

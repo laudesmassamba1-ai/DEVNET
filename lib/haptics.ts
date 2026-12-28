@@ -151,7 +151,9 @@ function attachTap(element: HTMLElement): void {
       label.remove();
       event.preventDefault();
       event.stopPropagation();
+      return;
     }
+    if (!hapticsOn()) event.preventDefault();
   });
   label.append(input);
   if (getComputedStyle(element).position === "static") element.style.position = "relative";
@@ -201,7 +203,6 @@ export function armIosTaps(): () => void {
     watch.disconnect();
     document.removeEventListener("click", seen, true);
     for (const node of document.querySelectorAll(`[${TRIGGER}]`)) {
-      if (node === fallback?.parentElement) continue;
       node.remove();
     }
     fallback = null;
