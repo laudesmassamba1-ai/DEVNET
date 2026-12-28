@@ -853,3 +853,9 @@ sont des sections de page et non cette route.
 - Fichiers : app/u/[pseudo]/page.tsx, app/post/[id]/page.tsx, app/groups/page.tsx, app/projects/page.tsx, app/github/[owner]/page.tsx, app/signets/page.tsx, app/settings/page.tsx, app/aide/page.tsx, app/a-propos/page.tsx, app/login/page.tsx, app/register/page.tsx, app/cgu/page.tsx, app/confidentialite/page.tsx.
 - Non touchés : app/globals.css, app/feed/page.tsx, package.json, AppShell, FloatingDock, Icon.tsx, PostCard.tsx, components/da/*.
 - Si quelqu'un a un écart en cours sur un de ces fichiers, écrivez-le ici avant que j'édite.
+
+[28/12] Lead — CORRECTION de la liste « RESTE À FAIRE » (21/12)
+- Vérifié dans le code : /signets, /projects, /settings, /groups et /decouvrir utilisent déjà le balisage flamme (FxIcon, .rcard, .dn-empty). La liste d'origine était périmée pour ces écrans.
+- Vérifié : tests/e2e/layout.spec.ts 6/6 à 320, 360, 390, 430, 768 et 1024 px (débordement et texte < 12 px) sur les écrans de la porte.
+- Restent réellement en ancien balisage : /u/[pseudo] (≈11 styles en ligne), /github (≈13), /post/[id] (≈3), /groups/[id] (1381 lignes), /projects/[id] (1446 lignes). /login et /register ont leur propre système (acces__*, Tailwind) ; je n'y touche pas sans accord (auth = Lead).
+- Aucune édition de fichier n'a encore été faite pour ce chantier.
