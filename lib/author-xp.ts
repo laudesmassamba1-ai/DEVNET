@@ -43,7 +43,9 @@ export async function loadAuthorXp(
 
 export async function withAuthorXp<T extends AuthorRow>(rows: T[]): Promise<T[]> {
   if (rows.length === 0) return rows;
-  const xp = await loadAuthorXp(rows.map((r) => r.author_id));
+  /* Le score ne sert qu'au palier du cachet, et seuls les comptes vérifiés en
+     portent un : lire toute l'activité des autres retardait le fil pour rien. */
+  const xp = await loadAuthorXp(rows.map((r) => (r.author?.verified ? r.author_id : null)));
   if (xp.size === 0) return rows;
   return rows.map((row) => {
     const value = row.author_id ? xp.get(row.author_id) : undefined;

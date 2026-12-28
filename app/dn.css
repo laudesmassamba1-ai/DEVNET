@@ -6,8 +6,10 @@
  */
 
 .dn, .dn *{box-sizing:border-box}
-.dn button,.dn input,.dn textarea{font:inherit;color:inherit}
-.dn button{background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* `:where` : la remise à zéro cède à toute classe. Elle effaçait la graisse et
+   la taille des boutons définis par une seule classe (`.ev-b`, `.fx-act`). */
+.dn :where(button,input,textarea){font:inherit;color:inherit}
+.dn :where(button){background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 
 /* ===== Prototype chrome ===== */
 

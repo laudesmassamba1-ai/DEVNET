@@ -153,15 +153,16 @@
   align-items: center;
   height: 36px;
   margin-right: 4px;
-  padding: 0 10px 0 2px;
+  padding: 0 2px;
   border-radius: 999px;
   background: var(--raised);
   transition: background-color 0.2s;
 }
 .fx-vote button {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 34px;
+  width: 38px;
   height: 34px;
   border-radius: 50%;
   color: var(--tx2);
@@ -187,6 +188,10 @@
   font-weight: 600;
   transition: background-color 0.15s, color 0.15s;
 }
+/* Le dessin garde 36 px ; le doigt en a 44. */
+.fx-act { position: relative; }
+.fx-act::after, .fx-vote button::after { content: ""; position: absolute; inset: -5px 0; }
+.fx-ph__name::after { content: ""; position: absolute; inset: -13px -6px; }
 .fx-act:hover,
 [data-theme="flamme"] .fx-acts .feed-post__act:hover { background: var(--raised); color: var(--tx); }
 [data-theme="flamme"] .fx-acts .da-rempli::before { display: none; }

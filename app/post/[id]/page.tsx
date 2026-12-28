@@ -1,5 +1,6 @@
 "use client";
 
+import { PostsSkeleton } from "@/components/Skeleton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
@@ -98,7 +99,7 @@ export default function PostPage() {
     >
       <div>
         {post === null && !missing && (
-          <p className="meta" style={{ padding: "24px 16px" }}>Ouverture de la publication…</p>
+          <PostsSkeleton rows={1} label="Ouverture de la publication" />
         )}
 
         {missing && (
@@ -109,7 +110,6 @@ export default function PostPage() {
               type="button"
               onClick={() => router.push("/feed")}
               className="btn out"
-              style={{ height: 38, padding: "0 16px", fontSize: 13 }}
             >
               Retour au fil
             </button>

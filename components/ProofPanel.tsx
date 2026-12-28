@@ -61,7 +61,7 @@ export function ProofPanel({
   if (proofs.length === 0) {
     return (
       <div className="rounded-(--radius-card) border border-line-3 bg-surface-2 p-4">
-        <p className="text-sm leading-snug text-chalk-2 outline">
+        <p className="text-sm leading-snug text-chalk-2">
           Aucune preuve pour l&apos;instant. Une preuve apparaît quand un commit est écrit, un snippet
           exécuté et publié, une correction acceptée, une tâche terminée, ou
           une candidature acceptée.

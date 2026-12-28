@@ -254,7 +254,7 @@ export function ProjectWikiPanel({ projectId }: Props) {
       <div className="min-w-0">
         {open && editing ? (
           <Motion role="none" key={`edit-${open.id}`}>
-            <label className="mb-1 block text-12 text-chalk-3">titre</label>
+            <label className="mb-1 block text-12 text-chalk-3">Titre</label>
             <input
               value={draftTitle}
               onChange={(e) => setDraftTitle(e.target.value)}
@@ -262,7 +262,7 @@ export function ProjectWikiPanel({ projectId }: Props) {
               placeholder="titre de la page"
               className="mb-3 h-(--h-input) w-full border border-line-2
                 bg-surface-2 px-3 font-display text-15 font-bold text-chalk
-                outline focus:border-signal"
+                focus:border-signal"
             />
 
             <label className="mb-1 block text-12 text-chalk-3">

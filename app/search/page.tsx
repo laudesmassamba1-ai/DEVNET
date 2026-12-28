@@ -16,17 +16,22 @@ import { PostOwnerTools } from "@/components/PostOwnerTools";
 import { useSession } from "@/hooks/useSession";
 import { usePostActions } from "@/hooks/usePostActions";
 import { focusOnMount } from "@/lib/focus-on-mount";
-import { cachedQuery, peekCachedQuery } from "@/lib/queryCache";
+import { AnnonceCard } from "@/components/annonces/AnnonceCard";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { useAnnonces } from "@/lib/annonces/client";
+import { keyOf, wordOf } from "@/lib/annonces/model";
+import { cachedQuery, invalidateCache, peekCachedQuery } from "@/lib/queryCache";
 import { movePostScore, usePostGestures } from "@/hooks/usePostGestures";
 import { postsByTag, searchPeople, searchPosts, searchTags } from "@/lib/search";
 import type { PostWithAuthor, UserLite } from "@/lib/types";
 import { HouseArt } from "@/components/flamme/HouseArt";
 import { toneFor } from "@/lib/ui/tone";
+import { badgeFor, xpOf } from "@/lib/verification";
 
 /**
  * Découverte.
  *
- * Six onglets, et le choix est délibéré : une recherche qui mélange
+ * Sept onglets, et le choix est délibéré : une recherche qui mélange
  * gens et publications dans une seule liste force à lire le résultat
  * pour deviner ce qu'on a trouvé. Séparés, chacun répond à une question
  * distincte — « qui existe ? », « qu'ont-ils écrit ? », « de quoi
@@ -37,11 +42,12 @@ import { toneFor } from "@/lib/ui/tone";
  * des idées, pas du contenu à faire défiler.
  */
 
-type Tab = "people" | "posts" | "tags" | FoundKind;
+type Tab = "people" | "posts" | "annonces" | "tags" | FoundKind;
 
 const TABS: [Tab, string][] = [
   ["people", "Personnes"],
   ["posts", "Posts"],
+  ["annonces", "Annonces"],
   ["projects", "Projets"],
   ["places", "Salons"],
   ["code", "Code"],
@@ -58,6 +64,10 @@ const TABS: [Tab, string][] = [
  */
 const DEBOUNCE_MS = 220;
 
+/** Revenir sur un onglet ne redemande pas ce qu'on vient de lire. */
+const findPeople = (term: string) => cachedQuery("searchPeople", [term], () => searchPeople(term), 20_000);
+const findPosts = (term: string) => cachedQuery("searchPosts", [term], () => searchPosts(term), 20_000);
+
 function SearchScreen() {
   const params = useSearchParams();
   const router = useRouter();
@@ -65,7 +75,9 @@ function SearchScreen() {
 
   /** Le hashtag consulté quand on arrive par un lien `#tag` ou `/search?tag=`. */
   const initialTag = params.get("tag") ?? "";
-  const [tab, setTab] = useState<Tab>(initialTag ? "posts" : "people");
+  const [picked, setTab] = useState<Tab>(initialTag ? "posts" : "people");
+  /** Le membre a touché un onglet : on ne le change plus à sa place. */
+  const [chosen, setChosen] = useState(Boolean(initialTag));
   const [query, setQuery] = useState(params.get("q") ?? "");
   /** Ce qui est réellement cherché : la frappe, moins le délai. */
   const [term, setTerm] = useState("");
@@ -78,6 +90,8 @@ function SearchScreen() {
   const [posts, setPosts] = useState<PostWithAuthor[]>([]);
   const [postsLoading, setPostsLoading] = useState(false);
   const [postsError, setPostsError] = useState<string | null>(null);
+  /* Sans choix du membre, l’onglet ouvert est celui qui a une réponse. */
+  const tab: Tab = chosen || !term ? picked : !peopleLoading && people.length === 0 && posts.length > 0 ? "posts" : "people";
   const [tags, setTags] = useState<{ tag: string; count: number }[] | null>(() => {
     if (typeof window === "undefined") return null;
     return peekCachedQuery<{ tag: string; count: number }[]>("searchTags");
@@ -103,8 +117,8 @@ function SearchScreen() {
 
   const postActions = usePostActions({
     meId: profile?.id,
-    onDeleted: () => search(),
-    onUpdated: () => search(),
+    onDeleted: () => { invalidateCache("searchPosts"); void search(); },
+    onUpdated: () => { invalidateCache("searchPosts"); void search(); },
   });
 
   // Retard de frappe. Le minuteur est remis à zéro à chaque frappe, donc
@@ -124,7 +138,24 @@ function SearchScreen() {
   const search = useCallback(async () => {
     const seq = ++searchSeq.current;
 
-    if (tab === "people") {
+    /* Tant que rien n'est choisi, les gens et les publications se cherchent
+       ensemble : on ouvre l'onglet qui a une réponse, au lieu d'annoncer
+       « aucun résultat » à côté de publications qui correspondent. */
+    if (!chosen && term) {
+      setPeopleLoading(true);
+      setPostsLoading(true);
+      const [who, what] = await Promise.all([findPeople(term), findPosts(term)]);
+      if (seq !== searchSeq.current) return;
+      setPeople(who.data);
+      setPeopleError(who.error);
+      setPeopleLoading(false);
+      setPosts(what.data);
+      setPostsError(what.error);
+      setPostsLoading(false);
+      return;
+    }
+
+    if (picked === "people") {
       if (!term) {
         setPeople([]);
         setPeopleError(null);
@@ -133,7 +164,7 @@ function SearchScreen() {
       }
       setPeopleLoading(true);
       setPeopleError(null);
-      const { data, error } = await searchPeople(term);
+      const { data, error } = await findPeople(term);
       if (seq !== searchSeq.current) return;
       setPeople(data);
       setPeopleError(error);
@@ -141,7 +172,7 @@ function SearchScreen() {
       return;
     }
 
-    if (tab === "posts") {
+    if (picked === "posts") {
       // Un hashtag affiché prime la saisie : les deux se contrediraient.
       const byTag = !term && tag.length > 0;
       if (!term && !byTag) {
@@ -152,14 +183,14 @@ function SearchScreen() {
       }
       setPostsLoading(true);
       setPostsError(null);
-      const { data, error } = byTag ? await postsByTag(tag) : await searchPosts(term);
+      const { data, error } = byTag ? await postsByTag(tag) : await findPosts(term);
       if (seq !== searchSeq.current) return;
       setPosts(data);
       setPostsError(error);
       setPostsLoading(false);
     }
     // Les tags ne dépendent pas de la saisie : on les compte une fois.
-  }, [tab, term, tag]);
+  }, [picked, term, tag, chosen]);
 
   useEffect(() => {
     void search();
@@ -204,12 +235,23 @@ function SearchScreen() {
     router.replace("/search", { scroll: false });
   }
 
+  /* Les annonces sont déjà en mémoire : elles se filtrent sur place. */
+  const board = useAnnonces(profile?.id);
+  const annonces = useMemo(() => {
+    const words = term.toLocaleLowerCase("fr").split(/\s+/).filter(Boolean);
+    return (board.data?.annonces ?? []).filter((one) => {
+      const text = `${one.title} ${one.org} ${one.place} ${one.kind} ${one.stack.map(wordOf).join(" ")} ${one.about}`.toLocaleLowerCase("fr");
+      return words.every((word) => text.includes(word));
+    });
+  }, [board.data, term]);
+
   const resultCount = useMemo(() => {
     if (tab === "people") return people.length;
+    if (tab === "annonces") return annonces.length;
     if (tab === "posts") return posts.length;
     if (tab !== "tags") return 0;
     return tags?.length ?? 0;
-  }, [tab, people, posts, tags]);
+  }, [tab, people, posts, tags, annonces]);
 
   /** La frappe attend encore son minuteur : la recherche n'est pas lancée. */
   const typing = query.trim() !== term;
@@ -226,7 +268,7 @@ function SearchScreen() {
       path="~/recherche"
       rail={
         <div style={{ display: "grid", gap: 14 }}>
-          {(query.trim().length > 0 || tag.length > 0) && (
+          {people.length + posts.length > 0 && (
             <div className="rcard">
               <h3 className="disp">Ce que tu trouves ici</h3>
               {people.length > 0 && (
@@ -290,7 +332,7 @@ function SearchScreen() {
               setQuery(e.target.value);
               if (tag) clearTag();
             }}
-            placeholder="pseudo, idée, #hashtag…"
+            placeholder="Une personne, une offre, une idée"
             aria-label="Rechercher"
             ref={focusOnMount}
           />
@@ -302,8 +344,7 @@ function SearchScreen() {
                 setQuery("");
                 clearTag();
               }}
-              className="meta"
-              style={{ display: "inline-flex", padding: 6 }}
+              className="search-x"
             >
               <FxIcon name="x" size={16} />
             </button>
@@ -344,6 +385,7 @@ function SearchScreen() {
               aria-selected={on}
               onClick={() => {
                 if (value !== "posts" && tag) clearTag();
+                setChosen(true);
                 setTab(value);
               }}
               className={`chip${on ? " on" : ""}`}
@@ -390,15 +432,12 @@ function SearchScreen() {
           className="row"
           style={{ border: 0, background: "none", cursor: "pointer" }}
         >
-          <Avatar name={u.prenom} color={u.avatar_color} handle={u.pseudo} px={44} />
+          <Avatar name={u.prenom} color={u.avatar_color} src={u.avatar_url} handle={u.pseudo} px={44} />
           <span className="mid">
             <span className="l1">
               <b>{u.prenom}</b>
               {u.verified && (
-                <span className="meta" style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--ptx)" }}>
-                  <FxIcon name="check" size={12} />
-                  vérifié
-                </span>
+                <VerifiedBadge tier={badgeFor(u, xpOf(u))} size="inline" />
               )}
             </span>
             <span className="l2">
@@ -446,6 +485,17 @@ function SearchScreen() {
           {...postActions.cardProps}
         />
       ))}
+
+      {tab === "annonces" ? (
+        !board.data ? <p role="status" className="meta" style={{ padding: "24px 16px" }}>{board.failed ? "Annonces indisponibles. Vérifie ta connexion." : "Recherche…"}</p>
+          : annonces.length === 0 ? (
+            <div className="dn-empty" role="status">
+              <HouseArt file="loupe" />
+              <b>Aucune annonce</b>
+              <p>{term ? `Aucune offre ni aucun hackathon ne correspond à « ${term} ».` : "Rien n’est publié pour l’instant."}</p>
+            </div>
+          ) : annonces.map((one) => <AnnonceCard key={`${keyOf(one)}:${one.mine}`} one={one} me={profile?.id ?? null} />)
+      ) : null}
 
       {tab === "tags" && (
         <>

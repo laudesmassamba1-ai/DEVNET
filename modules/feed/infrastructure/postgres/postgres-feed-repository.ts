@@ -46,7 +46,7 @@ const QUOTED_JSON = `case when qp.id is null then null else json_build_object(
     'link_site', qp.link_site, 'quotes', qp.quotes,
     'author', case when qu.id is null then null else json_build_object(
       'id', qu.id, 'prenom', qu.prenom, 'pseudo', qu.pseudo,
-      'avatar_color', qu.avatar_color, 'account_type', qu.account_type,
+      'avatar_color', qu.avatar_color, 'avatar_url', qu.avatar_url, 'account_type', qu.account_type,
       'verified', qu.verified, 'is_admin', qu.is_admin,
       'filiere', qu.filiere, 'niveau', qu.niveau
     ) end
@@ -55,7 +55,7 @@ const QUOTED_JSON = `case when qp.id is null then null else json_build_object(
 /** Auteur joint, à la forme attendue par `AuthorWithBadge`. */
 const AUTHOR_JSON = `case when u.id is null then null else json_build_object(
     'id', u.id, 'prenom', u.prenom, 'pseudo', u.pseudo,
-    'avatar_color', u.avatar_color, 'account_type', u.account_type,
+    'avatar_color', u.avatar_color, 'avatar_url', u.avatar_url, 'account_type', u.account_type,
     'verified', u.verified, 'is_admin', u.is_admin,
     'filiere', u.filiere, 'niveau', u.niveau
   ) end as author`;

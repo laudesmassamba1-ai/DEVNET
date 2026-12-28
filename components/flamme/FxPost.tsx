@@ -6,7 +6,7 @@ import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import { Swap } from "@/components/flamme/Swap";
 import { Sticker, type StickerTone } from "@/components/flamme/Sticker";
-import { badgeFor } from "@/lib/verification";
+import { badgeFor, xpOf } from "@/lib/verification";
 import { timeAgo } from "@/lib/utils";
 import type { PostWithAuthor } from "@/lib/types";
 
@@ -55,7 +55,7 @@ export function FxPostHead({
               >
                 {name}
                 {author?.verified && (
-                  <VerifiedBadge tier={badgeFor(author, author?.xp ?? 0)} size="inline" />
+                  <VerifiedBadge tier={badgeFor(author, xpOf(author))} size="inline" />
                 )}
               </button>
             ) : (

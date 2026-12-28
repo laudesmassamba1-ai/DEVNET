@@ -194,7 +194,7 @@ export function ApplicationPanel({ projectId, meId, canDecide }: Props) {
 
       {decided.length > 0 && (
         <section>
-          <h3 className="label prompt-label mb-2 text-chalk-3">décidées</h3>
+          <h3 className="label prompt-label mb-2 text-chalk-3">Décidées</h3>
           <div className="grid gap-2">
             {decided.map((a) => (
               <div

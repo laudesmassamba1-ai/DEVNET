@@ -207,7 +207,7 @@ export function ReportButton({
             className="btn-action mo-press mt-4 inline-flex h-(--h-tap) w-full items-center justify-center gap-2 rounded-(--radius-input) border border-signal bg-signal px-4 text-void disabled:opacity-40"
           >
             <Icon name="flag" size={14} strokeWidth={2} />
-            Énvoyer
+            Envoyer
           </button>
         </div>
       </Sheet>

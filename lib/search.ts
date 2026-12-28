@@ -96,7 +96,7 @@ export async function searchPeople(query: string): Promise<SearchResult<UserLite
 
   const { data, error } = await api
     .from("users")
-    .select("id, prenom, pseudo, avatar_color, account_type, verified, filiere, niveau")
+    .select(AUTHOR_COLUMNS)
     .or(`pseudo.ilike.${pattern},prenom.ilike.${pattern}`)
     .order("followers", { ascending: false })
     .limit(PEOPLE_LIMIT);
@@ -173,7 +173,7 @@ export async function searchPosts(query: string): Promise<SearchResult<PostWithA
 
   const { data, error } = await api
     .from("posts")
-    .select("*, author:users!posts_author_id_fkey(id, prenom, pseudo, avatar_color, account_type, verified, filiere, niveau)")
+    .select(`*, author:users!posts_author_id_fkey(${AUTHOR_COLUMNS})`)
     .or(`title.ilike.${pattern},text.ilike.${pattern},code.ilike.${pattern}`)
     .order("created_at", { ascending: false })
     .limit(POSTS_LIMIT);
@@ -195,7 +195,7 @@ export async function postsByTag(tag: string): Promise<SearchResult<PostWithAuth
 
   const { data, error } = await api
     .from("posts")
-    .select("*, author:users!posts_author_id_fkey(id, prenom, pseudo, avatar_color, account_type, verified, filiere, niveau)")
+    .select(`*, author:users!posts_author_id_fkey(${AUTHOR_COLUMNS})`)
     .overlaps("tags", [t])
     .order("created_at", { ascending: false })
     .limit(POSTS_LIMIT);

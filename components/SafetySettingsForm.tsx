@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { Section } from "@/components/Section";
 import { useToast } from "@/components/Toast";
 
 /**
@@ -11,7 +12,7 @@ import { useToast } from "@/components/Toast";
 
 type Audience = "everyone" | "followers" | "nobody";
 
-type Settings = {
+export type SafetyChoices = {
   who_can_message: Audience;
   who_can_comment: Audience;
   who_can_mention: Audience;
@@ -20,13 +21,15 @@ type Settings = {
   blocked_words: string[];
 };
 
+/* « followers » autorise les personnes que je suis, pas celles qui me suivent :
+   voir `audienceAllows` (lib/trust-safety/incoming.ts). */
 const LABEL: Record<Audience, string> = {
-  everyone: "tout le monde",
-  followers: "mes abonnés",
-  nobody: "personne",
+  everyone: "Tout le monde",
+  followers: "Ceux que je suis",
+  nobody: "Personne",
 };
 
-const DEFAULTS: Settings = {
+const DEFAULTS: SafetyChoices = {
   who_can_message: "everyone",
   who_can_comment: "everyone",
   who_can_mention: "everyone",
@@ -35,36 +38,18 @@ const DEFAULTS: Settings = {
   blocked_words: [],
 };
 
-export function SafetySettingsForm() {
+export function SafetySettingsForm({ initial }: { initial: SafetyChoices | null }) {
   const toast = useToast();
-  const [settings, setSettings] = useState<Settings | null>(null);
-  const [words, setWords] = useState("");
+  const [settings, setSettings] = useState<SafetyChoices>(initial ?? DEFAULTS);
+  const [words, setWords] = useState((initial?.blocked_words ?? []).join(", "));
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      try {
-        const response = await fetch("/api/protection/settings", { cache: "no-store" });
-        const payload = (await response.json().catch(() => null)) as
-          | { settings?: Settings; error?: string }
-          | null;
-        if (!response.ok) throw new Error(payload?.error ?? "lecture impossible");
-        if (!alive) return;
-        setSettings(payload?.settings ?? DEFAULTS);
-        setWords((payload?.settings?.blocked_words ?? []).join(", "));
-      } catch (cause) {
-        if (alive) setError(cause instanceof Error ? cause.message : "lecture impossible");
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  async function save(patch: Partial<Settings>) {
+  /* Le choix s'affiche tout de suite ; s'il n'a pas pu s'écrire, l'écran
+     revient à ce qui est vraiment enregistré. */
+  async function save(patch: Partial<SafetyChoices>) {
     if (busy) return;
+    const before = settings;
+    setSettings({ ...settings, ...patch });
     setBusy(true);
     try {
       const response = await fetch("/api/protection/settings", {
@@ -72,41 +57,29 @@ export function SafetySettingsForm() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(patch),
       });
-      const payload = (await response.json().catch(() => null)) as
-        | { settings?: Settings; error?: string }
-        | null;
-      if (!response.ok) throw new Error(payload?.error ?? "écriture impossible");
+      const payload = (await response.json().catch(() => null)) as { settings?: SafetyChoices; error?: string } | null;
+      if (!response.ok) throw new Error(payload?.error ?? "Rien n’a été enregistré. Réessaie.");
       if (payload?.settings) {
         setSettings(payload.settings);
-        setWords(payload.settings.blocked_words.join(", "));
+        if (patch.blocked_words) setWords(payload.settings.blocked_words.join(", "));
       }
-      toast("Protection mise à jour");
+      toast("C’est enregistré");
     } catch (cause) {
-      toast(cause instanceof Error ? cause.message : "écriture impossible", "err");
+      setSettings(before);
+      toast(cause instanceof Error ? cause.message : "Rien n’a été enregistré. Réessaie.", "err");
     } finally {
       setBusy(false);
     }
   }
 
-  if (!settings) {
-    return error ? (
-      <p role="alert" className="px-4 py-4 text-13 text-danger">{error}</p>
-    ) : (
-      <p className="px-4 py-4 text-13 text-chalk-4">Lecture des paramètres…</p>
-    );
-  }
-
-  const select = (
-    key: "who_can_message" | "who_can_comment" | "who_can_mention",
-    label: string,
-  ) => (
-    <label className="block">
-      <span className="font-mono text-12 text-chalk-4">{label}</span>
+  const audience = (key: "who_can_message" | "who_can_comment" | "who_can_mention", label: string) => (
+    <label className="dsec-row">
+      <span><b>{label}</b></span>
       <select
         value={settings[key]}
         disabled={busy}
         onChange={(event) => void save({ [key]: event.target.value as Audience })}
-        className="mt-1 min-h-11 w-full rounded-md border border-line-3 bg-surface px-2 text-13 text-chalk disabled:opacity-50"
+        className="cx-in dsec-sel"
       >
         {(["everyone", "followers", "nobody"] as const).map((value) => (
           <option key={value} value={value}>{LABEL[value]}</option>
@@ -115,71 +88,56 @@ export function SafetySettingsForm() {
     </label>
   );
 
+  const toggle = (key: "filter_offensive" | "hide_sensitive_media", label: string, hint: string) => (
+    <label className="dsec-row">
+      <span><b>{label}</b><small>{hint}</small></span>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={settings[key]}
+        disabled={busy}
+        onChange={(event) => void save({ [key]: event.target.checked })}
+        className="dsec-sw"
+      />
+    </label>
+  );
+
   return (
-    <section className="px-4 py-5" aria-labelledby="safety-settings">
-      <h3 id="safety-settings" className="font-display text-15 font-semibold">
-        Qui peut interagir
-      </h3>
-      <div className="mt-3 grid gap-3 sm:grid-cols-3">
-        {select("who_can_message", "messages privés")}
-        {select("who_can_comment", "commentaires")}
-        {select("who_can_mention", "mentions")}
-      </div>
+    <>
+      <Section icon="users" title="Qui peut" tone={2}>
+        <div className="dsec-rows">
+          {audience("who_can_message", "M’écrire en privé")}
+          {audience("who_can_comment", "Commenter mes publications")}
+          {audience("who_can_mention", "Me mentionner")}
+        </div>
+      </Section>
 
-      <div className="mt-4 space-y-2">
-        <label className="flex items-center gap-2 text-13 text-chalk-2">
-          <input
-            type="checkbox"
-            checked={settings.filter_offensive}
-            disabled={busy}
-            onChange={(event) => void save({ filter_offensive: event.target.checked })}
-            className="size-4"
-          />
-          masquer les commentaires potentiellement offensants
-        </label>
-        <label className="flex items-center gap-2 text-13 text-chalk-2">
-          <input
-            type="checkbox"
-            checked={settings.hide_sensitive_media}
-            disabled={busy}
-            onChange={(event) => void save({ hide_sensitive_media: event.target.checked })}
-            className="size-4"
-          />
-          masquer les médias sensibles avant ouverture
-        </label>
-      </div>
-
-      <form
-        className="mt-4 flex flex-wrap items-end gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const list = words
-            .split(",")
-            .map((word) => word.trim())
-            .filter(Boolean)
-            .slice(0, 100);
-          void save({ blocked_words: list });
-        }}
-      >
-        <label className="min-w-56 flex-1">
-          <span className="text-12 text-chalk-4">
-            mots masqués (séparés par des virgules, 100 max)
-          </span>
-          <input
+      <Section icon="shield" title="Ce que je refuse" tone={4}>
+        <div className="dsec-rows">
+          {toggle("filter_offensive", "Refuser les insultes", "Un message privé ou un commentaire offensant n’est pas envoyé.")}
+          {toggle("hide_sensitive_media", "Masquer les images sensibles", "Une image signalée est remplacée par un cache.")}
+        </div>
+        <form
+          className="dsec-sub"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save({ blocked_words: words.split(",").map((word) => word.trim()).filter(Boolean).slice(0, 100) });
+          }}
+        >
+          <h3><label htmlFor="mots-refuses">Mots refusés</label></h3>
+          <textarea
+            id="mots-refuses"
             value={words}
             onChange={(event) => setWords(event.target.value)}
+            rows={2}
             maxLength={2000}
-            className="mt-1 min-h-11 w-full rounded-md border border-line-3 bg-surface px-3 text-13 text-chalk"
+            aria-describedby="mots-refuses-aide"
+            className="cx-in"
           />
-        </label>
-        <button
-          type="submit"
-          disabled={busy}
-          className="btn-action min-h-11 rounded-md border border-signal bg-signal/10 px-3 text-signal disabled:opacity-40"
-        >
-          Énregistrer
-        </button>
-      </form>
-    </section>
+          <p id="mots-refuses-aide" className="dsec-l">Un message ou un commentaire qui en contient un ne t’arrive pas. Sépare-les par des virgules, 100 au plus.</p>
+          <button type="submit" disabled={busy} className="btn soft dsec-wide">Enregistrer</button>
+        </form>
+      </Section>
+    </>
   );
 }

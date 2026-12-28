@@ -9,24 +9,14 @@ export function ApplyAction({
   mine: boolean;
   onClick: () => void;
 }) {
-  if (mine) {
-    return (
-      <span className="meta">Ton projet</span>
-    );
-  }
-  if (!seeking) {
-    return (
-      <span className="meta">Recrutement clos</span>
-    );
-  }
+  if (mine || !seeking) return null;
   return (
     <button
       type="button"
       onClick={onClick}
       className="btn pri"
-      style={{ height: 38, padding: "0 16px", fontSize: 13.5 }}
     >
-      <Icon name="send" size={14} strokeWidth={2} />
+      <Icon name="send" size={17} strokeWidth={2} />
       Postuler
     </button>
   );

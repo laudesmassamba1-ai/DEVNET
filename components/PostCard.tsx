@@ -554,9 +554,9 @@ function PostCardInner({
               type="button"
               onClick={() => onOpenProject?.(project.id)}
               className="mb-2.5 inline-flex min-h-(--h-tap) items-center gap-1.5
-                rounded-(--radius-chip) border border-line-3 px-3
-                text-12 text-chalk-3 transition-colors duration-(--d-fast)
-                hover:border-signal hover:text-signal"
+                rounded-(--radius-chip) bg-surface-2 px-3.5
+                text-13 font-semibold text-chalk-2 transition-colors duration-(--d-fast)
+                hover:text-signal"
             >
               <span aria-hidden="true" className="shrink-0 leading-none">
                 <Icon name={asIconName(project.emoji, "layers")} size={14} strokeWidth={1.8} />

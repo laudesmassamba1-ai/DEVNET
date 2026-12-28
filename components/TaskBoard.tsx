@@ -283,7 +283,7 @@ export function TaskBoard({
                     value={task.assignee ?? ""}
                     onChange={(e) => void assign(task, e.target.value || null)}
                     aria-label={`Assigner la tâche ${task.title}`}
-                    className="max-w-[120px] cursor-pointer bg-transparent text-chalk-3 outline"
+                    className="max-w-[120px] cursor-pointer bg-transparent text-chalk-3"
                   >
                     <option value="">personne</option>
                     {meId && (

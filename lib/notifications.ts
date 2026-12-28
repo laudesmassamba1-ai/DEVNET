@@ -129,7 +129,7 @@ export async function fetchNotificationPage(
   // notifications de la matinée.
   if (alert) groups = [...groups, alert].sort(byRecency);
 
-  const actorXp = await loadAuthorXp(groups.map((g) => g.latest.actor_id));
+  const actorXp = await loadAuthorXp(groups.map((g) => (g.latest.actor?.verified ? g.latest.actor_id : null)));
   if (actorXp.size > 0) {
     groups = groups.map((g) => {
       const xp = g.latest.actor_id ? actorXp.get(g.latest.actor_id) : undefined;

@@ -77,10 +77,10 @@ export default function AboutPage() {
             height={720}
             loading="eager"
             className="h-auto w-full rounded-(--radius-card) border border-line-2 bg-surface"
-            alt="L’éditeur de DevNet ouvert sur un projet : arborescence des fichiers à gauche, code au centre, sortie de l’exécution sous l’éditeur."
+            alt="Le fil de DevNet sur ordinateur : navigation à gauche, publications au centre, tendances à droite."
           />
           <figcaption className="mt-2 text-13 text-chalk-3">
-            L’éditeur de code. Les programmes s’exécutent dans ton navigateur.
+            Le fil sur ordinateur.
           </figcaption>
         </figure>
 

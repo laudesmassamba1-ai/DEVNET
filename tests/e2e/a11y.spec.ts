@@ -27,6 +27,7 @@ const ROUTES = [
   { path: "/shift180/jour/1", label: "shift180 jour", session: true },
   { path: "/shift180/examen/1", label: "shift180 examen", session: true },
   { path: "/decouvrir", label: "explorer", session: true },
+  { path: "/annonces", label: "annonces", session: true },
   { path: "/offres", label: "offres", session: true },
   { path: "/hackathons", label: "hackathons", session: true },
   { path: "/mentorat", label: "mentorat", session: true },

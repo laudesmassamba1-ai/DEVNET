@@ -1,5 +1,6 @@
 "use client";
 
+import { PostsSkeleton } from "@/components/Skeleton";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
@@ -134,7 +135,7 @@ export default function BookmarksPage() {
         </p>
 
         {rows === null && !loadError && (
-          <p className="meta" style={{ padding: "24px 16px" }}>Lecture de tes signets…</p>
+          <PostsSkeleton label="Chargement de tes signets" />
         )}
 
         {loadError && (
@@ -144,7 +145,6 @@ export default function BookmarksPage() {
             <button
               type="button"
               className="btn out"
-              style={{ height: 38, padding: "0 16px", fontSize: 13 }}
               onClick={() => void load()}
             >
               Réessayer

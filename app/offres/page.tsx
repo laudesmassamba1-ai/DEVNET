@@ -10,7 +10,7 @@ import { SlideMark } from "@/components/flamme/SlideMark";
 import { OfferForm } from "@/components/offers/OfferForm";
 import { useSession } from "@/hooks/useSession";
 import { fetchOffers, isOpen, kindOf, OFFER_KINDS, STATES, whereOf, type Application, type Offer, type OfferKind } from "@/lib/offers";
-import { listTime } from "@/lib/utils";
+import { timeAgo } from "@/lib/utils";
 
 type Filter = "tout" | "moi" | OfferKind;
 
@@ -68,7 +68,7 @@ export default function OffersPage() {
                   <span className="ofl-k" style={{ "--bgc": `var(--av-${kind.tone})`, "--fgc": `var(--av-${kind.tone}-fg)` } as React.CSSProperties}>{kind.label}</span>
                   <b>{one.title}</b>
                   <span>{one.company}, {whereOf(one)}</span>
-                  <small>{one.stack.slice(0, 4).join(", ")}{one.stack.length ? ", " : ""}{listTime(one.created_at)}{state ? `, candidature ${STATES[state].toLowerCase()}` : ""}{isOpen(one) ? "" : ", fermée"}</small>
+                  <small>{[one.stack.slice(0, 4).join(", "), isOpen(one) ? `publiée ${timeAgo(one.created_at)}` : "fermée", state ? `candidature ${STATES[state].toLowerCase()}` : ""].filter(Boolean).join(" · ")}</small>
                 </Link>
               </li>
             );

@@ -378,7 +378,7 @@ export function ProjectCodeView({
         </ul>
       </nav>
 
-      <div ref={scrollerRef} className="flex min-h-0 min-w-0 flex-col overflow-y-auto">
+      <div ref={scrollerRef} className="flex min-h-0 min-w-0 flex-col overflow-y-auto pb-6">
         {/* ── Divergence ──
             Deux bandeaux, deux gravités. Un pair sur le même
             fichier est une **information** : il faut le savoir
@@ -443,9 +443,9 @@ export function ProjectCodeView({
           <Motion
             role="none"
             key={current.path}
-            className="flex min-h-0 flex-none flex-col"
+            className="flex flex-[1_0_auto] flex-col"
           >
-            <section className="overflow-hidden rounded-(--radius-card) border border-line-2 bg-surface shadow-sh-1">
+            <section className="flex flex-1 flex-col overflow-hidden rounded-(--radius-card) border border-line-2 bg-surface shadow-sh-1">
             <div className="flex shrink-0 flex-nowrap items-center justify-between gap-2 border-b border-line-2 bg-surface-2/50 px-2.5 py-2 max-sm:flex-col max-sm:items-stretch">
               <div className="flex min-w-0 shrink items-center gap-1.5 max-sm:w-full max-sm:shrink-0">
                 <button
@@ -457,7 +457,7 @@ export function ProjectCodeView({
                   className="mo-press flex size-(--h-tap) shrink-0 items-center justify-center
                     text-chalk-4 hover:text-signal lg:hidden"
                 >
-                  <Icon name="layers" size={14} />
+                  <Icon name="layers" size={20} />
                 </button>
                 <span className="hidden size-7 shrink-0 items-center justify-center rounded-(--radius-chip) bg-signal/10 text-signal sm:flex">
                   <Icon name="file" size={14} strokeWidth={1.8} />
@@ -511,9 +511,9 @@ export function ProjectCodeView({
                     {run.status === "running" || run.status === "loading" ? (
                       <Spinner />
                     ) : (
-                      <Icon name="bolt" size={11} strokeWidth={2.2} />
+                      <Icon name="bolt" size={16} strokeWidth={2} />
                     )}
-                    {run.status === "loading" ? "moteur…" : "exécuter"}
+                    {run.status === "loading" ? "Moteur…" : "Exécuter"}
                   </button>
                 )}
 
@@ -530,7 +530,7 @@ export function ProjectCodeView({
                     title="Exécuter le point d'entrée du projet (main.*, index.*)"
                     className="btn-action mo-press inline-flex h-11 shrink-0 items-center gap-1.5 rounded-(--radius-chip) border border-signal bg-transparent px-2.5 text-signal disabled:opacity-50"
                   >
-                    <Icon name="layers" size={11} strokeWidth={2} />
+                    <Icon name="layers" size={16} strokeWidth={2} />
                     Projet
                   </button>
                 )}
@@ -545,7 +545,7 @@ afficherait une promesse permanente pour une action momentanée. */}
                     title="Arrêter et terminer le worker"
                     className="btn-action mo-press inline-flex h-11 shrink-0 items-center gap-1.5 rounded-(--radius-chip) border border-danger bg-transparent px-2.5 text-danger"
                   >
-                    <Icon name="stop" size={11} strokeWidth={2.2} />
+                    <Icon name="stop" size={16} strokeWidth={2} />
                     Arrêter
                   </button>
                 )}
@@ -556,13 +556,14 @@ afficherait une promesse permanente pour une action momentanée. */}
                   disabled={busy || !dirty}
                   className="btn-action mo-press inline-flex h-11 shrink-0 items-center gap-1.5 rounded-(--radius-chip) border border-line-3 px-2.5 max-[340px]:px-2 text-chalk-3 transition-[border-color,color] duration-(--d-fast) hover:border-signal hover:text-signal disabled:opacity-40"
                 >
-                  <Icon name="check" size={11} strokeWidth={2} />
-                  Écrire
+                  <Icon name="check" size={16} strokeWidth={2} />
+                  Enregistrer
                 </button>
               </div>
             </div>
 
-            <div className="h-[calc(100dvh-310px)] min-h-90 lg:h-[calc(100dvh-330px)] lg:min-h-105">
+            <div className="relative min-h-55 flex-1 lg:min-h-105">
+              <div className="absolute inset-0">
               <MonacoCodeEditor
                 path={current.path}
                 value={content}
@@ -575,6 +576,7 @@ afficherait une promesse permanente pour une action momentanée. */}
                 onCaretAnchor={setMentionAnchor}
                 fill
               />
+              </div>
             </div>
             </section>
 
@@ -668,7 +670,7 @@ afficherait une promesse permanente pour une action momentanée. */}
                 placeholder="Décris ce changement."
                 className="mb-3 h-(--h-input) w-full rounded-(--radius-input)
                   border border-line-3 bg-surface-2 px-3.5 font-mono text-13
-                  outline transition-[transform,box-shadow]
+                  transition-[box-shadow]
                   duration-(--d-base) ease-(--ease-spring)
                   placeholder:text-chalk-4"
               />

@@ -59,7 +59,7 @@ export async function fetchMembers(groupId: string): Promise<MemberRow[]> {
     .order("joined_at", { ascending: true });
 
   const rows = (data as unknown as MemberRow[]) ?? [];
-  const xp = await loadAuthorXp(rows.map((r) => r.user?.id));
+  const xp = await loadAuthorXp(rows.map((r) => (r.user?.verified ? r.user.id : null)));
   if (xp.size === 0) return rows;
   return rows.map((row) => {
     const value = row.user ? xp.get(row.user.id) : undefined;

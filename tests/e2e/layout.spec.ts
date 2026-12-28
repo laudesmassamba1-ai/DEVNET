@@ -29,6 +29,8 @@ const ROUTES = [
   "/notifications",
   "/signets",
   "/decouvrir",
+  "/annonces",
+  "/feed?tri=annonces",
   "/offres",
   "/hackathons",
   "/mentorat",

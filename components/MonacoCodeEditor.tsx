@@ -8,7 +8,7 @@ import { CodeEditor } from "@/components/CodeEditor";
 import { Icon } from "@/components/Icon";
 import { LoadingLogo } from "./LoadingLogo";
 import { useToast } from "@/components/Toast";
-import { useIsDesktop } from "@/hooks/useMediaQuery";
+import { useIsDesktop, useMediaQuery } from "@/hooks/useMediaQuery";
 import {
   DEVNET_THEME,
   DEVNET_THEME_NAME,
@@ -207,6 +207,10 @@ export function MonacoCodeEditor({
 }: MonacoCodeEditorProps) {
   const [engine, setEngine] = useState<"pending" | "monaco" | "fallback">("pending");
   const desktop = useIsDesktop();
+  /* Monaco ne prend pas en charge les navigateurs de téléphone, et pèse
+     plusieurs mégaoctets : au doigt, on sert tout de suite l'éditeur léger,
+     avec la sélection et le clavier du système. */
+  const touch = useMediaQuery("(max-width: 1023px) and (pointer: coarse)");
   const toast = useToast();
 
   // L'instance Monaco, conservée pour les boutons Copier/Coller : sur
@@ -270,6 +274,7 @@ export function MonacoCodeEditor({
   // composant seul ne dit rien en cas d'échec réseau : il reste sur son
   // écran de chargement, ce qui est indiscernable d'un blocage.
   useEffect(() => {
+    if (touch) return;
     let alive = true;
     const deadline = window.setTimeout(() => {
       if (alive) {
@@ -297,7 +302,7 @@ export function MonacoCodeEditor({
       alive = false;
       window.clearTimeout(deadline);
     };
-  }, []);
+  }, [touch]);
 
   useEffect(() => {
     const editor = editorRef.current;
@@ -462,21 +467,10 @@ export function MonacoCodeEditor({
     
   }, []);
 
-  if (engine === "pending") {
-    return (
-      <Box fill={fill}>
-        <div className={`flex items-center justify-center ${fill ? "h-full" : "min-h-30"}`}>
-          {/* Le logo en boucle EST le message : aucun « Chargement… »
-              visible, l'information reste au lecteur d'écran. */}
-          <LoadingLogo size="md" ariaLabel="Chargement de l'éditeur de code" />
-        </div>
-      </Box>
-    );
-  }
-
-  // Repli assumé : le CDN n'a pas répondu (hors ligne, réseau filtré). On
-  // sert l'éditeur maison plutôt qu'un cadre vide.
-  if (engine === "fallback") {
+  // L'éditeur léger sert au doigt, quand le CDN n'a pas répondu, et le temps
+  // que Monaco arrive : le code se lit tout de suite, il devient modifiable
+  // ensuite.
+  if (touch || engine !== "monaco") {
     return (
       <div className={fill ? "flex h-full min-h-0 flex-col" : ""}>
         <CodeEditor
@@ -486,7 +480,9 @@ export function MonacoCodeEditor({
           onSave={onSave}
           onRun={onRun}
           onMentionStart={onMentionStart}
-          readOnly={readOnly}
+          readOnly={readOnly || (!touch && engine === "pending")}
+          fill={fill}
+          onScroll={onScrollChange}
           onCursorLine={(line) =>
             onSelectionChange?.({
               anchor: { line, column: 1 },

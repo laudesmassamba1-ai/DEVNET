@@ -1,5 +1,6 @@
 "use client";
 
+import { RowsSkeleton } from "@/components/Skeleton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
@@ -240,7 +241,7 @@ export default function AgendaPage() {
               <button type="button" className="btn pri" onClick={() => void load()}>Réessayer</button>
             </div>
           ) : events === null ? (
-            <div className="ev-empty" role="status">Chargement de l&apos;agenda…</div>
+            <RowsSkeleton rows={5} label="Chargement de l’agenda" />
           ) : groups.length === 0 ? (
             <div className="ev-empty">
               <b>Rien de prévu ici</b>

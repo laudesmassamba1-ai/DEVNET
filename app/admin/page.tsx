@@ -145,7 +145,7 @@ export default function AdminPage() {
             geste à apprendre. */}
         <div
           role="tablist"
-          className="da-fade-r -mx-(--gutter) mt-3 flex gap-4 overflow-x-auto px-(--gutter)
+          className="strip-fade -mx-(--gutter) mt-3 flex gap-4 overflow-x-auto px-(--gutter)
             [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0"
         >
           <SlideMark on={tab} line={3} />
@@ -162,7 +162,7 @@ export default function AdminPage() {
               aria-controls="admin-tabpanel"
               aria-selected={tab === key}
               onClick={() => setTab(key)}
-              className={`tab-underline shrink-0 whitespace-nowrap pb-1.5 text-12 font-bold
+              className={`tab-underline inline-flex min-h-(--h-tap) shrink-0 items-center whitespace-nowrap text-13 font-bold
                 transition-colors
                 duration-(--d-fast) ${
                   tab === key ? "text-chalk" : "text-chalk-4 hover:text-chalk-2"

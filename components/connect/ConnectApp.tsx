@@ -101,7 +101,7 @@ export function ConnectApp() {
           </p>
         </div>
 
-        <nav aria-label="Sections de la tour" className="flex gap-1 overflow-x-auto px-2 pb-2 lg:mt-2 lg:block lg:space-y-1 lg:overflow-visible">
+        <nav aria-label="Sections de la tour" className="strip-fade flex gap-1 overflow-x-auto px-2 pb-2 lg:mt-2 lg:block lg:space-y-1 lg:overflow-visible">
           {NAV.map((item) => {
             const active = item.id === section;
             return (

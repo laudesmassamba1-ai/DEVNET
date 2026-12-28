@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { echoDay, fetchCatalog, fetchMine, followMonth, leaveMonth, saveChapter, saveDay, savePass, type Catalog, type Mine } from "@/lib/shift180/client";
 import type { DayProgress } from "@/lib/shift180/course";
+import { cachedQuery, invalidateCache } from "@/lib/queryCache";
 
 type State = { catalog: Catalog | null; mine: Mine | null; failed: boolean };
 
@@ -13,19 +14,25 @@ const CHANGED = "devnet:shift180-changed";
  * Le catalogue et mon avancement. Chaque geste s'affiche tout de suite, puis
  * s'écrit ; s'il échoue, l'écran revient à ce qui est vraiment enregistré.
  */
+const KEY = "shift180Mine";
+/* La carte, le panneau et la page demandent la même chose au même moment :
+   une seule lecture part, les autres l'attendent. */
+const readMine = (me: string) => cachedQuery(KEY, [me], () => fetchMine(me), 20_000);
+
 export function useShift180(me: string | null) {
   const [state, setState] = useState<State>({ catalog: null, mine: null, failed: false });
 
   const load = useCallback(async () => {
     if (!me) return;
-    const [catalog, mine] = await Promise.all([fetchCatalog(), fetchMine(me)]);
+    invalidateCache(KEY);
+    const [catalog, mine] = await Promise.all([fetchCatalog(), readMine(me)]);
     setState({ catalog, mine, failed: mine === null });
   }, [me]);
 
   useEffect(() => {
     let alive = true;
     if (!me) return;
-    void Promise.all([fetchCatalog(), fetchMine(me)]).then(([catalog, mine]) => {
+    void Promise.all([fetchCatalog(), readMine(me)]).then(([catalog, mine]) => {
       if (alive) setState({ catalog, mine, failed: mine === null });
     });
     const again = () => void load();
@@ -40,6 +47,7 @@ export function useShift180(me: string | null) {
     async (next: (mine: Mine) => Mine, save: () => Promise<boolean>, tell: boolean) => {
       setState((now) => (now.mine ? { ...now, mine: next(now.mine) } : now));
       const ok = await save();
+      invalidateCache(KEY);
       if (!ok) await load();
       else if (tell) window.dispatchEvent(new Event(CHANGED));
       return ok;

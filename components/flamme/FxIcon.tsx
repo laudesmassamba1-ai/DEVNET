@@ -9,9 +9,15 @@ import { smooth, stillness } from "@/lib/ui/motion";
  * l'identique (tracés Lucide, trait 1,9, bouts arrondis). Générées depuis
  * `.impeccable/mocks/prototype/index.html` (objet `I`).
  */
-export type FxIconName = "house" | "cal" | "search" | "plus" | "users" | "user" | "bell" | "belloff" | "msg" | "send" | "up" | "down" | "repost" | "bookmark" | "share" | "more" | "phone" | "phoneoff" | "video" | "mic" | "micoff" | "smile" | "sticker" | "image" | "camera" | "file" | "code" | "poll" | "pin" | "play" | "pause" | "back" | "chev" | "x" | "hash" | "vol" | "screen" | "checks" | "check" | "inl" | "outr" | "star" | "fork" | "settings" | "link" | "edit" | "heart" | "award" | "git" | "head" | "sun" | "moon" | "flame" | "zap" | "eye" | "timer" | "lock" | "trend" | "course" | "help" | "flag" | "shield" | "logout" | "live" | "calplus" | "trash" | "copy" | "volx" | "todo" | "crown" | "reply" | "download" | "target" | "trophy" | "layers" | "cap" | "key" | "bulb" | "contrast" | "package" | "globe" | "info" | "verified" | "news" | "offline" | "inbox" | "device" | "book" | "hand" | "expand" | "shrink" | "msgoff" | "detach" | "dock" | "turtle";
+export type FxIconName = "house" | "cal" | "search" | "plus" | "users" | "user" | "bell" | "belloff" | "msg" | "send" | "up" | "down" | "repost" | "bookmark" | "share" | "more" | "phone" | "phoneoff" | "video" | "mic" | "micoff" | "smile" | "sticker" | "image" | "camera" | "file" | "code" | "poll" | "pin" | "play" | "pause" | "back" | "chev" | "x" | "hash" | "vol" | "screen" | "checks" | "check" | "inl" | "outr" | "star" | "fork" | "settings" | "link" | "edit" | "heart" | "award" | "git" | "head" | "sun" | "moon" | "flame" | "zap" | "eye" | "timer" | "lock" | "trend" | "course" | "help" | "flag" | "shield" | "logout" | "live" | "calplus" | "trash" | "copy" | "volx" | "todo" | "crown" | "reply" | "download" | "target" | "trophy" | "layers" | "cap" | "key" | "bulb" | "contrast" | "package" | "globe" | "info" | "verified" | "news" | "offline" | "inbox" | "device" | "book" | "hand" | "expand" | "shrink" | "msgoff" | "detach" | "dock" | "turtle" | "mega" | "brief";
 
 const PATHS: Record<FxIconName, React.ReactNode> = {
+  mega: (
+    <><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></>
+  ),
+  brief: (
+    <><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect x="2" y="6" width="20" height="14" rx="2"/></>
+  ),
   expand: (
     <><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></>
   ),

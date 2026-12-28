@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
-import { Avatar } from "@/components/Avatar";
+import { Avatar, EmptyState } from "@/components/Avatar";
 import { useToast } from "@/components/Toast";
 import { useSession } from "@/hooks/useSession";
 import { LiveSection } from "@/components/live/LiveCards";
@@ -17,8 +17,11 @@ import { useProgress } from "@/hooks/useProgress";
 import { joinCommunity } from "@/lib/communities";
 import type { Community, PostWithAuthor } from "@/lib/types";
 import { aroundCity, aroundLang } from "@/lib/search-more";
+import { cachedQuery } from "@/lib/queryCache";
+import { searchTags } from "@/lib/search";
 import { LANGAGES } from "@/lib/types";
 import { SpaceCard } from "@/components/flamme/SpaceCard";
+import { ListSkeleton } from "@/components/Skeleton";
 
 /**
  * Explorer — la copie de l'écran « Explorer » de la maquette validée
@@ -29,12 +32,13 @@ import { SpaceCard } from "@/components/flamme/SpaceCard";
 
 /** Les portes du réseau : une couleur franche par destination. */
 const DOORS: { href: string; label: string; icon: FxIconName; tone: number }[] = [
+  { href: "/annonces", label: "Annonces", icon: "mega", tone: 1 },
   { href: "/shift180", label: "Shift180", icon: "course", tone: 3 },
   { href: "/communities", label: "Communautés", icon: "users", tone: 4 },
   { href: "/projects", label: "Projets", icon: "fork", tone: 2 },
   { href: "/github", label: "Code", icon: "code", tone: 1 },
   { href: "/signets", label: "Signets", icon: "bookmark", tone: 5 },
-  { href: "/offres", label: "Offres", icon: "package", tone: 1 },
+  { href: "/offres", label: "Offres", icon: "brief", tone: 1 },
   { href: "/hackathons", label: "Hackathons", icon: "trophy", tone: 4 },
   { href: "/mentorat", label: "Mentorat", icon: "bulb", tone: 5 },
   { href: "/classement", label: "Classement", icon: "crown", tone: 3 },
@@ -44,9 +48,9 @@ const DOORS: { href: string; label: string; icon: FxIconName; tone: number }[] =
 const TAG_TONES = [4, 2, 1, 3, 5];
 
 const VISIBILITY_TEXT: Record<string, string> = {
-  public: "ouvert",
-  restricted: "sur demande",
-  private: "privé",
+  public: "Ouverte",
+  restricted: "Sur demande",
+  private: "Privée",
 };
 
 export default function DiscoverPage() {
@@ -62,30 +66,35 @@ export default function DiscoverPage() {
   const { progress } = useProgress(profile);
   const challenges = useChallenges(profile);
 
+  const [failed, setFailed] = useState(false);
+  const [again, setAgain] = useState(0);
   useEffect(() => {
+    if (!profile) return;
     let alive = true;
-    fetchDiscover(profile ?? null).then((d) => {
+    fetchDiscover(profile).then((d) => {
       if (!alive) return;
+      setFailed(false);
       setData(d);
       setJoined(new Set(d.joined));
+    }).catch(() => {
+      if (alive) setFailed(true);
     });
     return () => {
       alive = false;
     };
-  }, [profile]);
+  }, [profile, again]);
 
-  /** Tags réellement présents dans les publications de code chargées. */
-  const tags = useMemo(() => {
-    const counts = new Map<string, { tag: string; count: number }>();
-    for (const post of data?.proofs ?? []) {
-      for (const match of (post.text ?? "").matchAll(/#([\p{L}\p{N}_-]+)/gu)) {
-        const key = match[1].toLocaleLowerCase("fr");
-        const current = counts.get(key);
-        counts.set(key, { tag: current?.tag ?? match[1], count: (current?.count ?? 0) + 1 });
-      }
-    }
-    return [...counts.values()].sort((a, b) => b.count - a.count).slice(0, 7);
-  }, [data]);
+  /** Les mêmes tendances que la colonne de droite : une seule lecture, un seul compte. */
+  const [tags, setTags] = useState<{ tag: string; count: number }[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void cachedQuery("searchTags", [], () => searchTags(6), 60_000).then((result) => {
+      if (alive) setTags(result.data ?? []);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   function onSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -125,7 +134,7 @@ export default function DiscoverPage() {
         <input
           name="q"
           type="search"
-          placeholder="Personnes, code, communautés"
+          placeholder="Personnes, offres, code"
           aria-label="Rechercher"
         />
       </form>
@@ -165,10 +174,10 @@ export default function DiscoverPage() {
         {profile?.ville ? <Link href={aroundCity(profile.ville)} className="chip"><FxIcon name="pin" size={15} />{profile.ville}</Link> : null}
       </nav>
 
-      {!data ? (
-        <p className="meta" style={{ padding: "24px 16px" }}>
-          Chargement…
-        </p>
+      {!data && failed ? (
+        <EmptyState title="Explorer est indisponible" art="coucou" hint="Vérifie ta connexion." action={<button type="button" className="btn soft" onClick={() => setAgain((n) => n + 1)}>Réessayer</button>} />
+      ) : !data ? (
+        <ListSkeleton rows={4} label="Chargement d’Explorer" />
       ) : (
         <>
           <LiveSection me={profile?.id ?? null} />
@@ -191,7 +200,7 @@ export default function DiscoverPage() {
           {data.ateliers.length > 0 && (
             <>
               <div className="sec-t" style={{ paddingTop: 18 }}>
-                <h2 className="disp">Ateliers ouverts</h2>
+                <h2 className="disp">Projets qui recrutent</h2>
                 <Link href="/projects">Tout voir</Link>
               </div>
               {data.ateliers.map((p) => (
@@ -240,7 +249,7 @@ export default function DiscoverPage() {
                   name={c.name}
                   description={c.description}
                   members={c.member_count}
-                  label={VISIBILITY_TEXT[c.visibility] ?? "ouvert"}
+                  label={VISIBILITY_TEXT[c.visibility] ?? "Ouverte"}
                   {...(joined.has(c.id) ? { href: `/communities/${c.slug}` } : { onJoin: () => join(c) })}
                 />
               ))}
@@ -256,7 +265,7 @@ export default function DiscoverPage() {
 function ShowCard({ post }: { post: PostWithAuthor }) {
   const author = post.author;
   const text = (post.text ?? "").trim();
-  const title = text.length > 0 ? text.split("\n")[0].slice(0, 72) : `Extrait ${post.lang ?? "code"}`;
+  const title = post.title?.trim() || text.split("\n")[0] || `Extrait ${post.lang ?? "de code"}`;
   const code = post.code ?? post.diff ?? post.output ?? text;
 
   return (
@@ -266,7 +275,7 @@ function ShowCard({ post }: { post: PostWithAuthor }) {
       aria-label={`Ouvrir la publication : ${title}`}
       style={{ textDecoration: "none" }}
     >
-      <pre aria-hidden="true">{code + "\n".repeat(6) + code}</pre>
+      <pre aria-hidden="true">{code}</pre>
       <span className="tp">
         <Sticker tone={2}>Code</Sticker>
         <span className="viewers">

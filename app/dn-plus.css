@@ -549,7 +549,6 @@ html:has(.dn .pane.open) .ld { top: calc(66px + var(--sa-t)); bottom: auto; }
 .dn .pfh-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 52px; font-size: 15.5px; color: var(--tx2); }
 .pfh-tabs small { color: var(--tx2); font-size: 13px; font-weight: 600; }
 .pfh-posts { padding-top: 10px; }
-.pfh-wait { padding: 16px; }
 @container (min-width: 600px) { .pfh-band { height: 128px; border-radius: 26px; margin: 0; } .pfh-row { padding-left: 12px; } }
 .pfh-panel { display: grid; gap: 12px; padding: 14px 12px 24px; }
 .pfh-panel > * { min-width: 0; margin: 0 !important; }

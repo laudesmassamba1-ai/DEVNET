@@ -12,7 +12,7 @@ import { setGoing, useShellSlot } from "@/lib/ui/shell-slots";
 const IN_SHELL = [
   "/feed", "/post", "/decouvrir", "/search", "/agenda", "/notifications", "/messages", "/communities",
   "/groups", "/github", "/projects", "/profile", "/u", "/signets", "/shift180", "/settings", "/stickers",
-  "/moderation", "/ide", "/admin", "/autour", "/classement", "/offres", "/hackathons", "/mentorat", "/listes",
+  "/moderation", "/ide", "/admin", "/annonces", "/autour", "/classement", "/offres", "/hackathons", "/mentorat", "/listes",
 ];
 
 /** Le CV est une feuille seule, rangée sous un profil. */

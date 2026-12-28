@@ -1,5 +1,6 @@
 "use client";
 
+import { CardsSkeleton } from "@/components/Skeleton";
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -348,7 +349,7 @@ export default function PublicProfilePage({
           {tab === "projects" && (
             <div style={{ padding: "12px 12px 0", display: "flex", flexDirection: "column", gap: 10 }}>
               {projects === null && (
-                <p className="meta">Chargement des projets…</p>
+                <CardsSkeleton rows={2} label="Chargement des projets" />
               )}
               {projects?.length === 0 && (
                 <EmptyState

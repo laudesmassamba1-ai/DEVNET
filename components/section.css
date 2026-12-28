@@ -106,3 +106,7 @@
 @media (min-width: 700px) {
   .dsec { padding: 22px; }
 }
+
+/* Un choix court au bout d'une ligne. */
+.dsec-row > .dsec-sel { flex: 0 1 178px; width: auto; min-width: 0; font-size: 15px; }
+ul.dsec-rows { padding: 0; list-style: none; }

@@ -44,7 +44,8 @@ type Dest = { href: string; label: string; icon: FxIconName; match: string[]; to
 
 const SIDE: Dest[] = [
   { href: "/feed", label: "Accueil", icon: "house", match: ["/feed", "/post", "/live"], tone: 3 },
-  { href: "/decouvrir", label: "Explorer", icon: "search", match: ["/decouvrir", "/search", "/autour", "/classement", "/offres", "/hackathons", "/mentorat", "/listes"], tone: 2 },
+  { href: "/decouvrir", label: "Explorer", icon: "search", match: ["/decouvrir", "/search", "/autour", "/classement", "/mentorat", "/listes"], tone: 2 },
+  { href: "/annonces", label: "Annonces", icon: "mega", match: ["/annonces", "/offres", "/hackathons"], tone: 1 },
   { href: "/agenda", label: "Agenda", icon: "cal", match: ["/agenda"], tone: 4 },
   { href: "/notifications", label: "Notifications", icon: "bell", match: ["/notifications"], tone: 6, count: "notification" },
   { href: "/messages", label: "Messages", icon: "msg", match: ["/messages"], tone: 5, count: "message" },
@@ -59,14 +60,23 @@ const SIDE: Dest[] = [
 ];
 
 /** La barre basse : cinq portes, chacune sa couleur de sticker. */
-const TABS: Dest[] = [SIDE[0], SIDE[1], SIDE[2], SIDE[5], SIDE[4]];
+const at = (href: string) => SIDE.find((dest) => dest.href === href)!;
+/* Au téléphone, les annonces se rangent sous Explorer : la barre garde une
+   porte allumée. */
+const TABS: Dest[] = [
+  at("/feed"),
+  { ...at("/decouvrir"), match: [...at("/decouvrir").match, ...at("/annonces").match] },
+  at("/agenda"),
+  at("/groups"),
+  at("/messages"),
+];
 
 /** Là où l'on publie : le bouton flottant s'y pose, au-dessus de la barre. */
 const PUBLISH_ON = ["/feed", "/communities"];
 
 /** Sur ordinateur, ces écrans en une colonne gardent le panneau de droite
  *  du fil : recherche, directs, tendances, personnes à suivre. */
-const RAIL_ON = ["/autour", "/classement", "/offres", "/hackathons", "/mentorat", "/listes", "/agenda", "/groups", "/communities", "/signets", "/search", "/github", "/stickers", "/post", "/u", "/shift180"];
+const RAIL_ON = ["/annonces", "/autour", "/classement", "/offres", "/hackathons", "/mentorat", "/listes", "/agenda", "/groups", "/communities", "/signets", "/search", "/github", "/stickers", "/post", "/u", "/shift180"];
 
 /** Les pages qui apportent leur propre panneau, et celles qui s'étalent :
  *  la coque leur garde la place avant qu'elles arrivent, sans quoi tout se
@@ -84,6 +94,7 @@ const TITLES: [string, string][] = [
   ["/search", "Recherche"],
   ["/autour", "Autour de toi"],
   ["/classement", "Classement"],
+  ["/annonces", "Annonces"],
   ["/offres", "Offres"],
   ["/hackathons", "Hackathons"],
   ["/mentorat", "Mentorat"],

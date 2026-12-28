@@ -30,6 +30,7 @@
     "shift180:check": "tsx scripts/check-shift180.ts",
     "test:shift180": "tsx scripts/test-shift180.ts",
     "test:events": "tsx scripts/test-events.ts",
+    "test:annonces": "tsx scripts/test-annonces.ts",
     "test:pwa": "tsx scripts/test-pwa.ts",
     "test:db": "npm run test:db-rls && npm run test:auth-postgres && npm run test:rest-gateway",
     "test:boundaries": "tsx scripts/test-boundaries.ts",

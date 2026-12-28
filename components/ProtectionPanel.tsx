@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Loading } from "@/components/Avatar";
-import { SafetySettingsForm } from "@/components/SafetySettingsForm";
+import { SafetySettingsForm, type SafetyChoices } from "@/components/SafetySettingsForm";
+import { EmptyState } from "@/components/Avatar";
+import { Section } from "@/components/Section";
+import { RowsSkeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
+import { REASONS } from "@/lib/reports";
 import { formatDate } from "@/lib/utils";
 import { isDemoMode } from "@/lib/backend";
 
@@ -12,7 +15,7 @@ import { isDemoMode } from "@/lib/backend";
  * Protection du compte : ce que je bloque, ce que je mets en sourdine, et
  * les sanctions qui me concernent avec leur voie de recours.
  *
- * L'écran ne invente aucune action : chaque bouton appelle une RPC qui vérifie
+ * L'écran n'invente aucune action : chaque bouton appelle une RPC qui vérifie
  * l'identité en base. Un blocage n'est pas une sanction — il ne se voit pas
  * chez l'autre et ne remonte pas dans son historique.
  */
@@ -45,25 +48,29 @@ type Payload = {
   mutes: Relation[];
   sanctions: Sanction[];
   appeals?: Appeal[];
+  settings?: SafetyChoices | null;
 };
 
 const LABEL: Record<string, string> = {
-  warning: "avertissement",
-  restrict: "restriction",
-  suspend: "suspension",
-  ban: "bannissement",
+  warning: "Avertissement",
+  restrict: "Compte limité",
+  suspend: "Compte suspendu",
+  ban: "Compte banni",
 };
+const STATE: Record<string, string> = { active: "en cours", lifted: "levée", expired: "terminée" };
+const ANSWER: Record<Appeal["status"], string> = { pending: "en attente", upheld: "décision maintenue", overturned: "décision annulée" };
+const reasonOf = (code: string) => REASONS.find((one) => one.value === code)?.label ?? code;
 
 async function read(): Promise<Payload> {
   const response = await fetch("/api/protection", { cache: "no-store" });
   const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-  if (!response.ok) throw new Error(payload?.error ?? "lecture impossible");
+  if (!response.ok) throw new Error(payload?.error ?? "La lecture a échoué.");
   return payload as Payload;
 }
 
 export function ProtectionPanel() {
   const toast = useToast();
-const demo = isDemoMode();
+  const demo = isDemoMode();
   const [data, setData] = useState<Payload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -71,18 +78,18 @@ const demo = isDemoMode();
   const [message, setMessage] = useState("");
 
   const load = useCallback(async () => {
-if (demo) {
-  setData({ blocks: [], mutes: [], sanctions: [], appeals: [] });
-  setError(null);
-  return;
-}
+    if (demo) {
+      setData({ blocks: [], mutes: [], sanctions: [], appeals: [] });
+      setError(null);
+      return;
+    }
     try {
       setData(await read());
       setError(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "lecture impossible");
+      setError(cause instanceof Error ? cause.message : "La lecture a échoué.");
     }
-}, [demo]);
+  }, [demo]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- chargement initial, pas une synchronisation
@@ -101,11 +108,11 @@ if (demo) {
       const payload = (await response.json().catch(() => null)) as
         | { error?: string; protection?: Payload }
         | null;
-      if (!response.ok) throw new Error(payload?.error ?? "action impossible");
+      if (!response.ok) throw new Error(payload?.error ?? "Ça n’a pas marché. Réessaie.");
       if (payload?.protection) setData(payload.protection);
       toast(success);
     } catch (cause) {
-      toast(cause instanceof Error ? cause.message : "action impossible", "err");
+      toast(cause instanceof Error ? cause.message : "Ça n’a pas marché. Réessaie.", "err");
     } finally {
       setBusy(null);
     }
@@ -121,202 +128,135 @@ if (demo) {
         body: JSON.stringify({ sanctionId, message }),
       });
       const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-      if (!response.ok) throw new Error(payload?.error ?? "recours impossible");
+      if (!response.ok) throw new Error(payload?.error ?? "Le recours n’est pas parti. Réessaie.");
       setAppealFor(null);
       setMessage("");
       toast("Recours déposé");
       await load();
     } catch (cause) {
-      toast(cause instanceof Error ? cause.message : "recours impossible", "err");
+      toast(cause instanceof Error ? cause.message : "Le recours n’est pas parti. Réessaie.", "err");
     } finally {
       setBusy(null);
     }
   }
 
-  if (!data && !error) return <Loading label="Lecture de tes protections" />;
+  if (!data) {
+    if (!error) return <RowsSkeleton />;
+    return (
+      <EmptyState
+        title="Protection indisponible"
+        art="coucou"
+        hint="Vérifie ta connexion."
+        action={<button type="button" className="btn soft" onClick={() => void load()}>Réessayer</button>}
+      />
+    );
+  }
+
+  const people = (rows: Relation[], action: "unblock" | "unmute", label: string, done: string) => (
+    <ul className="dsec-rows">
+      {rows.map((row) => (
+        <li key={row.id} className="dsec-row">
+          <span><b>@{row.pseudo || row.id.slice(0, 8)}</b></span>
+          <button type="button" className="btn soft" disabled={busy !== null} onClick={() => void act(action, row.id, done)}>
+            {label}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
-    <div className="divide-y divide-line-2">
-      <section className="px-4 py-5">
-        <h2 className="font-display text-display-m font-semibold">Protection</h2>
-        <p className="mt-2 max-w-prose text-13 leading-relaxed text-chalk-2">
-          Une personne bloquée ne peut plus te contacter. Une personne en sourdine ne sait pas que tu ne vois plus ses publications.
+    <div className="grid gap-3 px-4 pb-8">
+      {demo ? (
+        <p className="dsec-note">
+          En démonstration, ces réglages ne s’enregistrent pas. <Link href="/settings">Retour aux réglages</Link>
         </p>
-        {error && (
-          <p role="alert" className="mt-3 border-l-2 border-danger pl-3 text-13 text-danger">
-            {error}
-          </p>
-        )}
-      </section>
-
-{demo ? (
-  <section className="px-4 py-5">
-    <p className="max-w-prose text-13 leading-relaxed text-chalk-2">
-      Démonstration — cet écran lit et écrit les blocages, les
-      sourdines et les recours côté serveur. Aucune session serveur
-      n&apos;est ouverte ici : le fil, les projets et les messages
-      restent entièrement navigables.
-    </p>
-    <Link href="/settings" className="mt-3 inline-flex min-h-(--h-tap) items-center text-12 text-signal underline-sweep">
-      retour aux paramètres
-    </Link>
-  </section>
-) : (
-  <SafetySettingsForm />
-)}
-
-      {data && (
-        <section className="px-4 py-5" aria-labelledby="protect-blocks">
-          <h3 id="protect-blocks" className="font-display text-15 font-semibold">
-            Comptes bloqués ({data.blocks.length})
-          </h3>
-          {data.blocks.length === 0 ? (
-            <p className="mt-2 text-13 text-chalk-4">Aucun compte bloqué.</p>
-          ) : (
-            <ul className="mt-2 divide-y divide-line-2 border-y border-line-2">
-              {data.blocks.map((row) => (
-                <li key={row.id} className="flex items-center justify-between gap-2 py-2.5">
-                  <span className="text-13 text-chalk-2">{row.pseudo || row.id.slice(0, 8)}</span>
-                  <button
-                    type="button"
-                    disabled={busy !== null}
-                    onClick={() => void act("unblock", row.id, "Compte débloqué")}
-                    className="min-h-11 rounded-md border border-line-3 px-3 text-12 text-chalk-3 disabled:opacity-40"
-                  >
-                    débloquer
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+      ) : (
+        <SafetySettingsForm initial={data.settings ?? null} />
       )}
 
-      {data && (
-        <section className="px-4 py-5" aria-labelledby="protect-mutes">
-          <h3 id="protect-mutes" className="font-display text-15 font-semibold">
-            En sourdine ({data.mutes.length})
-          </h3>
-          {data.mutes.length === 0 ? (
-            <p className="mt-2 text-13 text-chalk-4">Aucun compte en sourdine.</p>
-          ) : (
-            <ul className="mt-2 divide-y divide-line-2 border-y border-line-2">
-              {data.mutes.map((row) => (
-                <li key={row.id} className="flex items-center justify-between gap-2 py-2.5">
-                  <span className="text-13 text-chalk-2">{row.pseudo || row.id.slice(0, 8)}</span>
-                  <button
-                    type="button"
-                    disabled={busy !== null}
-                    onClick={() => void act("unmute", row.id, "Sourdine retirée")}
-                    className="min-h-11 rounded-md border border-line-3 px-3 text-12 text-chalk-3 disabled:opacity-40"
-                  >
-                    réactiver
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
+      <Section
+        icon="lock"
+        title="Comptes bloqués"
+        tone={3}
+        aside={data.blocks.length || null}
+        lead={data.blocks.length === 0 ? "Tu n’as bloqué personne. Un compte bloqué ne peut plus te contacter." : undefined}
+      >
+        {data.blocks.length > 0 ? people(data.blocks, "unblock", "Débloquer", "Compte débloqué") : null}
+      </Section>
 
-      {data?.appeals && data.appeals.length > 0 && (
-        <section className="px-4 py-5" aria-labelledby="protect-appeals">
-          <h3 id="protect-appeals" className="font-display text-15 font-semibold">
-            Recours déposés ({data.appeals.length})
-          </h3>
-          <ul className="mt-2 divide-y divide-line-2 border-y border-line-2">
-            {data.appeals.map((appeal) => (
-              <li key={appeal.id} className="py-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="text-13 font-semibold text-chalk">
-                    {LABEL[appeal.sanction_kind] ?? appeal.sanction_kind} · {appeal.status}
-                  </span>
-                  <span className="text-12 text-chalk-4">
-                    {formatDate(appeal.created_at)}
-                  </span>
-                </div>
-                {appeal.decision_note && (
-                  <p className="mt-1 text-12 leading-relaxed text-chalk-2">
-                    {appeal.decision_note}
-                  </p>
-                )}
+      <Section
+        icon="belloff"
+        title="En sourdine"
+        tone={6}
+        aside={data.mutes.length || null}
+        lead={data.mutes.length === 0 ? "Tu n’as mis personne en sourdine. Tu ne verrais plus ses publications, sans que la personne le sache." : undefined}
+      >
+        {data.mutes.length > 0 ? people(data.mutes, "unmute", "Réactiver", "Sourdine retirée") : null}
+      </Section>
+
+      <Section
+        icon="flag"
+        title="Sanctions"
+        tone={1}
+        aside={data.sanctions.length || null}
+        lead={data.sanctions.length === 0 ? "Aucune sanction sur ton compte." : undefined}
+      >
+        {data.sanctions.length > 0 ? (
+          <ul className="dsec-rows">
+            {data.sanctions.map((sanction) => (
+              <li key={sanction.id} className="dsec-row flex-wrap">
+                <span>
+                  <b>{LABEL[sanction.kind] ?? sanction.kind}, {STATE[sanction.status] ?? sanction.status}</b>
+                  <small>
+                    {reasonOf(sanction.reason_code)} · {sanction.ends_at ? `jusqu’au ${formatDate(sanction.ends_at)}` : "sans date de fin"}
+                  </small>
+                </span>
+                {sanction.status === "active" && appealFor !== sanction.id ? (
+                  <button type="button" className="btn soft" onClick={() => setAppealFor(sanction.id)}>Contester</button>
+                ) : null}
+                {appealFor === sanction.id ? (
+                  <form
+                    className="fm w-full"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void submitAppeal(sanction.id);
+                    }}
+                  >
+                    <label>
+                      Pourquoi cette décision est une erreur
+                      <textarea
+                        value={message}
+                        onChange={(event) => setMessage(event.target.value)}
+                        rows={3}
+                        minLength={10}
+                        maxLength={2000}
+                        className="cx-in"
+                      />
+                    </label>
+                    <button type="submit" disabled={busy !== null || message.trim().length < 10} className="btn pri">Envoyer</button>
+                  </form>
+                ) : null}
               </li>
             ))}
           </ul>
-        </section>
-      )}
+        ) : null}
+      </Section>
 
-      {data && (
-        <section className="px-4 py-5" aria-labelledby="protect-sanctions">
-          <h3 id="protect-sanctions" className="font-display text-15 font-semibold">
-            Sanctions ({data.sanctions.length})
-          </h3>
-          {data.sanctions.length === 0 ? (
-            <p className="mt-2 text-13 text-chalk-4">Aucune sanction sur ce compte.</p>
-          ) : (
-            <ul className="mt-2 divide-y divide-line-2 border-y border-line-2">
-              {data.sanctions.map((sanction) => (
-                <li key={sanction.id} className="py-3">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="text-13 font-semibold text-chalk">
-                      {LABEL[sanction.kind] ?? sanction.kind} · {sanction.status}
-                    </span>
-                    <span className="text-12 text-chalk-4">
-                      {sanction.ends_at
-                        ? `jusqu'au ${formatDate(sanction.ends_at)}`
-                        : "sans fin"}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-12 text-chalk-4">
-                    motif : {sanction.reason_code}
-                  </p>
-                  {sanction.status === "active" && (
-                    <div className="mt-2">
-                      {appealFor === sanction.id ? (
-                        <form
-                          className="flex flex-wrap items-end gap-2"
-                          onSubmit={(event) => {
-                            event.preventDefault();
-                            void submitAppeal(sanction.id);
-                          }}
-                        >
-                          <label className="min-w-56 flex-1">
-                            <span className="text-12 text-chalk-4">
-                              pourquoi cette décision est erronée
-                            </span>
-                            <input
-                              value={message}
-                              onChange={(event) => setMessage(event.target.value)}
-                              minLength={10}
-                              maxLength={2000}
-                              className="mt-1 min-h-11 w-full rounded-md border border-line-3 bg-surface px-3 text-13 text-chalk"
-                            />
-                          </label>
-                          <button
-                            type="submit"
-                            disabled={busy !== null || message.trim().length < 10}
-                            className="btn-action min-h-11 rounded-md border border-signal bg-signal/10 px-3 text-signal disabled:opacity-40"
-                          >
-                            Énvoyer
-                          </button>
-                        </form>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setAppealFor(sanction.id)}
-                          className="min-h-11 rounded-md border border-line-3 px-3 text-12 text-chalk-3"
-                        >
-                          contester
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
+      {data.appeals && data.appeals.length > 0 ? (
+        <Section icon="inbox" title="Mes recours" tone={5} aside={data.appeals.length}>
+          <ul className="dsec-rows">
+            {data.appeals.map((appeal) => (
+              <li key={appeal.id} className="dsec-row">
+                <span>
+                  <b>{LABEL[appeal.sanction_kind] ?? appeal.sanction_kind}, {ANSWER[appeal.status] ?? appeal.status}</b>
+                  <small>Envoyé le {formatDate(appeal.created_at)}{appeal.decision_note ? `. ${appeal.decision_note}` : ""}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
     </div>
   );
 }

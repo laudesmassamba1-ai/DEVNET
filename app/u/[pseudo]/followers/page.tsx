@@ -1,17 +1,20 @@
 "use client";
 
-import { use, useCallback, useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { SlideMark } from "@/components/flamme/SlideMark";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { Avatar } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
-import { FxIcon } from "@/components/flamme/FxIcon";
+import { RowsSkeleton } from "@/components/Skeleton";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 
 import { useSession } from "@/hooks/useSession";
+import { badgeFor, xpOf } from "@/lib/verification";
 import {
   fetchFollowList,
-  fetchProfileByPseudo,
+  fetchPublicProfile,
+  followedAmong,
   type FollowListKind,
   type PublicProfile,
 } from "@/lib/social";
@@ -36,51 +39,33 @@ export default function FollowersPage({
   const kind: FollowListKind = which === "following" ? "following" : "followers";
   const { profile } = useSession();
 
-  // On ne peut pas importer `isFollowing` ici (côté serveur/client), on
-  // duplique la logique pour le montage — c'est une seule requête par
-  // élément affiché, et la liste reste courte.
-  async function isFollowingFn(me: string, target: string): Promise<boolean> {
-    const { api } = await import("@/lib/api/client");
-    const { data } = await api
-      .from("follows")
-      .select("follower_id")
-      .eq("follower_id", me)
-      .eq("followee_id", target)
-      .maybeSingle();
-    return Boolean(data);
-  }
-
   const [user, setUser] = useState<PublicProfile | null>(null);
   const [list, setList] = useState<PublicProfile[] | null>(null);
   const [missing, setMissing] = useState(false);
   const [followingMap, setFollowingMap] = useState<Record<string, boolean>>({});
 
-  const load = useCallback(async () => {
-    const found = await fetchProfileByPseudo(pseudo);
-    setUser(found.user);
-    setMissing(found.user === null);
-
-    if (found.user) {
-      const data = await fetchFollowList(found.user.id, kind);
-      setList(data);
-
-      if (profile) {
-        const map: Record<string, boolean> = {};
-        for (const u of data) {
-          if (profile.id !== u.id) {
-            map[u.id] = await isFollowingFn(profile.id, u.id);
-          }
-        }
-        setFollowingMap(map);
-      }
-    }
-  }, [pseudo, kind, profile]);
-
+  const me = profile?.id ?? null;
   useEffect(() => {
+    let alive = true;
     void (async () => {
-      await load();
+      setList(null);
+      const found = await fetchPublicProfile(pseudo);
+      if (!alive) return;
+      setUser(found);
+      setMissing(found === null);
+      if (!found) return;
+      const people = await fetchFollowList(found.id, kind);
+      /* La liste et ses boutons arrivent ensemble : « Suivre » n'apparaît
+         plus à côté de quelqu'un qu'on suit déjà. */
+      const mine = me ? await followedAmong(me, people.map((one) => one.id)) : new Set<string>();
+      if (!alive) return;
+      setFollowingMap(Object.fromEntries(people.map((one) => [one.id, mine.has(one.id)])));
+      setList(people);
     })();
-  }, [load]);
+    return () => {
+      alive = false;
+    };
+  }, [pseudo, kind, me]);
 
   async function handleFollowChanged(
     targetId: string,
@@ -126,7 +111,7 @@ export default function FollowersPage({
       : "Ce compte ne suit personne.";
 
   return (
-    <AppShell title={user ? `~/${user.pseudo}` : label} path={`~/u/${pseudo}/followers`}>
+    <AppShell title={user ? `@${user.pseudo}` : label} path={`~/u/${pseudo}/followers`}>
       <div>
         <div className="tags" data-overflow-ok role="tablist" aria-label="Type de liste">
           <SlideMark on={kind} />
@@ -149,9 +134,7 @@ export default function FollowersPage({
         </div>
 
         {list === null && (
-          <p className="meta" style={{ padding: "24px 16px" }}>
-            Lecture des {label.toLowerCase()}…
-          </p>
+          <RowsSkeleton label={`Chargement des ${label.toLowerCase()}`} />
         )}
 
         {list?.length === 0 && (
@@ -165,12 +148,7 @@ export default function FollowersPage({
               <div className="mid">
                 <div className="l1">
                   <b>{u.prenom}</b>
-                  {u.verified && (
-                    <span className="meta" style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--ptx)" }}>
-                      <FxIcon name="check" size={12} />
-                      vérifié
-                    </span>
-                  )}
+                  {u.verified ? <VerifiedBadge tier={badgeFor(u, xpOf(u))} size="sm" /> : null}
                 </div>
                 <div className="l2">
                   <span className="tx">
