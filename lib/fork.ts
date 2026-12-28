@@ -143,10 +143,14 @@ export async function forkProject(options: {
     }
   }
 
-  // La ligne d'héritage.
+  // La ligne d'héritage. La racine de l'arbre est obligatoire en base :
+  // si la source est elle-même un fork, on remonte à sa racine, sinon la
+  // racine est la source.
+  const sourceRelation = await fetchForkOf(options.source.id);
   const relationPayload = {
     fork_id: project.id,
     source_id: options.source.id,
+    root_project_id: sourceRelation?.root_project_id ?? options.source.id,
     source_branch: branch,
     source_sha: "",
     forked_by: options.owner.id,

@@ -307,6 +307,15 @@ body:has(.lv) { --z-sheet: var(--z-modal-stacked); }
   .lv-tune { flex-wrap: wrap; }
   .lv[data-chat="false"][data-host="false"] { grid-template-columns: minmax(0, 1fr) 0; }
 }
+/* Téléphone debout : la scène cède de la place au plateau de l'hôte et aux questions.
+   Le plateau garde une barre de défilement visible, pour qu'on sache qu'il continue. */
+@media (max-width: 719px) and (orientation: portrait) {
+  .lv .lv-stage { max-height: 32dvh; }
+  .lv .lv-board { max-height: 40dvh; scrollbar-width: thin; }
+  .lv .lv-talk { min-height: 120px; }
+  .lv .lv-desk button { height: 48px; }
+  .lv .lv-side { gap: 8px; }
+}
 /* En miniature, il ne reste que l'image (`android/`). */
 html[data-pip] .lv > :not(.lv-stage) { display: none; }
 html[data-pip] .lv[data-shape] .lv-stage { position: absolute; inset: 0; margin: 0; max-height: none; aspect-ratio: auto; }

@@ -196,9 +196,17 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
   useEffect(() => {
     const el = video.current;
     if (!el) return;
-    el.srcObject = picture;
+    // iOS Safari lit l'attribut « muted » (React ne l'écrit pas) pour autoriser la lecture.
+    el.defaultMuted = true;
+    el.setAttribute("muted", "");
+    el.setAttribute("playsinline", "");
     el.muted = true;
-    if (picture) void el.play().catch(() => undefined);
+    el.srcObject = picture;
+    if (!picture) return;
+    const start = () => void el.play().catch(() => undefined);
+    el.addEventListener("loadedmetadata", start);
+    start();
+    return () => el.removeEventListener("loadedmetadata", start);
   }, [picture, stage]);
   usePictureHeight(video, !isHost && picture !== null);
 
