@@ -31,11 +31,11 @@ const SECTIONS = [
   },
   {
     title: "6. Services tiers",
-    text: "Le service s’appuie sur des prestataires tiers : Supabase pour la base de données, Vercel pour l’hébergement du site, Cloudflare pour les images et vidéos envoyées et pour le relais des appels et des directs, EmailJS pour l’email de mot de passe oublié, GIPHY pour la recherche de GIF, Google ou GitHub si vous les utilisez pour vous connecter, et le service de notifications de votre navigateur si vous les activez. L’exécution du code se fait dans votre navigateur ; le code que vous exécutez n’est pas envoyé à nos serveurs. Chacun de ces prestataires a sa propre politique de confidentialité.",
+    text: "Le service s’appuie sur des prestataires tiers : Supabase pour la base de données, Vercel pour l’hébergement du site, Cloudflare pour les images et vidéos envoyées et pour le relais des appels et des directs, Neon, en Allemagne, pour les sauvegardes chiffrées, EmailJS pour l’email de mot de passe oublié, GIPHY pour la recherche de GIF, Google ou GitHub si vous les utilisez pour vous connecter, et le service de notifications de votre navigateur si vous les activez. L’exécution du code se fait dans votre navigateur ; le code que vous exécutez n’est pas envoyé à nos serveurs. Chacun de ces prestataires a sa propre politique de confidentialité.",
   },
   {
     title: "7. Durées de conservation",
-    text: "Vos données de compte et vos contenus sont conservés tant que votre compte existe. Vous pouvez supprimer vos contenus depuis les fonctionnalités disponibles, et demander la suppression de votre compte depuis Réglages ou par email. L’équipe vérifie la demande avant de supprimer. Des sauvegardes techniques temporaires peuvent subsister après une suppression, le temps que le cycle de sauvegarde se termine.",
+    text: "Vos données de compte et vos contenus sont conservés tant que votre compte existe. Vous pouvez supprimer vos contenus depuis les fonctionnalités disponibles, et demander la suppression de votre compte depuis Réglages ou par email. L’équipe vérifie la demande avant de supprimer. Après une suppression, vos données peuvent rester dans des sauvegardes chiffrées pendant trois mois au plus.",
   },
   {
     title: "8. Vos droits",

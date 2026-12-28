@@ -1,6 +1,7 @@
 import { repoOAuthApp } from "@/lib/github/app";
 import { NextResponse } from "next/server";
 import { ADMIN_NO_STORE, requireAdmin } from "@/lib/admin-server";
+import { hub } from "@/lib/kichub-hq";
 import { hasEnvelopeKeyPair } from "@/lib/security/envelope";
 import { getFailoverState } from "@/platform/infrastructure/postgres/failover";
 import { hasDatabaseUrl } from "@/platform/infrastructure/postgres/pool";
@@ -145,7 +146,12 @@ function externalServices(): { name: string; configured: boolean; role: string }
         configured(process.env.R2_ACCESS_KEY_ID) &&
         configured(process.env.R2_SECRET_ACCESS_KEY) &&
         configured(process.env.R2_BUCKET),
-      role: "Médias et sauvegardes chiffrées hors site",
+      role: "Médias",
+    },
+    {
+      name: "KICHUB HQ",
+      configured: hub() !== null,
+      role: "Garde les sauvegardes chiffrées",
     },
     {
       name: "Vercel Blob",

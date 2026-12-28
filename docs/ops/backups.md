@@ -208,27 +208,45 @@ est arrêté (`08P01 server_login_retry`), voir
 Pour qu'elle fonctionne machine éteinte ou personne connectée :
 `loginctl enable-linger laudes`. **C'est le cas ici** (`Linger=yes`).
 
-### 3.4 Couche hors machine (GitHub Actions)
+### 3.4 Copie hors machine : KICHUB HQ
 
-La minuterie ci-dessus dépend d'une seule machine. `.github/workflows/db-backup.yml`
-ajoute une sauvegarde quotidienne à 03:20 UTC, sur un runner GitHub, qui dépose
-l'archive chiffrée sur R2 et la garde 7 jours en artefact.
+Depuis le 2026-12-28, l'archive chiffrée part dans **KICHUB HQ** (Produits →
+DEVNET → Sauvegardes), et nulle part ailleurs. Les magasins R2 du projet sont
+publics : une base entière n'a rien à y faire, même chiffrée.
 
-**État au 2026-11-14 : inactive.** Aucun secret n'est configuré dans le dépôt,
-donc le job s'avertit et saute au lieu d'échouer. Pour l'activer, créer ces
-secrets (Settings → Secrets and variables → Actions) :
+1. `scripts/db/backup.ts --upload` annonce l'archive (nom, taille, SHA-256) avec
+   le jeton de dépôt.
+2. Le hub rend une adresse d'envoi valable quinze minutes vers son stockage
+   privé (Neon, Francfort).
+3. Le hub relit le fichier et compare l'empreinte. Une différence, et l'archive
+   est refusée : la commande échoue, l'archive locale reste.
 
-| Secret | Contenu |
-|---|---|
-| `DATABASE_URL` | URL Systalink (rôle en lecture) |
-| `DATABASE_PASSPHRASE` | phrase de passe GPG, identique à la copie locale |
-| `R2_ENDPOINT` | endpoint S3 de Cloudflare R2 |
-| `R2_ACCESS_KEY_ID` | clé R2 |
-| `R2_SECRET_ACCESS_KEY` | secret R2 |
-| `R2_BUCKET` | compartiment de sauvegarde |
+Le hub n'a pas la phrase de passe. Le jeton dépose et lit l'état, il ne
+télécharge rien. Seul le Super Admin télécharge, et chaque téléchargement est
+noté au journal. Sans sauvegarde depuis 36 heures, le hub prévient les Super
+Admins.
 
-Tant que ces secrets n'existent pas, la seule sauvegarde est locale à cette
-machine. C'est un point unique de défaillance assumé, pas une protection.
+Conservation : tout pendant 7 jours, la dernière de chaque jour jusqu'à 30
+jours, la dernière de chaque mois jusqu'à trois mois. C'est la limite annoncée
+dans la page Confidentialité : si l'une change, l'autre aussi.
+
+Deux machines envoient : cet ordinateur (minuterie du §3.3) et un runner GitHub
+(`.github/workflows/db-backup.yml`, 03:20 UTC). Pour les relier :
+
+```bash
+./scripts/set-backup-secrets.sh           # essai à blanc
+./scripts/set-backup-secrets.sh --apply   # pose les réglages, lance un essai
+```
+
+Pour restaurer depuis le hub : télécharger l'archive, comparer son SHA-256
+(affiché au survol de la ligne), puis suivre le §4. **La phrase de passe n'est
+que dans `~/.config/devnet/backup-passphrase`** : la garder aussi ailleurs, par
+exemple dans le Coffre de KICHUB HQ. Sans elle, aucune archive ne s'ouvre.
+
+> Le 2026-12-28 au matin, un essai lancé avant la fusion a publié une archive
+> chiffrée en artefact du dépôt public, une dizaine de minutes. Exécution et archive
+> supprimées ; le script refuse désormais de partir si `main` porte l'ancienne
+> version.
 
 ## 4. Restauration testée
 
