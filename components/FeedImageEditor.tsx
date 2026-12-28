@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "@/components/Icon";
 
 /**
@@ -56,6 +57,12 @@ export function FeedImageEditor({
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
   const [previewUrl] = useState(() => URL.createObjectURL(file));
+  /** Le portail ne peut être posé qu'après le montage côté client. */
+  const [monte, setMonte] = useState(false);
+
+  useEffect(() => {
+    setMonte(true);
+  }, []);
 
   useEffect(() => {
     return () => URL.revokeObjectURL(previewUrl);
@@ -160,7 +167,14 @@ export function FeedImageEditor({
 
   const disabled = working || busy;
 
-  return (
+  if (!monte) return null;
+
+  /* Rendu dans `document.body`, comme les autres panneaux superposés :
+     le composeur est une feuille déjà portée dans le corps de la page,
+     et un dialogue laissé à l'intérieur de la coque reste piégé sous le
+     voile de cette feuille — « Utiliser cette photo » tombait alors sur
+     le bouton « Publier » du composeur, et la photo ne partait jamais. */
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -284,6 +298,7 @@ export function FeedImageEditor({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -326,8 +326,14 @@ function PostCardInner({
         {/* ── Le sujet ──
             La première ligne du texte, quand elle tient en un sujet : le
             même contrat que le message de commit. Elle mène à 146, le
-            corps la suit à 178. */}
-        {titre ? (
+            corps la suit à 178.
+
+            Tant que l'avertissement replie le contenu, le sujet tiré du
+            corps ne s'affiche pas : ce serait la première ligne de ce qui
+            doit rester masqué. Un titre écrit à la main reste, lui — il
+            est posé par la personne qui publie, à côté de l'avertissement
+            qu'elle a choisi d'ajouter. */}
+        {titre && (!gated || titreExplicite) ? (
           <Motion as="h2" role="none" className="feed-post__sujet">
             {titre}
           </Motion>
