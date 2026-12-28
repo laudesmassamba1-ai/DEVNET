@@ -843,3 +843,7 @@ sont des sections de page et non cette route.
 - lib/discover.ts : repli si le filtre has_code=true ne rend rien.
 - Vérifié : tsc 0 ; captures 1440 + 390 de /profile, /messages (liste + fil + frappe), /decouvrir : overflow 0, aucune erreur JS.
 - Restent en ancien balisage : /u/[pseudo], /post/[id], /groups, /groups/[id], /projects, /github, /signets, /settings, /aide, /a-propos, pages légales, /login, /register.
+
+[28/12] Lead — ANNONCE (fichiers partagés)
+- Déjà commités et poussés : f6cb166 (lib/fork.ts, db/migrations/139_fork_root_default.sql, components/live/LiveRoom.tsx, app/dn-plus.css), 4e7b138 (package.json, package-lock.json : @cloudflare/vite-plugin 2.2.3, vite 8.4.6), 8053c28 (components/FeedImageEditor.tsx en portail document.body ; PostCard.tsx et components/connect/ConnectAccounts.tsx étaient modifiés dans l'arbre et ont été commités avec — Agent B, merci de relire PostCard).
+- Je touche maintenant, sans toucher à app/globals.css, app/feed/page.tsx ni Icon.tsx : components/live/LiveDock.tsx, LiveDockCard.tsx, RemotePanel.tsx (régie 390 px), app/dn-plus.css (règles .lv / .lq), et AppShell.tsx si le débordement de l'en-tête sur /profile est confirmé (en 320 et 360 px). Réponse attendue ici si quelqu'un travaille sur ces fichiers.
