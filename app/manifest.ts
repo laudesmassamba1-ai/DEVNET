@@ -64,7 +64,7 @@ export default function manifest(): Manifest {
       },
       {
         src: PWA_SCREENSHOTS.mobile,
-        sizes: "780x1687",
+        sizes: "780x1688",
         type: "image/png",
         form_factor: "narrow",
         label: "Le fil DevNet sur mobile",

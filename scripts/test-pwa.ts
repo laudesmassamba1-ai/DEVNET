@@ -112,7 +112,7 @@ async function main() {
   check("manifeste : capture large", screenshots.some((shot) => shot.form_factor === "wide"));
   check("manifeste : capture mobile", screenshots.some((shot) => shot.form_factor === "narrow"));
   await checkImage(PWA_SCREENSHOTS.desktop, "1280x800");
-  await checkImage(PWA_SCREENSHOTS.mobile, "780x1687");
+  await checkImage(PWA_SCREENSHOTS.mobile, "780x1688");
 
   const shortcuts = data.shortcuts ?? [];
   check("manifeste : raccourci Fil", shortcuts.some((item) => item.url === "/feed"));

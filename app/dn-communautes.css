@@ -1,0 +1,148 @@
+/*
+ * Les communautés : bandeau d'état et de lieu dans le fil (`PostPlace`),
+ * en-tête de communauté, filtres, étiquettes, file de modération et guides.
+ * N'emploie que les jetons communs (`--s1`, `--s2`, `--tx`, `--mu`, `--ln`,
+ * `--or`, `--ok`, `--err`, `--line`, `--raised`, `--tx2`).
+ */
+
+/* ── Lieu, étiquette et état sur une publication (`PostPlace`) ── */
+.cm-place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--mu);
+}
+.cm-place:empty { display: none; }
+.cm-place > a,
+.cm-place > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--s2);
+  color: var(--tx);
+  text-decoration: none;
+}
+.cm-place > a:hover { background: var(--s1); }
+.cm-place > span[data-ok] { color: var(--flame-ok); background: var(--flame-ok-soft); }
+.cm-place > span[data-pin] { color: var(--or-tx); background: var(--flame-soft); }
+
+.cm-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--or) 35%, var(--ln));
+  border-radius: 14px;
+  background: var(--flame-soft);
+  color: var(--tx);
+  font-size: 13.5px;
+  font-weight: 550;
+  line-height: 1.35;
+}
+.cm-state > svg { flex: none; color: var(--or-tx); }
+.cm-state[data-off] {
+  border-color: color-mix(in srgb, var(--flame-2) 35%, var(--ln));
+  background: var(--flame-hot-soft);
+}
+.cm-state[data-off] > svg { color: var(--flame-2); }
+
+/* ── En-tête de communauté ── */
+.cm-h {
+  display: grid;
+  gap: 12px;
+  margin: 0 12px 12px;
+  padding-bottom: 14px;
+  border: 1px solid var(--ln);
+  border-radius: 26px;
+  background: var(--s1);
+  overflow: hidden;
+}
+.cm-ban { height: 112px; background: var(--bgc, var(--s2)); }
+.cm-ban[data-photo="true"] { height: 148px; }
+.cm-ban img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cm-id { display: flex; align-items: flex-end; gap: 12px; padding: 0 16px; margin-top: -28px; }
+.cm-id > div { min-width: 0; padding-bottom: 2px; }
+.cm-say { padding: 0 16px; font-size: 14.5px; line-height: 1.45; color: var(--tx2); }
+.cm-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 16px; }
+.cm-wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% - 32px);
+  margin: 0 16px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--or) 14%, var(--s2));
+  color: var(--tx);
+  font-size: 14px;
+  font-weight: 650;
+  text-align: left;
+}
+.cm-wait > span { flex: 1; min-width: 0; }
+.cm-only { display: inline-grid; place-items: center; }
+
+/* ── Filtres et étiquettes ── */
+.cm-bar { display: grid; gap: 8px; padding: 0 12px 10px; }
+.cm-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cm-days,
+.cm-flairs,
+.cm-why { display: flex; flex-wrap: wrap; gap: 6px; }
+.cm-days > button,
+.cm-flairs > button,
+.cm-why > button {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--ln);
+  background: var(--s2);
+  color: var(--tx);
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.cm-days > button[aria-pressed="true"],
+.cm-flairs > button[aria-pressed="true"],
+.cm-why > button[aria-pressed="true"] {
+  background: var(--tx);
+  color: var(--bg);
+  border-color: transparent;
+}
+
+/* ── Règles, guides, composer et file de modération ── */
+.cm-doc { display: grid; gap: 14px; padding: 12px 16px; }
+.cm-hello { padding: 12px 14px; border-radius: 16px; background: var(--s2); font-size: 14.5px; line-height: 1.45; }
+.cm-short { display: grid; gap: 6px; padding-left: 20px; font-size: 14px; color: var(--tx2); }
+.cm-fold { padding: 10px 14px; border: 1px solid var(--ln); border-radius: 16px; background: var(--s1); }
+.cm-fold > summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 650; }
+.cm-fold > ol { margin-top: 8px; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; color: var(--tx2); }
+.cm-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--ln); }
+.cm-see { min-height: 28px; display: flex; align-items: center; }
+.cm-text { display: grid; gap: 8px; }
+.cm-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cm-pic { position: relative; border-radius: 16px; overflow: hidden; }
+.cm-pick { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cm-pick > li > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--s2);
+  text-align: left;
+}
+.cm-pick > li > button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--or); }
+.cm-mb { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cm-q { display: grid; gap: 10px; padding: 4px 0; }
+.cm-q__a { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--mu); }
+.cm-q__b { display: grid; gap: 4px; color: var(--tx); text-decoration: none; }
+.cm-q__n { font-size: 14px; color: var(--tx2); }
+.cm-q__w { display: grid; gap: 4px; margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--mu); }
+.cm-q__do { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -74,7 +74,7 @@ export default function AboutPage() {
           <Image
             src="/screenshots/desktop.png"
             width={1280}
-            height={720}
+            height={800}
             loading="eager"
             className="h-auto w-full rounded-(--radius-card) border border-line-2 bg-surface"
             alt="Le fil de DevNet sur ordinateur : navigation à gauche, publications au centre, tendances à droite."
@@ -107,7 +107,7 @@ export default function AboutPage() {
           <Image
             src="/screenshots/mobile.png"
             width={780}
-            height={1687}
+            height={1688}
             loading="lazy"
             className="h-auto w-40 shrink-0 self-start rounded-(--radius-card) border border-line-2 bg-surface sm:w-48"
             alt="Le fil de DevNet sur téléphone, une publication de code avec son bloc d’exécution et ses réponses."

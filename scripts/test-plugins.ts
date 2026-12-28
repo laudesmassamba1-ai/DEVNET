@@ -143,6 +143,19 @@ function verifyManifest(): void {
     invalid({ ...baseManifest(), capabilities: ["events:subscribe:post.hacked@1"] }),
   );
   check(
+    "manifeste : événements de la boîte d'envoi (dont segments soulignés) acceptés",
+    validateManifest({
+      ...baseManifest(),
+      capabilities: [
+        "events:subscribe:media.uploaded@1",
+        "events:subscribe:media.ready@1",
+        "events:subscribe:follow.created@1",
+        "events:subscribe:comment.created@1",
+        "events:subscribe:user.deletion_requested@1",
+      ],
+    }).ok,
+  );
+  check(
     "manifeste : hôte avec protocole refusé",
     invalid({ ...baseManifest(), network: { outbound: ["https://api.github.com"] } }),
   );

@@ -52,6 +52,7 @@ import "./dn-salons.css";
 import "./flamme.css";
 import "./flamme-ui.css";
 import "./dn-annonces.css";
+import "./dn-communautes.css";
 
 /**
  * Typographie DevNet — une grotesque, une machine.

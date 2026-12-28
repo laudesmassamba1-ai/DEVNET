@@ -1,4 +1,4 @@
-const VERSION = "devnet-pwa-v16";
+const VERSION = "devnet-pwa-v17";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const DATA_CACHE = `${VERSION}-data`;

@@ -285,10 +285,6 @@ export function FlammeShell({
                 {dest.count ? <Badge n={counts[dest.count]} of={`side-${dest.count}`} /> : null}
               </Link>
             ))}
-            <button type="button" className="btn pri lg dn-side-pub" onClick={onCompose}>
-              <FxIcon name="edit" size={18} />
-              Publier
-            </button>
             {communities && communities.length > 0 ? (
               <>
                 <div className="sl">Tes communautés</div>
@@ -301,6 +297,10 @@ export function FlammeShell({
               </>
             ) : null}
             </div>
+            <button type="button" className="btn pri lg dn-side-pub" onClick={onCompose}>
+              <FxIcon name="edit" size={18} />
+              Publier
+            </button>
             {profile ? (
               <div className="me">
                 <Link href="/profile" aria-label="Ton profil" className="dn-me-link">

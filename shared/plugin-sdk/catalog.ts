@@ -62,8 +62,24 @@ export type SlotName = (typeof SLOT_NAMES)[number];
  */
 export const EVENT_VERSIONS = {
   "post.created": 1,
+  "post.edited": 1,
+  "post.deleted": 1,
+  "comment.created": 1,
+  "comment.deleted": 1,
+  "mention.created": 1,
+  "follow.created": 1,
+  "follow.removed": 1,
+  "status.created": 1,
+  "report.created": 1,
+  "media.uploaded": 1,
+  "media.ready": 1,
+  "media.failed": 1,
+  "poll.created": 1,
+  "poll.closed": 1,
   "proof.verified": 1,
   "user.registered": 1,
+  "user.deletion_requested": 1,
+  "user.deletion_completed": 1,
 } as const;
 
 export type EventType = keyof typeof EVENT_VERSIONS;
@@ -78,7 +94,7 @@ export function eventKey(
 
 /** Un couple `type@version` connu du SDK ? */
 export function isKnownEventKey(value: string): value is EventKey {
-  const match = /^([a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+)@(\d+)$/.exec(value);
+  const match = /^([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+)@(\d+)$/.exec(value);
   if (!match) return false;
   const type = match[1] as EventType;
   return type in EVENT_VERSIONS && Number(match[2]) === EVENT_VERSIONS[type];
