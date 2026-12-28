@@ -1,24 +1,51 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_NO_STORE, requireAdmin } from "@/lib/admin-server";
+import { ADMIN_NO_STORE, requireAdmin, requireModerator } from "@/lib/admin-server";
+import { LISTED, listContent, readContent, readMedia, SOURCES } from "@/lib/moderation/browse";
 import { withUser } from "@/platform/infrastructure/postgres/with-user";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Un sticker de membre s'appelle « custom-<uuid> », un média porte un chemin. */
+const STICKER = /^custom-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const MEDIA = /^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/;
+const idOf = (type: string) => (type === "media" ? MEDIA : type === "sticker" ? STICKER : UUID);
+const refuse = (status: number, error: string) => NextResponse.json({ error }, { status, headers: ADMIN_NO_STORE });
+
+/** Les contenus visibles d'un type (`?type=post&q=…&before=…`), ou un seul en entier (`&id=…`). */
+export async function GET(request: NextRequest): Promise<NextResponse> {
+  const admin = await requireModerator("view");
+  if (!admin.ok) return refuse(admin.status, admin.error);
+  const { searchParams } = request.nextUrl;
+  const type = searchParams.get("type") ?? "post";
+  const id = searchParams.get("id");
+  const before = searchParams.get("before");
+  // Les dossiers et les contrôles disent « message » sans dire s'il est privé ou de salon.
+  const kinds = type === "message" ? ["direct_message", "group_message"] : [type];
+  if (id ? type !== "media" && !kinds.every((kind) => Object.hasOwn(SOURCES, kind)) : !LISTED.includes(type)) return refuse(400, "type de contenu inconnu");
+  if ((id && !idOf(type).test(id)) || (before && Number.isNaN(Date.parse(before)))) return refuse(400, "demande invalide");
+  try {
+    if (!id) {
+      const items = await listContent(type, (searchParams.get("q") ?? "").trim().slice(0, 80), before);
+      return NextResponse.json({ items }, { headers: ADMIN_NO_STORE });
+    }
+    let content: Awaited<ReturnType<typeof readContent>> = null;
+    for (const kind of kinds) content ??= type === "media" ? await readMedia(id) : await readContent(kind, id);
+    if (content === "private") return refuse(403, "ce contenu est privé et personne ne l'a signalé");
+    return content ? NextResponse.json({ content }, { headers: ADMIN_NO_STORE }) : refuse(404, "ce contenu n'existe plus");
+  } catch (error) {
+    console.error("[admin] contenu illisible", error instanceof Error ? error.message : String(error));
+    return refuse(503, "lecture des contenus impossible");
+  }
+}
+
 /**
- * Suppression de contenu signalé.
- *
- * Le module « Contenu » listait les signalements et ne permettait rien :
- * la migration 011 renvoie la suppression « aux politiques habituelles, à
- * l'auteur ». Un administrateur voyait donc un contenu condamnable et
- * devait attendre que son auteur veuille bien l'effacer.
- *
- * La suppression passe par `admin_delete_content`, qui vérifie
- * `is_admin()`, n'accepte qu'une liste blanche de types (un nom de table
- * fourni par l'appelant serait une injection, même en `security definer`)
- * et journalise l'auteur, l'aperçu et le motif avant de rendre la main.
+ * Suppression définitive (`DELETE`) ou retrait (`PATCH` : direct
+ * arrêté, projet dépublié, sticker retiré, profil vidé). La base vérifie le
+ * rôle, tient la liste fermée des types et signe le journal (migration 137).
  */
-export async function DELETE(request: NextRequest): Promise<NextResponse> {
+async function remove(request: NextRequest, action: "admin_delete_content" | "admin_withdraw_content"): Promise<NextResponse> {
   const admin = await requireAdmin();
   if (!admin.ok) {
     return NextResponse.json(
@@ -41,8 +68,7 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
   const targetId = typeof body.targetId === "string" ? body.targetId : "";
   const reason = typeof body.reason === "string" ? body.reason.slice(0, 280) : null;
 
-  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  if (!UUID.test(targetId)) {
+  if (!(targetType === "sticker" ? STICKER : UUID).test(targetId)) {
     return NextResponse.json(
       { error: "identifiant invalide" },
       { status: 400, headers: ADMIN_NO_STORE },
@@ -52,7 +78,7 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
   try {
     const rows = await withUser(admin.userId, (query) =>
       query<{ result: unknown }>(
-        "select public.admin_delete_content($1, $2::uuid, $3) as result",
+        `select public.${action}($1, $2, $3) as result`,
         [targetType, targetId, reason],
       ),
     );
@@ -71,3 +97,6 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
     );
   }
 }
+
+export const DELETE = (request: NextRequest) => remove(request, "admin_delete_content");
+export const PATCH = (request: NextRequest) => remove(request, "admin_withdraw_content");

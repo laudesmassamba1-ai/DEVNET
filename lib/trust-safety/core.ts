@@ -100,6 +100,12 @@ function translate(error: unknown): TrustSafetyError {
   if (/réservé|permission denied/i.test(message)) {
     return new TrustSafetyError("action réservée à la modération", 403);
   }
+  if (/révisé par l'auteur/i.test(message)) {
+    return new TrustSafetyError(
+      "l'auteur d'une sanction ne peut pas juger son recours : un autre modérateur doit le faire, ou la sanction peut être levée",
+      409,
+    );
+  }
   if (/introuvable/i.test(message)) return new TrustSafetyError("élément introuvable", 404);
   if (/invalide|inconnu|suspendu|banni|soi-même|entre 10/i.test(message)) {
     return new TrustSafetyError(message, 400);
@@ -352,10 +358,11 @@ export async function reviewAppeal(
   ]);
 }
 
+/** `null` retire le rôle. */
 export async function setModerationRole(
   actorId: string,
   userId: string,
-  role: ModerationRole,
+  role: ModerationRole | null,
 ): Promise<void> {
   await run(actorId, "select public.set_moderation_role($1::uuid, $2)", [userId, role]);
 }

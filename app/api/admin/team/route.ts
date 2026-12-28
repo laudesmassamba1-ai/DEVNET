@@ -14,7 +14,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_NO_STORE, requireAdmin } from "@/lib/admin-server";
 import { setAdminRole } from "@/lib/admin-actions";
-import { withUser } from "@/platform/infrastructure/postgres/with-user";
+import { setModerationRole, type ModerationRole } from "@/lib/trust-safety/core";
+import { getPostgresPool } from "@/platform/infrastructure/postgres/pool";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,9 +33,20 @@ type AdminRow = {
   posts: number;
 };
 
-async function listAdmins(userId: string): Promise<AdminRow[]> {
-  return withUser(userId, (query) =>
-    query<AdminRow>(`
+const MODERATION_ROLES: readonly ModerationRole[] = ["lead_moderator", "moderator", "analyst"];
+
+/** Ceux qui modèrent sans administrer. */
+async function listModerators(): Promise<{ id: string; pseudo: string; role: string }[]> {
+  const { rows } = await getPostgresPool().query<{ id: string; pseudo: string; role: string }>(
+    `select u.id::text as id, u.pseudo, r.role from public.moderation_roles r
+       join public.users u on u.id = r.user_id where not u.is_admin order by u.pseudo`,
+  );
+  return rows;
+}
+
+/** Lue avec les droits du serveur : la base cache les connexions à tout membre. */
+async function listAdmins(): Promise<AdminRow[]> {
+  const { rows } = await getPostgresPool().query<AdminRow>(`
       select u.id::text as id, u.prenom, u.pseudo, u.verified,
              u.created_at::text as created_at,
              (select count(*)::int from public.sessions s
@@ -44,8 +56,8 @@ async function listAdmins(userId: string): Promise<AdminRow[]> {
         from public.users u
        where u.is_admin
        order by u.created_at asc
-    `),
-  );
+    `);
+  return rows;
 }
 
 export async function GET(): Promise<NextResponse> {
@@ -58,7 +70,7 @@ export async function GET(): Promise<NextResponse> {
   }
   try {
     return NextResponse.json(
-      { admins: await listAdmins(admin.userId) },
+      { admins: await listAdmins(), moderators: await listModerators() },
       { headers: ADMIN_NO_STORE },
     );
   } catch {
@@ -88,6 +100,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
+  // Le rôle de modération, distinct de l'administration : `role: null` le retire.
+  if (body.action === "moderation") {
+    const role = body.role === null ? null : MODERATION_ROLES.find((one) => one === body.role);
+    if (role === undefined || typeof body.userId !== "string" || !UUID.test(body.userId)) {
+      return NextResponse.json({ error: "rôle ou compte invalide" }, { status: 400, headers: ADMIN_NO_STORE });
+    }
+    try {
+      await setModerationRole(admin.userId, body.userId, role);
+      return NextResponse.json({ ok: true, moderators: await listModerators() }, { headers: ADMIN_NO_STORE });
+    } catch {
+      return NextResponse.json({ error: "changement de rôle impossible" }, { status: 503, headers: ADMIN_NO_STORE });
+    }
+  }
+
   const action = body.action === "revoke" ? "revoke" : body.action === "grant" ? "grant" : null;
   const userId = typeof body.userId === "string" ? body.userId : "";
   if (!action || !UUID.test(userId)) {
@@ -113,7 +139,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     return NextResponse.json(
-      { ok: true, admins: await listAdmins(admin.userId) },
+      { ok: true, admins: await listAdmins() },
       { headers: ADMIN_NO_STORE },
     );
   } catch {

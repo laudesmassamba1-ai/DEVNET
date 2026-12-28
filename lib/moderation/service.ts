@@ -12,6 +12,7 @@
  *    avertissement, ou quand il est refusé ;
  *  - alimenter la file de relecture sans doublon.
  */
+import { hubActor } from "@/lib/hub/actor";
 import { getPostgresPool } from "@/platform/infrastructure/postgres/pool";
 import {
   moderateText,
@@ -159,7 +160,7 @@ export async function resolveModerationFlag(
   await getPostgresPool().query(
     `insert into public.admin_audit_log (actor_id, action, target_type, target_id, details)
      values ($1, 'moderation.flag', 'flag', $2, $3::jsonb)`,
-    [actorId, id, JSON.stringify({ decision })],
+    [actorId, id, JSON.stringify({ decision, ...(hubActor() ? { via: "kichub-hq" } : {}) })],
   );
 }
 

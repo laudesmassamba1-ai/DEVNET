@@ -17,6 +17,7 @@ type ReportRow = {
   reporter_pseudo: string;
   target_preview: string;
   target_user_pseudo: string | null;
+  target_user_id: string | null;
   /* L'identifiant de la cible, pour pouvoir la supprimer. Sans lui, la
      console affichait un contenu condamnable sans moyen d'agir dessus. */
   target_id: string | null;
@@ -39,7 +40,8 @@ export async function GET(): Promise<NextResponse> {
         r.created_at, r.resolved_at,
         reporter.pseudo as reporter_pseudo,
         coalesce(p.text, c.text, m.text, s.caption, dm.text, reported.pseudo, '') as target_preview,
-        reported.pseudo as target_user_pseudo,
+        coalesce(reported.pseudo, author.pseudo) as target_user_pseudo,
+        coalesce(reported.id, author.id)::text as target_user_id,
         coalesce(r.post_id, r.comment_id, r.message_id, r.story_id, r.direct_message_id)::text as target_id
       from public.reports r
       join public.users reporter on reporter.id = r.reporter_id
@@ -49,6 +51,8 @@ export async function GET(): Promise<NextResponse> {
       left join public.stories s on s.id = r.story_id
       left join public.direct_messages dm on dm.id = r.direct_message_id
       left join public.users reported on reported.id = r.reported_user
+      left join public.users author
+        on author.id = coalesce(p.author_id, c.author_id, m.author_id, s.author_id, dm.author_id)
       order by r.status = 'open' desc, r.created_at desc
       limit 250
     `);
