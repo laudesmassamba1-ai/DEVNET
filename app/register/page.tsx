@@ -37,7 +37,8 @@ export default function Register() {
     if (!loading && session) router.replace("/bienvenue");
   }, [loading, session, router]);
 
-  function next() {
+  function next(event: React.FormEvent) {
+    event.preventDefault();
     setError("");
     if (!prenom || !pseudo || !email || !filiere || !niveau) {
       setError("Remplis tous les champs.");
@@ -122,8 +123,8 @@ export default function Register() {
   }
 
   const inputCls =
-    "h-(--h-input) w-full rounded-(--radius-input) border border-line-3 bg-surface px-3.5 text-15 " +
-    "outline transition-[transform,box-shadow] placeholder:text-chalk-4 " +
+    "h-(--h-input) w-full rounded-(--radius-input) border border-transparent bg-surface-2 px-3.5 text-16 " +
+    "transition-[box-shadow,border-color] placeholder:text-chalk-4 " +
     "focus-visible:ring-2 focus-visible:ring-signal/70 focus-visible:ring-offset-2 focus-visible:ring-offset-page";
 
   return (
@@ -177,25 +178,26 @@ export default function Register() {
             key="etape-1"
             role="none"
             delay={460}
+            as="form"
+            onSubmit={next}
             className="rounded-(--radius-card) border border-edge bg-surface
               p-5 sm:p-7"
           >
-            <h2 className="mb-1 font-display text-26 font-bold tracking-[-0.03em]">
+            <h2 className="mb-4 font-display text-22 font-bold tracking-[-0.03em]">
               Informations
             </h2>
-            
             <div className="mb-4 grid grid-cols-2 gap-2.5">
               <div>
                 <label htmlFor="prenom" className="label mb-1.5 block text-chalk">Prénom</label>
                 <Motion role="none" delay={640} as="div">
-                  <input id="prenom" value={prenom} onChange={(e) => setPrenom(e.target.value)}
+                  <input id="prenom" autoComplete="given-name" value={prenom} onChange={(e) => setPrenom(e.target.value)}
                     placeholder="Koffi" className={inputCls} />
                 </Motion>
               </div>
               <div>
                 <label htmlFor="pseudo" className="label mb-1.5 block text-chalk">Pseudo</label>
                 <Motion role="none" delay={695} as="div">
-                  <input id="pseudo" value={pseudo} onChange={(e) => setPseudo(e.target.value)}
+                  <input id="pseudo" autoComplete="username" autoCapitalize="none" spellCheck={false} value={pseudo} onChange={(e) => setPseudo(e.target.value)}
                     placeholder="koffi_dev" className={inputCls} />
                 </Motion>
               </div>
@@ -205,7 +207,7 @@ export default function Register() {
               <label htmlFor="email" className="label mb-1.5 block text-chalk">Email</label>
               <Motion role="none" delay={750} as="div">
                 <input id="email" type="email" autoComplete="email" value={email}
-                  onChange={(e) => setEmail(e.target.value)} placeholder="ton@email.com"
+                  onChange={(e) => setEmail(e.target.value)} placeholder="toi@email.com"
                   aria-invalid={error ? true : undefined}
                   aria-describedby={error ? "register-error" : undefined}
                   className={inputCls} />
@@ -245,7 +247,7 @@ export default function Register() {
             </div>
 
             <Motion role="none" delay={915} as="div">
-              <button type="button" onClick={next}
+              <button type="submit"
                 className="lift-press flex h-(--h-tap) w-full items-center justify-center
                   rounded-(--radius-input) border border-line-3 bg-signal
                   text-13 font-bold text-void shadow-sh-2"
@@ -264,7 +266,7 @@ export default function Register() {
             className="rounded-(--radius-card) border border-edge glass-strong
               p-5 shadow-sh-3 sm:p-7"
           >
-            <h2 className="mb-1 font-display text-26 font-bold tracking-[-0.03em]">
+            <h2 className="mb-4 font-display text-22 font-bold tracking-[-0.03em]">
               Profil technique
             </h2>
             {/* Les langages sont des pavés, pas des cases à cocher : chacun
@@ -279,8 +281,8 @@ export default function Register() {
                       type="button"
                       onClick={() => toggleLang(l)}
                       aria-pressed={langs.has(l)}
-                      className={`rounded-(--radius-chip) border-(--bw-thin) px-3 py-1.5
-                        text-12 font-bold transition-[background-color,color,border-color]
+                      className={`rounded-(--radius-chip) border-(--bw-thin) min-h-(--h-tap) px-3.5
+                        text-13 font-bold transition-[background-color,color,border-color]
                         duration-(--d-fast) ${langs.has(l)
                           ? "border-signal bg-signal/15 text-signal"
                           : "border-line-2 text-chalk-3 hover:border-line-3 hover:bg-surface-2 hover:text-chalk"}`}
@@ -328,14 +330,14 @@ export default function Register() {
               </Motion>
             </div>
 
-            <label className="mb-4 flex items-start gap-2.5 text-12 leading-relaxed text-chalk-2">
+            <label className="mb-4 flex min-h-(--h-tap) items-center gap-3 text-13 leading-relaxed text-chalk-2">
               <input
                 type="checkbox"
                 checked={acceptedTerms}
                 onChange={(event) => setAcceptedTerms(event.target.checked)}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? "register-error" : undefined}
-                className="mt-0.5 accent-(--color-signal)"
+                className="mt-0.5 size-5 shrink-0 accent-(--color-signal)"
               />
               <span>
                 J’accepte les{" "}

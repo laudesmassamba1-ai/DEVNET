@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { DaTabs } from "@/components/da/DaTabs";
-import { natureDe } from "@/lib/ui/nature";
 import { destinationActive } from "@/lib/nav";
 import { Avatar, EmptyState, Loading, PrimaryButton, Spinner } from "@/components/Avatar";
 import { BuildPipeline } from "@/components/BuildPipeline";
@@ -32,6 +31,11 @@ import { PostCard } from "@/components/PostCard";
 import { PostOwnerTools } from "@/components/PostOwnerTools";
 import { Sheet } from "@/components/Sheet";
 import { Shift180Card } from "@/components/shift180/Shift180Card";
+import { AnnonceCard } from "@/components/annonces/AnnonceCard";
+import { Board } from "@/components/annonces/Board";
+import { Communiques } from "@/components/annonces/Communiques";
+import { hideAnnonce, useAnnonces, useHiddenAnnonces } from "@/lib/annonces/client";
+import { keyOf, rank, weave } from "@/lib/annonces/model";
 import { groupStoriesByAuthor, StoryRail } from "@/components/StoryRail";
 import { LiveSheet } from "@/components/live/LiveSheet";
 import { fetchLives } from "@/lib/lives";
@@ -84,12 +88,11 @@ import { usePostActions } from "@/hooks/usePostActions";
 import {
   fetchProjects,
   fetchProjectsForPosts,
-  fetchSeekingProjects,
   linkPostToProject,
 } from "@/lib/repo";
 import { removeSamplePosts, seedSamplePosts, SAMPLE_MARK } from "@/lib/seed";
-import { fetchCommunities, fetchCommunityFeed } from "@/lib/communities";
-import type { Community, PostWithAuthor, Project, StoryWithAuthor, UserLite } from "@/lib/types";
+import { fetchCommunityFeed } from "@/lib/communities";
+import type { PostWithAuthor, StoryWithAuthor, UserLite } from "@/lib/types";
 import type { Gif } from "@/lib/gifs";
 import { OPEN_POST_COMPOSER_EVENT } from "@/lib/ui-events";
 import { FeedRepositoryError, type FeedHydration } from "@/modules/feed";
@@ -162,6 +165,9 @@ async function hydrateFeed(
   return { likedPostIds, repostedPostIds, reactions, bookmarkedPostIds, votes };
 }
 
+/** « Populaire » est un classement d’une seule page : elle est plus longue. */
+const sizeOf = (scope: string) => (scope === "popular" ? 30 : undefined);
+
 const COMPOSER_TOOL = "dn-tool";
 
 /* Un outil enclenché s'inverse : bloc blanc, encre noire. Le fond
@@ -227,12 +233,6 @@ function FeedScreen() {
   /** Atelier visuel ouvert par-dessus la feuille de publication. */
   /** Texte des calques du statut en cours d'édition. */
   const [storyText, setStoryText] = useState("");
-  /* La nature affichée. « toutes » n'est pas un onglet de plus : c'est
-     l'absence de filtre, et le carreau qui la commande est le carreau
-     choisi, inversé. */
-  const [nature, setNature] = useState<"toutes" | "code" | "projet" | "trouvaille" | "texte">(
-    "toutes",
-  );
   const [busy, setBusy] = useState(false);
   const [extras, setExtras] = useState<Extras>(NO_EXTRAS);
   const [draftsOpen, setDraftsOpen] = useState(false);
@@ -300,22 +300,6 @@ function FeedScreen() {
    */
   const commentsDocked = useMediaQuery("(min-width: 960px)");
 
-  /** Tags réellement présents dans les publications chargées. */
-  const trendingTags = useMemo(() => {
-    const counts = new Map<string, { tag: string; count: number }>();
-    for (const post of posts ?? []) {
-      for (const match of post.text.matchAll(/#([\p{L}\p{N}_-]+)/gu)) {
-        const key = match[1].toLocaleLowerCase("fr");
-        const current = counts.get(key);
-        counts.set(key, {
-          tag: current?.tag ?? match[1],
-          count: (current?.count ?? 0) + 1,
-        });
-      }
-    }
-    return [...counts.values()].sort((a, b) => b.count - a.count).slice(0, 6);
-  }, [posts]);
-
   useEffect(() => {
     // L'événement peut porter le mode demandé : le bouton « code » ouvre
     // directement le composeur en mode code (éditeur + console).
@@ -368,9 +352,11 @@ function FeedScreen() {
    */
   const searchParams = useSearchParams();
   const tri = searchParams.get("tri");
-  const scopeFromUrl = triToScope(tri);
+  /* L'onglet Annonces ne change pas de fil : celui qu'on quitte reste prêt. */
+  const onBoard = tri === "annonces";
   /** Portée du fil : tout le monde, les abonnements, ou les communautés. */
-  const [scope, setScope] = useState<FeedScope | "communities">(scopeFromUrl);
+  const [scope, setScope] = useState<FeedScope | "communities">(() => triToScope(tri));
+  const scopeFromUrl = onBoard ? scope : triToScope(tri);
   /** `created_at` du dernier post affiché — le curseur de la page suivante. */
   const [cursor, setCursor] = useState<string | null>(null);
   /** Reste-t-il des publications en dessous ? */
@@ -384,6 +370,8 @@ function FeedScreen() {
    * différents.
    */
   const genRef = useRef(0);
+  /** Les publications de la première page, à compléter pour ce lecteur. */
+  const [firstPage, setFirstPage] = useState<string[] | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   /** Projets du lecteur, pour rattacher une publication à l'un d'eux. */
   const [myProjects, setMyProjects] = useState<{ id: string; name: string; emoji: string }[]>([]);
@@ -418,7 +406,7 @@ function FeedScreen() {
         setHasMore(false);
         return;
       }
-      const page = await fetchFeedPage({ scope, me: profile?.id });
+      const page = await fetchFeedPage({ scope, me: profile?.id, pageSize: sizeOf(scope) });
       setEmptyScope(page.emptyScope);
       // Une fusion garde les pages déjà lues ; un remplacement est requis
       // quand une carte doit **disparaître** (retrait d'un repost dans
@@ -446,7 +434,7 @@ function FeedScreen() {
    *
    * On **ajoute** sans remplacer : « charger plus » doit prolonger la
    * lecture, pas la recommencer sous les yeux de quelqu'un qui avait déjà
-   *Raises le doigt sur la carte 12.
+   * le doigt sur la carte 12.
    */
   async function loadMore() {
     if (scope === "communities" || scope === "popular") return;
@@ -591,22 +579,25 @@ function FeedScreen() {
     if (draftRestored.current) toast("Brouillon restauré");
   }, [toast]);
 
-  // Les projets du lecteur sont lus une fois, au montage : le sélecteur
-  // de la feuille de publication en a besoin, et le profil public les
-  // affiche séparément.
+  const readerId = profile?.id;
+  // Les projets du lecteur ne servent qu'au sélecteur de la feuille de
+  // publication : ils sont lus à sa première ouverture.
+  const wantsProjects = open && myProjects.length === 0;
   useEffect(() => {
-    if (!profile) return;
-
+    if (!readerId || !wantsProjects) return;
     let alive = true;
-    void fetchProjects(profile.id).then((rows) => {
+    void fetchProjects(readerId).then((rows) => {
       if (alive) setMyProjects(rows.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji })));
     });
-
     return () => {
       alive = false;
     };
-  }, [profile]);
+  }, [readerId, wantsProjects]);
 
+  /* La route du fil reconnaît le lecteur à sa session : attendre le profil,
+     ou relire quand il arrive, chargeait la même page deux fois. Seule la
+     démonstration, sans serveur, a besoin de savoir qui lit. */
+  const pageReader = usingDemoData() ? readerId : undefined;
   useEffect(() => {
     let alive = true;
     const gen = genRef.current;
@@ -629,53 +620,19 @@ function FeedScreen() {
         setCursor(null);
         return rows;
       }
-      const page = await fetchFeedPage({ scope, me: profile?.id });
+      const page = await fetchFeedPage({ scope, me: pageReader, pageSize: sizeOf(scope) });
       if (!alive || genRef.current !== gen) return null;
       setEmptyScope(page.emptyScope);
       setHasMore(page.more);
-              setCursor(
-          page.rows.length
-            ? page.rows[page.rows.length - 1].feed_at ?? page.rows[page.rows.length - 1].created_at
-            : null,
-        );
+      const last = page.rows.at(-1);
+      setCursor(last ? last.feed_at ?? last.created_at : null);
       return page.rows;
     };
 
-    rowsFor().then(async (rows) => {
+    rowsFor().then((rows) => {
       if (!alive || genRef.current !== gen || !rows) return;
       setPosts(rows);
-      // Les likes de l'utilisateur courant sont lus dans la foulée, en une
-      // seule requête pour tout le fil. Le champ `liked_by` du post ne peut
-      // plus servir : le like est une ligne dans `post_likes`, et il
-      // appartient à celui qui regarde, pas au post.
-      // Les likes/reposts/réactions/signets et les projets sont deux
-      // lectures indépendantes : les mener en parallèle évite d'additionner
-      // leurs latences au premier affichage du fil.
-      const since = Date.now();
-      const [hydration, projects] = await Promise.all([
-        profile ? hydrateFeed(profile.id, rows.map((r) => r.id)) : Promise.resolve(null),
-        fetchProjectsForPosts(rows.map((r) => r.id)),
-      ]);
-      if (!alive || genRef.current !== gen) return;
-      if (hydration) {
-        setLikedIds((prev) => {
-          const kept = prev.filter((id) => isScoreStale(id, since));
-          const read = hydration.likedPostIds.filter((id) => !isScoreStale(id, since));
-          return [...new Set([...read, ...kept])];
-        });
-        setRepostedIds(hydration.repostedPostIds);
-        setReactions(hydration.reactions);
-        setBookmarkedIds(hydration.bookmarkedPostIds);
-        setVoteDirs((prev) => keepVotes(hydration.votes ?? {}, prev, since));
-      }
-      setPostProjects(
-        new Map(
-          [...projects].map(([postId, p]) => [
-            postId,
-            { id: p.id, name: p.name, emoji: p.emoji },
-          ]),
-        ),
-      );
+      setFirstPage(rows.map((row) => row.id));
     }).catch((error: unknown) => {
       if (!alive || genRef.current !== gen) return;
       setFeedError(
@@ -687,7 +644,43 @@ function FeedScreen() {
     return () => {
       alive = false;
     };
-  }, [scope, profile]);
+  }, [scope, pageReader]);
+
+  // Mes votes, reposts, réactions et signets sur la première page, et les
+  // projets cités : deux lectures indépendantes, dès que la page et le
+  // lecteur sont connus.
+  useEffect(() => {
+    if (!firstPage?.length || !readerId) return;
+    let alive = true;
+    const since = Date.now();
+    void hydrateFeed(readerId, firstPage).then((hydration) => {
+      if (!alive || !hydration) return;
+      setLikedIds((prev) => {
+        const kept = prev.filter((id) => isScoreStale(id, since));
+        const read = hydration.likedPostIds.filter((id) => !isScoreStale(id, since));
+        return [...new Set([...read, ...kept])];
+      });
+      setRepostedIds(hydration.repostedPostIds);
+      setReactions(hydration.reactions);
+      setBookmarkedIds(hydration.bookmarkedPostIds);
+      setVoteDirs((prev) => keepVotes(hydration.votes ?? {}, prev, since));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [firstPage, readerId]);
+
+  useEffect(() => {
+    if (!firstPage?.length) return;
+    let alive = true;
+    void fetchProjectsForPosts(firstPage).then((projects) => {
+      if (!alive) return;
+      setPostProjects(new Map([...projects].map(([postId, p]) => [postId, { id: p.id, name: p.name, emoji: p.emoji }])));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [firstPage]);
 
   // Temps réel : nouveaux posts + mises à jour (likes)
   useEffect(() => {
@@ -954,7 +947,7 @@ function FeedScreen() {
    */
   async function attachMedia(file: File) {
     if (file.type.startsWith("video/")) {
-      toast("Les vidéos se partagent par lien : collez l’adresse de la vidéo dans le texte du post.", "err");
+      toast("Les vidéos se partagent par lien : colle l’adresse de la vidéo dans le texte.", "err");
       return;
     }
     setMediaBusy(true);
@@ -1248,7 +1241,7 @@ function FeedScreen() {
       }
       return [...next];
     });
-    toast(reposted ? "Republié dans ton fil" : "Republié retiré");
+    toast(reposted ? "Republié dans ton fil" : "Retiré de ton fil");
     /*
      * On remplace, on ne fusionne pas. Le fil relu place la reprise en
      * tête — c'est tout le geste — alors qu'une fusion garderait l'ordre
@@ -1344,86 +1337,31 @@ function FeedScreen() {
    */
   // Partage géré par PostShareButton (fenêtre de sélection d'app)
 
-  // Un auteur par personne, calculé une seule fois par changement de stories.
-  const contributors = useMemo(() => groupStoriesByAuthor(stories ?? []), [stories]);
-
-  /** La liste du rail est stable : taper dans le composeur ne doit pas
-     recalculer les bâtisseurs ni faire re-rendre le panneau entier. */
-  const buildersRail = useMemo(
-    () =>
-      contributors.map((c) => ({
-        authorId: c.authorId,
-        author: c.author,
-        count: c.items.length,
-      })),
-    [contributors],
-  );
-
-  /* Une seule règle pour nommer une nature, appliquée à la carte, au
-     panneau et au filtre. Écrite trois fois, elle divergerait trois fois. */
-  /* La règle des natures est une seule fois écrite : `natureDe`, dans
-     `lib/ui/nature.ts`. */
-
-
-  const compteNature = useMemo(() => {
-    const c: Record<string, number> = {};
-    for (const p of posts ?? []) {
-      const n = natureDe(p, Boolean(postProjects.get(p.id)));
-      c[n] = (c[n] || 0) + 1;
+  /* Les annonces se glissent dans le fil : celles qui te concernent d'abord
+     dans « Pour toi », à leur date dans « Récents », celles des gens que tu
+     suis dans « Suivis ». « Populaire » classe des votes : il n'en a pas. */
+  const annonces = useAnnonces(profile?.id);
+  const masquees = useHiddenAnnonces();
+  const lignes = useMemo(() => {
+    const list = (annonces.data?.annonces ?? []).filter((one) => !masquees.includes(keyOf(one)));
+    if (!profile || scope === "popular" || scope === "communities") return weave(posts ?? [], [], "regulier");
+    if (scope === "all") {
+      const reader = { id: profile.id, langages: profile.langages ?? [], ville: profile.ville ?? null };
+      return weave(posts ?? [], rank(list, reader), "regulier", hasMore);
     }
-    return c;
-  }, [posts]);
+    const others = list.filter((one) => one.author?.id !== profile.id && (scope === "recent" || one.followed));
+    return weave(posts ?? [], others, "date", hasMore);
+  }, [annonces.data, masquees, posts, scope, profile, hasMore]);
 
-  const dansLaNature = useMemo(
-    () => (posts ?? []).filter((p) => nature === "toutes" || natureDe(p, Boolean(postProjects.get(p.id))) === nature),
-    [posts, nature],
-  );
-
-  /**
-   * Jours actifs du lecteur, pour la grille « Contributions » du rail
-   * droit. Une seule requête, un seul champ : la grille ne dit rien de
-   * plus que les dates de publication — tout compteur vient de la base.
-   */
-  const [activeDays, setActiveDays] = useState<string[]>([]);
-  /* La nature dominante de chaque jour actif, pour que la grille parle la
-     langue des quatre natures au lieu d'une échelle de gris : le dépôt est
-     du code, le lien une trouvaille, le projet un projet, le reste du
-     texte. Même règle que sur la carte, prise à la même source. */
-  const [natures, setNatures] = useState<Record<string, string>>({});
-
-  /**
-   * Le bas du panneau droit : des portes, pas de la décoration.
-   *
-   * Trois lectures indépendantes en un aller-retour — des personnes à
-   * suivre, des cercles ouverts, des ateliers qui recrutent. Elles ne
-   * bloquent jamais le fil : si le rail échoue, la colonne garde sa
-   * lecture et le panneau se tait, plutôt que d’afficher des lignes
-   * vides qui ressembleraient à un chargement éternel.
-   */
-  const [rail, setRail] = useState<{
-    suggestions: UserLite[];
-    cercles: Community[];
-    ateliers: Project[];
-  }>({ suggestions: [], cercles: [], ateliers: [] });
+  /** Des personnes à suivre, pour la colonne de droite. Elle se tait si la
+      lecture échoue : le fil n'en dépend pas. */
+  const [suggestions, setSuggestions] = useState<UserLite[]>([]);
   useEffect(() => {
+    if (!profile?.id) return;
     let alive = true;
-    (async () => {
-      try {
-        const [suggestions, cercles, ateliers] = await Promise.all([
-          profile?.id ? fetchFollowSuggestions(profile.id, 5) : Promise.resolve([] as UserLite[]),
-          fetchCommunities(),
-          fetchSeekingProjects(3),
-        ]);
-        if (!alive) return;
-        setRail({
-          suggestions,
-          cercles: cercles.filter((c) => c.visibility !== "private").slice(0, 4),
-          ateliers,
-        });
-      } catch {
-        /* Le panneau se tait : aucune porte inventée, aucune fausse liste. */
-      }
-    })();
+    fetchFollowSuggestions(profile.id, 5).then((rows) => {
+      if (alive) setSuggestions(rows);
+    }).catch(() => undefined);
     return () => {
       alive = false;
     };
@@ -1446,68 +1384,6 @@ function FeedScreen() {
     };
   }, [settled]);
 
-  useEffect(() => {
-    if (!profile?.id) return;
-    let alive = true;
-    (async () => {
-      try {
-        const result = await api
-          .from("posts")
-          .select("id, created_at, has_code, code, diff, output, link_url")
-          .eq("author_id", profile.id)
-          .order("created_at", { ascending: false })
-          .limit(400);
-        if (!alive) return;
-        const rows = (result.data ?? []) as {
-          id: string;
-          created_at: string;
-          has_code?: boolean;
-          code?: string;
-          diff?: string;
-          output?: string;
-          link_url?: string;
-        }[];
-        /*
-         * Le rattachement à un projet vit dans post_projects, pas sur
-         * posts : sélectionner posts.project_id faisait échouer toute la
-         * requête en production (42703) et la carte d'activité restait
-         * vide. On lit donc la table de liaison, une seule fois.
-         */
-        let projectPostIds = new Set<string>();
-        if (rows.length > 0) {
-          const links = await api
-            .from("post_projects")
-            .select("post_id")
-            .in("post_id", rows.map((row) => row.id));
-          projectPostIds = new Set(
-            ((links.data ?? []) as { post_id: string }[]).map((row) => row.post_id),
-          );
-        }
-        const compte: Record<string, Record<string, number>> = {};
-        for (const row of rows) {
-          const jour = String(row.created_at).slice(0, 10);
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(jour)) continue;
-          const nature = natureDe(row, projectPostIds.has(row.id));
-          (compte[jour] ||= {})[nature] = ((compte[jour] || {})[nature] || 0) + 1;
-        }
-        setActiveDays(Object.keys(compte));
-        setNatures(
-          Object.fromEntries(
-            Object.entries(compte).map(([jour, par]) => [
-              jour,
-              Object.entries(par).sort((a, b) => b[1] - a[1])[0][0],
-            ]),
-          ),
-        );
-      } catch {
-        /* la grille reste vide : aucune fausse donnée */
-      }
-    })();
-        return () => {
-      alive = false;
-    };
-  }, [profile?.id]);
-
   const commentedPost = commentsFor ? posts?.find((post) => post.id === commentsFor) : undefined;
   const commentsPanel = (
     <CommentsPanel
@@ -1528,8 +1404,7 @@ function FeedScreen() {
       rail={
         commentsDocked && commentsFor !== null ? commentsPanel : (
           <FlammeRail
-            tags={trendingTags}
-            suggestions={rail.suggestions}
+            suggestions={suggestions}
             me={profile?.id ?? null}
             progress={progress}
             challenge={challenges[0] ?? null}
@@ -1563,6 +1438,7 @@ function FeedScreen() {
            voit à quoi on écrit, et le geste reste à la même place sur
            téléphone comme sur bureau. L'ancienne interface n'avait pas
            cette ligne : la plume de l'en-tête suffisait. */}
+       {onBoard ? <Board me={profile?.id ?? null} /> : <>
        <button
          type="button"
          onClick={() => setOpen(true)}
@@ -1585,6 +1461,8 @@ function FeedScreen() {
        {/* Sur téléphone, le panneau de droite n'existe pas : le jour en cours
            se retrouve ici. */}
        <div className="s18-feed"><Shift180Card me={profile?.id ?? null} /></div>
+
+       <Communiques list={annonces.data?.communiques ?? []} />
 
 
         {/* Une ligne, pas une carte : la notice dit un état du jeu de
@@ -1687,12 +1565,12 @@ function FeedScreen() {
           </Motion>
         )}
 
-        {/* Chaque publication est séparée par un filet, sans défilement infini. */}
-        {dansLaNature.map((p, i) => (
+        {lignes.map(({ post: p, annonce }) => annonce ? (
+          <AnnonceCard key={keyOf(annonce)} one={annonce} me={profile?.id ?? null} onHide={hideAnnonce} />
+        ) : (
           <PostCard
             key={p.id}
             post={p}
-            index={i + 1}
             meId={profile?.id ?? null}
             liked={likedIds.includes(p.id)}
             voteDirection={voteDirs[p.id] ?? null}
@@ -1739,6 +1617,7 @@ function FeedScreen() {
             </div>
           </Motion>
         )}
+       </>}
 
 
       <PostOwnerTools actions={postActions} />
@@ -1992,7 +1871,7 @@ function FeedScreen() {
             </div>
             {linkError ? (
               <p role="alert" className="mt-2 text-12 leading-[1.5] text-danger">
-                {linkError} . Tu peux publier le lien sans aperçu.
+                {linkError}. Tu peux publier le lien sans aperçu.
               </p>
             ) : (
               <p className="mt-2 text-12 leading-[1.5] text-chalk-4">
@@ -2196,7 +2075,7 @@ function FeedScreen() {
             <p className="text-12 leading-relaxed text-chalk-4">
               Aucun dépôt pour l’instant.{" "}
               <Link href="/projects" className="text-signal underline-offset-2 hover:underline">
-                Créez un projet
+                Crée un projet
               </Link>{" "}
               pour pouvoir rattacher tes publications à du code.
             </p>

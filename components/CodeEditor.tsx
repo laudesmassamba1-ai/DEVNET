@@ -53,6 +53,8 @@ export function CodeEditor({
   onMentionStart,
   readOnly = false,
   rows = 18,
+  fill = false,
+  onScroll,
 }: {
   path: string;
   value: string;
@@ -67,6 +69,9 @@ export function CodeEditor({
   onMentionStart?: (line: number) => void;
   readOnly?: boolean;
   rows?: number;
+  /** Occupe toute la place donnée, et défile à l’intérieur. */
+  fill?: boolean;
+  onScroll?: (top: number) => void;
 }) {
   const area = useRef<HTMLTextAreaElement | null>(null);
   const [suggest, setSuggest] = useState<SuggestState | null>(null);
@@ -392,22 +397,27 @@ export function CodeEditor({
 
   return (
     <div
-      className="relative overflow-hidden rounded-(--radius-card) border
-        border-line-2 bg-(--color-code-bg) shadow-sh-1 transition-[border-color]
-        duration-(--d-fast) focus-within:border-signal"
+      className={`code-box relative overflow-hidden bg-(--color-code-bg) ${
+        fill
+          ? "flex h-full min-h-0 flex-col"
+          : "rounded-(--radius-card) border border-line-2 shadow-sh-1 transition-[border-color] duration-(--d-fast) focus-within:border-signal"
+      }`}
     >
       {/* Un seul rouleau pour les trois couches. La marge verticale vit
           sur le rouleau, pas sur une couche : la numérotation, la
           coloration et le texte commencent au même pixel, et ils
           défilent ensemble — c'est la seule façon de n'avoir jamais de
           décalage. */}
-      <div className="flex overflow-auto py-3">
+      <div
+        className={`flex overflow-auto overscroll-contain py-3 ${fill ? "min-h-0 flex-1" : ""}`}
+        onScroll={onScroll ? (event) => onScroll(event.currentTarget.scrollTop) : undefined}
+      >
         {/* La gouttière : elle compte les lignes **du texte**, pas celles
             de la coloration. Les deux viennent de la même découpe, donc
             ils ne peuvent pas diverger. */}
         <pre
           aria-hidden="true"
-          className={`${CODE_FONT} shrink-0 select-none border-r border-line-3/60
+          className={`${CODE_FONT} sticky left-0 z-1 h-max shrink-0 select-none border-r border-line-3/60 bg-(--color-code-bg)
             pl-2 pr-2 text-right text-(--color-code-comment)`}
         >
           {Array.from({ length: numbers }, (_, i) => `${i + 1}\n`).join("")}
@@ -417,7 +427,7 @@ export function CodeEditor({
             case de grille : mêmes dimensions, même origine, donc même
             curseur. La hauteur du champ suit le contenu (`scrollHeight`),
             identique à celle du décor en flux. */}
-        <div className="grid min-w-0 flex-1 grid-cols-1">
+        <div className="grid h-max min-w-max flex-1 grid-cols-1">
           <pre
             aria-hidden="true"
             className={`${LAYER} [grid-area:1/1] pointer-events-none overflow-hidden`}

@@ -504,7 +504,7 @@ export function AdminCases() {
                 disabled={busy !== null}
                 className="btn-action min-h-11 rounded-md border border-danger bg-danger/10 px-3 text-danger disabled:opacity-40"
               >
-                Énregistrer la décision
+                Enregistrer la décision
               </button>
             </div>
           </form>

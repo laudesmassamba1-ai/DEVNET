@@ -86,3 +86,61 @@ export function SplitSkeleton({ label = "Chargement…" }: { label?: string }) {
     </div>
   );
 }
+
+/** L'attente d'une page : annoncée une fois, dessinée à la forme de ce qui vient. */
+function Waiting({ label, className, children }: { label: string; className: string; children: React.ReactNode }) {
+  return (
+    <div role="status" aria-live="polite" aria-busy="true" className={className}>
+      <span className="sr-only">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+/** Des lignes « photo, nom, détail » : abonnés, dépôts, résultats. */
+export function RowsSkeleton({ rows = 6, label = "Chargement" }: { rows?: number; label?: string }) {
+  return (
+    <Waiting label={label} className="sk-rows">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} aria-hidden="true">
+          <Skeleton className="sk-face" />
+          <div>
+            <Skeleton className="sk-l sk-l--a" />
+            <Skeleton className="sk-l sk-l--b" />
+          </div>
+        </div>
+      ))}
+    </Waiting>
+  );
+}
+
+/** Des cartes de publication, à leur vraie hauteur : le fil ne saute pas. */
+export function PostsSkeleton({ rows = 3, label = "Chargement des publications" }: { rows?: number; label?: string }) {
+  return (
+    <Waiting label={label} className="sk-posts">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} aria-hidden="true">
+          <div>
+            <Skeleton className="sk-face" />
+            <div>
+              <Skeleton className="sk-l sk-l--a" />
+              <Skeleton className="sk-l sk-l--b" />
+            </div>
+          </div>
+          <Skeleton className="sk-l" />
+          <Skeleton className="sk-l sk-l--c" />
+          <Skeleton className="sk-l sk-l--b" />
+        </div>
+      ))}
+    </Waiting>
+  );
+}
+
+/** Des cartes pleines : projets. */
+export function CardsSkeleton({ rows = 3, label = "Chargement" }: { rows?: number; label?: string }) {
+  return (
+    <Waiting label={label} className="sk-cards">
+      {Array.from({ length: rows }, (_, i) => <Skeleton key={i} />)}
+    </Waiting>
+  );
+}

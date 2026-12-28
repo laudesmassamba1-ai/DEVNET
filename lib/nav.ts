@@ -61,6 +61,7 @@ export const RAIL: NavNode[] = [
     n: "01",
     tabs: [
       { href: "/feed", label: "Pour toi", match: ["/feed"] },
+      { href: "/feed?tri=annonces", label: "Annonces" },
       { href: "/feed?tri=suivis", label: "Suivis" },
       { href: "/feed?tri=populaire", label: "Populaire" },
       { href: "/feed?tri=recents", label: "Récents" },
@@ -172,7 +173,7 @@ export function destinationActive(pathname: string): NavNode | undefined {
 /**
  * L'onglet de niveau 2 retenu, le cas échéant.
  *
- * Le fil a quatre tris dans une même route : sans lire la requête,
+ * Le fil a cinq vues dans une même route : sans lire la requête,
  * « Populaire », « Suivis » et « Récents » renvoyaient tous vers
  * « Mixte » allumé. Le paramètre est optionnel pour les autres
  * intentions, qui n'ont que des chemins.

@@ -1,5 +1,6 @@
 "use client";
 
+import { PostsSkeleton } from "@/components/Skeleton";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CommentsPanel } from "@/components/CommentsPanel";
@@ -58,7 +59,7 @@ export function ProfilePosts({
 
   return (
     <div className="pfh-posts">
-      {posts === null ? <p className="meta pfh-wait">Chargement des publications</p> : null}
+      {posts === null ? <PostsSkeleton /> : null}
       {posts?.length === 0 ? empty : null}
       {posts?.map((post) => (
         <PostCard

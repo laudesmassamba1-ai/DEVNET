@@ -1,5 +1,6 @@
 "use client";
 
+import { RowsSkeleton } from "@/components/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyState, Loading } from "@/components/Avatar";
@@ -155,7 +156,7 @@ export default function ModerationPage() {
 
       <div style={{ padding: "0 12px" }}>
         {rows === null && (
-          <p className="meta" style={{ padding: "16px 4px" }}>Lecture des signalements…</p>
+          <RowsSkeleton rows={4} label="Chargement des signalements" />
         )}
 
         {rows !== null && rows.length === 0 && (
@@ -191,7 +192,7 @@ export default function ModerationPage() {
                     <b style={{ fontSize: 14 }}>{reason?.label ?? r.reason}</b>
                     <span className="meta">sur {TARGET_LABEL[r.target_type]}</span>
                     {done && (
-                      <span className="chip" style={{ height: 22, fontSize: 11 }}>{STATUS_LABEL[r.status]}</span>
+                      <span className="chip" style={{ height: 24, fontSize: 12 }}>{STATUS_LABEL[r.status]}</span>
                     )}
                   </p>
                   {r.details && (

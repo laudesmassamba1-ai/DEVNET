@@ -11,6 +11,7 @@
  * historique compris.
  */
 
+import { RowsSkeleton } from "@/components/Skeleton";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -141,7 +142,7 @@ export default function GithubPage() {
         </p>
 
         {repos === null && !error ? (
-          <p className="meta" style={{ padding: "24px 16px" }}>Lecture de tes dépôts GitHub…</p>
+          <RowsSkeleton label="Chargement de tes dépôts" />
         ) : error ? (
           <div className="rcard" style={{ margin: "8px 16px", display: "grid", gap: 10, justifyItems: "start" }}>
             <h3 className="disp">Dépôts indisponibles</h3>
@@ -151,7 +152,6 @@ export default function GithubPage() {
                 type="button"
                 onClick={connect}
                 className="btn pri"
-                style={{ height: 38, padding: "0 16px", fontSize: 13 }}
               >
                 Connecter GitHub
               </button>
@@ -160,7 +160,6 @@ export default function GithubPage() {
                 type="button"
                 onClick={() => void load()}
                 className="btn out"
-                style={{ height: 38, padding: "0 16px", fontSize: 13 }}
               >
                 Réessayer
               </button>

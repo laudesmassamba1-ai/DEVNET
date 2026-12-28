@@ -115,7 +115,7 @@ export function StdinBubble({
             placeholder={"20\nAminata"}
             className="w-full resize-y rounded-(--radius-input) border
               border-line-3 bg-surface px-3 py-2 font-mono text-sm
-              leading-relaxed text-chalk outline transition-colors
+              leading-relaxed text-chalk transition-colors
               duration-(--d-fast) placeholder:text-chalk-4 focus:border-signal"
           />
 

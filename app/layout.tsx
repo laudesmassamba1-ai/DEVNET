@@ -49,6 +49,7 @@ import "./dn-more.css";
 // La peau du thème par défaut, `flamme` : formes, flamme et animations.
 import "./flamme.css";
 import "./flamme-ui.css";
+import "./dn-annonces.css";
 
 /**
  * Typographie DevNet — une grotesque, une machine.

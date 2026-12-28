@@ -118,6 +118,7 @@
 }
 [data-theme="flamme"] .feed-post:hover { border-color: var(--flame-line); }
 [data-theme="flamme"] .feed-post::after,
+[data-theme="flamme"] .feed-post + .feed-post::before,
 [data-theme="flamme"] .feed-post__gutter,
 [data-theme="flamme"] .feed-post__index { display: none; }
 [data-theme="flamme"] .feed-post__main {

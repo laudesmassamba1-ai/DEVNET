@@ -70,8 +70,8 @@ export async function GET(
     if (userId && flagged && (await hidesSensitiveMedia(userId))) {
       return new Response(
         `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480" role="img" aria-label="Média masqué">
-          <rect width="640" height="480" fill="transparent"/>
-          <text x="320" y="244" text-anchor="middle" fill="currentColor" font-family="sans-serif" font-size="20">Média masqué par ton réglage de protection</text>
+          <rect width="640" height="480" fill="#17191D"/>
+          <text x="320" y="244" text-anchor="middle" fill="#F4F4F5" font-family="sans-serif" font-size="26">Image masquée par tes réglages</text>
         </svg>`,
         {
           status: 200,

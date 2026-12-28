@@ -150,6 +150,7 @@ export function FlammeRail({
             <Link
               key={item.tag}
               href={`/search?tag=${encodeURIComponent(item.tag)}`}
+              prefetch={false}
               className="trend"
               style={{ textDecoration: "none", color: "inherit" }}
             >
@@ -165,7 +166,7 @@ export function FlammeRail({
           <h3 className="disp">À suivre</h3>
           {suggestions.slice(0, 4).map((p) => (
             <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0" }}>
-              <Link href={`/u/${p.pseudo}`} style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 0 }}>
+              <Link href={`/u/${p.pseudo}`} prefetch={false} style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 0 }}>
                 <Avatar handle={p.pseudo} name={p.prenom} src={p.avatar_url} color={p.avatar_color} px={40} />
                 <div style={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}>
                   <b style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -174,7 +175,7 @@ export function FlammeRail({
                   <div className="meta">@{p.pseudo}</div>
                 </div>
               </Link>
-              <FxFollow me={me} targetId={p.id} pseudo={p.pseudo} />
+              <FxFollow me={me} targetId={p.id} pseudo={p.pseudo} defaultFollowing={false} />
             </div>
           ))}
         </div>

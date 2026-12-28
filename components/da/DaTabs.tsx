@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { SlideMark } from "@/components/flamme/SlideMark";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ongletActif, type NavNode } from "@/lib/nav";
 
 /**
@@ -32,6 +32,15 @@ export function DaTabs({ node }: { node?: NavNode }) {
   const [choisi, setChoisi] = useState<{ href: string; depuis?: string } | null>(null);
   const actif = choisi && choisi.depuis === ouvert ? choisi.href : ouvert;
 
+  /* Écran très étroit : la barre défile, l'onglet ouvert reste visible. */
+  const barre = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = barre.current;
+    const on = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !on || list.scrollWidth <= list.clientWidth + 1) return;
+    list.scrollTo({ left: on.offsetLeft - (list.clientWidth - on.offsetWidth) / 2 });
+  }, [actif]);
+
   if (!node?.tabs) return null;
 
   /* Les tris du fil sont la même page : changer la requête suffit, sans
@@ -47,7 +56,7 @@ export function DaTabs({ node }: { node?: NavNode }) {
 
   return (
     <div className="da-tabs" role="navigation" aria-label={`Sections de ${node.label}`}>
-      <div className="da-tabs__list">
+      <div className="da-tabs__list" ref={barre}>
         <SlideMark on={actif} />
         {node.tabs.map((tab) => {
           const on = tab.href === actif;

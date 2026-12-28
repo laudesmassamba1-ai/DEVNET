@@ -377,7 +377,7 @@ export default function SettingsPage() {
 
           <Section icon="lock" title="Sécurité" tone={1}>
             <div className="dsec-rows">
-              <SectionLink href="/settings/protection" icon="shield" label="Protection" hint="Blocages, sourdines, mots masqués et sanctions" />
+              <SectionLink href="/settings/protection" icon="shield" label="Protection" hint="Qui peut t’écrire, mots refusés, comptes bloqués" />
             </div>
             <form onSubmit={changePassword} className="dsec-sub grid gap-3 sm:grid-cols-2">
               <h3 className="sm:col-span-2">Mot de passe</h3>

@@ -24,6 +24,7 @@ const ROUTES = [
   "/feed",
   "/search",
   "/groups",
+  "/annonces",
   "/agenda",
   "/messages",
   "/profile",
@@ -129,7 +130,16 @@ export function RouteWarmup() {
                 typeof path === "string" && path.startsWith("/"))
             : [];
           if (paths.length === 0) return;
-          for (const path of paths) router.prefetch(path);
+          /* Le service worker garde chaque page pour le hors-ligne. Au routeur,
+             une seule par famille suffit : le code et la coque de `/post/…`
+             sont les mêmes d'une publication à l'autre. */
+          const families = new Set<string>();
+          for (const path of paths) {
+            const family = path.split("/")[1];
+            if (families.has(family)) continue;
+            families.add(family);
+            router.prefetch(path);
+          }
           void navigator.serviceWorker?.ready
             .then((registration) => {
               registration.active?.postMessage({ type: "WARM_ROUTES", routes: paths });

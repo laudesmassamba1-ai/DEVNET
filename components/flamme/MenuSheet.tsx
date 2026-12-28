@@ -20,12 +20,13 @@ import type { User } from "@/lib/types";
  */
 const PLACES: { href: string; label: string; icon: FxIconName; tone: number; count?: "notification" }[] = [
   { href: "/notifications", label: "Notifications", icon: "bell", tone: 6, count: "notification" },
+  { href: "/annonces", label: "Annonces", icon: "mega", tone: 1 },
   { href: "/communities", label: "Communautés", icon: "users", tone: 4 },
   { href: "/projects", label: "Projets", icon: "fork", tone: 2 },
   { href: "/github", label: "Code", icon: "code", tone: 1 },
   { href: "/shift180", label: "Shift180", icon: "course", tone: 3 },
   { href: "/signets", label: "Signets", icon: "bookmark", tone: 5 },
-  { href: "/offres", label: "Offres", icon: "package", tone: 1 },
+  { href: "/offres", label: "Offres", icon: "brief", tone: 1 },
   { href: "/hackathons", label: "Hackathons", icon: "trophy", tone: 4 },
   { href: "/mentorat", label: "Mentorat", icon: "bulb", tone: 5 },
   { href: "/classement", label: "Classement", icon: "crown", tone: 3 },

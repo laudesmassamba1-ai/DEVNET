@@ -18,6 +18,9 @@ export function getBackFallback(pathname: string): string | null {
     return `/u/${segments[1]}`;
   }
 
+  // Une offre revient aux offres, et les offres au tableau des annonces.
+  if (segments.length === 1 && (segments[0] === "offres" || segments[0] === "hackathons")) return "/annonces";
+
   const parent = PARENT_ROUTES[segments[0]];
   if (parent) return segments.length === 1 && parent === `/${segments[0]}` && segments[0] === "shift180" ? "/feed" : parent;
 

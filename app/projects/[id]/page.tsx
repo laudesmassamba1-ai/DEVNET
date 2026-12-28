@@ -1020,7 +1020,7 @@ async function showDiff(sha: string) {
                   </div>
                 ) : (
                   /* La barre du haut porte déjà le nom : l'éditeur garde la place. */
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 max-lg:hidden">
                     <h1 className="sr-only">{project.name}</h1>
                     <span
                       aria-hidden="true"
@@ -1040,7 +1040,7 @@ async function showDiff(sha: string) {
                 <div className={`${view === "code" ? "mt-0" : "mt-3"} flex flex-wrap items-center gap-x-4 gap-y-1.5 text-12 text-chalk-4`}>
                   <div className="inline-flex min-w-0 max-w-full items-center gap-1">
                     <label className="inline-flex h-(--h-tap) min-w-0 max-w-[190px] items-center gap-1.5">
-                      <Icon name="branch" size={11} className="text-signal" />
+                      <Icon name="branch" size={16} className="shrink-0 text-signal" />
                       <select
                         value={branch}
                         onChange={(e) => setBranch(e.target.value)}
@@ -1072,7 +1072,7 @@ async function showDiff(sha: string) {
                         rounded-(--radius-chip) text-chalk-4
                         transition-colors hover:text-signal"
                     >
-                      <Icon name="plus" size={12} strokeWidth={2} />
+                      <Icon name="plus" size={18} strokeWidth={2} />
                     </button>
 
                     <button
@@ -1086,9 +1086,11 @@ async function showDiff(sha: string) {
                         transition-colors hover:text-danger disabled:opacity-25
                         disabled:hover:text-chalk-4"
                     >
-                      <Icon name="trash" size={12} strokeWidth={1.8} />
+                      <Icon name="trash" size={18} strokeWidth={1.8} />
                     </button>
                   </div>
+
+                  {view === "code" ? <ProjectFacts project={project} /> : null}
 
                   {view !== "code" && commits?.[0] && (
                     <span className="tnum inline-flex items-center gap-1.5">
@@ -1110,11 +1112,11 @@ async function showDiff(sha: string) {
                 Le compteur d'issues ouvertes est annoncé dans le nom de
                 l'onglet — sans lui, on ne sait pas s'il y a quelque
                 chose à lire de l'autre côté. */}
-            <ProjectFacts project={project} />
+            {view === "code" ? null : <ProjectFacts project={project} />}
             <div
               role="tablist"
               aria-label="Vue du dépôt"
-              className={`${view === "code" ? "mb-2" : "mb-3"} flex gap-0 overflow-x-auto border-b border-line-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
+              className={`${view === "code" ? "mb-2" : "mb-3"} strip-fade flex gap-0 overflow-x-auto border-b border-line-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
             >
           <SlideMark on={view} line={3} />
               {([

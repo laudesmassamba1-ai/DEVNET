@@ -98,7 +98,9 @@ function ActivityChart({
     <div>
       <svg
         className="admin-activity-chart w-full overflow-visible"
-        viewBox="0 0 720 194"
+        viewBox="0 0 720 158"
+        preserveAspectRatio="none"
+        style={{ height: 150 }}
         role="img"
         aria-label={`Publications par semaine sur ${weeks.length} semaines`}
       >
@@ -134,19 +136,19 @@ function ActivityChart({
                 fill="var(--color-signal)"
                 style={{ animationDelay: `${index * 18}ms` }}
               />
-              <text
-                x={index * columnWidth + columnWidth / 2}
-                y="178"
-                textAnchor="middle"
-                fill="var(--color-chalk-4)"
-                fontSize="11"
-              >
-                {week.label}
-              </text>
             </g>
           );
         })}
       </svg>
+      {/* Les dates sont du texte, pas du dessin : elles rapetissaient avec le
+          graphique jusqu'à devenir illisibles sur un téléphone. */}
+      <div aria-hidden="true" className="mt-1 mb-2 flex text-12 text-chalk-4">
+        {weeks.map((week, index) => (
+          <span key={week.start} className={`min-w-0 flex-1 text-center whitespace-nowrap ${index % 2 ? "max-sm:invisible" : ""}`}>
+            {week.label}
+          </span>
+        ))}
+      </div>
       <div className="flex items-center gap-2 text-12 text-chalk-4">
         <span className="size-2 rounded-sm bg-signal" aria-hidden="true" />
         Publications créées

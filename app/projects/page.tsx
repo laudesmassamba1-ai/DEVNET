@@ -1,5 +1,6 @@
 "use client";
 
+import { CardsSkeleton } from "@/components/Skeleton";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -195,6 +196,15 @@ export default function ProjectsPage() {
     setFilters((f) => ({ ...f, [key]: f[key] === value ? EMPTY_FILTERS[key] : value }));
   }
 
+  /* « Publier une annonce, un projet qui recrute » arrive ici, case cochée. */
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("nouveau") !== "1") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- action demandée par l'adresse
+    setSeeking(true);
+    setOpen(true);
+    window.history.replaceState(null, "", "/projects");
+  }, []);
+
   async function submit() {
     if (!profile) return;
 
@@ -301,7 +311,7 @@ export default function ProjectsPage() {
         )}
 
         {projects === null && (
-          <p className="meta" style={{ padding: "24px 16px" }}>Lecture des projets…</p>
+          <CardsSkeleton label="Chargement des projets" />
         )}
 
         {projects?.length === 0 && (
@@ -311,9 +321,8 @@ export default function ProjectsPage() {
               type="button"
               onClick={() => setOpen(true)}
               className="btn pri"
-              style={{ height: 38, padding: "0 16px", fontSize: 13 }}
             >
-              <FxIcon name="plus" size={15} />
+              <FxIcon name="plus" size={18} />
               Nouveau projet
             </button>
           </div>
@@ -332,9 +341,8 @@ export default function ProjectsPage() {
               type="button"
               onClick={() => setFilters(EMPTY_FILTERS)}
               className="btn out"
-              style={{ height: 38, padding: "0 16px", fontSize: 13 }}
             >
-              <FxIcon name="x" size={15} />
+              <FxIcon name="x" size={18} />
               Effacer les filtres
             </button>
           </div>
@@ -354,6 +362,7 @@ export default function ProjectsPage() {
                   style={{ "--bgc": tone.bg, "--fgc": tone.fg } as React.CSSProperties}
                 >
                   <span className="dn-proj-meta">
+                    {p.created_by === profile?.id ? <span>Ton projet</span> : null}
                     <span>{spec.label}</span>
                     {p.language && <span>{p.language}</span>}
                     <time>{timeAgo(p.created_at)}</time>
@@ -366,7 +375,7 @@ export default function ProjectsPage() {
                   <div className="dn-proj-want">
                     <span className="meta">Cherche</span>
                     {p.demand_roles.map((r) => (
-                      <span key={`dr-${r}`} className="chip on">{roleLabel(r)}</span>
+                      <span key={`dr-${r}`} className="chip">{roleLabel(r)}</span>
                     ))}
                     {p.demand_languages.map((l) => (
                       <span key={`dl-${l}`} className="chip">{l}</span>
@@ -374,8 +383,10 @@ export default function ProjectsPage() {
                   </div>
                 )}
 
-                <div className="dn-proj-foot">
-                  {match && p.seeking ? (
+                {/* Le pied n'existe que s'il porte quelque chose : il laissait
+                    une bande vide sous ses propres projets. */}
+                {p.seeking && (match || p.created_by !== profile?.id) ? <div className="dn-proj-foot">
+                  {match ? (
                     <CompatibilityBadge score={match.score} tone={match.verdict.tone} label={match.verdict.label} />
                   ) : <span />}
                   <ApplyAction
@@ -387,7 +398,7 @@ export default function ProjectsPage() {
                       setApplyMessage("");
                     }}
                   />
-                </div>
+                </div> : null}
               </article>
             );
           })}

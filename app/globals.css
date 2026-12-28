@@ -1046,7 +1046,9 @@ fieldset { min-inline-size: 0; }
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
+    /* `optimizeLegibility` arrondit la chasse de chaque lettre au pixel sous
+       Linux et Windows : « ton fil » se lisait « t on fi l ». */
+    text-rendering: geometricPrecision;
   }
 
   ::selection { background: var(--color-signal); color: var(--color-void); }
@@ -1247,6 +1249,9 @@ fieldset { min-inline-size: 0; }
 }
 
 @utility prompt-label {
+  /* Des libellés écrits « nom du projet » : la phrase commence quand même par
+     une capitale, sans reprendre chaque formulaire. */
+  &::first-letter { text-transform: uppercase; }
   font-family: var(--font-sans);
   font-size: var(--text-body-s);
   font-weight: 600;

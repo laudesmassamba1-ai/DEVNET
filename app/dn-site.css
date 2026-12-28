@@ -137,6 +137,9 @@ html[data-keyboard-open="true"] .dn .screen {
   text-align: left;
   color: inherit;
 }
+/* Une adresse sans espace passait sous la croix. */
+.dn .nt .mid { min-width: 0; overflow-wrap: anywhere; }
+.dn .nt .dotu { flex: none; }
 
 /* Le texte des lignes `.row` s'arrête sur des points de suspension. */
 .dn .row .l2 .tx > span {
@@ -275,7 +278,9 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
 /* Champ de recherche de la maquette : 16 px dans une barre de 46 px.
    Le reset `font:inherit` de dn.css ramenait la hauteur de ligne a 1.4 ;
    on laisse le champ remplir la barre, comme dans le prototype. */
-.dn .search input { line-height: normal; height: 100%; }
+.dn .search input { min-width: 0; line-height: normal; height: 100%; }
+.dn .search-x { display: grid; flex: none; place-items: center; width: 44px; height: 44px; margin-right: -10px; border-radius: 50%; color: var(--tx3); }
+.dn .search-x:hover { color: var(--tx); }
 
 /* Boutons primaires des ecrans hors maquette (settings, auth, admin) :
    la grammaire du prototype — pilule, orange plein, encre brulee,
@@ -848,7 +853,7 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
   justify-content: space-between;
   gap: 18px;
   min-height: 98px;
-  padding: 13px 11px 12px 13px;
+  padding: 13px 8px 12px 13px;
   border-radius: 24px;
   background: var(--bgc);
   color: var(--fgc);
@@ -858,6 +863,15 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
   line-height: 1.1;
 }
 .dn .dn-door > span { display: block; }
+
+@container app (max-width: 350px) { .dn .dn-doors { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dn .dn-door { min-height: 84px; font-size: 15px; } }
+
+/* Un titre de section et son lien : ils ne se touchent plus, et le lien se
+   vise au doigt. */
+.dn .sec-t { gap: 14px; }
+.dn .sec-t h2 { min-width: 0; overflow-wrap: anywhere; }
+.dn .sec-t > :is(a, button) { position: relative; flex: none; }
+.dn .sec-t > :is(a, button)::after { content: ""; position: absolute; inset: -13px -8px; }
 
 /* Puces à icône colorée */
 .dn .chip .fx-ic { color: var(--dot, currentColor); }
@@ -939,7 +953,7 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
   color: var(--mu);
 }
 .dn-foot a,
-.dn-foot button { display: inline-flex; align-items: center; min-height: 32px; color: inherit; font: inherit; }
+.dn-foot button { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font: inherit; }
 .dn-foot a:hover,
 .dn-foot button:hover { color: var(--tx); }
 
@@ -1094,13 +1108,14 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
   color: var(--fgc);
   transition: transform .25s var(--e-out);
 }
-.dn .dn-proj-meta { display: flex; gap: 6px; align-items: center; font-size: 12.5px; font-weight: 700; margin-bottom: 14px; }
+.dn .dn-proj-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; font-weight: 700; margin-bottom: 14px; }
 .dn .dn-proj-meta > span { padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--fgc) 13%, transparent); }
 .dn .dn-proj-meta time { margin-left: auto; }
 .dn .dn-proj-top b { font: 800 28px/1.02 var(--font-archivo), sans-serif; letter-spacing: -.035em; }
 .dn .dn-proj-desc { font-size: 15px; line-height: 1.4; font-weight: 500; }
-.dn .dn-proj-want { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 14px 16px 0; }
-.dn .dn-proj-want .chip { height: 28px; padding: 0 10px; font-size: 12.5px; }
+.dn .dn-proj-want { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 14px 16px; }
+.dn .dn-proj-want + .dn-proj-foot { padding-top: 0; }
+.dn .dn-proj-want .chip { height: 30px; padding: 0 11px; font-size: 13px; }
 .dn .dn-proj-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; padding: 10px 12px 12px 16px; }
 .dn .dn-match { display: inline-flex; align-items: center; gap: 9px; font-size: 13.5px; color: var(--tx2); }
 .dn .dn-match b { color: var(--tx); font-weight: 800; }
@@ -1318,23 +1333,22 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
 .etq--lg { height: 62px; padding: 0 24px; border-radius: 18px; font-size: 32px; letter-spacing: -.03em; }
 .etq--slap { animation: etq-in .3s calc(var(--i, 0) * 22ms) ease backwards; }
 @keyframes etq-in { from { opacity: 0; } }
-.etq-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 9px 10px; min-height: 40px; margin: 10px 0 6px; padding-left: 3px; }
+.etq-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 9px 10px; min-height: 40px; margin: 10px 0 4px; }
 .etq-btn { display: inline-flex; align-items: center; min-height: 36px;  }
 .etq-btn[aria-pressed="true"] .etq { box-shadow: 0 0 0 2px var(--card, var(--color-surface)), 0 0 0 4px var(--bgc); }
 .etq-add {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 36px;
-  padding: 0 12px;
-  border: 1.5px dashed var(--line2, var(--ln));
+  min-height: 44px;
+  padding: 0 10px 0 0;
   border-radius: 12px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--mu);
-  transition: color .15s, border-color .15s;
+  transition: color .15s;
 }
-.etq-add:hover { color: var(--tx); border-color: var(--or); }
+.etq-add:hover { color: var(--tx); }
 .etq-tray { display: flex; flex-wrap: wrap; gap: 10px 14px; flex-basis: 100%; padding: 12px 12px 14px; border-radius: 20px; background: var(--s2); }
 
 /* ── Série, dans l'en-tête ── */
@@ -1381,7 +1395,7 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
 .dn .ev-chips button { display: inline-flex; flex: none; align-items: center; gap: 8px; height: 42px; padding: 0 14px 0 9px; border-radius: 14px; background: var(--raised); font-size: 14.5px; font-weight: 700; transition: background .15s, color .15s; }
 .dn .ev-chips button:first-child { padding-left: 16px; padding-right: 16px; }
 .dn .ev-chips span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 9px; background: var(--bgc); color: var(--fgc); }
-.dn .ev-chips button[aria-pressed="true"] { background: var(--tx); color: var(--canvas); }
+.dn .ev-chips button[aria-pressed="true"] { background: var(--p); color: var(--onp); }
 .dn .ev-day { padding: 20px 18px 6px; font-size: 21px; font-weight: 850; }
 .dn .ev-sheet ul { margin: 0; padding: 0; list-style: none; }
 .dn .ev-sheet li { display: flex; align-items: center; gap: 6px; padding-right: 14px; animation: ev-in .4s calc(var(--i) * 50ms) var(--e-out) backwards; }
@@ -1425,8 +1439,12 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
 :root[data-reduce-motion="true"] :is(.ev-sheet li, .ev-go) { animation: none !important; }
 
 /* Vignette de code : le titre se lit sur un fond plein, pas sur le code. */
-.dn .show::after { background: linear-gradient(180deg, rgb(8 8 10 / .1) 25%, rgb(8 8 10 / .97) 58%); }
-.dn .show .bt b { color: #F4F4F5; }
+/* Le code reste au-dessus du titre : les deux se chevauchaient. */
+.dn .show pre { bottom: 46%; overflow: hidden; }
+.dn .show::after { background: linear-gradient(180deg, rgb(8 8 10 / .1) 22%, rgb(8 8 10) 54%); }
+.dn .show .bt { align-items: flex-start; }
+.dn .show .bt b { display: -webkit-box; overflow: hidden; color: #F4F4F5; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.dn .show .bt .h { max-width: 100%; }
 .dn .show .tp { align-items: center; }
 
 /* ── Message privé : la bulle, ses actions, son contexte ── */
@@ -1480,3 +1498,75 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
   .dn .dn-public-hdr .btn { height: 40px; padding: 0 12px; font-size: 14px; white-space: nowrap; }
 }
 @container app (max-width: 380px) { .dn .dn-public-hdr .dn-hdr-logo .logo > span:last-child { display: none; } }
+
+/* Ébauches de chargement : la forme de ce qui arrive, à sa vraie place. */
+.sk-rows { display: grid; gap: 4px; padding: 4px 16px 16px; }
+.sk-rows > div { display: flex; align-items: center; gap: 12px; min-height: 64px; }
+.sk-rows > div > div:last-child, .sk-posts > div > div:first-of-type > div:last-child { display: grid; flex: 1; min-width: 0; gap: 9px; }
+.sk-posts { display: grid; gap: 12px; padding: 0 12px 16px; }
+.sk-posts > div { display: grid; gap: 11px; padding: 18px 16px 22px; border-radius: 26px; background: var(--card); }
+.sk-posts > div > div:first-of-type { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.sk-cards { display: grid; gap: 14px; padding: 4px 12px 16px; }
+.sk-cards > div { height: 176px; border-radius: 26px; }
+.sk-face { flex: none; width: 44px; height: 44px; border-radius: 50%; }
+.sk-posts .sk-face { width: 36px; height: 36px; }
+.sk-l { height: 12px; border-radius: 6px; }
+.sk-l--a { width: 38%; }
+.sk-l--b { width: 62%; }
+.sk-l--c { width: 86%; }
+
+/* Barre de l'éditeur : une ligne qui défile au téléphone, qui passe à la
+   ligne sur grand écran. */
+.ide-bar { display: flex; flex: none; align-items: center; gap: 6px; overflow-x: auto; padding: 6px 10px; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+.ide-bar::-webkit-scrollbar { display: none; }
+.dn .ide-b { display: inline-flex; flex: none; align-items: center; gap: 7px; min-height: 44px; padding: 0 13px; border-radius: 13px; background: var(--raised); color: var(--tx); font-size: 14px; font-weight: 650; white-space: nowrap; }
+.dn .ide-b:hover { background: var(--line); }
+.dn .ide-b:disabled { color: var(--tx3); background: none; }
+.dn .ide-b[data-kind="run"]:not(:disabled) { background: var(--p); color: var(--onp); }
+.dn .ide-b[data-kind="stop"] { background: var(--av-5); color: var(--av-5-fg); }
+.dn .ide-b[aria-pressed="true"], .dn .ide-b[aria-expanded="true"] { box-shadow: inset 0 0 0 1.5px var(--p); }
+.dn .ide-b .tnum { color: var(--tx3); }
+.dn .ide-b select { max-width: 150px; min-height: 40px; background: none; color: inherit; font: inherit; }
+@media (min-width: 1024px) { .ide-bar { flex-wrap: wrap; overflow: visible; } .dn .ide-b { min-height: 38px; } .dn .ide-b select { min-height: 34px; } }
+/* Sous 16 px, un iPhone zoome sur le champ dès qu'on le touche. */
+@media (pointer: coarse) { .code-box { --text-code: 16px; } }
+
+/* Listes à choix : la flèche du système collait au bord. Deux traits de la
+   couleur du texte, à la même place partout. */
+[data-theme="flamme"] select:is(.cx-in, .rounded-\(--radius-input\)):not([multiple]) {
+  appearance: none;
+  padding-right: 38px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%);
+  background-position: right 21px center, right 15px center;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+}
+
+/* Une rangée qui continue s'estompe au bord au lieu d'être tranchée en
+   plein mot. Le fondu suit le défilement : rien au début, rien à la fin, et
+   rien du tout quand tout tient. Sans `scroll()`, la rangée reste nette. */
+@property --fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes strip-fade {
+  0% { --fade-l: 0px; --fade-r: 36px; }
+  12% { --fade-l: 36px; }
+  88% { --fade-r: 36px; }
+  100% { --fade-l: 36px; --fade-r: 0px; }
+}
+@supports (animation-timeline: scroll(self inline)) {
+  /* Le dernier sélecteur passe devant la règle qui coupe l’entrée des blocs
+     quand on réduit les animations : ce fondu suit le doigt, il ne bouge pas seul. */
+  .dn.dn .screen .wrap > .tags,
+  .strip-fade, .ide-bar, .ide-tabs, .aro-p, .dn :is(.tags, .shows, .lives, .hl, .stories, .ev-days, .ev-chips, .s18-mine), [data-theme="flamme"] .da-tabs__list {
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+    animation: strip-fade linear both !important;
+    animation-timeline: scroll(self inline) !important;
+  }
+}
+
+/* Au doigt : un bouton de 34 à 40 px garde son dessin, mais répond sur 44. */
+@media (pointer: coarse) {
+  .dn .btn:not(.lg) { position: relative; }
+  .dn .btn:not(.lg)::before { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; translate: 0 -50%; }
+}

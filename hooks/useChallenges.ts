@@ -19,46 +19,26 @@ import { dayKey, todayKey } from "@/lib/gamification";
  * progression doit toujours peindre quelque chose, même hors ligne.
  */
 /**
- * Combien de lignes de `table` appartiennent à cette personne **aujourd'hui**.
+ * Mes lignes de `table` écrites **aujourd'hui**.
  *
- * `column` porte le propriétaire, `date` le moment. La date est un
- * paramètre parce que les tables ne la nomment pas toutes pareil :
- * `project_forks` date ses lignes avec `forked_at`, pas `created_at`.
- * L'oublier faisait répondre PostgREST `400`
- * (`column project_forks.created_at does not exist`) et le compteur des
- * forks restait à zéro pour toujours — sans qu'aucun écran ne le dise.
- *
- * `extra` porte les filtres qui distinguent deux compteurs sur la même
- * table : un post **avec** du code (`has_code`) n'est pas un post. Ces
- * filtres étaient auparavant posés sur une requête jamais attendue : les
- * deux compteurs lisaient donc la même chose, et « montrer du code »
- * s'accomplissait en publiant n'importe quoi.
- *
- * Le jour se rend dans le fuseau du lecteur, donc on relit les
- * horodatages du jour plutôt que de filtrer côté base (quelques dizaines
- * de lignes au plus).
+ * `date` est un paramètre : `project_forks` date ses lignes avec
+ * `forked_at`, et demander `created_at` rendait un 400 silencieux. La borne
+ * part du minuit du lecteur, puis chaque ligne est relue dans son fuseau.
  */
-async function countToday(
-  table: string,
-  column: string,
-  value: string,
-  opts: { date?: string; extra?: Record<string, unknown> } = {},
-): Promise<number> {
-  const date = opts.date ?? "created_at";
+async function today(table: string, owner: string, me: string, flag?: string, date = "created_at"): Promise<Record<string, unknown>[]> {
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
   try {
-    let q = api
+    const { data } = await api
       .from(table)
-      .select(date)
-      .eq(column, value)
-      .order(date, { ascending: false })
+      .select(flag ? `${date}, ${flag}` : date)
+      .eq(owner, me)
+      .gte(date, midnight.toISOString())
       .limit(200);
-    for (const [c, v] of Object.entries(opts.extra ?? {})) q = q.eq(c, v as never);
-    const { data } = await q;
-    const today = todayKey();
-    const rows = (data ?? []) as unknown as Record<string, string | null>[];
-    return rows.filter((r) => r[date] && dayKey(r[date] as string) === today).length;
+    const day = todayKey();
+    return ((data ?? []) as unknown as Record<string, unknown>[]).filter((row) => row[date] && dayKey(String(row[date])) === day);
   } catch {
-    return 0;
+    return [];
   }
 }
 
@@ -68,35 +48,30 @@ export function useChallenges(profile: User | null) {
   useEffect(() => {
     if (!profile) return;
     let alive = true;
-    const today = todayKey();
 
     void (async () => {
-      const [post, postCode, group, groupCode, forks, ratings, snippets] =
-        await Promise.all([
-          countToday("posts", "author_id", profile.id),
-          countToday("posts", "author_id", profile.id, { extra: { has_code: true } }),
-          countToday("group_messages", "author_id", profile.id),
-          countToday("group_messages", "author_id", profile.id, { extra: { is_code: true } }),
-          // `project_forks` date avec `forked_at` : la colonne par défaut
-          // rendait un 400 sur une table pourtant présente.
-          countToday("project_forks", "forked_by", profile.id, { date: "forked_at" }),
-          countToday("project_ratings", "voter_id", profile.id),
-          countToday("snippets", "author_id", profile.id),
-        ]);
+      const me = profile.id;
+      const [posts, messages, forks, ratings, snippets] = await Promise.all([
+        today("posts", "author_id", me, "has_code"),
+        today("group_messages", "author_id", me, "is_code"),
+        today("project_forks", "forked_by", me, undefined, "forked_at"),
+        today("project_ratings", "voter_id", me),
+        today("snippets", "author_id", me),
+      ]);
 
       const counters: ChallengeCounters = {
-        post,
-        post_code: postCode,
-        group_message: group,
-        group_code: groupCode,
-        project: forks, // un commit suffit, le fork est déjà à part
-        fork: forks,
+        post: posts.length,
+        post_code: posts.filter((row) => row.has_code).length,
+        group_message: messages.length,
+        group_code: messages.filter((row) => row.is_code).length,
+        project: forks.length, // un commit suffit, le fork est déjà à part
+        fork: forks.length,
         review: 0, // géré depuis les corrections acceptées, voir ProgressPanel
-        rating: ratings,
-        snippet: snippets,
+        rating: ratings.length,
+        snippet: snippets.length,
       };
 
-      if (alive) setChallenges(challengesFor(today, counters));
+      if (alive) setChallenges(challengesFor(todayKey(), counters));
     })();
 
     return () => {

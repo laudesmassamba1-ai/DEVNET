@@ -989,6 +989,19 @@ export async function fetchProfileByPseudo(
   };
 }
 
+/** L'en-tête d'un profil seul : une liste d'abonnés n'a pas besoin des publications. */
+export async function fetchPublicProfile(pseudo: string): Promise<PublicProfile | null> {
+  const { data } = await api.from("users").select(PROFILE_COLUMNS).ilike("pseudo", pseudo).maybeSingle();
+  return (data as PublicProfile | null) ?? null;
+}
+
+/** Parmi ces comptes, ceux que je suis : une lecture pour toute la liste. */
+export async function followedAmong(me: string, ids: string[]): Promise<Set<string>> {
+  if (!me || ids.length === 0) return new Set();
+  const { data } = await api.from("follows").select("followee_id").eq("follower_id", me).in("followee_id", ids);
+  return new Set(((data as { followee_id: string }[] | null) ?? []).map((row) => row.followee_id));
+}
+
 /** Sens de lecture d'une liste de suivi. */
 export type FollowListKind = "followers" | "following";
 
