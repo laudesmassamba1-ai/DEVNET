@@ -865,3 +865,12 @@ sont des sections de page et non cette route.
 - Captures 390 et 1280 px en démo : aucun débordement horizontal ; rendu conforme au balisage flamme.
 - Restent des styles en ligne de mise en page sur ces trois écrans : cosmétique, non bloquant, pas touché ici.
 - /groups/[id] et /projects/[id] (1381 et 1446 lignes) : non revus dans cette passe.
+
+[28/12] Lead — REVUE DE /groups/[id] ET /projects/[id], puis fermeture de la liste
+- Les deux écrans ne sont pas en ancien balisage : ils étaient seulement absents de la porte de mise en page. Rendu vérifié en démo à 320, 360, 390, 430, 768 et 1024 px.
+- Deux vrais débordements trouvés et corrigés dans app/dn-site.css et app/dn-plus.css (aucune logique touchée) :
+  1. /groups/[id] : le volet de discussion fermé restait « visible » pour le navigateur derrière l'écran (même défaut que .msgs .pane avant son correctif) et sortait de la fenêtre. Il est désormais en visibility:hidden sous 959 px tant qu'il n'est pas ouvert ; testé : le tap sur un canal l'ouvre bien à 390 px, et il est visible d'emblée à 1280 px.
+  2. /u/[pseudo] : les trois onglets demandaient 325 px à 320 px de large. Corps ramené à 14 px et écart à 4 px sous 359 px, ce qui suffit.
+- tests/e2e/layout.spec.ts : /groups/g-1, /post/p-1 et /u/koffi entrent dans la porte (6/6 à toutes les largeurs). La revue de ces écrans ne repose plus sur un avis.
+- Styles en ligne des trois écrans : ce sont des réductions voulues des boutons (38 px/16 px/13 px contre 40/18/14 pour .btn), pas des restes. Laissés tels quels.
+- /projects/[id] : la barre d'onglets (9 onglets, 727 px) défile horizontalement sous 960 px, dernier onglet atteignable. Barre masquée : c'est le motif déjà utilisé ailleurs, pas une régression.

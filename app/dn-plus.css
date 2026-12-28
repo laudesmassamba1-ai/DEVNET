@@ -556,6 +556,14 @@ html:has(.dn .pane.open) .ld { top: calc(66px + var(--sa-t)); bottom: auto; }
 .pfh-todo b { display: block; color: var(--tx); font-size: 15.5px; }
 .dn .pfh-tabs { position: sticky; top: var(--pfh-top, 0px); z-index: 4; background: var(--canvas); }
 .dn .pfh-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 52px; font-size: 15.5px; color: var(--tx2); }
+/* A 320 px, les trois onglets demandent 325 px et sortent de la fenetre.
+   `flex: 1` ne peut pas les reduire, leur contenu faisant leur largeur
+   minimale. Le corps de texte est la seule chose qui puisse ceder sans
+   rien retirer : 1,5 px suffisent pour les trois. */
+@container app (max-width: 359px) {
+  .dn .pfh-tabs button { gap: 4px; font-size: 14px; }
+  .pfh-tabs small { font-size: 12px; }
+}
 .pfh-tabs small { color: var(--tx2); font-size: 13px; font-weight: 600; }
 .pfh-posts { padding-top: 10px; }
 .pfh-wait { padding: 16px; }
