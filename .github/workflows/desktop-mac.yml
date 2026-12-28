@@ -1,0 +1,78 @@
+name: Application Mac
+
+# Fabrique DevNet pour Mac (Apple et Intel) sur un ordinateur Apple prêté par
+# GitHub : c'est gratuit pour un dépôt public.
+#
+# Sans compte Apple Developer (payant), l'application n'est pas reconnue par
+# Apple : au premier lancement, il faut passer par Réglages Système →
+# Confidentialité et sécurité → « Ouvrir quand même ».
+#
+# Le fichier reste attaché au run. Il n'est publié que si tu coches « publier ».
+
+on:
+  workflow_dispatch:
+    inputs:
+      publier:
+        description: "Publier le fichier dans les versions du dépôt"
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop-mac.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop/src-tauri/target
+          key: mac-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+      - run: npm ci
+      - run: npm run build:mac
+      - name: Ranger le fichier
+        run: |
+          mkdir -p ../sortie
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg ../sortie/devnet-mac.dmg
+          cd ../sortie && shasum -a 256 devnet-mac.dmg | tee devnet-mac.dmg.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: devnet-mac
+          path: sortie/
+          if-no-files-found: error
+
+  publier:
+    needs: mac
+    if: github.event_name == 'workflow_dispatch' && inputs.publier
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: devnet-mac
+      - run: |
+          gh release view bureau >/dev/null 2>&1 || gh release create bureau --title "DevNet pour ordinateur" --notes "Le fichier pour Mac, Apple et Intel."
+          gh release upload bureau devnet-mac.dmg devnet-mac.dmg.sha256 --clobber

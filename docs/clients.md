@@ -94,6 +94,19 @@ Pour un exécutable Windows depuis Linux il faudrait Rust ciblé MSVC, une
 chaîne MSVC et un SDK Windows : c'est une machine Windows (ou une CI qui
 en loue une) qui le produit, pas un cross-build approximatif via Wine.
 
+## Mac — la même coquille, compilée par GitHub
+
+Un Mac est nécessaire pour compiler. `.github/workflows/desktop-mac.yml` en
+emprunte un à GitHub, gratuitement pour un dépôt public : Actions → « Application
+Mac » → Run workflow. Le `.dmg` convient aux Mac Apple et Intel. Il reste attaché
+au run, et n'est publié que si « publier » est coché.
+
+Sans compte Apple Developer (99 $ par an), Apple ne reconnaît pas l'application.
+Au premier lancement : Réglages Système → Confidentialité et sécurité → « Ouvrir
+quand même ».
+
+Le partage d'écran et les notifications n'ont pas été essayés sur un vrai Mac.
+
 ## PWA (iOS, Android sans APK, bureau)
 
 Rien à construire : `manifest.webmanifest`, le service worker et le bouton

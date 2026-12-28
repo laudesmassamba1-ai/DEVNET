@@ -249,8 +249,19 @@ pub fn run() {
             set_window_fullscreen,
             set_window_compact
         ])
-        .run(tauri::generate_context!())
-        .expect("DevNet n'a pas pu demarrer");
+        .build(tauri::generate_context!())
+        .expect("DevNet n'a pas pu demarrer")
+        .run(|_app, _event| {
+            // Sur Mac, fermer la fenêtre la cache : un clic sur l'icône du
+            // Dock doit la ramener.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                if let Some(window) = _app.get_webview_window("main") {
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                }
+            }
+        });
 }
 /// Un élément de menu, quelle que soit la plateforme : c'est le
 /// raccourci qui décide du rendu (barre native, menu déroulant).
