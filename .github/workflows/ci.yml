@@ -84,3 +84,8 @@ jobs:
       - run: npm run test:message-requests
       - run: npm run test:group-roles
       - run: npm run test:hub-door
+      - run: npm run test:annonces
+      - run: npm run test:communautes
+      - run: npm run test:salons
+      - run: npm run test:private-groups
+      - run: npm run test:shift180-sync

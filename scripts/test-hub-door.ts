@@ -244,7 +244,8 @@ async function moderation(chef: Person, second: Person, modo: Person, simple: Pe
 
   // Un compte qui a écrit et créé un salon se supprime ; le salon reste à ses membres.
   const place = (await one("insert into public.groups (name, created_by) values ($1, $2) returning id", [`reste ${mark}`, simple.id])).id;
-  await db.query("insert into public.group_messages (group_id, author_id, text) values ($1, $2, 'au revoir')", [place, simple.id]);
+  const canal = (await one("insert into public.channels (group_id, slug, name, created_by) values ($1, 'general', 'général', $2) returning id", [place, simple.id])).id;
+  await db.query("insert into public.group_messages (group_id, channel_id, author_id, text) values ($1, $2, $3, 'au revoir')", [place, canal, simple.id]);
   const { pseudo } = await one("select pseudo from public.users where id = $1", [simple.id]);
   check("suppression sans le bon pseudo", (await ask(`accounts/${simple.id}`, { method: "DELETE", member: chef.email, body: { confirmPseudo: "autre" } })).status, 400);
   check("compte supprimé avec ses messages", [(await ask(`accounts/${simple.id}`, { method: "DELETE", member: chef.email, body: { confirmPseudo: pseudo } })).status, (await one("select count(*)::int as n from public.users where id = $1", [simple.id])).n, (await one("select count(*)::int as n from public.direct_messages where id = $1", [message])).n], [200, 0, 0]);

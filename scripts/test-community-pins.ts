@@ -13,6 +13,9 @@ function check(label: string, condition: boolean): void {
 async function main() {
   resetStore();
   saveSessionId("u-koffi"); // modérateur de c-1
+  const initial = ((await demoFrom("community_pinned_posts")
+    .select("post_id")
+    .eq("community_id", "c-1")).data as unknown[] | null)?.length ?? 0;
 
   const pinned = await demoFrom("community_pinned_posts").insert({
     community_id: "c-1",
@@ -40,7 +43,7 @@ async function main() {
   const visible = await demoFrom("community_pinned_posts")
     .select("post_id")
     .eq("community_id", "c-1");
-  check("les membres peuvent lire les épingles du fil", (visible.data as unknown[] | null)?.length === 1);
+  check("les membres peuvent lire les épingles du fil", (visible.data as unknown[] | null)?.length === initial + 1);
   const forbiddenInsert = await demoFrom("community_pinned_posts").insert({
     community_id: "c-1",
     post_id: "p-7",
@@ -55,7 +58,7 @@ async function main() {
   const afterForbiddenDelete = await demoFrom("community_pinned_posts")
     .select("post_id")
     .eq("community_id", "c-1");
-  check("un membre simple ne peut pas retirer une épingle", (afterForbiddenDelete.data as unknown[] | null)?.length === 1);
+  check("un membre simple ne peut pas retirer une épingle", (afterForbiddenDelete.data as unknown[] | null)?.length === initial + 1);
 
   saveSessionId("u-koffi");
   await demoFrom("community_pinned_posts")
@@ -65,7 +68,7 @@ async function main() {
   const removed = await demoFrom("community_pinned_posts")
     .select("post_id")
     .eq("community_id", "c-1");
-  check("un modérateur peut retirer une épingle", (removed.data as unknown[] | null)?.length === 0);
+  check("un modérateur peut retirer une épingle", (removed.data as unknown[] | null)?.length === initial);
 
   saveSessionId(null);
   console.log(`\n✓ Épingles de communauté — ${checks} vérifications.`);

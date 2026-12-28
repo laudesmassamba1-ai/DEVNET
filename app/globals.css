@@ -1488,7 +1488,6 @@ input[type="search"]::-webkit-search-decoration {
 
 /* Bulles : l'origine du mouvement est le côté de l'auteur. */
 @utility mo-msg-in     { animation: msgInRight var(--d-enter) var(--ease-spring) backwards; }
-@utility mo-msg-in-alt { animation: msgInLeft  var(--d-enter) var(--ease-spring) backwards; }
 
 /* Sortie */
 @utility mo-exit { animation: exitSlide var(--d-fast) var(--ease-entrance) both; }

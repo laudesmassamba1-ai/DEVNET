@@ -1853,10 +1853,14 @@ class Query<S = Row[]> {
     }
 
     // Politique de lecture à prédicat composé.
+    // Hors session, on passe une identité vide : les règles qui dépendent
+    // de la personne (adhésion, auteur, rôle) refusent d'elles-mêmes, et
+    // les tables publiques (publications, épingles d'une communauté
+    // ouverte) restent lisibles comme en production.
     const rule = READ_RULES[this.table];
     if (rule) {
-      const me = loadSessionId();
-      if (!me || !rule(row, me, getStore())) return false;
+      const me = loadSessionId() ?? "";
+      if (!rule(row, me, getStore())) return false;
     }
 
     // Chaque groupe `or` doit être satisfait **en entier**, comme un
