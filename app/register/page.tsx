@@ -70,7 +70,7 @@ export default function Register() {
     if (!acceptedTerms) return setError("Accepte les CGU pour créer ton compte.");
 
     setBusy(true);
-    const cleanPseudo = pseudo.toLowerCase().replace(/[^a-z0-9_]/g, "");
+    const cleanPseudo = pseudo.normalize("NFD").toLowerCase().replace(/[^a-z0-9_]/g, "");
     const avatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
     const termsAcceptedAt = new Date().toISOString();
 

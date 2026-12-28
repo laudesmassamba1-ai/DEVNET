@@ -301,14 +301,16 @@ const CASE_SELECT = `
 
 export async function listCases(
   actorId: string,
-  filters: { status?: CaseStatus | "all"; priority?: CasePriority; assigned?: "me" | "all" } = {},
+  filters: { status?: CaseStatus | "active" | "all"; priority?: CasePriority; assigned?: "me" | "all" } = {},
 ): Promise<ModerationCase[]> {
   if (!(await canView(actorId))) throw new Error("réservé à la modération");
   const status = filters.status ?? "open";
   const values: unknown[] = [];
   const clauses: string[] = [];
 
-  if (status !== "all") {
+  // Un dossier suivi n'est plus « open » : sans `active`, il sortait de la file dès qu'on le prenait.
+  if (status === "active") clauses.push("c.status not in ('actioned', 'no_violation', 'closed')");
+  else if (status !== "all") {
     values.push(status);
     clauses.push(`c.status = $${values.length}`);
   }

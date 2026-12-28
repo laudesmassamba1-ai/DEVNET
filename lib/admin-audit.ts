@@ -12,6 +12,7 @@
  * diverger, et c'est exactement ce qu'un journal d'audit ne peut pas se
  * permettre.
  */
+import { hubActor } from "@/lib/hub/actor";
 import { getPostgresPool } from "@/platform/infrastructure/postgres/pool";
 import { withUser } from "@/platform/infrastructure/postgres/with-user";
 
@@ -52,7 +53,7 @@ export async function writeAudit(
         entry.action.slice(0, 80),
         entry.targetType.slice(0, 40),
         entry.targetId.slice(0, 120),
-        JSON.stringify(entry.details ?? {}),
+        JSON.stringify({ ...entry.details, ...(hubActor() ? { via: "kichub-hq" } : {}) }),
       ],
     );
     return { ok: true };

@@ -23,6 +23,7 @@ const STATUSES: ReadonlySet<string> = new Set([
   "actioned",
   "no_violation",
   "closed",
+  "active",
   "all",
 ]);
 const PRIORITIES: ReadonlySet<string> = new Set(["low", "normal", "high", "urgent"]);

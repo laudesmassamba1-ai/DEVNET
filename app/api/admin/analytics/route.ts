@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ADMIN_NO_STORE, requireAdmin } from "@/lib/admin-server";
-import { withUser } from "@/platform/infrastructure/postgres/with-user";
+import { getPostgresPool } from "@/platform/infrastructure/postgres/pool";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,6 +31,16 @@ const DAYS = 14;
 
 type Daily = { jour: string; count: number };
 
+/*
+ * Lecture avec les droits du serveur, une fois l'administrateur vérifié.
+ * Sous le rôle d'un membre, les règles de la base cachent toutes les
+ * connexions et les messages des autres : les membres actifs, l'entonnoir et
+ * la rétention restaient à zéro. Seuls des nombres sortent d'ici.
+ */
+async function query<Row extends object>(sql: string, values: unknown[] = []): Promise<Row[]> {
+  return (await getPostgresPool().query<Row>(sql, values)).rows;
+}
+
 export async function GET(): Promise<NextResponse> {
   const admin = await requireAdmin();
   if (!admin.ok) {
@@ -41,7 +51,7 @@ export async function GET(): Promise<NextResponse> {
   }
 
   try {
-    const data = await withUser(admin.userId, async (query) => {
+    const data = await (async () => {
       const [totals] = await query<{
         users: number;
         posts: number;
@@ -349,7 +359,7 @@ export async function GET(): Promise<NextResponse> {
         gestureFunnel,
         gestures,
       };
-    });
+    })();
 
     /*
      * Les réserves sont calculées, pas rédigées d'avance : elles ne

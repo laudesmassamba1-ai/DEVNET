@@ -54,6 +54,7 @@
     "test:media-reach": "tsx scripts/test-media-reach.ts",
     "test:message-requests": "tsx scripts/test-message-requests.ts",
     "test:group-roles": "tsx scripts/test-group-roles.ts",
+    "test:hub-door": "tsx scripts/test-hub-door.ts",
     "test:message-delivery": "tsx scripts/test-message-delivery.ts",
     "test:message-extras": "tsx scripts/test-message-extras-contract.ts",
     "test:utils": "tsx scripts/test-utils.ts",
