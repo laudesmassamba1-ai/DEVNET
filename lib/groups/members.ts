@@ -52,7 +52,7 @@ export async function fetchMembers(groupId: string): Promise<MemberRow[]> {
   const { data } = await api
     .from("group_members")
     .select(
-      "group_id, user_id, role, joined_at, " +
+      "group_id, user_id, role, role_id, joined_at, " +
         "user:users(id, prenom, pseudo, avatar_color, avatar_url, account_type, verified, is_admin)",
       )
     .eq("group_id", groupId)
@@ -93,10 +93,11 @@ export async function setMemberRole(
   groupId: string,
   userId: string,
   role: GroupRole,
+  roleId: string | null = null,
 ): Promise<{ error: string | null }> {
   const { error } = await api
     .from("group_members")
-    .update({ role })
+    .update({ role, role_id: roleId })
     .eq("group_id", groupId)
     .eq("user_id", userId);
 

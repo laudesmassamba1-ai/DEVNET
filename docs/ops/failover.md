@@ -6,6 +6,21 @@
 > au 22/12, et une remise à niveau les effacerait. La suite décrit l'ancien
 > montage.
 >
+> **Remettre une secours, données comprises (2026-12-28).** Créer un projet Neon
+> gratuit **neuf et vide**, mettre son adresse directe dans
+> `DATABASE_URL_STANDBY_UNPOOLED` (`.env.local`), puis :
+>
+> ```bash
+> npx tsx scripts/db/refresh-standby.ts --init
+> npx tsx scripts/db/refresh-standby.ts --apply
+> ```
+>
+> Ensuite `devnet-sync-standby` y restaure chaque nuit la dernière sauvegarde.
+> La copie a donc jusqu'à un jour de retard. Le script refuse la production,
+> l'ancienne base Neon, et toute base qu'il n'a pas préparée lui-même.
+> `DATABASE_FAILOVER` reste `off` : passer sur la copie est une décision, parce
+> que la dernière journée d'écritures n'y est pas.
+>
 > Statut au **2026-11-15** : la production et la secours sont sur **Neon**.
 > `DATABASE_URL` vise la primaire et `DATABASE_URL_STANDBY` le pooler de la
 > même base ; ce n'est donc pas une copie indépendante. Systalink reste

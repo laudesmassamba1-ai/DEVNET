@@ -15,6 +15,7 @@ import { setCeilings, tuned } from "@/lib/media-kit/quality";
 import { haptic } from "@/lib/haptics";
 import { takeAnswer } from "@/lib/calls/answer";
 import { callsWork, openExternal } from "@/lib/desktop";
+import { news, onNews } from "@/lib/news";
 import { hold, keepAwake } from "@/lib/native";
 import { loop, play } from "@/lib/sounds";
 import { useCallPagehide } from "@/lib/calls/pagehide";
@@ -91,6 +92,9 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const pendingIceRef = useRef(new Map<string, RTCIceCandidateInit[]>());
   const signalCursorRef = useRef(0);
   const pollRef = useRef<number | null>(null);
+  /** Relance la boucle de l'appel sans attendre son prochain tour. */
+  const wakeRef = useRef<() => void>(() => undefined);
+  const wokenRef = useRef(false);
   const ringRef = useRef<number | null>(null);
   const incomingTimerRef = useRef<number | null>(null);
   const speakingRef = useRef(createSpeakingWatcher());
@@ -531,6 +535,9 @@ export function CallProvider({ children }: { children: ReactNode }) {
     }
   }, [finish, handleSignal, setCallBoth, setPhaseBoth, syncPeers, transport]);
 
+  const inCall = phase === "active" || phase === "outgoing";
+  useEffect(() => (inCall ? onNews("call", () => wakeRef.current()) : undefined), [inCall]);
+
   const startPolling = useCallback(
     (callId: string) => {
       if (pollRef.current) window.clearTimeout(pollRef.current);
@@ -551,7 +558,22 @@ export function CallProvider({ children }: { children: ReactNode }) {
             [...pcRef.current.values()].every(
               (pc) => pc.connectionState === "connected",
             );
-          pollRef.current = window.setTimeout(loop, connected ? 900 : 300);
+          // Ligne ouverte : on est prévenu à chaque enveloppe, la relecture
+          // n'est plus qu'un filet.
+          const lined = news().wired;
+          const wait = connected ? (lined ? 12_000 : 1_500) : lined ? 1_000 : 300;
+          if (pollRef.current) window.clearTimeout(pollRef.current);
+          pollRef.current = window.setTimeout(loop, wokenRef.current ? 0 : wait);
+          wokenRef.current = false;
+        };
+        wakeRef.current = () => {
+          // Un tour est déjà en route : il en refera un juste après.
+          if (tickBusyRef.current) {
+            wokenRef.current = true;
+            return;
+          }
+          if (pollRef.current) window.clearTimeout(pollRef.current);
+          pollRef.current = window.setTimeout(loop, 0);
         };
         pollRef.current = window.setTimeout(loop, 250);
       })();

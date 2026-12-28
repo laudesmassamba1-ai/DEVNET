@@ -9,39 +9,49 @@ import { GroupMute } from "@/components/messages/QuietSheet";
 import { QrCode } from "@/components/QrCode";
 import { Sheet } from "@/components/Sheet";
 import { useToast } from "@/components/Toast";
+import { ChannelsPanel } from "@/components/groups/ChannelsPanel";
+import { RolesPanel } from "@/components/groups/RolesPanel";
 import { plainError } from "@/lib/api/call";
 import {
   ACCESS, answerGroupRequest, banMember, createInvite, dropInvite, entryText, fetchGroupStats, fetchKeeping, inviteMember, inviteUrl,
   saveGroup, unbanMember, type Access, type GroupStats, type Keeping,
 } from "@/lib/groups/admin";
+import type { ChannelLite } from "@/lib/groups/channels";
+import type { CustomRole, Right } from "@/lib/groups/roles";
 import { fetchQuiet } from "@/lib/quiet";
 import { searchPeople } from "@/lib/search";
 import type { Group, UserLite } from "@/lib/types";
 import { listTime } from "@/lib/utils";
 
-type Panel = "infos" | "demandes" | "invitations" | "chiffres" | "reglages" | "exclus" | "journal";
-const PANELS: { id: Panel; label: string; staff?: boolean }[] = [
+type Panel = "infos" | "demandes" | "invitations" | "chiffres" | "canaux" | "roles" | "reglages" | "exclus" | "journal";
+/** `right` : le droit qui ouvre l'onglet ; `staff` : l'équipe ; `creator` : le créateur seul. */
+const PANELS: { id: Panel; label: string; right?: Right; staff?: boolean; creator?: boolean }[] = [
   { id: "infos", label: "Infos" },
-  { id: "demandes", label: "Demandes", staff: true },
-  { id: "invitations", label: "Inviter", staff: true },
+  { id: "demandes", label: "Demandes", right: "inviter" },
+  { id: "invitations", label: "Inviter", right: "inviter" },
   { id: "chiffres", label: "Activité" },
+  { id: "canaux", label: "Canaux", right: "canaux" },
+  { id: "roles", label: "Rôles", creator: true },
   { id: "reglages", label: "Réglages", staff: true },
-  { id: "exclus", label: "Exclus", staff: true },
+  { id: "exclus", label: "Exclus", right: "exclure" },
   { id: "journal", label: "Journal", staff: true },
 ];
 
 /** Tout ce qui entoure la discussion d'un salon : qui entre, les règles, l'activité. */
-export function GroupDesk({ me, group, staff, creator, onChanged, onMembers }: {
-  me: string; group: Group; staff: boolean; creator: boolean; onChanged: (next: Partial<Group>) => void; onMembers: () => void;
+export function GroupDesk({ me, group, staff, creator, rights, channels, roles, onChanged, onChannel, onRoles, onMembers }: {
+  me: string; group: Group; staff: boolean; creator: boolean; rights: Set<Right>; channels: ChannelLite[]; roles: CustomRole[];
+  onChanged: (next: Partial<Group>) => void; onChannel: (next: ChannelLite) => void; onRoles: () => void; onMembers: () => void;
 }) {
+  const invites = rights.has("inviter");
+  const keeps = staff || invites || rights.has("exclure");
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<Panel>("infos");
   const [keeping, setKeeping] = useState<Keeping | null>(null);
   const [muted, setMuted] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (staff) setKeeping(await fetchKeeping(group.id));
-  }, [staff, group.id]);
+    if (keeps) setKeeping(await fetchKeeping(group.id));
+  }, [keeps, group.id]);
   useEffect(() => {
     void (async () => {
       await load();
@@ -53,7 +63,7 @@ export function GroupDesk({ me, group, staff, creator, onChanged, onMembers }: {
       if (alive) setMuted(quiet.groups.find((one) => one.id === group.id)?.muted_until ?? null);
     });
     // Une notification « demande à rejoindre » ouvre directement la file.
-    if (staff && new URLSearchParams(window.location.search).get("panneau") === "demandes") {
+    if (invites && new URLSearchParams(window.location.search).get("panneau") === "demandes") {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- ouverture demandée par l'adresse
       setPanel("demandes");
       setOpen(true);
@@ -61,7 +71,7 @@ export function GroupDesk({ me, group, staff, creator, onChanged, onMembers }: {
     return () => {
       alive = false;
     };
-  }, [group.id, staff]);
+  }, [group.id, invites]);
 
   const waiting = keeping?.requests.length ?? 0;
   return (
@@ -72,7 +82,7 @@ export function GroupDesk({ me, group, staff, creator, onChanged, onMembers }: {
       <Sheet open={open} onClose={() => setOpen(false)} title={group.name}>
         <div className="gd-t" role="tablist" aria-label="Le salon" data-overflow-ok>
           <SlideMark on={panel} />
-          {PANELS.filter((one) => staff || !one.staff).map((one) => (
+          {PANELS.filter((one) => (one.creator ? creator : one.right ? rights.has(one.right) : staff || !one.staff)).map((one) => (
             <button key={one.id} type="button" role="tab" aria-selected={panel === one.id} onClick={() => setPanel(one.id)}>{one.label}{one.id === "demandes" && waiting ? ` ${waiting}` : ""}</button>
           ))}
         </div>
@@ -88,9 +98,11 @@ export function GroupDesk({ me, group, staff, creator, onChanged, onMembers }: {
           ) : null}
           {panel === "chiffres" ? <Figures group={group.id} /> : null}
           {panel === "reglages" && staff ? <Settings group={group} creator={creator} onSaved={(next) => { onChanged(next); void load(); }} /> : null}
-          {staff && keeping && panel === "demandes" ? <Requests group={group.id} keeping={keeping} onDone={load} /> : null}
-          {staff && keeping && panel === "invitations" ? <Invites me={me} group={group.id} keeping={keeping} onDone={load} /> : null}
-          {staff && keeping && panel === "exclus" ? <Bans group={group.id} keeping={keeping} onDone={load} /> : null}
+          {panel === "canaux" && rights.has("canaux") ? <ChannelsPanel channels={channels} onSaved={onChannel} /> : null}
+          {panel === "roles" && creator ? <RolesPanel group={group.id} roles={roles} onDone={onRoles} /> : null}
+          {invites && keeping && panel === "demandes" ? <Requests group={group.id} keeping={keeping} onDone={load} /> : null}
+          {invites && keeping && panel === "invitations" ? <Invites me={me} group={group.id} keeping={keeping} onDone={load} /> : null}
+          {rights.has("exclure") && keeping && panel === "exclus" ? <Bans group={group.id} keeping={keeping} onDone={load} /> : null}
           {staff && keeping && panel === "journal" ? (
             keeping.log.length === 0 ? <p className="lvs-note">Rien pour l’instant.</p> : (
               <ul className="gd-j">{keeping.log.map((one) => <li key={one.id}><span>{entryText(one)}{one.detail && one.action === "banni" ? ` : ${one.detail}` : ""}</span><time dateTime={one.created_at}>{listTime(one.created_at)}</time></li>)}</ul>

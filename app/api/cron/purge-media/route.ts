@@ -11,6 +11,7 @@
  * de lignes supprimées.
  */
 import { NextResponse } from "next/server";
+import { purgeChangeLog } from "@/lib/news/server";
 import { purgeExpiredTrustSafety } from "@/lib/trust-safety/retention";
 import {
   MEDIA_PURGE_DEFAULT_HOURS,
@@ -56,8 +57,9 @@ export async function GET(request: Request): Promise<NextResponse> {
       evidence: 0,
       runs: 0,
     }));
+    const changes = await purgeChangeLog().catch(() => 0);
     return NextResponse.json(
-      { ok: true, removed, trustSafety },
+      { ok: true, removed, trustSafety, changes },
       { headers: NO_STORE },
     );
   } catch (error) {

@@ -1,28 +1,23 @@
+import { askHub, hub } from "./kichub-hq";
+
 /**
- * État des sauvegardes, lu en lecture seule sur le stockage hors site.
+ * État des sauvegardes, demandé à KICHUB HQ qui les garde.
  *
- * Extrait de `/api/admin/data` pour être partagé avec `/api/admin/platform` :
- * deux écrans qui répondraient la même chose avec deux implémentations
- * finiraient par diverger, et c'est précisément le genre d'écart qui fait
- * croire à une sauvegarde qui n'existe pas.
+ * Partagé par `/api/admin/data`, `/api/admin/platform` et les sentinelles : deux
+ * écrans qui répondraient avec deux lectures différentes finiraient par
+ * diverger, et feraient croire à une sauvegarde qui n'existe pas.
  *
- * Ce que cette fonction fait : lister les archives (`ListObjectsV2`, préfixe
- * `db-backups/`), compter celles qui sont chiffrées, et rapporter l'âge de la
- * plus récente avec un verdict.
- *
- * Ce qu'elle ne fait jamais : télécharger une archive, exposer une clé,
- * exposer un nom d'objet complet. Le préfixe des sauvegardes porte un jeton
- * aléatoire et le magasin est public : révéler une clé rendrait l'archive
- * téléchargeable par quiconque la connaît.
+ * Le hub ne rend que le nombre, la date et la taille : ni nom de fichier ni
+ * adresse, et ce jeton ne permet pas de télécharger une archive.
  */
 
 export type BackupVerdict = "ok" | "stale" | "missing" | "unconfigured" | "error";
 
 export type BackupState = {
   configured: boolean;
-  /** Nombre d'archives chiffrées trouvées hors site. */
+  /** Nombre d'archives rangées dans le hub. */
   count: number | null;
-  /** Date de la plus récente, telle que rapportée par le stockage. */
+  /** Date de la plus récente. */
   newestAt: string | null;
   /** Taille de la plus récente. */
   newestBytes: number | null;
@@ -47,104 +42,29 @@ export async function readBackupState(): Promise<BackupState> {
 }
 
 async function readBackupStateUncached(): Promise<BackupState> {
-  const endpoint = (process.env.R2_ENDPOINT?.trim() ?? "").replace(/\/+$/, "");
-  const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim();
-  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim();
-  const bucket = process.env.R2_BUCKET?.trim();
-
-  if (!endpoint || !accessKeyId || !secretAccessKey || !bucket) {
-    return {
-      configured: false,
-      count: null,
-      newestAt: null,
-      newestBytes: null,
-      verdict: "unconfigured",
-      detail: "R2 n'est pas configuré : aucune copie hors site n'est vérifiable.",
-    };
+  const nothing = { configured: true, count: null, newestAt: null, newestBytes: null };
+  const to = hub();
+  if (!to) {
+    return { ...nothing, configured: false, verdict: "unconfigured", detail: "KICHUB HQ n'est pas relié : aucune copie hors site n'est vérifiable." };
   }
-
   try {
-    const { AwsClient } = await import("aws4fetch");
-    const client = new AwsClient({
-      accessKeyId,
-      secretAccessKey,
-      service: "s3",
-      region: process.env.R2_REGION?.trim() || "auto",
-    });
-
-    const response = await client.fetch(
-      `${endpoint}/${bucket}?list-type=2&prefix=db-backups%2F&max-keys=200`,
-      { method: "GET" },
-    );
-
-    if (!response.ok) {
-      return {
-        configured: true,
-        count: null,
-        newestAt: null,
-        newestBytes: null,
-        verdict: "error",
-        detail: `Le stockage a refusé la lecture (HTTP ${response.status}).`,
-      };
+    const kept = await askHub<{ nombre: number; derniere: string | null; taille: number | null }>(to, "/etat", { timeoutMs: 8_000 });
+    if (!kept.nombre || !kept.derniere) {
+      return { ...nothing, count: 0, verdict: "missing", detail: "KICHUB HQ n'a reçu aucune sauvegarde." };
     }
-
-    const xml = await response.text();
-    // Analyse volontairement minimale : trois champs, pas un parseur XML.
-    const entries = [...xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)].map((match) => {
-      const block = match[1];
-      const key = /<Key>([^<]*)<\/Key>/.exec(block)?.[1] ?? "";
-      const modified = /<LastModified>([^<]*)<\/LastModified>/.exec(block)?.[1] ?? null;
-      const size = Number(/<Size>(\d+)<\/Size>/.exec(block)?.[1] ?? 0);
-      return { key, modified, size };
-    });
-
-    const archives = entries.filter((entry) => entry.key.endsWith(".dump.gpg"));
-    if (archives.length === 0) {
-      return {
-        configured: true,
-        count: 0,
-        newestAt: null,
-        newestBytes: null,
-        verdict: "missing",
-        detail: "Aucune archive chiffrée trouvée hors site.",
-      };
-    }
-
-    archives.sort((a, b) => (b.modified ?? "").localeCompare(a.modified ?? ""));
-    const newest = archives[0];
-    const ageHours = newest.modified
-      ? (Date.now() - Date.parse(newest.modified)) / 3_600_000
-      : Number.POSITIVE_INFINITY;
-
-    if (ageHours > BACKUP_STALE_HOURS) {
-      return {
-        configured: true,
-        count: archives.length,
-        newestAt: newest.modified,
-        newestBytes: newest.size,
-        verdict: "stale",
-        detail:
-          `La sauvegarde la plus récente a ${Math.round(ageHours)} h. `
-          + `Au-delà de ${BACKUP_STALE_HOURS} h, la reprise perdrait trop de données.`,
-      };
-    }
-
+    const ageHours = (Date.now() - Date.parse(kept.derniere)) / 3_600_000;
+    const stale = !(ageHours <= BACKUP_STALE_HOURS);
     return {
       configured: true,
-      count: archives.length,
-      newestAt: newest.modified,
-      newestBytes: newest.size,
-      verdict: "ok",
-      detail: `Sauvegarde de ${Math.round(ageHours)} h, présente hors site.`,
+      count: kept.nombre,
+      newestAt: kept.derniere,
+      newestBytes: kept.taille,
+      verdict: stale ? "stale" : "ok",
+      detail: stale
+        ? `La sauvegarde la plus récente a ${Math.round(ageHours)} h. Au-delà de ${BACKUP_STALE_HOURS} h, la reprise perdrait trop de données.`
+        : `Sauvegarde de ${Math.round(ageHours)} h, vérifiée dans KICHUB HQ.`,
     };
   } catch (error) {
-    return {
-      configured: true,
-      count: null,
-      newestAt: null,
-      newestBytes: null,
-      verdict: "error",
-      detail: error instanceof Error ? error.message.slice(0, 160) : "lecture impossible",
-    };
+    return { ...nothing, verdict: "error", detail: `KICHUB HQ n'a pas répondu : ${error instanceof Error ? error.message.slice(0, 140) : "lecture impossible"}` };
   }
 }

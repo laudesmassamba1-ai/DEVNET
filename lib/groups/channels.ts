@@ -15,6 +15,8 @@ export interface ChannelLite {
   topic: string;
   position: number;
   is_private: boolean;
+  /** Mode lent : secondes entre deux messages d'une même personne. */
+  slow_s?: number;
 }
 
 /**

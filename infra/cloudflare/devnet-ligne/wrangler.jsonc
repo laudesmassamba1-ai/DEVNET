@@ -1,0 +1,20 @@
+// La ligne ouverte de DevNet — forfait gratuit.
+//
+// Un seul objet garde une connexion par appareil et s'endort entre deux
+// annonces : une connexion silencieuse ne consomme rien. Le service ne lit pas
+// la base et ne reçoit aucun contenu.
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "devnet-ligne",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-04",
+  "workers_dev": true,
+  "vars": {
+    // Origines autorisées à ouvrir une ligne, séparées par des virgules.
+    "ORIGINS": "https://devnet-brown.vercel.app,https://devnet.laudesmassamba1.workers.dev,tauri://localhost,http://tauri.localhost"
+  },
+  // `LIVE_LINE_SECRET` se pose avec `wrangler secret put`, jamais ici.
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
+  "observability": { "enabled": true }
+}

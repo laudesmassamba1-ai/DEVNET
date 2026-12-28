@@ -160,9 +160,28 @@ async function workTogether(a: string, b: string): Promise<boolean> {
   return rows[0]?.yes === true;
 }
 
-/** Le droit d'ouvrir un fil et d'y écrire : se suivre, ou avoir dit oui à travailler ensemble. */
+/** Une demande de message acceptée ouvre la conversation, dans les deux sens. */
+async function saidYes(a: string, b: string): Promise<boolean> {
+  try {
+    const { rows } = await getPostgresPool().query(
+      `select 1 from public.message_requests
+        where state = 'acceptee' and ((sender_id = $1 and recipient_id = $2) or (sender_id = $2 and recipient_id = $1)) limit 1`,
+      [a, b],
+    );
+    return rows.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/** Le droit d'ouvrir un fil et d'y écrire : se suivre, travailler ensemble, ou avoir accepté le premier message. */
 export async function mayWrite(a: string, b: string): Promise<boolean> {
-  return (await mutualFollows(a, b)) || (await workTogether(a, b));
+  return (await mutualFollows(a, b)) || (await workTogether(a, b)) || (await saidYes(a, b));
+}
+
+/** Vérifie le premier message d'un inconnu : blocages, réglage du compte, mots refusés. */
+export async function checkMessageRequest(input: { senderId: string; recipientId: string; text: string }): Promise<IncomingDecision> {
+  return checkRecipient(input.recipientId, input.senderId, input.text, "message");
 }
 
 /** Vérifie un message privé avant son écriture. */

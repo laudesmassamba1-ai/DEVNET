@@ -7,18 +7,17 @@ name: Sauvegarde de la base
 # protégée — le dump du 14/11 était ponctuel.
 #
 # Ce qui sort de la machine est l'archive GPG, jamais le dump en clair :
-# `scripts/db/backup.ts` chiffre avant de déposer sur R2.
+# `scripts/db/backup.ts` chiffre avant d'envoyer à KICHUB HQ.
 #
 # Secrets à créer dans le dépôt (Settings → Secrets and variables → Actions) :
-#   DATABASE_URL            URL Systalink (rôle en lecture)
+#   DATABASE_URL            adresse directe de la base
 #   DATABASE_PASSPHRASE     phrase de passe GPG, la même que la copie locale
-#   R2_ENDPOINT             endpoint S3 de Cloudflare R2
-#   R2_ACCESS_KEY_ID        clé R2
-#   R2_SECRET_ACCESS_KEY    secret R2
-#   R2_BUCKET               compartiment de sauvegarde
+#   KICHUB_HQ_API_URL       adresse de l'API de KICHUB HQ
+#   KICHUB_HQ_BACKUP_TOKEN  jeton de dépôt : il n'ouvre aucune archive
+# `scripts/set-backup-secrets.sh` les pose depuis `.env.local`.
 #
-# Sans les secrets R2, la sauvegarde locale reste valide et l'étape hors site
-# est ignorée : le job n'échoue pas pour autant.
+# Le dépôt est public : l'archive ne part que dans KICHUB HQ, jamais en artefact
+# du run, que n'importe quel compte GitHub pourrait télécharger.
 
 on:
   schedule:
@@ -58,10 +57,14 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DATABASE_PASSPHRASE: ${{ secrets.DATABASE_PASSPHRASE }}
+          KICHUB_HQ_API_URL: ${{ secrets.KICHUB_HQ_API_URL }}
+          KICHUB_HQ_BACKUP_TOKEN: ${{ secrets.KICHUB_HQ_BACKUP_TOKEN }}
         run: |
           missing=""
           [ -z "$DATABASE_URL" ] && missing="$missing DATABASE_URL"
           [ -z "$DATABASE_PASSPHRASE" ] && missing="$missing DATABASE_PASSPHRASE"
+          [ -z "$KICHUB_HQ_API_URL" ] && missing="$missing KICHUB_HQ_API_URL"
+          [ -z "$KICHUB_HQ_BACKUP_TOKEN" ] && missing="$missing KICHUB_HQ_BACKUP_TOKEN"
           if [ -n "$missing" ]; then
             # Pas d'échec : la sauvegarde locale (systemd, cette machine) couvre
             # déjà le quotidien. Ce workflow est la couche hors machine, et un
@@ -89,10 +92,8 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DB_TARGET: remote
-          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          KICHUB_HQ_API_URL: ${{ secrets.KICHUB_HQ_API_URL }}
+          KICHUB_HQ_BACKUP_TOKEN: ${{ secrets.KICHUB_HQ_BACKUP_TOKEN }}
         run: |
           # `parseFlag` n'accepte que la forme `--clé=valeur` : avec un espace,
           # l'option est ignorée en silence et la sauvegarde part dans le
@@ -113,12 +114,3 @@ jobs:
             exit 1
           fi
           ls -lh "$RUNNER_TEMP/backups"
-
-      - name: Conserver l'archive du run
-        if: steps.secrets.outputs.ready == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: db-backup-${{ github.run_id }}
-          path: ${{ runner.temp }}/backups/*.dump.gpg*
-          retention-days: 7
-          if-no-files-found: error

@@ -579,6 +579,8 @@ export interface GroupMember {
   group_id: string;
   user_id: string;
   role: GroupRole;
+  /** Rôle créé par le salon, en plus de `role`. */
+  role_id?: string | null;
   joined_at: string;
 }
 

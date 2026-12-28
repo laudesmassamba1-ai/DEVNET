@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
+import { tellLine } from "@/lib/news/line";
 import { currentUserId } from "@/lib/api/server";
 import {
   executeRest,
@@ -283,6 +284,9 @@ async function handle(
       await dispatchActivityPush(callerId, path[0], output.rows, body);
       await dispatchRequestPush(callerId, path[0] === "rpc" ? (path[1] ?? "") : path[0]);
     }
+
+    // Les appareils concernés sont prévenus une fois la réponse partie.
+    if (method !== "GET" && method !== "HEAD") after(tellLine);
 
     // Les événements métier ne sont plus publiés ici : ils naissent dans la
     // transaction de l'écriture, par les déclencheurs de `event_outbox`.

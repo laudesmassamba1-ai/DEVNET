@@ -23,7 +23,7 @@ const LEFT_OUT: Record<string, string> = {
   user_birth: "compte", user_passkeys: "compte", user_identities: "compte", sessions: "compte",
   // Traces techniques et de passage, sans contenu écrit par le membre.
   telemetry_events: "trace", security_events: "trace", event_outbox: "trace", calls: "trace", call_participants: "trace", call_signals: "trace", live_signals: "trace",
-  live_viewers: "trace", live_guests: "trace", live_mutes: "trace", live_reactions: "trace", live_question_votes: "trace", story_views: "trace", project_sessions: "trace", bot_runs: "trace",
+  live_viewers: "trace", live_guests: "trace", live_mutes: "trace", live_reactions: "trace", live_question_votes: "trace", channel_pace: "trace", story_views: "trace", project_sessions: "trace", bot_runs: "trace",
   shift180_accounts: "trace", shift180_chapters: "trace", enflesh_links: "trace",
   // Rattachées à un salon, une communauté, un projet ou une autre personne.
   channels: "commun", channel_members: "commun", communities: "commun", community_pinned_posts: "commun", group_bans: "commun", group_invites: "commun", group_log: "commun",

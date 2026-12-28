@@ -55,6 +55,12 @@ if [ -z "${DATABASE_URL_STANDBY:-}" ]; then
   exit 0
 fi
 
+# Une base préparée par `refresh-standby.ts --init` reçoit la dernière
+# sauvegarde, données comprises : son schéma suit donc aussi.
+if [ -n "${DATABASE_URL_STANDBY_UNPOOLED:-}" ] && npx tsx scripts/db/refresh-standby.ts >/dev/null 2>&1; then
+  exec npx tsx scripts/db/refresh-standby.ts --apply
+fi
+
 # La secours répond-elle ? On le demande avant tout, parce que tout le reste
 # en dépend et qu'un échec de connexion n'est pas un échec de synchronisation.
 # `scripts/db/reachability.ts` réutilise le transport de l'application (SSL

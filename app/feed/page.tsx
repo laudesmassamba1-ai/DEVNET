@@ -750,8 +750,7 @@ function FeedScreen() {
     void refresh();
 
     // Les stories vivent 24 h : elles doivent apparaître et disparaître
-    // sans recharger le fil. Le polling est suspendu en arrière-plan par
-    // LocalChannel et la visibilité déclenche une revalidation immédiate.
+    // sans recharger le fil. Revenir sur l'onglet relit tout de suite.
     const channel = api
       .channel("feed-stories")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "stories" }, () => void refresh())
@@ -769,6 +768,15 @@ function FeedScreen() {
       void api.removeChannel(channel);
     };
   }, []);
+
+  /* Une story qui expire ne change rien en base, donc rien ne l'annonce : le
+     bandeau se relit à l'heure de la prochaine expiration. */
+  useEffect(() => {
+    const ends = (stories ?? []).map((one) => Date.parse(one.expires_at)).filter((at) => at > Date.now());
+    if (ends.length === 0) return;
+    const timer = window.setTimeout(() => void refreshStories(), Math.min(...ends) - Date.now() + 1_000);
+    return () => window.clearTimeout(timer);
+  }, [stories, refreshStories]);
 
   // Ouverture directe depuis un lien partagé : /feed?story=<auteur>.
   // Lien court, lisible, et le lecteur sait lequel ouvrir sans état

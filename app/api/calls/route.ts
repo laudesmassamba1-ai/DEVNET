@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { currentUserId } from "@/lib/api/server";
+import { tellLine } from "@/lib/news/line";
 import { getPostgresPool } from "@/platform/infrastructure/postgres/pool";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { callsForUser, startCall } from "@/lib/calls/server";
@@ -94,7 +95,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
     // La réponse part d'abord : le lanceur doit entendre sa propre sonnerie
     // sans attendre que seize téléphones aient reçu leur bannière.
-    after(() => dispatchCallPush(result.call));
+    after(() => Promise.all([tellLine(), dispatchCallPush(result.call)]));
     return NextResponse.json({ call: result.call }, { status: 201, headers: NO_STORE });
   } catch (error) {
     console.error(

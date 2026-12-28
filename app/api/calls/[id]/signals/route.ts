@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { currentUserId } from "@/lib/api/server";
+import { tellLine } from "@/lib/news/line";
 import { getPostgresPool } from "@/platform/infrastructure/postgres/pool";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { appendSignal, isUuid, participantOf, signalsFor } from "@/lib/calls/server";
@@ -99,6 +100,7 @@ export async function POST(request: NextRequest, context: Context): Promise<Next
     if (!ok) {
       return NextResponse.json({ error: "pair invalide" }, { status: 400, headers: NO_STORE });
     }
+    after(tellLine);
     return NextResponse.json({ ok: true }, { headers: NO_STORE });
   } catch {
     return NextResponse.json({ error: "signalisation indisponible" }, { status: 503, headers: NO_STORE });

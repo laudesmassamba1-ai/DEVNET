@@ -8,7 +8,8 @@
     "check": "cargo check --manifest-path src-tauri/Cargo.toml",
     "build": "tauri build",
     "build:windows": "tauri build --bundles msi,nsis",
-    "build:linux": "tauri build --bundles deb,appimage"
+    "build:linux": "tauri build --bundles deb,appimage",
+    "build:mac": "tauri build --target universal-apple-darwin --bundles dmg"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"

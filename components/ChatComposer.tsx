@@ -48,6 +48,7 @@ export function ChatComposer({
   placeholder,
   disabled = false,
   sending = false,
+  held = false,
   code,
   onToggleCode,
   attachments,
@@ -62,6 +63,8 @@ export function ChatComposer({
   placeholder: string;
   disabled?: boolean;
   sending?: boolean;
+  /** On peut écrire, mais pas encore envoyer : canal en mode lent. */
+  held?: boolean;
   /**
    * Présent là où coller du code a un sens : canaux de groupe et messages
    * privés (migration 041). Le drapeau ne change que le rendu — le texte
@@ -219,7 +222,7 @@ export function ChatComposer({
           setDocked(false);
           setSpeaking(true);
         }}
-        disabled={sending || disabled || (empty && !talk)}
+        disabled={sending || disabled || held || (empty && !talk)}
         aria-label={talk ? "Enregistrer une note vocale" : "Envoyer"}
         aria-busy={sending || undefined}
         className="chat-composer-send"

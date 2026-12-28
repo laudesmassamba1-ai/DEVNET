@@ -22,6 +22,7 @@ import {
 } from "@/lib/offline-cache";
 import { invalidateCache } from "@/lib/queryCache";
 import { purgeOfflineQueue } from "@/lib/offline-queue";
+import { newsWatcher, type NewsChange } from "@/lib/news/watcher";
 
 export type Row = Record<string, unknown>;
 
@@ -78,6 +79,7 @@ type AuthListener = (event: AuthEvent, session: AuthSession | null) => void;
 const authListeners = new Set<AuthListener>();
 
 function notifyAuth(event: AuthEvent, session: AuthSession | null): void {
+  if (event === "SIGNED_IN" || event === "SIGNED_OUT") newsWatcher(apiUrl).reset();
   for (const listener of authListeners) listener(event, session);
 }
 
@@ -423,46 +425,15 @@ interface StoredChannelHandler {
   callback: (payload: RealtimePayload<DynamicRow>) => void;
 }
 
-interface SnapshotRow {
-  json: string;
-  row: Record<string, unknown>;
-}
-
 /**
- * Intervalle de polling des changements PostgreSQL.
- *
- * Le serveur est serverless : pas de WebSocket durable. On interroge donc la
- * même gateway REST que les écrans, avec la session et la RLS, et on ne
- * diffuse que les différences. Un canal sans `postgres_changes` ne paie rien.
+ * Un canal ne relit plus rien lui-même : il confie ce qu'il suit au veilleur,
+ * qui pose une seule question au serveur pour toute l'application.
  */
-const POSTGRES_POLL_MS = 2_500;
-
-/** Colonnes minimales pour les tables dont les charges utiles sont lourdes. */
-const POLL_COLUMNS: Record<string, string> = {
-  git_files: "path,branch,updated_by,updated_at",
-  notifications: "id,recipient_id,created_at,read_at",
-  project_sessions: "user_id,project_id,seen_at",
-  community_pinned_posts: "community_id,post_id,pinned_by,created_at",
-  community_post_votes: "community_id,post_id,user_id,vote",
-  group_message_pins: "group_id,channel_id,message_id,pinned_by,created_at",
-};
-
-/** Ces tables n'ont pas d'`id` : sans ces colonnes, une ligne modifiée
- *  passait pour une ligne nouvelle, et l'écran n'en savait rien. */
-const POLL_KEYS: Record<string, string[]> = { git_files: ["branch", "path"], project_sessions: ["user_id"] };
-
 class LocalChannel {
   private handlers: StoredChannelHandler[] = [];
   private broadcastChannel: BroadcastChannel | null = null;
   private subscribed = false;
-  private pollers = new Map<string, ReturnType<typeof setInterval>>();
-  private snapshots = new Map<string, Map<string, SnapshotRow>>();
-  private initialized = new Set<string>();
-  private inFlight = new Set<string>();
-  private failures = new Map<string, number>();
-  private nextPollAt = new Map<string, number>();
-  private pollEpoch = 0;
-  private visibilityListener: (() => void) | null = null;
+  private watching: (() => void)[] = [];
 
   constructor(private readonly name: string) {}
 
@@ -491,20 +462,6 @@ class LocalChannel {
 
   subscribe(callback?: (status: string) => void): this {
     this.subscribed = true;
-    if (typeof document !== "undefined" && !this.visibilityListener) {
-      this.visibilityListener = () => {
-        if (document.visibilityState !== "visible" || !this.subscribed) return;
-        // Le premier plan est un événement : on relance immédiatement les
-        // sondes, sans attendre le prochain tick du timer.
-        for (const handler of this.handlers) {
-          if (handler.kind !== "postgres_changes" || !handler.table) continue;
-          const key = `${handler.table}|${handler.filter ?? ""}`;
-          this.nextPollAt.set(key, 0);
-          void this.poll(key, handler.table, handler.filter);
-        }
-      };
-      document.addEventListener("visibilitychange", this.visibilityListener);
-    }
     if (this.handlers.some((handler) => handler.kind === "broadcast")) {
       if (typeof BroadcastChannel !== "undefined") {
         try {
@@ -528,132 +485,23 @@ class LocalChannel {
       }
     }
 
-    for (const handler of this.handlers) {
-      if (handler.kind !== "postgres_changes" || !handler.table) continue;
-      const key = `${handler.table}|${handler.filter ?? ""}`;
-      if (this.pollers.has(key)) continue;
-      this.snapshots.set(key, new Map());
-      void this.poll(key, handler.table, handler.filter);
-      this.pollers.set(
-        key,
-        setInterval(() => void this.poll(key, handler.table!, handler.filter), POSTGRES_POLL_MS),
-      );
+    const followed = new Set<string>();
+    for (const { kind, table, filter } of this.handlers) {
+      const key = `${table}|${filter ?? ""}`;
+      if (kind !== "postgres_changes" || !table || followed.has(key)) continue;
+      followed.add(key);
+      this.watching.push(newsWatcher(apiUrl).watch(table, filter, (change) => this.emit(table, filter, change)));
     }
 
     callback?.("SUBSCRIBED");
     return this;
   }
 
-  private async poll(
-    key: string,
-    table: string,
-    filter: string | null,
-  ): Promise<void> {
-    if (!this.subscribed || this.inFlight.has(key)) return;
-    if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
-    if (Date.now() < (this.nextPollAt.get(key) ?? 0)) return;
-
-    const epoch = this.pollEpoch;
-    this.inFlight.add(key);
-    const params = new URLSearchParams({ select: POLL_COLUMNS[table] ?? "*" });
-    if (table === "group_messages") {
-      // The inbox watcher and the active channel share this compatibility
-      // transport. Bound the window, but retain complete rows so the active
-      // chat can render inserts with text, media and reply metadata.
-      params.set("order", "created_at.desc");
-      params.set("limit", "120");
-    }
-    if (filter) {
-      const separator = filter.indexOf("=");
-      if (separator === -1) {
-        this.inFlight.delete(key);
-        return;
-      }
-      params.append(filter.slice(0, separator), filter.slice(separator + 1));
-    }
-
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10_000);
-    // L'état rapporté date au plus tôt du départ de la lecture : l'écran s'en
-    // sert pour ne pas écraser un geste plus récent.
-    const readAt = new Date().toISOString();
-    try {
-      const response = await fetch(
-        apiUrl(`/api/rest/${table.split("/").map(encodeURIComponent).join("/")}?${params}`),
-        {
-          credentials: "same-origin",
-          cache: "no-store",
-          headers: { Accept: "application/json" },
-          signal: controller.signal,
-        },
-      );
-      if (!response.ok) throw new Error(`poll HTTP ${response.status}`);
-      const body = (await response.json()) as unknown;
-      if (!Array.isArray(body)) throw new Error("poll payload is not an array");
-      if (!this.subscribed || epoch !== this.pollEpoch) return;
-
-      const next = new Map<string, SnapshotRow>();
-      for (const row of body as Array<Record<string, unknown>>) {
-        const rawId = POLL_KEYS[table] ? POLL_KEYS[table].map((column) => String(row[column])).join("|") : row.id;
-        const rowKey = rawId === undefined || rawId === null ? JSON.stringify(row) : String(rawId);
-        next.set(rowKey, { json: JSON.stringify(row), row });
-      }
-
-      const previous = this.snapshots.get(key) ?? new Map<string, SnapshotRow>();
-      const first = !this.initialized.has(key);
-      if (!first) {
-        for (const [rowKey, current] of next) {
-          const before = previous.get(rowKey);
-          if (!before) {
-            this.emit(key, table, "INSERT", current.row, {}, readAt);
-          } else if (before.json !== current.json) {
-            this.emit(key, table, "UPDATE", current.row, before.row, readAt);
-          }
-        }
-        for (const [rowKey, before] of previous) {
-          if (!next.has(rowKey)) this.emit(key, table, "DELETE", {}, before.row, readAt);
-        }
-      }
-
-      this.snapshots.set(key, next);
-      this.initialized.add(key);
-      this.failures.delete(key);
-      this.nextPollAt.delete(key);
-    } catch {
-      if (!this.subscribed || epoch !== this.pollEpoch) return;
-      // Une API indisponible ne doit pas provoquer un flot de requêtes toutes
-      // les 2,5 s. Le délai augmente jusqu'à 30 s, puis retombe dès qu'une
-      // réponse valide revient ou que l'app repasse au premier plan.
-      const failures = Math.min(5, (this.failures.get(key) ?? 0) + 1);
-      this.failures.set(key, failures);
-      const retryIn = Math.min(30_000, POSTGRES_POLL_MS * 2 ** failures);
-      this.nextPollAt.set(key, Date.now() + retryIn);
-    } finally {
-      clearTimeout(timeout);
-      this.inFlight.delete(key);
-    }
-  }
-
-  private emit(
-    key: string,
-    table: string,
-    eventType: "INSERT" | "UPDATE" | "DELETE",
-    next: Record<string, unknown>,
-    old: Record<string, unknown>,
-    readAt: string,
-  ): void {
-    const handlerTable = key.slice(0, key.indexOf("|"));
+  private emit(table: string, filter: string | null, { type, row, old, readAt }: NewsChange): void {
     for (const handler of this.handlers) {
-      if (handler.kind !== "postgres_changes" || handler.table !== handlerTable) continue;
-      if (handler.event !== "*" && handler.event !== eventType) continue;
-      handler.callback({
-        eventType,
-        schema: "public",
-        table,
-        new: next,
-        old,
-        commit_timestamp: readAt,
-      });
+      if (handler.kind !== "postgres_changes" || handler.table !== table || handler.filter !== filter) continue;
+      if (handler.event !== "*" && handler.event !== type) continue;
+      handler.callback({ eventType: type, schema: "public", table, new: row, old, commit_timestamp: readAt });
     }
   }
 
@@ -669,19 +517,10 @@ class LocalChannel {
 
   unsubscribe(): this {
     this.subscribed = false;
-    this.pollEpoch += 1;
     this.broadcastChannel?.close();
     this.broadcastChannel = null;
-    if (this.visibilityListener && typeof document !== "undefined") {
-      document.removeEventListener("visibilitychange", this.visibilityListener);
-    }
-    this.visibilityListener = null;
-    for (const timer of this.pollers.values()) clearInterval(timer);
-    this.pollers.clear();
-    this.snapshots.clear();
-    this.initialized.clear();
-    this.failures.clear();
-    this.nextPollAt.clear();
+    for (const stop of this.watching) stop();
+    this.watching = [];
     this.handlers = [];
     return this;
   }
