@@ -27,8 +27,8 @@ test.describe("éditeur", () => {
 
     // Monaco est chargé dynamiquement : on attend une action qu’il porte.
     await expect(page.getByLabel("Copier le code")).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole("button", { name: "écrire" })).toBeDisabled();
-    await expect(page.getByRole("button", { name: "commit" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Enregistrer" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Révision" })).toBeEnabled();
 
     await page.screenshot({ path: "test-results/editor-desktop.png" });
   });

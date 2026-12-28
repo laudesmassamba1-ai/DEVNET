@@ -41,7 +41,22 @@ for (const route of ROUTES) {
   test(`aucune violation critique sur ${route.label}`, async ({ page }) => {
     if (route.session) await demoSession(page);
     await page.goto(route.path, { waitUntil: "domcontentloaded" });
+    await page.waitForLoadState("networkidle");
+    // En développement, les feuilles de style arrivent par morceaux : on attend
+    // que les jetons soient posés avant de mesurer un contraste.
+    await page.waitForFunction(
+      () => {
+        const root = getComputedStyle(document.documentElement);
+        return root.getPropertyValue("--bg").trim() !== "" && root.getPropertyValue("--tx").trim() !== "";
+      },
+      undefined,
+      { timeout: 30_000 },
+    );
     await page.waitForTimeout(2_500);
+    // On mesure l'état stable : une transition de couleur en cours ferait
+    // lire un contraste qui n'existe que quelques centièmes de seconde.
+    await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; }" });
+    await page.waitForTimeout(150);
 
     const results = await new A11yAudit({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

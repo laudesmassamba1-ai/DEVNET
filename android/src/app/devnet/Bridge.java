@@ -36,7 +36,7 @@ final class Bridge {
 
     @JavascriptInterface
     public void vibrer(String kind) {
-        app.haptics.play(kind);
+        run(() -> app.haptics.play(kind));
     }
 
     @JavascriptInterface

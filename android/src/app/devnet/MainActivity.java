@@ -49,7 +49,7 @@ import org.json.JSONObject;
 
 /** La fenêtre de DevNet : le site, bord à bord, avec ce que le téléphone sait faire en plus. */
 public final class MainActivity extends Activity {
-    static final String VERSION = "2.0.0";
+    static final String VERSION = "2.0.1";
     static volatile boolean visible;
     private static MainActivity current;
 

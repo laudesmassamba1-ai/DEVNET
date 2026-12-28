@@ -74,7 +74,7 @@ export function Inbox({ me, peers, standing, seen, openId, failed, requests, onO
         {searching ? <button type="button" className="ms-x" aria-label="Effacer la recherche" onClick={() => setWords("")}><FxIcon name="x" size={17} /></button> : null}
       </label>
       {searching ? null : (
-        <div className="tabs" role="tablist" aria-label="Filtrer les conversations">
+        <div className="tabs overflow-x-auto" role="tablist" aria-label="Filtrer les conversations">
           <SlideMark on={tab} />
           {tabs.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}
         </div>

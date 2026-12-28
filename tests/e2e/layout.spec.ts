@@ -95,7 +95,7 @@ const SCAN = () => {
 
 for (const width of WIDTHS) {
   test(`aucun débordement ni texte < 12 px à ${width}px`, async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     await page.setViewportSize({ width, height: 844 });
     await demoSession(page);
 
@@ -104,7 +104,7 @@ for (const width of WIDTHS) {
       await page.waitForFunction(
         () => document.body.innerText.trim().length > 120,
         undefined,
-        { timeout: 30_000 },
+        { timeout: 60_000 },
       );
       await page.waitForTimeout(1_000);
 

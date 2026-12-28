@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { haptic, type HapticKind } from "@/lib/haptics";
+import { armIosTaps, haptic, type HapticKind } from "@/lib/haptics";
 import { native } from "@/lib/native";
 import { armAudio } from "@/lib/sounds";
 
@@ -14,6 +14,7 @@ import { armAudio } from "@/lib/sounds";
 export function Senses() {
   useEffect(() => {
     const disarm = armAudio();
+    const releaseTaps = armIosTaps();
     const onClick = (event: MouseEvent) => {
       const el = (event.target as Element | null)?.closest?.<HTMLElement>("button, a, [role], summary, label");
       if (!el || el.matches(":disabled, [aria-disabled='true']")) return;
@@ -33,6 +34,7 @@ export function Senses() {
     watch.observe(root, { attributes: true, attributeFilter: ["data-mode"] });
     return () => {
       disarm();
+      releaseTaps();
       watch.disconnect();
       window.removeEventListener("click", onClick);
     };

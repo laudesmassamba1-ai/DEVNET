@@ -37,6 +37,15 @@ for (const mode of MODES) {
       }, mode.id);
 
       await page.goto(route.path, { waitUntil: "domcontentloaded" });
+      await page.waitForLoadState("networkidle");
+      await page.waitForFunction(
+        () => {
+          const root = getComputedStyle(document.documentElement);
+          return root.getPropertyValue("--bg").trim() !== "" && root.getPropertyValue("--tx").trim() !== "";
+        },
+        undefined,
+        { timeout: 30_000 },
+      );
       await page.waitForTimeout(2_500);
 
       await expect
@@ -52,6 +61,9 @@ for (const mode of MODES) {
           },
         )
         .toBe(mode.id);
+      await page.waitForTimeout(600);
+      await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; }" });
+      await page.waitForTimeout(150);
 
       const results = await new A11yAudit({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
