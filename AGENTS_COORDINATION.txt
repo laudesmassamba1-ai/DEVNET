@@ -859,3 +859,9 @@ sont des sections de page et non cette route.
 - Vérifié : tests/e2e/layout.spec.ts 6/6 à 320, 360, 390, 430, 768 et 1024 px (débordement et texte < 12 px) sur les écrans de la porte.
 - Restent réellement en ancien balisage : /u/[pseudo] (≈11 styles en ligne), /github (≈13), /post/[id] (≈3), /groups/[id] (1381 lignes), /projects/[id] (1446 lignes). /login et /register ont leur propre système (acces__*, Tailwind) ; je n'y touche pas sans accord (auth = Lead).
 - Aucune édition de fichier n'a encore été faite pour ce chantier.
+
+[28/12] Lead — REPRISE (suite de la liste « RESTE À FAIRE »)
+- Vérifié à l'écran : /u/[pseudo], /github et /post/[id] sont déjà rendus dans la coque flamme (.dn, .btn, .repo, .row, .rcard, FxIcon). --ptx est défini dans .dn (dn.css), donc les liens et icônes de ces écrans ont bien leur couleur.
+- Captures 390 et 1280 px en démo : aucun débordement horizontal ; rendu conforme au balisage flamme.
+- Restent des styles en ligne de mise en page sur ces trois écrans : cosmétique, non bloquant, pas touché ici.
+- /groups/[id] et /projects/[id] (1381 et 1446 lignes) : non revus dans cette passe.
