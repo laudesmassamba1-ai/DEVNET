@@ -53,13 +53,13 @@ export function Manage({ api, start, onClose, onMembers, onFeed, onDeleted }: { 
   return (
     <Sheet open onClose={onClose} title={TITLES[view] || "Réglages"}>
       {view === "" ? (
-        <div className="sal-set">
+        <div className="cm-manage-nav">
           {sections.map((section) => (
             <section key={section.title}><h3>{section.title}</h3><div className="ms-gos">{section.rows.filter((one) => one.may !== false).map((one) => <Go key={one.label} icon={one.icon} label={one.label} say={one.say} count={one.count} danger={one.view === "supprimer"} onClick={one.act ?? (() => setView(one.view))} />)}</div></section>
           ))}
         </div>
       ) : (
-        <div className="ms-view gd" key={view}>
+        <div className="ms-view gd cm-manage-view" key={view}>
           {start === view ? null : <Back label="Réglages" onClick={() => setView("")} />}
           {view === "file" ? <Queue api={api} onChange={onFeed} /> : null}
           {view === "presentation" ? <Presentation api={api} /> : null}
