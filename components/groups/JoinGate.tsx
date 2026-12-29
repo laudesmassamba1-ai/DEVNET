@@ -3,9 +3,8 @@
 import { useEffect, useState } from "react";
 import { HouseArt } from "@/components/flamme/HouseArt";
 import { useToast } from "@/components/Toast";
-import { api } from "@/lib/api/client";
 import { plainError } from "@/lib/api/call";
-import { dropRequest, hasRequested, requestGroup } from "@/lib/groups/admin";
+import { dropRequest, hasRequested, joinPublicGroup, requestGroup } from "@/lib/groups/admin";
 import { invalidateCache } from "@/lib/queryCache";
 import type { Group } from "@/lib/types";
 
@@ -35,9 +34,9 @@ export function JoinGate({ me, group, onJoined }: { me: string; group: Group; on
       if (error) return toast(plainError(error, "Demande non envoyée, réessaie"), "err");
       return setAsked(true);
     }
-    const { error } = await api.from("group_members").insert({ group_id: group.id, user_id: me, role: "member" });
+    const error = await joinPublicGroup(group.id);
     setBusy(false);
-    if (error && !/duplicate|unique/i.test(error.message)) return toast(/policy|42501/i.test(error.message) ? "Tu ne peux pas entrer dans ce salon" : "Ça n'a pas marché, réessaie", "err");
+    if (error) return toast(/policy|42501|exclu/i.test(error) ? "Tu ne peux pas entrer dans ce salon" : "Ça n'a pas marché, réessaie", "err");
     invalidateCache("groupsList");
     invalidateCache("groupMemberships");
     onJoined();
