@@ -723,10 +723,15 @@ const UPDATE_ROW_RULES: Record<string, (row: Row, me: string, store: DemoStore) 
  * s'auto-promuant : sa ligne existe déjà, le moteur refuserait la clé.
  */
 const INSERT_ROW_RULES: Record<string, (candidate: Row, me: string, store: DemoStore) => boolean> = {
-  group_members: (candidate: Row, me: string, store: DemoStore): boolean =>
-    candidate.user_id === me &&
-    (candidate.role === "member" ||
-      store.groups.find((g) => g.id === candidate.group_id)?.created_by === me),
+  group_members: (candidate: Row, me: string, store: DemoStore): boolean => {
+    if (candidate.user_id !== me || candidate.role_id != null) return false;
+    const group = store.groups.find((g) => g.id === candidate.group_id);
+    if (!group) return false;
+    if (candidate.role === "owner") return group.created_by === me;
+    return candidate.role === "member"
+      && (group.visibility ?? "public") === "public"
+      && !store.group_bans.some((ban) => ban.group_id === group.id && ban.user_id === me);
+  },
 
   // `projects_insert` (004) : le créateur du projet est l'appelant.
   projects: (candidate: Row, me: string): boolean =>
