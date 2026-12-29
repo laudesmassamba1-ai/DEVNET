@@ -35,8 +35,16 @@ export function slowLeft(message: string | undefined): number | null {
 
 /** Ce que quelqu'un peut faire : l'équipe peut tout, les autres selon leur rôle. */
 export function rightsOf(staff: boolean, roleId: string | null | undefined, roles: CustomRole[]): Set<Right> {
-  if (staff) return new Set(RIGHTS.map((one) => one.id));
-  return new Set(roles.find((one) => one.id === roleId)?.rights ?? []);
+  const assigned = roles.find((one) => one.id === roleId)?.rights ?? [];
+  if (staff) {
+    // L'équipe garde les pouvoirs de modération, mais l'édition des règles
+    // reste une délégation explicite du créateur, même pour un modérateur.
+    return new Set([
+      ...RIGHTS.filter((one) => one.id !== "regles").map((one) => one.id),
+      ...(assigned.includes("regles") ? ["regles" as const] : []),
+    ]);
+  }
+  return new Set(assigned);
 }
 
 export async function fetchRoles(group: string): Promise<CustomRole[]> {
