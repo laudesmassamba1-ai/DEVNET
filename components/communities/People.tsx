@@ -46,7 +46,7 @@ export function People({ api, me, onClose }: { api: CommunityApi; me: string; on
       {inviting ? <div className="ms-view" key="inviter"><Back label="Membres" onClick={() => setInviting(false)} /><Invite place={place.id} members={new Set(members?.map((row) => row.user_id))} onDone={(name) => toast(`Invitation envoyée à ${name}`)} /></div>
         : one ? <div className="ms-view" key={one.user_id}><Back label="Membres" onClick={() => setOpen(null)} /><MemberTools member={one} api={api} owner={owner} me={me} onDone={async () => { setOpen(null); await refresh(); }} onGiven={async () => { onClose(); await api.reload(); }} /></div>
           : (
-            <div className="mb">
+            <div className="mb cm-people">
               {(members?.length ?? 0) > 8 ? <label className="search ms-pick__q"><FxIcon name="search" size={19} /><input value={words} placeholder="Chercher un membre" aria-label="Chercher un membre" onChange={(e) => setWords(e.target.value)} /></label> : null}
               {api.inside && (staff || place.visibility !== "private") ? <button type="button" className="mb-inv" onClick={() => setInviting(true)}><span aria-hidden="true"><FxIcon name="plus" size={20} /></span>Inviter quelqu&apos;un</button> : null}
               {members === null ? <p className="lvs-note" role="status">Chargement…</p> : null}
