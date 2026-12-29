@@ -9,6 +9,11 @@ export const communityMember = (store: DemoStore, community: unknown, user: unkn
   store.community_members.find((one) => one.community_id === community && one.user_id === user);
 export const leadsCommunity = (store: DemoStore, community: unknown, user: unknown): boolean =>
   ["owner", "moderator"].includes(String(communityMember(store, community, user)?.role));
+export const managesCommunityContent = (store: DemoStore, community: unknown, user: unknown): boolean =>
+  Boolean(
+    store.communities.find((one) => one.id === community && one.created_by === user)
+    || communityMember(store, community, user)?.can_manage_content === true
+  );
 export const readsCommunity = (store: DemoStore, community: unknown, user: unknown): boolean => {
   const row = store.communities.find((one) => one.id === community);
   return Boolean(row) && (row?.visibility !== "private" || row.created_by === user || Boolean(communityMember(store, community, user)));
@@ -40,18 +45,18 @@ export const COMMUNITY_READ: Rules = {
 export const COMMUNITY_UPDATE: Rules = {
   comments: (row, me) => row.author_id === me && !row.state,
   community_members: (row, me, store) => row.user_id === me || staff(row, me, store),
-  community_rules: staff, community_flairs: staff, community_pages: staff,
+  community_rules: (row, me, store) => managesCommunityContent(store, row.community_id, me), community_flairs: (row, me, store) => managesCommunityContent(store, row.community_id, me), community_pages: (row, me, store) => managesCommunityContent(store, row.community_id, me),
   comment_votes: (row, me) => row.user_id === me,
 };
 export const COMMUNITY_DELETE: Rules = {
-  community_rules: staff, community_flairs: staff, community_pages: staff,
+  community_rules: (row, me, store) => managesCommunityContent(store, row.community_id, me), community_flairs: (row, me, store) => managesCommunityContent(store, row.community_id, me), community_pages: (row, me, store) => managesCommunityContent(store, row.community_id, me),
   community_requests: (row, me, store) => row.user_id === me || staff(row, me, store),
   community_invites: (row, me, store) => row.user_id === me || staff(row, me, store),
   comment_votes: (row, me) => row.user_id === me,
 };
 export const COMMUNITY_DEFAULTS: Record<string, (row: Row) => void> = {
   comments: (row) => { Object.assign(row, { score: 0, state: "", state_note: "", pinned: false, edited_at: null }); row.parent_id ??= null; row.gif_url ??= ""; row.sticker_id ??= null; },
-  community_members: (row) => { Object.assign(row, { flair_id: null, notify: false, seen_at: now() }); },
+  community_members: (row) => { Object.assign(row, { flair_id: null, notify: false, can_manage_content: false, seen_at: now() }); },
   community_rules: (row) => { row.body ??= ""; row.position ??= 0; },
   community_flairs: (row) => { row.tone ??= 0; row.staff_only ??= false; row.position ??= 0; },
   community_pages: (row) => { row.body ??= ""; row.position ??= 0; row.updated_at = now(); },
@@ -73,7 +78,7 @@ function flairProblem(store: DemoStore, community: unknown, me: string, row: Row
 /** Pourquoi la base refuserait cette ligne, ou `null`. Complète aussi la ligne, comme elle le fait. */
 export function refuseCommunityRow(table: string, row: Row, me: string, store: DemoStore): string | null {
   if (CAPS[table]) {
-    if (!staff(row, me, store)) return "réservé à l'équipe";
+    if (!managesCommunityContent(store, row.community_id, me)) return "réservé au créateur ou aux personnes autorisées";
     return (store[table as "community_rules"]).filter((one) => one.community_id === row.community_id).length >= CAPS[table] ? `${CAPS[table]} au plus` : null;
   }
   if (table === "community_members") {
@@ -116,6 +121,8 @@ export function keepCommunityRow(table: string, was: Row, next: Row, me: string,
   } else if (table === "posts") {
     if (was.community_id && next.flair_id !== was.flair_id) return flairProblem(store, was.community_id, me, next);
   } else if (table === "community_members") {
+    const owner = store.communities.find((one) => one.id === was.community_id)?.created_by === me;
+    if (next.can_manage_content !== was.can_manage_content && !owner) return "seul le créateur peut déléguer cette permission";
     const role = communityMember(store, was.community_id, me)?.role;
     if (next.role !== was.role) {
       if (role !== "owner" || was.role === "owner" || !["moderator", "member"].includes(String(next.role))) return "réservé au créateur";
