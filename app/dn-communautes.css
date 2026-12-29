@@ -257,7 +257,7 @@
   color: var(--mu);
   opacity: .48;
 }
-.cm-id > div { flex: 1; min-width: 0; }
+.cm-id > div:last-child { flex: 1; min-width: 0; }
 .cm-id h1 {
   margin: 0;
   color: var(--tx);
@@ -320,7 +320,7 @@
 /* Liste des membres : ne pas laisser les noms et actions se pousser hors
    du panneau sur les écrans étroits. */
 .cm-people { min-width: 0; }
-.cm-people .cm-mb > li { min-width: 0; }
+.cm-people .cm-mb > li { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .cm-people .mb-p { min-width: 0; flex: 1; }
 .cm-people .mb-p > span:last-child { min-width: 0; }
 .cm-people .ms-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
