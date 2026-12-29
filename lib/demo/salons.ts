@@ -103,6 +103,23 @@ const CALLS: Record<string, (ctx: Ctx) => unknown> = {
     save(ctx.store);
     return null;
   },
+  join_public_group: (ctx) => {
+    const group = ctx.store.groups.find((one) => one.id === ctx.args.p_group) ?? refuse("salon introuvable");
+    if ((group.visibility ?? "public") !== "public") refuse("ce salon n'est pas ouvert à tous");
+    if (ctx.store.group_bans.some((one) => one.group_id === group.id && one.user_id === ctx.me)) refuse("ce salon t'a exclu");
+    enter(ctx, group.id, ctx.me);
+    save(ctx.store);
+    return group.id;
+  },
+  set_group_rules: (ctx) => {
+    const group = ctx.store.groups.find((one) => one.id === ctx.args.p_group) ?? refuse("salon introuvable");
+    if (!memberCan(ctx.store, ctx.me, group.id, "regles")) refuse("réservé au créateur ou aux rôles autorisés");
+    const rules = String(ctx.args.p_rules ?? "").trim();
+    if (rules.length > 2000) refuse("les règles font 2 000 caractères au plus");
+    group.rules = rules;
+    save(ctx.store);
+    return null;
+  },
   create_group: (ctx) => {
     const { store, me, args } = ctx;
     const name = String(args.p_name ?? "").trim();
