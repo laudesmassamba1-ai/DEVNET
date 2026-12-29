@@ -130,7 +130,12 @@ export function useSalon(id: string, me: string | null) {
   const change = useCallback((values: Partial<Group>) => { setGroup((prev) => (prev ? { ...prev, ...values } : prev)); invalidateCache("groupsList"); }, []);
 
   const staff = isStaff(role);
-  const rights = useMemo<Set<Right>>(() => rightsOf(staff, mine?.role_id, roles), [staff, mine?.role_id, roles]);
+  const creator = Boolean(me && group?.created_by === me);
+  const rights = useMemo<Set<Right>>(() => {
+    const next = rightsOf(staff, mine?.role_id, roles);
+    if (creator) next.add("regles");
+    return next;
+  }, [creator, staff, mine?.role_id, roles]);
   const people = useMemo(() => new Map<string, Fellow>((members ?? []).flatMap((row) => {
     if (!row.user) return [];
     const { user } = row;
@@ -141,7 +146,7 @@ export function useSalon(id: string, me: string | null) {
   })), [members, roles]);
 
   return {
-    id, group, channels, categories, members, roles, emojis, board, ready, prefs, people, mine, role, staff, creator: Boolean(me && group?.created_by === me), inside, rights,
+    id, group, channels, categories, members, roles, emojis, board, ready, prefs, people, mine, role, staff, creator, inside, rights,
     listen, watch, read, readThread, setState, change, reloadChannels, reloadBoard, reloadPeople, reloadEmojis, reloadPrefs,
   };
 }
