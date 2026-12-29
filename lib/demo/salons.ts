@@ -71,8 +71,7 @@ const CALLS: Record<string, (ctx: Ctx) => unknown> = {
     return true;
   },
   set_group_rules: (ctx) => {
-    const group = ctx.store.groups.find((one) => one.id === ctx.args.p_group);
-    if (!group) refuse("salon introuvable");
+    const group = ctx.store.groups.find((one) => one.id === ctx.args.p_group) ?? refuse("salon introuvable");
     const membership = memberOf(ctx.store, group.id, ctx.me);
     const assigned = membership?.role_id
       ? ctx.store.group_roles.find((one) => one.id === membership.role_id && one.group_id === group.id)
