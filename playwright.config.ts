@@ -15,9 +15,9 @@ export default defineConfig({
   timeout: 45_000,
   expect: { timeout: 8_000 },
   fullyParallel: false,
-  // Les pages mobilisent beaucoup le navigateur ; un seul worker en CI
-  // évite que les six largeurs se disputent CPU et mémoire.
-  workers: process.env.CI ? 1 : undefined,
+  // Deux workers plafonnent la concurrence sans sérialiser toute la suite
+  // Playwright ; les six largeurs d'un même fichier restent séquentielles.
+  workers: process.env.CI ? 2 : undefined,
   reporter: [["list"]],
   use: {
     baseURL: `http://localhost:${port}`,
