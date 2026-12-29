@@ -9,6 +9,7 @@
  */
 
 import { saveSessionId } from "../lib/demo/session";
+import { demoCall } from "../lib/demo/functions";
 import { demoFrom, demoChannel } from "../lib/demo/query";
 import { getStore, resetStore } from "../lib/demo/store";
 
@@ -375,6 +376,62 @@ async function main() {
   const isNull = await demoFrom("posts").select("id").is("lang", null);
   check("is(null) ne confond pas null et une valeur absente",
     isNull.error === null, isNull.error);
+
+  // --- 20. Fonctions des salons : admission et délégation des règles ---
+  saveSessionId("u-koffi");
+  const createdSalon = await demoCall<string>("create_group", {
+    p_name: "Salon de vérification",
+    p_about: "Test de l'admission publique",
+    p_category: "Tests",
+    p_visibility: "public",
+    p_model: "simple",
+  });
+  const salonId = createdSalon.data;
+  check("démo : création du salon public", Boolean(salonId), createdSalon.error ?? undefined);
+
+  if (salonId) {
+    const ownerRules = await demoCall("set_group_rules", { p_group: salonId, p_rules: "Règles du créateur" });
+    check("démo : créateur peut modifier les règles", ownerRules.error === null);
+    saveSessionId("u-zainab");
+    const firstJoin = await demoCall<boolean>("join_public_group", { p_group: salonId });
+    const secondJoin = await demoCall<boolean>("join_public_group", { p_group: salonId });
+    check("démo : un salon public se rejoint", firstJoin.data === true && firstJoin.error === null, firstJoin);
+    check("démo : rejoindre deux fois est idempotent", secondJoin.data === true && secondJoin.error === null, secondJoin);
+    check(
+      "démo : une seule ligne de membre",
+      getStore().group_members.filter((one) => one.group_id === salonId && one.user_id === "u-zainab").length === 1,
+    );
+    const deniedRules = await demoCall("set_group_rules", { p_group: salonId, p_rules: "Règle volée" });
+    check("démo : un membre sans droit ne modifie pas les règles", deniedRules.error !== null);
+    getStore().group_roles.push({
+      id: "test-role-regles",
+      group_id: salonId,
+      name: "Règles",
+      rights: ["regles"],
+    });
+    const joinedMember = getStore().group_members.find((one) => one.group_id === salonId && one.user_id === "u-zainab");
+    if (joinedMember) joinedMember.role_id = "test-role-regles";
+    const delegated = await demoCall("set_group_rules", { p_group: salonId, p_rules: "Règles confiées" });
+    check("démo : le droit explicite autorise les règles", delegated.error === null, delegated.error);
+    getStore().group_bans.push({ group_id: salonId, user_id: "u-zainab", reason: "test" });
+    const banned = await demoCall<boolean>("join_public_group", { p_group: salonId });
+    check("démo : un membre banni ne rentre pas", banned.data === null && banned.error !== null, banned);
+  }
+
+  saveSessionId("u-koffi");
+  const requestedSalon = await demoCall<string>("create_group", {
+    p_name: "Salon sur demande",
+    p_about: "",
+    p_category: "Tests",
+    p_visibility: "demande",
+    p_model: "simple",
+  });
+  check("démo : salon sur demande créé", Boolean(requestedSalon.data), requestedSalon.error ?? undefined);
+  if (requestedSalon.data) {
+    saveSessionId("u-thabo");
+    const refusedJoin = await demoCall<boolean>("join_public_group", { p_group: requestedSalon.data });
+    check("démo : entrée publique refusée pour un salon sur demande", refusedJoin.data === null && refusedJoin.error !== null, refusedJoin);
+  }
 
   // --- Rapport ---
   console.log(`\n${passed} vérification(s) passée(s), ${failures.length} échec(s)\n`);
