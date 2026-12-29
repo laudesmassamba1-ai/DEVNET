@@ -209,8 +209,14 @@ async function main() {
   // ── Épingles, règles, guides, journal, chiffres ──
   check("on n'épingle pas la publication d'ailleurs", await refused(insert(bob, "community_pinned_posts", { community_id: open.id, post_id: secret, pinned_by: bob })));
   check("celle d'ici, oui", await refused(insert(bob, "community_pinned_posts", { community_id: open.id, post_id: third, pinned_by: bob })), false);
+  check("un modérateur ne gère pas les guides sans délégation", await refused(as(bob, "insert into public.community_pages (community_id, title, body) values ($1, 'Installer Rust', 'rustup')", [open.id])));
+  await as(ana, "update public.community_members set can_manage_content = true where community_id = $1 and user_id = $2", [open.id, bob]);
+  check("la délégation est visible dans mes communautés", (await one<{ can_manage_content: boolean }[]>(bob, "public.my_communities()")).find((row) => (row as unknown as { id: string }).id === open.id)?.can_manage_content, true);
   await as(bob, "insert into public.community_pages (community_id, title, body) values ($1, 'Installer Rust', 'rustup')", [open.id]);
-  check("un guide se lit", (await as<{ title: string }>(dan, "select title from public.community_pages where community_id = $1", [open.id])).map((row) => row.title), ["Installer Rust"]);
+  check("un responsable délégué peut gérer les guides", (await as<{ title: string }>(dan, "select title from public.community_pages where community_id = $1", [open.id])).map((row) => row.title), ["Installer Rust"]);
+  check("un responsable délégué ne délègue pas ses droits", await refused(as(bob, "update public.community_members set can_manage_content = true where community_id = $1 and user_id = $2", [open.id, chloe])));
+  await as(ana, "update public.community_members set can_manage_content = false where community_id = $1 and user_id = $2", [open.id, bob]);
+  check("retirer la délégation retire le droit d'écrire", await refused(as(bob, "insert into public.community_pages (community_id, title) values ($1, 'Après révocation')", [open.id])));
   check("un membre ne l'écrit pas", await refused(as(dan, "insert into public.community_pages (community_id, title) values ($1, 'Faux')", [open.id])));
   for (let i = 0; i < 12; i++) await as(ana, "insert into public.community_rules (community_id, title, position) values ($1, $2, $3)", [open.id, `Règle ${i}`, 10 + i]);
   check("quinze règles au plus", await why(as(ana, "insert into public.community_rules (community_id, title) values ($1, 'De trop')", [open.id])), "15 au plus");
