@@ -13,7 +13,7 @@ export function Head({ api, canPost, busy, onWrite, onJoin, onNotify, onMine, on
   api: CommunityApi; canPost: boolean; busy: boolean;
   onWrite: () => void; onJoin: () => void; onNotify: () => void; onMine: () => void; onAbout: () => void; onTeam: (view: "file" | "reglages") => void;
 }) {
-  const { place, mine, staff, inside, parts } = api;
+  const { place, mine, staff, canManageContent, inside, parts } = api;
   if (!place) return null;
   const tone = toneFor(place.slug);
   const waiting = mine?.waiting ?? 0;
@@ -37,7 +37,7 @@ export function Head({ api, canPost, busy, onWrite, onJoin, onNotify, onMine, on
         {inside ? <button type="button" className="ib" aria-pressed={mine?.notify} aria-label={mine?.notify ? "Ne plus être prévenu des publications" : "Être prévenu des publications"} onClick={onNotify}><FxIcon name="bell" size={20} full={mine?.notify} /></button> : null}
         {inside ? <button type="button" className="ib" aria-label="Moi dans cette communauté" onClick={onMine}><FxIcon name="user" size={20} /></button> : null}
         {about ? <button type="button" className="ib cm-only" aria-label="Règles, guides et équipe" onClick={onAbout}><FxIcon name="info" size={20} /></button> : null}
-        {staff ? <button type="button" className="ib" aria-label="Réglages de la communauté" onClick={() => onTeam("reglages")}><FxIcon name="settings" size={20} /></button> : null}
+        {staff || canManageContent ? <button type="button" className="ib" aria-label="Réglages de la communauté" onClick={() => onTeam("reglages")}><FxIcon name="settings" size={20} /></button> : null}
       </div>
       {staff && waiting > 0 ? <button type="button" className="cm-wait" onClick={() => onTeam("file")}><FxIcon name="shield" size={20} /><span>{waiting > 1 ? `${waiting} éléments attendent` : "Un élément attend"} l&apos;équipe</span><FxIcon name="chev" size={18} /></button> : null}
     </header>
