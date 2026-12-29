@@ -40,7 +40,7 @@ export function Community({ slug, panel }: { slug: string; panel: string }) {
   const toast = useToast();
   const router = useRouter();
   const api = useCommunity(slug, me);
-  const { place, card, mine, parts, staff, inside } = api;
+  const { place, card, mine, parts, staff, canManageContent, inside } = api;
   const banned = Boolean(card?.ban);
   const readable = Boolean(place) && !(place?.visibility === "private" && !inside);
   const feed = useFeed(place?.id, me, readable);
@@ -140,7 +140,7 @@ export function Community({ slug, panel }: { slug: string; panel: string }) {
       {open === "accueil" && me ? <Welcome api={api} me={me} onClose={close} /> : null}
       {open === "apropos" ? <Sheet open onClose={close} title={place.name}>{about}</Sheet> : null}
       {open === "membres" && me ? <People api={api} me={me} onClose={close} /> : null}
-      {open === "equipe" && staff ? <Manage api={api} start={view} onClose={() => { close(); void api.reloadMine(); }} onMembers={() => setOpen("membres")} onFeed={() => void feed.reload()} onDeleted={() => router.push("/communities")} /> : null}
+      {open === "equipe" && (staff || canManageContent) ? <Manage api={api} start={view} onClose={() => { close(); void api.reloadMine(); }} onMembers={() => setOpen("membres")} onFeed={() => void feed.reload()} onDeleted={() => router.push("/communities")} /> : null}
       {handled && me ? <TeamTools post={handled} parts={parts} me={me} onClose={() => setHandled(null)} onDone={(next) => {
         const id = handled.id;
         feed.patch(id, (post) => (next.state === "retire" ? null : { ...post, ...next }));
