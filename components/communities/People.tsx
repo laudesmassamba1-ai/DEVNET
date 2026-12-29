@@ -6,12 +6,12 @@ import { Avatar } from "@/components/Avatar";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import { FlairTag } from "@/components/communities/FlairTag";
 import type { CommunityApi } from "@/components/communities/useCommunity";
-import { Go } from "@/components/messages/Rows";
+import { Go, Switch } from "@/components/messages/Rows";
 import { Sheet } from "@/components/Sheet";
 import { useToast } from "@/components/Toast";
 import { plainError } from "@/lib/api/call";
 import { fetchCommunityMembers, inviteTo, ROLE_LABEL, type CommunityMemberRow } from "@/lib/communities";
-import { banMember, giveCommunity, removeMember, setRole } from "@/lib/communities-team";
+import { banMember, giveCommunity, removeMember, setContentManager, setRole } from "@/lib/communities-team";
 import { focusOnMount } from "@/lib/focus-on-mount";
 import { fold } from "@/lib/fold";
 import { searchPeople } from "@/lib/search";
@@ -120,6 +120,18 @@ function MemberTools({ member, api, owner, me, onDone, onGiven }: { member: Comm
       ) : (
         <div className="ms-gos">
           <Link className="ms-go" href={`/u/${member.user?.pseudo ?? ""}`}><FxIcon name="user" size={20} /><span><b>Voir le profil</b></span><FxIcon name="chev" size={18} /></Link>
+          {owner && member.role !== "owner" ? (
+            <Switch
+              label="Peut gérer le règlement"
+              say="Autorise aussi la gestion des étiquettes et des guides. Ne donne pas les droits de modération."
+              on={Boolean(member.can_manage_content)}
+              disabled={busy}
+              onChange={(enabled) => void run(
+                setContentManager(place.id, member.user_id, enabled),
+                enabled ? "Permission de gestion du contenu accordée" : "Permission de gestion du contenu retirée",
+              )}
+            />
+          ) : null}
           {may && owner ? <Go icon="shield" label={member.role === "moderator" ? "Retirer de la modération" : "Nommer à la modération"} say={member.role === "moderator" ? undefined : "Relire, retirer, exclure et régler la communauté"} onClick={() => void run(setRole(place.id, member.user_id, member.role === "moderator" ? "member" : "moderator"), member.role === "moderator" ? `${name} est redevenu membre` : `${name} rejoint la modération`)} /> : null}
           {may && owner ? <Go icon="crown" label="Donner la communauté" onClick={() => setAsking("donner")} /> : null}
           {may ? <Go danger icon="logout" label="Retirer de la communauté" say={place.visibility === "private" ? undefined : "Rien n'empêche de revenir ensuite"} onClick={() => void run(removeMember(place.id, member.user_id), `${name} n'est plus membre`)} /> : null}
