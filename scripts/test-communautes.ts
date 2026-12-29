@@ -95,8 +95,21 @@ async function main() {
   // ── L'équipe ──
   for (const who of [bob, chloe, dan]) await enter(who, open.id);
   const setRole = (who: string, target: string, role: string) => as(who, "update public.community_members set role = $3 where community_id = $1 and user_id = $2", [open.id, target, role]);
+  const firstRule = (await db.query<{ id: string }>(
+    "select id from public.community_rules where community_id = $1 order by position limit 1",
+    [open.id],
+  )).rows[0]?.id;
+  const memberRuleEdit = await as<{ id: string }>(dan,
+    "update public.community_rules set title = 'Règle détournée' where id = $1 returning id", [firstRule]);
+  check("un membre ne modifie pas les règles", memberRuleEdit.length, 0);
+  const memberSettingsEdit = await as<{ id: string }>(dan,
+    "update public.communities set description = description where id = $1 returning id", [open.id]);
+  check("un membre ne modifie pas les paramètres", memberSettingsEdit.length, 0);
   check("un membre ne se nomme pas", await refused(setRole(bob, bob, "moderator")));
   await setRole(ana, bob, "moderator");
+  const moderatorRuleEdit = await as<{ id: string }>(bob,
+    "update public.community_rules set title = 'Règle mise à jour' where id = $1 returning id", [firstRule]);
+  check("le modérateur choisi par la créatrice peut modifier les règles", moderatorRuleEdit.length, 1);
   check("la créatrice nomme", await roleOf(open.id, bob), "moderator");
   check("un modérateur ne destitue pas la créatrice", await refused(setRole(bob, ana, "member")));
   check("ni ne la sort", await refused(as(bob, "delete from public.community_members where community_id = $1 and user_id = $2", [open.id, ana])));
