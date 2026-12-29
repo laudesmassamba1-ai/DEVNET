@@ -781,9 +781,16 @@ const INSERT_ROW_RULES: Record<string, (candidate: Row, me: string, store: DemoS
   // `community_members_insert` (028) : on rejoint **soi-même** en tant que
   // `member`, ou l'équipe ajoute quelqu'un. On ne s'auto-promeut jamais :
   // la ligne de soi n'existe pas encore, le premier `join` pose `member`.
-  community_members: (candidate: Row, me: string, store: DemoStore): boolean =>
-    (candidate.user_id === me && candidate.role === "member") ||
-    isCommunityStaff(store, candidate.community_id, me),
+  community_members: (candidate: Row, me: string, store: DemoStore): boolean => {
+    if (candidate.user_id !== me) return false;
+    const community = store.communities.find((one) => one.id === candidate.community_id);
+    if (!community) return false;
+    if (candidate.role === "owner") return community.created_by === me;
+    const invited = store.community_invites.some((one) => one.community_id === community.id && one.user_id === me);
+    return candidate.role === "member"
+      && (community.visibility !== "private" || invited)
+      && !store.community_bans.some((one) => one.community_id === community.id && one.user_id === me && (!one.until || Date.parse(String(one.until)) > Date.now()));
+  },
 
   community_pinned_posts: (candidate: Row, me: string, store: DemoStore): boolean =>
     candidate.pinned_by === me &&
