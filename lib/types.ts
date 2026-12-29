@@ -644,6 +644,8 @@ export interface CommunityMember {
   /** 148 : l'étiquette portée ici, et l'annonce des nouvelles publications. */
   flair_id?: string | null;
   notify?: boolean;
+  /** 150 : droit de gérer les règles, étiquettes et guides délégué par le créateur. */
+  can_manage_content?: boolean;
 }
 
 /** Une étiquette de publication ou de membre (148). */
