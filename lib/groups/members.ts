@@ -48,7 +48,7 @@ export function isStaff(role: GroupRole | null | undefined): boolean {
 }
 
 /** La liste des membres d'un groupe, profils joints. */
-export async function fetchMembers(groupId: string): Promise<MemberRow[]> {
+export async function fetchMembersSnapshot(groupId: string): Promise<{ rows: MemberRow[]; error: string | null }> {
   const { data, error } = await api
     .from("group_members")
     .select(
@@ -58,18 +58,23 @@ export async function fetchMembers(groupId: string): Promise<MemberRow[]> {
     .eq("group_id", groupId)
     .order("joined_at", { ascending: true });
 
-  // Une lecture refusée ne doit jamais ressembler à un salon vide : si
-  // l'erreur est avalée, l'écran croit que personne n'est dedans et
-  // ressort la porte d'adhésion après une adhésion réussie.
-  if (error) return [];
+  if (error) return { rows: [], error: error.message };
   const rows = (data as unknown as MemberRow[]) ?? [];
   const xp = await loadAuthorXp(rows.map((r) => (r.user?.verified ? r.user.id : null)));
-  if (xp.size === 0) return rows;
-  return rows.map((row) => {
-    const value = row.user ? xp.get(row.user.id) : undefined;
-    if (!row.user || value === undefined) return row;
-    return { ...row, user: { ...row.user, xp: value } };
-  });
+  if (xp.size === 0) return { rows, error: null };
+  return {
+    rows: rows.map((row) => {
+      const value = row.user ? xp.get(row.user.id) : undefined;
+      if (!row.user || value === undefined) return row;
+      return { ...row, user: { ...row.user, xp: value } };
+    }),
+    error: null,
+  };
+}
+
+/** Compatibilité pour les écrans qui ne dépendent pas du statut d'adhésion. */
+export async function fetchMembers(groupId: string): Promise<MemberRow[]> {
+  return (await fetchMembersSnapshot(groupId)).rows;
 }
 
 /**
