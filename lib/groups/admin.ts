@@ -57,11 +57,20 @@ export async function dropInvite(id: string): Promise<string | null> {
   return error?.message ?? null;
 }
 export async function saveGroup(id: string, values: Partial<Pick<Group, "name" | "description" | "category" | "visibility" | "rules" | "photo_url" | "banner_url" | "welcome_channel" | "default_notify">>): Promise<string | null> {
-  const { data, error } = await api.from("groups").update(values).eq("id", id).select("id");
-  if (error) return error.message;
-  return Array.isArray(data) && data.length === 0 ? "réservé au propriétaire" : null;
+  const { rules, ...settings } = values;
+  if (Object.keys(settings).length > 0) {
+    const { data, error } = await api.from("groups").update(settings).eq("id", id).select("id");
+    if (error) return error.message;
+    if (Array.isArray(data) && data.length === 0) return "réservé au propriétaire";
+  }
+  if (rules !== undefined) {
+    const { error } = await call("set_group_rules", { p_group: id, p_rules: rules });
+    if (error) return error.message;
+  }
+  return null;
 }
 export const inviteUrl = (code: string) => `${window.location.origin}/groups/rejoindre/${code}`;
+export const joinPublicGroup = async (group: string) => (await call<string>("join_public_group", { p_group: group })).error;
 export const requestGroup = (group: string, note: string) => call("request_group", { p_group: group, p_note: note });
 export const answerGroupRequest = (group: string, user: string, accept: boolean) => call("answer_group_request", { p_group: group, p_user: user, p_accept: accept });
 export const invitePreview = (code: string) => call<InvitePreview>("group_invite_preview", { p_code: code });
