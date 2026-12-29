@@ -74,7 +74,7 @@ begin
    for update;
 
   if v_owner is null
-     or not public.keeps_group(p_group)
+     or not public.group_can(p_group, 'exclure')
      or p_user = auth.uid() then
     raise exception 'exclusion refusée' using errcode = '42501';
   end if;
@@ -86,8 +86,18 @@ begin
      and m.user_id = p_user;
 
   -- Un modérateur n'exclut pas un autre modérateur ; personne n'exclut le créateur.
+  -- Un rôle personnalisé ne peut exclure que les membres sans rôle attribué.
   if p_user = v_owner
-     or (v_role in ('owner', 'moderator') and v_owner is distinct from auth.uid()) then
+     or (v_role in ('owner', 'moderator') and v_owner is distinct from auth.uid())
+     or (
+       not public.keeps_group(p_group)
+       and exists (
+         select 1 from public.group_members m
+          where m.group_id = p_group
+            and m.user_id = p_user
+            and m.role_id is not null
+       )
+     ) then
     raise exception 'exclusion refusée' using errcode = '42501';
   end if;
 
