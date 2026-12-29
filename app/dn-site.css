@@ -1574,13 +1574,16 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
   }
 }
 
-/* Sans fondu au défilement (navigateur sans animation-timeline), la barre de
-   défilement reste visible : c'est l'indice qu'il y a d'autres onglets. */
-.tabs-scroll { scrollbar-width: thin; }
-@supports (animation-timeline: scroll(self inline)) {
-  .tabs-scroll { scrollbar-width: none; }
-  .tabs-scroll::-webkit-scrollbar { display: none; }
+/* Les onglets de dépôt débordent sur mobile : conserver une barre visible
+   quand le navigateur l'autorise, en complément de l'indication textuelle. */
+.tabs-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ln) transparent;
+  overscroll-behavior-inline: contain;
 }
+.tabs-scroll::-webkit-scrollbar { display: block; height: 4px; }
+.tabs-scroll::-webkit-scrollbar-track { background: transparent; }
+.tabs-scroll::-webkit-scrollbar-thumb { background: var(--ln); border-radius: 999px; }
 
 /* Au doigt : un bouton de 34 à 40 px garde son dessin, mais répond sur 44. */
 @media (pointer: coarse) {
