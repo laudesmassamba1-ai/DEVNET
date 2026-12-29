@@ -30,6 +30,7 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm run test:media-security
+      - run: npm run test:demo
       - run: npm run test:story-playback
       - run: npm run test:pwa
       - run: npm run test:message-delivery
@@ -87,5 +88,6 @@ jobs:
       - run: npm run test:annonces
       - run: npm run test:communautes
       - run: npm run test:salons
+      - run: npm run test:rest-gateway
       - run: npm run test:private-groups
       - run: npm run test:shift180-sync
