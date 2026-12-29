@@ -17,8 +17,18 @@ begin
   if auth.uid() is null then
     raise exception 'session requise' using errcode = '42501';
   end if;
-  if not public.group_can(p_group, 'regles') then
-    raise exception 'réservé au créateur ou à un rôle autorisé' using errcode = '42501';
+  if not exists (
+    select 1 from public.groups g
+     where g.id = p_group and g.created_by = auth.uid()
+  ) and not exists (
+    select 1
+      from public.group_members m
+      join public.group_roles r on r.id = m.role_id and r.group_id = m.group_id
+     where m.group_id = p_group
+       and m.user_id = auth.uid()
+       and 'regles' = any (r.rights)
+  ) then
+    raise exception 'réservé au créateur ou à un rôle explicitement autorisé' using errcode = '42501';
   end if;
   if char_length(coalesce(p_rules, '')) > 2000 then
     raise exception 'les règles ne peuvent pas dépasser 2000 caractères' using errcode = '22001';
