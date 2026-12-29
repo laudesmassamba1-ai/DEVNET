@@ -29,6 +29,17 @@ export async function setRole(community: string, user: string, role: CommunityRo
   }
   return error?.message ?? null;
 }
+export async function setContentManager(community: string, user: string, enabled: boolean): Promise<string | null> {
+  const { data, error } = await api.from("community_members")
+    .update({ can_manage_content: enabled })
+    .eq("community_id", community)
+    .eq("user_id", user)
+    .select("user_id");
+  if (error) return error.message;
+  if (Array.isArray(data) && data.length === 0) return "Seul le créateur peut déléguer cette permission.";
+  return null;
+}
+
 export async function removeMember(community: string, user: string): Promise<string | null> {
   const { error } = await api.from("community_members").delete().eq("community_id", community).eq("user_id", user);
   return error?.message ?? null;
