@@ -81,7 +81,7 @@ async function main() {
   check("l'adhésion publique est relisible par fetchMembers", joined[0]?.role, "member");
   check("un membre fraîchement entré écrit dans le général", await refused(say(frank, salon, general, "Bonjour depuis Frank")), false);
   check("le message du nouveau membre arrive dans le général", (await reads(ana, general)).at(-1), "Bonjour depuis Frank");
-  check("un membre lit", await reads(bob, general), ["Bonjour"]);
+  check("un membre lit les messages du général", await reads(bob, general), ["Bonjour", "Bonjour depuis Frank"]);
   check("le nom vient du compte", (await as<{ author_name: string }>(bob, "select author_name from public.group_messages where channel_id = $1", [general]))[0].author_name, "Ana");
   check("écrire sans canal est refusé", await refused(as(bob, "insert into public.group_messages (group_id, author_id, author_name, author_color, text) values ($1, $2, '', '', 'x')", [salon, bob])));
   check("écrire pour un autre est refusé", await refused(as(bob, "insert into public.group_messages (group_id, channel_id, author_id, author_name, author_color, text) values ($1, $2, $3, '', '', 'x')", [salon, general, ana])));
