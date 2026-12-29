@@ -1116,7 +1116,7 @@ async function showDiff(sha: string) {
             <div
               role="tablist"
               aria-label="Vue du dépôt"
-              className={`${view === "code" ? "mb-2" : "mb-3"} strip-fade flex gap-0 overflow-x-auto border-b border-line-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
+              className={`${view === "code" ? "mb-2" : "mb-3"} strip-fade tabs-scroll flex gap-0 overflow-x-auto border-b border-line-2`}
             >
           <SlideMark on={view} line={3} />
               {([

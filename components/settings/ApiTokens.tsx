@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Section } from "@/components/Section";
 import { API_SCOPES } from "@/lib/api/scopes";
+import { usingDemoData } from "@/lib/api/client";
 import { useSession } from "@/hooks/useSession";
 
 interface TokenRow {
@@ -31,6 +32,18 @@ function readableDate(value: string | null): string {
   return Number.isNaN(date.getTime()) ? "—" : dateFormat.format(date);
 }
 
+/** En démonstration, aucun jeton réel n'existe : on montre un exemple local. */
+const DEMO_TOKENS: TokenRow[] = [
+  {
+    id: "demo-token-1",
+    name: "Script de veille",
+    prefix: "devnet_pat_demo1",
+    scopes: ["read"],
+    created_at: "2026-12-20T09:00:00.000Z",
+    last_used_at: null,
+  },
+];
+
 /**
  * Jetons d'API personnels.
  *
@@ -41,6 +54,7 @@ function readableDate(value: string | null): string {
  */
 export function ApiTokens() {
   const { profile } = useSession();
+  const demo = usingDemoData();
   const isAdmin = profile?.is_admin === true;
   const [tokens, setTokens] = useState<TokenRow[] | null>(null);
   const [name, setName] = useState("");
@@ -52,6 +66,10 @@ export function ApiTokens() {
   const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
+    if (demo) {
+      setTokens((current) => current ?? DEMO_TOKENS);
+      return;
+    }
     try {
       const response = await fetch("/api/settings/tokens", { cache: "no-store" });
       if (!response.ok) throw new Error("lecture");
@@ -61,7 +79,7 @@ export function ApiTokens() {
       setTokens([]);
       setError("La liste des jetons est indisponible.");
     }
-  }, []);
+  }, [demo]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -74,6 +92,24 @@ export function ApiTokens() {
     const clean = name.trim();
     if (!clean) {
       setError("Donne un nom au jeton.");
+      return;
+    }
+    if (demo) {
+      const secret = `devnet_pat_demo_${Date.now().toString(36)}`;
+      const token: TokenRow = {
+        id: `demo-${Date.now()}`,
+        name: clean,
+        prefix: secret.slice(0, 19),
+        scopes,
+        created_at: new Date().toISOString(),
+        last_used_at: null,
+      };
+      setCreated(secret);
+      setCopied(false);
+      setName("");
+      setScopes(["read"]);
+      setMessage("Jeton créé. Copie-le maintenant : il ne sera plus affiché.");
+      setTokens((current) => [token, ...(current ?? [])]);
       return;
     }
     setBusy(true);
@@ -108,6 +144,11 @@ export function ApiTokens() {
   }
 
   async function revoke(id: string) {
+    if (demo) {
+      setTokens((current) => (current ?? []).filter((token) => token.id !== id));
+      setMessage("Jeton révoqué.");
+      return;
+    }
     setBusy(true);
     setError("");
     setMessage("");

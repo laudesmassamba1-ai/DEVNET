@@ -57,18 +57,28 @@ découlent. Il est **généré** par `npm run sbom` à partir du
 - `tslib@2.8.1`
 - `tslib@2.8.1`
 
-### Apache-2.0 (61)
+### Apache-2.0 (73)
 
 - `@cloudflare/workerd-darwin-64@1.20261127.1`
 - `@cloudflare/workerd-darwin-64@1.20261201.1`
+- `@cloudflare/workerd-darwin-64@1.20261217.1`
+- `@cloudflare/workerd-darwin-64@1.20261217.1`
 - `@cloudflare/workerd-darwin-arm64@1.20261127.1`
 - `@cloudflare/workerd-darwin-arm64@1.20261201.1`
+- `@cloudflare/workerd-darwin-arm64@1.20261217.1`
+- `@cloudflare/workerd-darwin-arm64@1.20261217.1`
 - `@cloudflare/workerd-linux-64@1.20261127.1`
 - `@cloudflare/workerd-linux-64@1.20261201.1`
+- `@cloudflare/workerd-linux-64@1.20261217.1`
+- `@cloudflare/workerd-linux-64@1.20261217.1`
 - `@cloudflare/workerd-linux-arm64@1.20261127.1`
 - `@cloudflare/workerd-linux-arm64@1.20261201.1`
+- `@cloudflare/workerd-linux-arm64@1.20261217.1`
+- `@cloudflare/workerd-linux-arm64@1.20261217.1`
 - `@cloudflare/workerd-windows-64@1.20261127.1`
 - `@cloudflare/workerd-windows-64@1.20261201.1`
+- `@cloudflare/workerd-windows-64@1.20261217.1`
+- `@cloudflare/workerd-windows-64@1.20261217.1`
 - `@eslint/config-array@0.21.2`
 - `@eslint/config-helpers@0.4.2`
 - `@eslint/core@0.17.0`
@@ -120,6 +130,8 @@ découlent. Il est **généré** par `npm run sbom` à partir du
 - `web-vitals@4.2.4`
 - `workerd@1.20261127.1`
 - `workerd@1.20261201.1`
+- `workerd@1.20261217.1`
+- `workerd@1.20261217.1`
 
 ### Apache-2.0 AND LGPL-3.0-or-later (3)
 
@@ -215,7 +227,7 @@ découlent. Il est **généré** par `npm run sbom` à partir du
 - `@img/sharp-libvips-linuxmusl-arm64@1.3.5`
 - `@img/sharp-libvips-linuxmusl-x64@1.3.5`
 
-### MIT (639)
+### MIT (644)
 
 - `@alloc/quick-lru@5.3.0`
 - `@babel/code-frame@7.29.7`
@@ -236,12 +248,12 @@ découlent. Il est **généré** par `npm run sbom` à partir du
 - `@babel/types@7.29.8`
 - `@block65/webcrypto-web-push@2.0.0`
 - `@cloudflare/build-output-utils@1.0.0-rc.6`
-- `@cloudflare/build-output-utils@1.0.0-rc.8`
+- `@cloudflare/build-output-utils@1.0.5`
 - `@cloudflare/config@1.0.0-rc.5`
-- `@cloudflare/config@1.0.0-rc.7`
+- `@cloudflare/config@1.3.1`
 - `@cloudflare/runtime-types@0.1.36`
-- `@cloudflare/runtime-types@0.1.38`
-- `@cloudflare/vite-plugin@2.0.0-rc.9`
+- `@cloudflare/runtime-types@1.0.8`
+- `@cloudflare/vite-plugin@2.2.3`
 - `@cloudflare/workers-response-store@1.2.1`
 - `@cspotcode/source-map-support@0.8.1`
 - `@emnapi/core@1.10.0`
@@ -347,27 +359,27 @@ découlent. Il est **généré** par `npm run sbom` à partir du
 - `@nodelib/fs.stat@2.0.5`
 - `@nodelib/fs.walk@1.2.8`
 - `@nolyfill/is-core-module@1.0.39`
-- `@oxc-project/types@0.160.0`
+- `@oxc-project/types@0.164.0`
 - `@phosphor-icons/react@2.1.10`
 - `@poppinss/colors@4.1.6`
 - `@poppinss/dumper@0.6.5`
 - `@poppinss/exception@1.2.3`
-- `@rolldown/binding-android-arm-eabi@1.3.4`
-- `@rolldown/binding-android-arm64@1.3.4`
-- `@rolldown/binding-darwin-arm64@1.3.4`
-- `@rolldown/binding-darwin-x64@1.3.4`
-- `@rolldown/binding-freebsd-x64@1.3.4`
-- `@rolldown/binding-linux-arm-gnueabihf@1.3.4`
-- `@rolldown/binding-linux-arm64-gnu@1.3.4`
-- `@rolldown/binding-linux-arm64-musl@1.3.4`
-- `@rolldown/binding-linux-ppc64-gnu@1.3.4`
-- `@rolldown/binding-linux-s390x-gnu@1.3.4`
-- `@rolldown/binding-linux-x64-gnu@1.3.4`
-- `@rolldown/binding-linux-x64-musl@1.3.4`
-- `@rolldown/binding-openharmony-arm64@1.3.4`
-- `@rolldown/binding-wasm32-wasi@1.3.4`
-- `@rolldown/binding-win32-arm64-msvc@1.3.4`
-- `@rolldown/binding-win32-x64-msvc@1.3.4`
+- `@rolldown/binding-android-arm-eabi@1.6.0`
+- `@rolldown/binding-android-arm64@1.6.0`
+- `@rolldown/binding-darwin-arm64@1.6.0`
+- `@rolldown/binding-darwin-x64@1.6.0`
+- `@rolldown/binding-freebsd-x64@1.6.0`
+- `@rolldown/binding-linux-arm-gnueabihf@1.6.0`
+- `@rolldown/binding-linux-arm64-gnu@1.6.0`
+- `@rolldown/binding-linux-arm64-musl@1.6.0`
+- `@rolldown/binding-linux-ppc64-gnu@1.6.0`
+- `@rolldown/binding-linux-s390x-gnu@1.6.0`
+- `@rolldown/binding-linux-x64-gnu@1.6.0`
+- `@rolldown/binding-linux-x64-musl@1.6.0`
+- `@rolldown/binding-openharmony-arm64@1.6.0`
+- `@rolldown/binding-wasm32-wasi@1.6.0`
+- `@rolldown/binding-win32-arm64-msvc@1.6.0`
+- `@rolldown/binding-win32-x64-msvc@1.6.0`
 - `@rolldown/pluginutils@1.1.1`
 - `@rtsao/scc@1.1.0`
 - `@shuding/opentype.js@1.4.0-beta.0`
@@ -400,6 +412,7 @@ découlent. Il est **généré** par `npm run sbom` à partir du
 - `@types/react-dom@19.3.0`
 - `@types/react@19.3.0`
 - `@types/trusted-types@2.0.7`
+- `@types/ws@8.5.10`
 - `@types/yargs-parser@21.0.3`
 - `@types/yargs@17.0.24`
 - `@typescript-eslint/eslint-plugin@8.74.0`
@@ -680,6 +693,8 @@ découlent. Il est **généré** par `npm run sbom` à partir du
 - `mimic-fn@2.1.0`
 - `miniflare@5.20261127.1-beta`
 - `miniflare@5.20261201.0-beta`
+- `miniflare@5.20261217.1`
+- `miniflare@5.20261217.1`
 - `minimist@1.2.8`
 - `minimizer-webpack-plugin@5.14.1`
 - `monaco-editor@0.58.0`
@@ -734,7 +749,7 @@ découlent. Il est **généré** par `npm run sbom` à partir du
 - `postcss-selector-parser@7.2.1`
 - `postcss-value-parser@4.2.0`
 - `postcss@8.5.23`
-- `postcss@8.5.34`
+- `postcss@8.5.35`
 - `postgres-array@2.0.0`
 - `postgres-bytea@1.0.1`
 - `postgres-date@1.0.7`
@@ -755,7 +770,7 @@ découlent. Il est **généré** par `npm run sbom` à partir du
 - `resolve@2.0.0-next.7`
 - `retry@0.13.1`
 - `reusify@1.1.0`
-- `rolldown@1.3.4`
+- `rolldown@1.6.0`
 - `run-parallel@1.2.0`
 - `safe-array-concat@1.1.4`
 - `safe-push-apply@1.0.0`
@@ -822,6 +837,8 @@ découlent. Il est **généré** par `npm run sbom` à partir du
 - `undici@7.30.2`
 - `undici@7.30.2`
 - `undici@7.30.2`
+- `undici@8.13.1`
+- `undici@8.13.1`
 - `unenv@2.0.0-rc.24`
 - `unicode-trie@2.0.0`
 - `unpic@4.2.2`
@@ -831,7 +848,7 @@ découlent. Il est **généré** par `npm run sbom` à partir du
 - `vinext@1.4.7`
 - `vite-plugin-commonjs@0.10.4`
 - `vite-plugin-dynamic-import@1.6.0`
-- `vite@8.4.1`
+- `vite@8.4.6`
 - `vitefu@1.1.4`
 - `watchpack@2.6.4`
 - `web-streams-polyfill@4.0.0-beta.3`
@@ -857,10 +874,11 @@ découlent. Il est **généré** par `npm run sbom` à partir du
 - `zod-validation-error@4.0.2`
 - `zod@4.6.7`
 
-### MIT OR Apache-2.0 (5)
+### MIT OR Apache-2.0 (6)
 
 - `@cloudflare/kv-asset-handler@0.5.1`
 - `@cloudflare/unenv-preset@2.16.2`
+- `@cloudflare/workers-types@5.20261217.1`
 - `@cloudflare/workers-utils@0.61.0`
 - `cf@1.0.0-rc.7`
 - `wrangler@4.171.0`

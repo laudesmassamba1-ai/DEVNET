@@ -1574,6 +1574,14 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
   }
 }
 
+/* Sans fondu au défilement (navigateur sans animation-timeline), la barre de
+   défilement reste visible : c'est l'indice qu'il y a d'autres onglets. */
+.tabs-scroll { scrollbar-width: thin; }
+@supports (animation-timeline: scroll(self inline)) {
+  .tabs-scroll { scrollbar-width: none; }
+  .tabs-scroll::-webkit-scrollbar { display: none; }
+}
+
 /* Au doigt : un bouton de 34 à 40 px garde son dessin, mais répond sur 44. */
 @media (pointer: coarse) {
   .dn .btn:not(.lg) { position: relative; }

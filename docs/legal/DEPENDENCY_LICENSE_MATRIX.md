@@ -6,7 +6,7 @@
 Politique : MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause. Toute autre licence
 est examinée et consignée dans `docs/legal/EXCEPTIONS.json`.
 
-Total : **790** paquets (381 en production).
+Total : **808** paquets (386 en production).
 
 | Paquet | Version | Licence déclarée | Portée | Direct | Production | Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -28,26 +28,37 @@ Total : **790** paquets (381 en production).
 | `@babel/traverse` | 7.29.10 | MIT | requise |  | non (build/test) | conforme |
 | `@babel/types` | 7.29.8 | MIT | requise |  | non (build/test) | conforme |
 | `@block65/webcrypto-web-push` | 2.0.0 | MIT | requise | oui | oui | conforme |
-| `@cloudflare/build-output-utils` | 1.0.0-rc.8 | MIT | requise |  | oui | conforme |
+| `@cloudflare/build-output-utils` | 1.0.5 | MIT | requise |  | oui | conforme |
 | `@cloudflare/build-output-utils` | 1.0.0-rc.6 | MIT | requise |  | oui | conforme |
-| `@cloudflare/config` | 1.0.0-rc.7 | MIT | requise |  | oui | conforme |
+| `@cloudflare/config` | 1.3.1 | MIT | requise |  | oui | conforme |
 | `@cloudflare/config` | 1.0.0-rc.5 | MIT | requise |  | oui | conforme |
 | `@cloudflare/kv-asset-handler` | 0.5.1 | MIT OR Apache-2.0 | requise |  | non (build/test) | conforme |
-| `@cloudflare/runtime-types` | 0.1.38 | MIT | requise |  | oui | conforme |
+| `@cloudflare/runtime-types` | 1.0.8 | MIT | requise |  | oui | conforme |
 | `@cloudflare/runtime-types` | 0.1.36 | MIT | requise |  | oui | conforme |
 | `@cloudflare/unenv-preset` | 2.16.2 | MIT OR Apache-2.0 | requise |  | oui | conforme |
-| `@cloudflare/vite-plugin` | 2.0.0-rc.9 | MIT | requise | oui | oui | conforme |
+| `@cloudflare/vite-plugin` | 2.2.3 | MIT | requise | oui | oui | conforme |
+| `@cloudflare/workerd-darwin-64` | 1.20261217.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
+| `@cloudflare/workerd-darwin-64` | 1.20261217.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
 | `@cloudflare/workerd-darwin-64` | 1.20261201.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
 | `@cloudflare/workerd-darwin-64` | 1.20261127.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
+| `@cloudflare/workerd-darwin-arm64` | 1.20261217.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
+| `@cloudflare/workerd-darwin-arm64` | 1.20261217.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
 | `@cloudflare/workerd-darwin-arm64` | 1.20261201.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
 | `@cloudflare/workerd-darwin-arm64` | 1.20261127.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
+| `@cloudflare/workerd-linux-64` | 1.20261217.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
+| `@cloudflare/workerd-linux-64` | 1.20261217.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
 | `@cloudflare/workerd-linux-64` | 1.20261201.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
 | `@cloudflare/workerd-linux-64` | 1.20261127.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
+| `@cloudflare/workerd-linux-arm64` | 1.20261217.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
+| `@cloudflare/workerd-linux-arm64` | 1.20261217.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
 | `@cloudflare/workerd-linux-arm64` | 1.20261201.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
 | `@cloudflare/workerd-linux-arm64` | 1.20261127.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
+| `@cloudflare/workerd-windows-64` | 1.20261217.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
+| `@cloudflare/workerd-windows-64` | 1.20261217.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
 | `@cloudflare/workerd-windows-64` | 1.20261201.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
 | `@cloudflare/workerd-windows-64` | 1.20261127.1 | Apache-2.0 | optionnelle |  | non (build/test) | conforme |
 | `@cloudflare/workers-response-store` | 1.2.1 | MIT | requise |  | oui | conforme |
+| `@cloudflare/workers-types` | 5.20261217.1 | MIT OR Apache-2.0 | requise |  | oui | conforme |
 | `@cloudflare/workers-utils` | 0.61.0 | MIT OR Apache-2.0 | requise |  | non (build/test) | conforme |
 | `@cspotcode/source-map-support` | 0.8.1 | MIT | requise |  | oui | conforme |
 | `@emnapi/core` | 1.10.0 | MIT | optionnelle |  | non (build/test) | conforme |
@@ -193,29 +204,29 @@ Total : **790** paquets (381 en production).
 | `@nodelib/fs.stat` | 2.0.5 | MIT | requise |  | oui | conforme |
 | `@nodelib/fs.walk` | 1.2.8 | MIT | requise |  | oui | conforme |
 | `@nolyfill/is-core-module` | 1.0.39 | MIT | requise |  | non (build/test) | conforme |
-| `@oxc-project/types` | 0.160.0 | MIT | requise |  | oui | conforme |
+| `@oxc-project/types` | 0.164.0 | MIT | requise |  | oui | conforme |
 | `@phosphor-icons/react` | 2.1.10 | MIT | requise | oui | oui | conforme |
 | `@playwright/test` | 1.65.0 | Apache-2.0 | requise | oui | oui | conforme |
 | `@poppinss/colors` | 4.1.6 | MIT | requise |  | oui | conforme |
 | `@poppinss/dumper` | 0.6.5 | MIT | requise |  | oui | conforme |
 | `@poppinss/exception` | 1.2.3 | MIT | requise |  | oui | conforme |
 | `@resvg/resvg-wasm` | 2.4.1 | MPL-2.0 | requise |  | oui | **refusée** |
-| `@rolldown/binding-android-arm-eabi` | 1.3.4 | MIT | optionnelle |  | oui | conforme |
-| `@rolldown/binding-android-arm64` | 1.3.4 | MIT | optionnelle |  | oui | conforme |
-| `@rolldown/binding-darwin-arm64` | 1.3.4 | MIT | optionnelle |  | oui | conforme |
-| `@rolldown/binding-darwin-x64` | 1.3.4 | MIT | optionnelle |  | oui | conforme |
-| `@rolldown/binding-freebsd-x64` | 1.3.4 | MIT | optionnelle |  | oui | conforme |
-| `@rolldown/binding-linux-arm-gnueabihf` | 1.3.4 | MIT | optionnelle |  | oui | conforme |
-| `@rolldown/binding-linux-arm64-gnu` | 1.3.4 | MIT | optionnelle |  | oui | conforme |
-| `@rolldown/binding-linux-arm64-musl` | 1.3.4 | MIT | optionnelle |  | oui | conforme |
-| `@rolldown/binding-linux-ppc64-gnu` | 1.3.4 | MIT | optionnelle |  | oui | conforme |
-| `@rolldown/binding-linux-s390x-gnu` | 1.3.4 | MIT | optionnelle |  | oui | conforme |
-| `@rolldown/binding-linux-x64-gnu` | 1.3.4 | MIT | optionnelle |  | oui | conforme |
-| `@rolldown/binding-linux-x64-musl` | 1.3.4 | MIT | optionnelle |  | oui | conforme |
-| `@rolldown/binding-openharmony-arm64` | 1.3.4 | MIT | optionnelle |  | oui | conforme |
-| `@rolldown/binding-wasm32-wasi` | 1.3.4 | MIT | optionnelle |  | oui | conforme |
-| `@rolldown/binding-win32-arm64-msvc` | 1.3.4 | MIT | optionnelle |  | oui | conforme |
-| `@rolldown/binding-win32-x64-msvc` | 1.3.4 | MIT | optionnelle |  | oui | conforme |
+| `@rolldown/binding-android-arm-eabi` | 1.6.0 | MIT | optionnelle |  | oui | conforme |
+| `@rolldown/binding-android-arm64` | 1.6.0 | MIT | optionnelle |  | oui | conforme |
+| `@rolldown/binding-darwin-arm64` | 1.6.0 | MIT | optionnelle |  | oui | conforme |
+| `@rolldown/binding-darwin-x64` | 1.6.0 | MIT | optionnelle |  | oui | conforme |
+| `@rolldown/binding-freebsd-x64` | 1.6.0 | MIT | optionnelle |  | oui | conforme |
+| `@rolldown/binding-linux-arm-gnueabihf` | 1.6.0 | MIT | optionnelle |  | oui | conforme |
+| `@rolldown/binding-linux-arm64-gnu` | 1.6.0 | MIT | optionnelle |  | oui | conforme |
+| `@rolldown/binding-linux-arm64-musl` | 1.6.0 | MIT | optionnelle |  | oui | conforme |
+| `@rolldown/binding-linux-ppc64-gnu` | 1.6.0 | MIT | optionnelle |  | oui | conforme |
+| `@rolldown/binding-linux-s390x-gnu` | 1.6.0 | MIT | optionnelle |  | oui | conforme |
+| `@rolldown/binding-linux-x64-gnu` | 1.6.0 | MIT | optionnelle |  | oui | conforme |
+| `@rolldown/binding-linux-x64-musl` | 1.6.0 | MIT | optionnelle |  | oui | conforme |
+| `@rolldown/binding-openharmony-arm64` | 1.6.0 | MIT | optionnelle |  | oui | conforme |
+| `@rolldown/binding-wasm32-wasi` | 1.6.0 | MIT | optionnelle |  | oui | conforme |
+| `@rolldown/binding-win32-arm64-msvc` | 1.6.0 | MIT | optionnelle |  | oui | conforme |
+| `@rolldown/binding-win32-x64-msvc` | 1.6.0 | MIT | optionnelle |  | oui | conforme |
 | `@rolldown/pluginutils` | 1.1.1 | MIT | requise |  | oui | conforme |
 | `@rtsao/scc` | 1.1.0 | MIT | requise |  | non (build/test) | conforme |
 | `@shuding/opentype.js` | 1.4.0-beta.0 | MIT | requise |  | oui | conforme |
@@ -251,6 +262,7 @@ Total : **790** paquets (381 en production).
 | `@types/react` | 19.3.0 | MIT | requise | oui | non (build/test) | conforme |
 | `@types/react-dom` | 19.3.0 | MIT | requise | oui | non (build/test) | conforme |
 | `@types/trusted-types` | 2.0.7 | MIT | optionnelle |  | oui | conforme |
+| `@types/ws` | 8.5.10 | MIT | requise |  | oui | conforme |
 | `@types/yargs` | 17.0.24 | MIT | requise |  | non (build/test) | conforme |
 | `@types/yargs-parser` | 21.0.3 | MIT | requise |  | non (build/test) | conforme |
 | `@typescript-eslint/eslint-plugin` | 8.74.0 | MIT | requise |  | non (build/test) | conforme |
@@ -592,8 +604,10 @@ Total : **790** paquets (381 en production).
 | `mime-db` | 1.54.0 | MIT | requise |  | oui | conforme |
 | `mime-types` | 2.1.35 | MIT | requise |  | non (build/test) | conforme |
 | `mimic-fn` | 2.1.0 | MIT | requise |  | oui | conforme |
+| `miniflare` | 5.20261217.1 | MIT | requise |  | oui | conforme |
+| `miniflare` | 5.20261217.1 | MIT | requise |  | oui | conforme |
 | `miniflare` | 5.20261127.1-beta | MIT | requise |  | oui | conforme |
-| `miniflare` | 5.20261201.0-beta | MIT | requise |  | oui | conforme |
+| `miniflare` | 5.20261201.0-beta | MIT | requise |  | non (build/test) | conforme |
 | `minimatch` | 11.0.10 | BlueOak-1.0.0 | requise |  | non (build/test) | exception |
 | `minimatch` | 3.1.5 | ISC | requise |  | non (build/test) | exception |
 | `minimist` | 1.2.8 | MIT | requise |  | non (build/test) | conforme |
@@ -651,7 +665,7 @@ Total : **790** paquets (381 en production).
 | `playwright-core` | 1.65.0 | Apache-2.0 | requise |  | oui | conforme |
 | `possible-typed-array-names` | 1.1.0 | MIT | requise |  | non (build/test) | conforme |
 | `postcss` | 8.5.23 | MIT | requise |  | oui | conforme |
-| `postcss` | 8.5.34 | MIT | requise |  | oui | conforme |
+| `postcss` | 8.5.35 | MIT | requise |  | oui | conforme |
 | `postcss-nested` | 7.0.2 | MIT | requise |  | non (build/test) | conforme |
 | `postcss-selector-parser` | 7.2.1 | MIT | requise |  | non (build/test) | conforme |
 | `postcss-value-parser` | 4.2.0 | MIT | requise |  | oui | conforme |
@@ -675,7 +689,7 @@ Total : **790** paquets (381 en production).
 | `resolve-pkg-maps` | 1.0.0 | MIT | requise |  | non (build/test) | conforme |
 | `retry` | 0.13.1 | MIT | requise |  | oui | conforme |
 | `reusify` | 1.1.0 | MIT | requise |  | oui | conforme |
-| `rolldown` | 1.3.4 | MIT | requise |  | oui | conforme |
+| `rolldown` | 1.6.0 | MIT | requise |  | oui | conforme |
 | `run-parallel` | 1.2.0 | MIT | requise |  | oui | conforme |
 | `safe-array-concat` | 1.1.4 | MIT | requise |  | non (build/test) | conforme |
 | `safe-push-apply` | 1.0.0 | MIT | requise |  | non (build/test) | conforme |
@@ -750,8 +764,10 @@ Total : **790** paquets (381 en production).
 | `typescript-eslint` | 8.74.0 | MIT | requise |  | non (build/test) | conforme |
 | `uint8array-extras` | 1.6.0 | MIT | requise |  | oui | conforme |
 | `unbox-primitive` | 1.1.0 | MIT | requise |  | non (build/test) | conforme |
+| `undici` | 8.13.1 | MIT | requise |  | oui | conforme |
+| `undici` | 8.13.1 | MIT | requise |  | oui | conforme |
 | `undici` | 7.30.2 | MIT | requise |  | oui | conforme |
-| `undici` | 7.30.2 | MIT | requise |  | oui | conforme |
+| `undici` | 7.30.2 | MIT | requise |  | non (build/test) | conforme |
 | `undici` | 6.29.1 | MIT | requise |  | oui | conforme |
 | `undici` | 7.30.2 | MIT | requise |  | non (build/test) | conforme |
 | `undici-types` | 5.26.5 | MIT | requise |  | non (build/test) | conforme |
@@ -764,7 +780,7 @@ Total : **790** paquets (381 en production).
 | `uri-js` | 4.4.1 | BSD-2-Clause | requise |  | non (build/test) | conforme |
 | `util-deprecate` | 1.0.2 | MIT | requise |  | non (build/test) | conforme |
 | `vinext` | 1.4.7 | MIT | requise | oui | oui | conforme |
-| `vite` | 8.4.1 | MIT | requise | oui | oui | conforme |
+| `vite` | 8.4.6 | MIT | requise | oui | oui | conforme |
 | `vite-plugin-commonjs` | 0.10.4 | MIT | requise |  | oui | conforme |
 | `vite-plugin-dynamic-import` | 1.6.0 | MIT | requise |  | oui | conforme |
 | `vitefu` | 1.1.4 | MIT | requise |  | oui | conforme |
@@ -781,8 +797,10 @@ Total : **790** paquets (381 en production).
 | `which-collection` | 1.0.2 | MIT | requise |  | non (build/test) | conforme |
 | `which-typed-array` | 1.1.24 | MIT | requise |  | non (build/test) | conforme |
 | `word-wrap` | 1.2.5 | MIT | requise |  | non (build/test) | conforme |
+| `workerd` | 1.20261217.1 | Apache-2.0 | requise |  | oui | conforme |
+| `workerd` | 1.20261217.1 | Apache-2.0 | requise |  | oui | conforme |
 | `workerd` | 1.20261127.1 | Apache-2.0 | requise |  | oui | conforme |
-| `workerd` | 1.20261201.1 | Apache-2.0 | requise |  | oui | conforme |
+| `workerd` | 1.20261201.1 | Apache-2.0 | requise |  | non (build/test) | conforme |
 | `wrangler` | 4.171.0 | MIT OR Apache-2.0 | requise | oui | non (build/test) | conforme |
 | `wrap-ansi` | 9.0.2 | MIT | requise |  | oui | conforme |
 | `ws` | 8.21.0 | MIT | requise |  | oui | conforme |
