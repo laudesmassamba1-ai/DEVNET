@@ -87,8 +87,12 @@ export function useSalon(id: string, me: string | null) {
   // dépend pas d'un SELECT sur toute la table utilisée pour afficher les gens.
   const role = mine?.role ?? prefs?.role ?? null;
   const inside = Boolean(mine || prefs);
-  const membershipLoaded = prefsLoaded || (members !== null && !membersError);
-  const membershipError = membershipLoaded ? null : membersError ?? prefsError;
+  // La RPC my_groups() est la source fiable. Une liste de membres vide
+  // ne suffit pas à déclarer quelqu'un dehors tant que cette RPC répond.
+  const membershipLoaded = prefsLoaded || Boolean(prefsError && members !== null && !membersError);
+  const membershipError = !membershipLoaded && prefsError && members !== null && membersError
+    ? membersError
+    : null;
 
   const bump = useCallback((channel: string, change: (state: ChannelState) => Partial<ChannelState>) =>
     setBoard((prev) => ({ ...prev, [channel]: { ...(prev[channel] ?? BLANK), ...change(prev[channel] ?? BLANK) } })), []);
