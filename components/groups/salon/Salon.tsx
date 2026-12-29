@@ -153,11 +153,22 @@ export function Salon({ id }: { id: string }) {
   };
   const waiting = keeping?.requests.length ?? 0;
   const common = { salon, me: person!, stickers, onGo: go, onPerson: setWho, onMembers: toggleCrowd, membersOpen: showCrowd };
-  const outside = Boolean(me && members && !inside);
+  const outside = Boolean(me && salon.membershipLoaded && !inside);
   const lost = threadId && threads.list !== null && !thread;
 
   const pane = !person || !group || members === null || channels === null ? (
     <div className="feed"><ThreadSkeleton /></div>
+  ) : !salon.membershipLoaded ? (
+    salon.membershipError ? (
+      <div className="feed">
+        <div className="jg" role="alert">
+          <HouseArt file="prise" />
+          <h2 className="disp">Impossible de vérifier ton accès</h2>
+          <p>La vérification de ton adhésion a échoué. Réessaie avant de demander à entrer.</p>
+          <button type="button" className="btn soft" onClick={() => { void salon.reloadPeople(); void salon.reloadPrefs(); }}>Réessayer</button>
+        </div>
+      </div>
+    ) : <div className="feed"><ThreadSkeleton /></div>
   ) : outside ? (
     <>
       <div className="th"><Link className="ib back" href="/groups" aria-label="Retour aux salons"><FxIcon name="back" size={24} /></Link><span className="who"><b>{group.name}</b><small>{group.member_count} membre{group.member_count > 1 ? "s" : ""}</small></span></div>
