@@ -33,20 +33,20 @@ export function Manage({ api, start, onClose, onMembers, onFeed, onDeleted }: { 
   const post = parts.flairs.filter((one) => one.kind === "post").length;
   const sections: { title: string; rows: { view: ManageView; icon: FxIconName; label: string; say?: string; count?: number; may?: boolean; act?: () => void }[] }[] = [
     { title: "Au quotidien", rows: [
-      { view: "file", icon: "shield", label: "À traiter", say: "Publications à relire, signalements, demandes", count: mine?.waiting ?? 0 }, may: staff,
-      { view: "", icon: "users", label: "Membres et modération", say: `${place.member_count}`, act: () => { onClose(); onMembers(); } }, may: staff,
-      { view: "exclus", icon: "hand", label: "Personnes exclues" }, may: staff,
+      { view: "file", icon: "shield", label: "À traiter", say: "Publications à relire, signalements, demandes", count: mine?.waiting ?? 0, may: staff },
+      { view: "", icon: "users", label: "Membres et modération", say: `${place.member_count}`, act: () => { onClose(); onMembers(); }, may: staff },
+      { view: "exclus", icon: "hand", label: "Personnes exclues", may: staff },
     ] },
     { title: "La communauté", rows: [
-      { view: "presentation", icon: "image", label: "Présentation", say: "Nom, photo, bannière, sujet, mot d'accueil" }, may: owner,
-      { view: "acces", icon: "key", label: "Accès et relecture", say: VISIBILITY_LABEL[place.visibility] }, may: owner,
-      { view: "regles", icon: "book", label: "Règles", say: `${parts.rules.length} sur 15` }, may: canManageContent,
-      { view: "etiquettes", icon: "hash", label: "Étiquettes", say: `${post} de publication, ${parts.flairs.length - post} de membre` }, may: canManageContent,
-      { view: "guides", icon: "news", label: "Guides", say: `${parts.guides.length} sur 30` }, may: canManageContent,
+      { view: "presentation", icon: "image", label: "Présentation", say: "Nom, photo, bannière, sujet, mot d'accueil", may: owner },
+      { view: "acces", icon: "key", label: "Accès et relecture", say: VISIBILITY_LABEL[place.visibility], may: owner },
+      { view: "regles", icon: "book", label: "Règles", say: `${parts.rules.length} sur 15`, may: canManageContent },
+      { view: "etiquettes", icon: "hash", label: "Étiquettes", say: `${post} de publication, ${parts.flairs.length - post} de membre`, may: canManageContent },
+      { view: "guides", icon: "news", label: "Guides", say: `${parts.guides.length} sur 30`, may: canManageContent },
     ] },
     { title: "Suivi", rows: [
-      { view: "activite", icon: "trend", label: "Activité", say: "Les trente derniers jours" }, may: staff,
-      { view: "journal", icon: "timer", label: "Journal", say: "Ce que l'équipe a fait" }, may: staff,
+      { view: "activite", icon: "trend", label: "Activité", say: "Les trente derniers jours", may: staff },
+      { view: "journal", icon: "timer", label: "Journal", say: "Ce que l'équipe a fait", may: staff },
       { view: "supprimer", icon: "trash", label: "Supprimer la communauté", may: owner },
     ] },
   ];
