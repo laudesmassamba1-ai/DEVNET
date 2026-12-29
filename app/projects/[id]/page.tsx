@@ -940,6 +940,24 @@ async function showDiff(sha: string) {
   // mainteneurs. Le créateur y a droit même si sa ligne de membre manquait
   // (projet ancien, import) — sinon il ne pourrait plus jamais le régler.
   const canAdmin = canDecide || (project !== null && profileId !== null && project.created_by === profileId);
+  const tabsRef = useRef<HTMLDivElement | null>(null);
+  const [tabsHaveMore, setTabsHaveMore] = useState(false);
+  useEffect(() => {
+    const tabs = tabsRef.current;
+    if (!tabs) return;
+    const measure = () => {
+      const remaining = tabs.scrollWidth - tabs.clientWidth - tabs.scrollLeft;
+      setTabsHaveMore(tabs.scrollWidth > tabs.clientWidth + 4 && remaining > 8);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(tabs);
+    tabs.addEventListener("scroll", measure, { passive: true });
+    measure();
+    return () => {
+      observer.disconnect();
+      tabs.removeEventListener("scroll", measure);
+    };
+  }, [canAdmin, openIssues, openPulls, project?.id, view]);
 
   const tone = toneFor(id);
 
@@ -1113,11 +1131,13 @@ async function showDiff(sha: string) {
                 l'onglet — sans lui, on ne sait pas s'il y a quelque
                 chose à lire de l'autre côté. */}
             {view === "code" ? null : <ProjectFacts project={project} />}
-            <div
-              role="tablist"
-              aria-label="Vue du dépôt"
-              className={`${view === "code" ? "mb-2" : "mb-3"} strip-fade tabs-scroll flex gap-0 overflow-x-auto border-b border-line-2`}
-            >
+            <div className="relative">
+              <div
+                ref={tabsRef}
+                role="tablist"
+                aria-label="Vue du dépôt"
+                className={`${view === "code" ? "mb-2" : "mb-3"} strip-fade tabs-scroll flex gap-0 overflow-x-auto border-b border-line-2`}
+              >
           <SlideMark on={view} line={3} />
               {([
                 ["code", "Code"],
@@ -1135,7 +1155,7 @@ async function showDiff(sha: string) {
                   role="tab"
                   type="button"
                   aria-selected={view === value}
-                  onClick={() => setView(value)}
+                  onClick={(event) => { setView(value); event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }); }}
                   className={`-mb-0.5 flex min-h-(--h-tap) shrink-0 items-center tab-underline px-3 py-2 text-12
                     font-bold transition-colors
                     duration-(--d-fast)
@@ -1144,6 +1164,16 @@ async function showDiff(sha: string) {
                   {label}
                 </button>
               ))}
+              </div>
+              {tabsHaveMore ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-0 inline-flex items-center gap-1 pl-7 pr-2 text-[11px] font-bold text-chalk-3"
+                  style={{ background: "linear-gradient(90deg, transparent, var(--surface) 45%)" }}
+                >
+                  Plus <Icon name="chevron-right" size={14} />
+                </span>
+              ) : null}
             </div>
 
             {view === "issues" && <IssuePanel projectId={id} />}
