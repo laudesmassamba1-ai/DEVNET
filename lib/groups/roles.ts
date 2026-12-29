@@ -9,6 +9,7 @@ export const RIGHTS = [
   { id: "inviter", label: "Inviter et accepter" },
   { id: "exclure", label: "Couper la parole, exclure" },
   { id: "emojis", label: "Ajouter des emojis" },
+  { id: "regles", label: "Modifier les règles du salon" },
 ] as const;
 export type Right = (typeof RIGHTS)[number]["id"];
 /** `color` : 0 sans couleur, sinon une des six teintes. `shown` : à part dans la liste des membres. */
@@ -34,7 +35,7 @@ export function slowLeft(message: string | undefined): number | null {
 
 /** Ce que quelqu'un peut faire : l'équipe peut tout, les autres selon leur rôle. */
 export function rightsOf(staff: boolean, roleId: string | null | undefined, roles: CustomRole[]): Set<Right> {
-  if (staff) return new Set(RIGHTS.map((one) => one.id));
+  if (staff) return new Set(RIGHTS.filter((one) => one.id !== "regles").map((one) => one.id));
   return new Set(roles.find((one) => one.id === roleId)?.rights ?? []);
 }
 
