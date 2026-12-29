@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
@@ -8,16 +7,14 @@ import { FxIcon } from "@/components/flamme/FxIcon";
 import { HouseArt } from "@/components/flamme/HouseArt";
 import { SpaceCard, SpaceSkeleton } from "@/components/flamme/SpaceCard";
 import { NewSalon } from "@/components/groups/NewSalon";
-import { GroupPhoto } from "@/components/messages/PeerAvatar";
 import { useToast } from "@/components/Toast";
 import { useSession } from "@/hooks/useSession";
 import { api } from "@/lib/api/client";
 import { fold } from "@/lib/fold";
-import { faceOf, fetchMyGroups, readGroup, type MyGroup } from "@/lib/groups/salon";
+import { faceOf, fetchMyGroups, joinPublicGroup, readGroup, type MyGroup } from "@/lib/groups/salon";
 import { cachedQuery, invalidateCache, peekCachedQuery } from "@/lib/queryCache";
 import { isMuted } from "@/lib/quiet";
 import type { Group } from "@/lib/types";
-import { listTime } from "@/lib/utils";
 
 const SORTS = [
   { id: "monde", label: "Les plus suivis" },
@@ -56,9 +53,8 @@ export default function GroupsPage() {
     if (!me) return router.push("/login");
     // Sur demande : la page du salon montre ses règles et la porte.
     if (group.visibility === "demande" || group.rules) return router.push(`/groups/${group.id}`);
-    const { error } = await api.from("group_members").insert({ group_id: group.id, user_id: me, role: "member" });
-    // Entrer deux fois n'est pas une faute.
-    if (error && !/duplicate|unique/i.test(error.message)) return toast("Tu n'as pas pu entrer, réessaie", "err");
+    const { error } = await joinPublicGroup(group.id);
+    if (error) return toast(error, "err");
     invalidateCache("groupsList");
     invalidateCache("groupMemberships");
     router.push(`/groups/${group.id}`);
@@ -98,21 +94,28 @@ export default function GroupsPage() {
         {inside.length > 0 ? (
           <section>
             <div className="sec-t"><h2 className="disp">Mes salons</h2>{unread ? <button type="button" className="dm-link" onClick={() => void readAll()}>Tout marquer comme lu</button> : null}</div>
-            <ul className="sl-l casc">
+            <div className="sp-grid casc">
               {inside.map((one) => {
                 const its = mine!.get(one.id)!;
                 const quiet = isMuted(its.muted_until);
+                const label = its.mentions > 0
+                  ? `${its.mentions} mention${its.mentions > 1 ? "s" : ""}`
+                  : its.unread && !quiet ? "À lire" : quiet ? "En sourdine" : one.category || "Mon salon";
                 return (
-                  <li key={one.id}>
-                    <Link href={`/groups/${one.id}`} className="sl-c" data-unread={(its.unread && !quiet) || undefined}>
-                      <GroupPhoto id={one.id} title={one.name} photo={faceOf(one)} px={54} />
-                      <span><b>{one.name}</b><small>{one.description || `${one.member_count} membre${one.member_count > 1 ? "s" : ""}`}</small></span>
-                      <span className="sl-e">{its.last_at ? <time dateTime={its.last_at}>{listTime(its.last_at)}</time> : null}{its.mentions > 0 ? <i className="sal-n">{its.mentions}</i> : quiet ? <FxIcon name="belloff" size={16} /> : its.unread ? <i className="sl-dot" aria-label="Non lu" /> : null}</span>
-                    </Link>
-                  </li>
+                  <SpaceCard
+                    key={one.id}
+                    seed={one.id}
+                    icon={one.emoji}
+                    photo={faceOf(one)}
+                    name={one.name}
+                    description={one.description}
+                    members={Math.max(1, one.member_count || 1)}
+                    label={label}
+                    href={`/groups/${one.id}`}
+                  />
                 );
               })}
-            </ul>
+            </div>
           </section>
         ) : null}
 
