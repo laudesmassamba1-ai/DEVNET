@@ -79,7 +79,7 @@ async function main() {
   check("le créateur garde le droit de modifier les règles", await as(chef, setRules, [group, "Respecter les autres et rester prudent"]), 1);
   check("un membre lit la liste avec les rôles", await as(simple, "select group_id, user_id, role, role_id, joined_at from public.group_members where group_id = $1", [group]), 4);
   check("la sourdine des autres reste fermée", await as(simple, "select muted_until from public.group_members where group_id = $1", [group]), "refus");
-  check("le journal le dit", (await db.query("select detail from public.group_log where group_id = $1 and action = 'role'", [group])).rows, [{ detail: "Accueil" }]);
+  check("le journal trace le rôle du membre désigné", (await db.query("select detail from public.group_log where group_id = $1 and action = 'role' and target_id = $2", [group, helper])).rows, [{ detail: "Accueil" }]);
   check("entrer ne donne pas de rôle", await as(other, "insert into public.group_members (group_id, user_id, role, role_id) values ($1, $2, 'member', $3) returning user_id", [group, other, role]), "refus");
   check("entrer sans rôle marche", await as(other, "insert into public.group_members (group_id, user_id, role) values ($1, $2, 'member') returning user_id", [group, other]), 1);
 
