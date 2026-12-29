@@ -60,6 +60,35 @@ const MODELS: Record<string, [string, [string, string, string][]][]> = {
 };
 
 const CALLS: Record<string, (ctx: Ctx) => unknown> = {
+  join_public_group: (ctx) => {
+    const group = ctx.store.groups.find((one) => one.id === ctx.args.p_group);
+    if (!group) refuse("salon introuvable");
+    if (group.visibility !== "public") refuse("ce salon n'est pas ouvert");
+    if (ctx.store.group_bans.some((one) => one.group_id === group.id && one.user_id === ctx.me)) {
+      refuse("ce salon t'a exclu");
+    }
+    enter(ctx, group.id, ctx.me);
+    save(ctx.store);
+    return true;
+  },
+  set_group_rules: (ctx) => {
+    const group = ctx.store.groups.find((one) => one.id === ctx.args.p_group);
+    if (!group) refuse("salon introuvable");
+    const membership = memberOf(ctx.store, group.id, ctx.me);
+    const assigned = membership?.role_id
+      ? ctx.store.group_roles.find((one) => one.id === membership.role_id && one.group_id === group.id)
+      : null;
+    const delegated = Boolean(assigned && list(assigned.rights).includes("regles"));
+    if (group.created_by !== ctx.me && !delegated) {
+      refuse("réservé au créateur ou à un rôle explicitement autorisé");
+    }
+    const rules = String(ctx.args.p_rules ?? "");
+    if (rules.length > 2000) refuse("les règles ne peuvent pas dépasser 2000 caractères");
+    group.rules = rules;
+    save(ctx.store);
+    tell("groups", "UPDATE", group);
+    return null;
+  },
   my_groups: (ctx) => ctx.store.group_members.filter((one) => one.user_id === ctx.me).map((one) => {
     const seen = ctx.store.channels.filter((c) => c.group_id === one.group_id && seesChannel(ctx.store, ctx.me, c.id));
     const states = seen.map((c) => toRead(ctx, c, one.joined_at));
