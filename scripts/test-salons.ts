@@ -87,6 +87,11 @@ async function main() {
   check("un visiteur rejoint un salon ouvert", joined.length, 1);
   check("l'adhésion publique est relisible par fetchMembers", joined[0]?.role, "member");
   check("fetchMembers relit les colonnes de rôle et le profil", [joined[0]?.role_id, joined[0]?.joined_at ? true : false, joined[0]?.prenom], [null, true, "Frank"]);
+  await as(ana, "select public.ban_group_member($1, $2, 'test admission')", [salon, eve]);
+  check("une personne bannie ne rejoint pas un salon public", await refused(as(eve, "select public.join_public_group($1)", [salon])));
+  const [{ v: requestedSalon }] = await as<{ v: string }>(ana, "select public.create_group('Salon sur demande', '', 'Tests', 'demande') as v");
+  groups.push(requestedSalon);
+  check("la fonction publique refuse un salon sur demande", await refused(as(frank, "select public.join_public_group($1)", [requestedSalon])));
   check("le nom vient du compte", (await as<{ author_name: string }>(bob, "select author_name from public.group_messages where channel_id = $1", [general]))[0].author_name, "Ana");
   check("un membre fraîchement entré écrit dans le général", await refused(say(frank, salon, general, "Bonjour depuis Frank")), false);
   check("le message du nouveau membre arrive dans le général", (await reads(ana, general)).at(-1), "Bonjour depuis Frank");
