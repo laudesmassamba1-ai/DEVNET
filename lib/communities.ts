@@ -68,7 +68,7 @@ export interface CommunityCard {
 export const fetchCard = async (slug: string): Promise<CommunityCard | null> => (await call<CommunityCard>("community_card", { p_slug: slug })).data;
 
 /** Où j'en suis avec les miennes : rôle, nouveautés, et ce qui attend l'équipe. */
-export interface MyCommunity { id: string; role: CommunityRole; notify: boolean; flair_id: string | null; fresh: number; waiting: number }
+export interface MyCommunity { id: string; role: CommunityRole; notify: boolean; flair_id: string | null; can_manage_content: boolean; fresh: number; waiting: number }
 export const fetchMine = async (): Promise<MyCommunity[]> => (await call<MyCommunity[]>("my_communities")).data ?? [];
 export const seeCommunity = (id: string) => call<null>("see_community", { p_community: id });
 
@@ -77,7 +77,7 @@ export async function fetchMyCommunityIds(userId: string): Promise<Set<string>> 
   return new Set(((data as { community_id: string }[] | null) ?? []).map((r) => r.community_id));
 }
 
-const MEMBER_COLUMNS = "community_id, user_id, role, joined_at, flair_id, user:users(id, prenom, pseudo, avatar_color, avatar_url, account_type), flair:community_flairs(id, name, tone)";
+const MEMBER_COLUMNS = "community_id, user_id, role, joined_at, flair_id, can_manage_content, user:users(id, prenom, pseudo, avatar_color, avatar_url, account_type), flair:community_flairs(id, name, tone)";
 const RANK: Record<CommunityRole, number> = { owner: 0, moderator: 1, member: 2 };
 export async function fetchCommunityMembers(communityId: string): Promise<CommunityMemberRow[]> {
   const { data } = await api.from("community_members").select(MEMBER_COLUMNS).eq("community_id", communityId).order("joined_at", { ascending: true }).limit(500);
