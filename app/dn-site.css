@@ -361,6 +361,15 @@ body > section[role="dialog"][aria-labelledby="cookie-title"] button {
 @container app (min-width: 960px) {
   .dn .dn-chan-pane { position: relative; z-index: auto; transform: none; }
 }
+/* Meme defaut que `.msgs .pane` avant son correctif : ferme, le volet du
+   salon attend derriere l'ecran (translateX(100%)) mais reste « visible »
+   pour le navigateur, donc il deborde de la fenetre et la porte de mise
+   en page le signale. On le sort du flux visuel tant qu'il n'est pas
+   ouvert. */
+@container app (max-width: 959px) {
+  .dn .dn-chan-pane:not(.open) { visibility: hidden; }
+  .dn .dn-chan-pane.open { visibility: visible; }
+}
 
 /* ── Feuille (bottom sheet) en theme flamme ─────────────────────────
    La maquette : carte blanche, coins hauts 28 px, filet calme, voile

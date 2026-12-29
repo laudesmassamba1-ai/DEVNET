@@ -26,6 +26,12 @@ const ROUTES = [
   "/groups",
   "/communities",
   "/projects/p-1",
+  /* Revus à la main le 28/12 : ce sont les écrans dont la revue ne
+     laissait aucune trace. Les inscrire ici, c'est refuser qu'ils
+     régressent en silence — la revue devient une porte, pas un avis. */
+  "/groups/g-1",
+  "/post/p-1",
+  "/u/koffi",
   "/notifications",
   "/signets",
   "/decouvrir",

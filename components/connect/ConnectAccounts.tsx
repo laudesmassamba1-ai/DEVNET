@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "@/components/Icon";
 import {
   createAccount,
@@ -353,58 +354,61 @@ export function ConnectAccounts() {
         ) : null}
       </Panel>
 
-      {deleteTarget ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="connect-delete-title"
-          className="fixed inset-0 z-(--z-modal) flex items-end justify-center bg-void/70 p-3 sm:items-center"
-        >
-          <div className="w-full max-w-lg rounded-(--radius-card) border border-danger/40 bg-surface p-5">
-            <h2 id="connect-delete-title" className="font-display text-lg font-bold text-danger">
-              Supprimer @{deleteTarget.pseudo} ?
-            </h2>
-            <p className="mt-2 text-13 leading-relaxed text-chalk-2">
-              Cette action supprime l&apos;identité d&apos;authentification et,
-              par cascade, le profil, les sessions, les publications, les
-              messages et les fichiers de ce compte. Elle est{" "}
-              <strong>irréversible</strong>, journalisée et notifiée comme
-              événement de sécurité.
-            </p>
-            <label className="mt-4 block text-12 text-chalk-3">
-              Saisis <code className="font-mono text-chalk">{deleteTarget.pseudo}</code> pour confirmer
-              <input
-                value={confirmPseudo}
-                onChange={(event) => setConfirmPseudo(event.target.value)}
-                autoComplete="off"
-                className={`${inputClass} mt-1`}
-              />
-            </label>
-            <div className="mt-4 flex flex-wrap justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setDeleteTarget(null);
-                  setConfirmPseudo("");
-                }}
-                className="min-h-(--h-tap) rounded-(--radius-input) border border-line-3 px-4 text-13 font-semibold text-chalk-2"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onClick={() => void remove()}
-                disabled={deleting || confirmPseudo.trim() !== deleteTarget.pseudo}
-                className="inline-flex min-h-(--h-tap) items-center gap-2 rounded-(--radius-input)
-                  border border-danger bg-danger px-4 text-13 font-bold text-void disabled:opacity-40"
-              >
-                <Icon name="trash" size={14} />
-                {deleting ? "Suppression…" : "Supprimer définitivement"}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {deleteTarget
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="connect-delete-title"
+              className="fixed inset-0 z-(--z-modal) flex items-end justify-center bg-void/70 p-3 sm:items-center"
+            >
+              <div className="w-full max-w-lg rounded-(--radius-card) border border-danger/40 bg-surface p-5">
+                <h2 id="connect-delete-title" className="font-display text-lg font-bold text-danger">
+                  Supprimer @{deleteTarget.pseudo} ?
+                </h2>
+                <p className="mt-2 text-13 leading-relaxed text-chalk-2">
+                  Cette action supprime l&apos;identité d&apos;authentification et,
+                  par cascade, le profil, les sessions, les publications, les
+                  messages et les fichiers de ce compte. Elle est{" "}
+                  <strong>irréversible</strong>, journalisée et notifiée comme
+                  événement de sécurité.
+                </p>
+                <label className="mt-4 block text-12 text-chalk-3">
+                  Saisis <code className="font-mono text-chalk">{deleteTarget.pseudo}</code> pour confirmer
+                  <input
+                    value={confirmPseudo}
+                    onChange={(event) => setConfirmPseudo(event.target.value)}
+                    autoComplete="off"
+                    className={`${inputClass} mt-1`}
+                  />
+                </label>
+                <div className="mt-4 flex flex-wrap justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteTarget(null);
+                      setConfirmPseudo("");
+                    }}
+                    className="min-h-(--h-tap) rounded-(--radius-input) border border-line-3 px-4 text-13 font-semibold text-chalk-2"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void remove()}
+                    disabled={deleting || confirmPseudo.trim() !== deleteTarget.pseudo}
+                    className="inline-flex min-h-(--h-tap) items-center gap-2 rounded-(--radius-input)
+                      border border-danger bg-danger px-4 text-13 font-bold text-void disabled:opacity-40"
+                  >
+                    <Icon name="trash" size={14} />
+                    {deleting ? "Suppression…" : "Supprimer définitivement"}
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

@@ -307,6 +307,15 @@ body:has(.lv) { --z-sheet: var(--z-modal-stacked); }
   .lv-tune { flex-wrap: wrap; }
   .lv[data-chat="false"][data-host="false"] { grid-template-columns: minmax(0, 1fr) 0; }
 }
+/* Téléphone debout : la scène cède de la place au plateau de l'hôte et aux questions.
+   Le plateau garde une barre de défilement visible, pour qu'on sache qu'il continue. */
+@media (max-width: 719px) and (orientation: portrait) {
+  .lv .lv-stage { max-height: 32dvh; }
+  .lv .lv-board { max-height: 40dvh; scrollbar-width: thin; }
+  .lv .lv-talk { min-height: 120px; }
+  .lv .lv-desk button { height: 48px; }
+  .lv .lv-side { gap: 8px; }
+}
 /* En miniature, il ne reste que l'image (`android/`). */
 html[data-pip] .lv > :not(.lv-stage) { display: none; }
 html[data-pip] .lv[data-shape] .lv-stage { position: absolute; inset: 0; margin: 0; max-height: none; aspect-ratio: auto; }
@@ -547,6 +556,14 @@ html:has(.dn .pane.open) .ld { top: calc(66px + var(--sa-t)); bottom: auto; }
 .pfh-todo b { display: block; color: var(--tx); font-size: 15.5px; }
 .dn .pfh-tabs { position: sticky; top: var(--pfh-top, 0px); z-index: 4; background: var(--canvas); }
 .dn .pfh-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 52px; font-size: 15.5px; color: var(--tx2); }
+/* A 320 px, les trois onglets demandent 325 px et sortent de la fenetre.
+   `flex: 1` ne peut pas les reduire, leur contenu faisant leur largeur
+   minimale. Le corps de texte est la seule chose qui puisse ceder sans
+   rien retirer : 1,5 px suffisent pour les trois. */
+@container app (max-width: 359px) {
+  .dn .pfh-tabs button { gap: 4px; font-size: 14px; }
+  .pfh-tabs small { font-size: 12px; }
+}
 .pfh-tabs small { color: var(--tx2); font-size: 13px; font-weight: 600; }
 .pfh-posts { padding-top: 10px; }
 @container (min-width: 600px) { .pfh-band { height: 128px; border-radius: 26px; margin: 0; } .pfh-row { padding-left: 12px; } }

@@ -197,7 +197,7 @@
     "vinext": "^1.4.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^2.0.0-rc.0",
+    "@cloudflare/vite-plugin": "^2.2.3",
     "@playwright/test": "^1.65.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
@@ -215,7 +215,7 @@
     "lightningcss": "file:vendor/lightningcss",
     "tailwindcss": "^4",
     "tsx": "^4",
-    "vite": "^8.3.0",
+    "vite": "^8.4.6",
     "wrangler": "^4.160.1"
   },
   "overrides": {
