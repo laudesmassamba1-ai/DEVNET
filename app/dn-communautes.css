@@ -337,7 +337,9 @@
 /* ── Formulaires, listes et outils propres aux communautés ── */
 .cm-manage-view .cx-in,
 .cm-write .cx-in,
-.cm-people .cx-in {
+.cm-people .cx-in,
+.ms-view .cx-in,
+.fm .cx-in {
   display: block;
   width: 100%;
   max-width: 100%;
@@ -352,20 +354,27 @@
   outline: none;
 }
 .cm-manage-view textarea.cx-in,
-.cm-write textarea.cx-in { min-height: 112px; resize: vertical; }
+.cm-write textarea.cx-in,
+.ms-view textarea.cx-in,
+.fm textarea.cx-in { min-height: 112px; resize: vertical; }
 .cm-manage-view .cx-in:focus-visible,
 .cm-write .cx-in:focus-visible,
-.cm-people .cx-in:focus-visible {
+.cm-people .cx-in:focus-visible,
+.ms-view .cx-in:focus-visible,
+.fm .cx-in:focus-visible {
   border-color: var(--or);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--or) 18%, transparent);
 }
 .cm-manage-view .cx-in::placeholder,
 .cm-write .cx-in::placeholder,
-.cm-people .cx-in::placeholder { color: var(--mu); opacity: .85; }
+.cm-people .cx-in::placeholder,
+.ms-view .cx-in::placeholder,
+.fm .cx-in::placeholder { color: var(--mu); opacity: .85; }
 
 /* Résultats de recherche, membres exclus et classements. */
 .cm-manage-view .sec-l,
-.cm-people .sec-l {
+.cm-people .sec-l,
+.ms-view .sec-l {
   display: grid;
   gap: 2px;
   margin: 0;
@@ -373,7 +382,8 @@
   list-style: none;
 }
 .cm-manage-view .sec-l > li,
-.cm-people .sec-l > li {
+.cm-people .sec-l > li,
+.ms-view .sec-l > li {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -383,18 +393,22 @@
   border-bottom: 1px solid var(--ln);
 }
 .cm-manage-view .sec-l > li > span,
-.cm-people .sec-l > li > span {
+.cm-people .sec-l > li > span,
+.ms-view .sec-l > li > span {
   display: grid;
   flex: 1;
   min-width: 0;
   gap: 3px;
 }
 .cm-manage-view .sec-l b,
-.cm-people .sec-l b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-people .sec-l b,
+.ms-view .sec-l b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cm-manage-view .sec-l small,
-.cm-people .sec-l small { color: var(--mu); font-size: 12.5px; }
+.cm-people .sec-l small,
+.ms-view .sec-l small { color: var(--mu); font-size: 12.5px; }
 .cm-manage-view .sec-l .ev-b,
-.cm-people .sec-l .ev-b { flex: none; }
+.cm-people .sec-l .ev-b,
+.ms-view .sec-l .ev-b { flex: none; }
 
 /* Indicateurs d'activité : quatre cartes et une série de trente jours. */
 .cm-manage-view .gd-n {
