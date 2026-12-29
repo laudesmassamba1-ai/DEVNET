@@ -47,7 +47,7 @@ export function useCommunity(slug: string, me: string | null) {
   }, [id, slug]);
 
   return {
-    place, card, mine, parts, role: mine?.role ?? null, staff: isCommunityStaff(mine?.role), owner: mine?.role === "owner", inside: mine !== null,
+    place, card, mine, parts, role: mine?.role ?? null, staff: isCommunityStaff(mine?.role), owner: mine?.role === "owner", canManageContent: mine?.role === "owner" || mine?.can_manage_content === true, inside: mine !== null,
     change: useCallback((next: Partial<Community>) => setPlace((prev) => (prev ? { ...prev, ...next } : prev)), []),
     changeMine: useCallback((next: Partial<MyCommunity>) => setMine((prev) => (prev ? { ...prev, ...next } : prev)), []),
     reload, reloadParts, reloadMine,
