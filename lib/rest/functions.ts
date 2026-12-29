@@ -52,6 +52,7 @@ export const REST_FUNCTIONS: Record<string, Record<string, ArgType>> = {
   close_message_poll: { p_type: "text", p_message: "uuid" },
   // Salons (migration 147).
   my_groups: {},
+  join_public_group: { p_group: "uuid" },
   group_board: { p_group: "uuid" },
   read_channel: { p_channel: "uuid" },
   unread_channel: { p_channel: "uuid", p_message: "uuid" },
@@ -65,6 +66,7 @@ export const REST_FUNCTIONS: Record<string, Record<string, ArgType>> = {
   set_group_nickname: { p_group: "uuid", p_user: "uuid", p_name: "text" },
   silence_group_member: { p_group: "uuid", p_user: "uuid", p_minutes: "integer" },
   give_group: { p_group: "uuid", p_user: "uuid" },
+  set_group_rules: { p_group: "uuid", p_rules: "text" },
   create_channel_webhook: { p_channel: "uuid", p_name: "text" },
   // 148 : communautés
   create_community: { p_name: "text", p_about: "text", p_topic: "text", p_visibility: "text", p_model: "text", p_photo: "text" },

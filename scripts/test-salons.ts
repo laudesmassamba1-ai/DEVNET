@@ -49,7 +49,7 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function main() {
   await db.connect();
-  const [ana, bob, chloe, dan, eve] = [await member("Ana"), await member("Bob"), await member("Chloé"), await member("Dan"), await member("Ève")];
+  const [ana, bob, chloe, dan, eve, frank] = [await member("Ana"), await member("Bob"), await member("Chloé"), await member("Dan"), await member("Ève"), await member("Frank")];
 
   // ── Créer ──
   check("un nom trop court est refusé", await refused(as(ana, "select public.create_group('a', '', 'Projet', 'public')")));
@@ -69,8 +69,33 @@ async function main() {
   await say(ana, salon, general, "Bonjour");
   check("mais pas ce qui s'y dit", await reads(eve, general), []);
   check("et il n'y écrit pas", await refused(say(eve, salon, general, "Coucou")));
-  check("un membre lit", await reads(bob, general), ["Bonjour"]);
+  // Simule le parcours réel d'un visiteur : adhésion par sa propre session,
+  // puis relecture des colonnes dont dépend fetchMembers côté client.
+  const [{ value: firstJoin }] = await as<{ value: boolean }>(frank, "select public.join_public_group($1) as value", [salon]);
+  check("l'entrée publique renvoie une adhésion confirmée", firstJoin, true);
+  const [{ value: repeatedJoin }] = await as<{ value: boolean }>(frank, "select public.join_public_group($1) as value", [salon]);
+  check("rejoindre deux fois reste idempotent", repeatedJoin, true);
+  const joined = await as<{
+    group_id: string; user_id: string; role: string; role_id: string | null;
+    joined_at: string; nickname: string | null; quiet_until: string | null;
+    prenom: string; pseudo: string;
+  }>(
+    frank,
+    "select m.group_id, m.user_id, m.role, m.role_id, m.joined_at, m.nickname, m.quiet_until, u.prenom, u.pseudo from public.group_members m join public.users u on u.id = m.user_id where m.group_id = $1 and m.user_id = $2",
+    [salon, frank],
+  );
+  check("un visiteur rejoint un salon ouvert", joined.length, 1);
+  check("l'adhésion publique est relisible par fetchMembers", joined[0]?.role, "member");
+  check("fetchMembers relit les colonnes de rôle et le profil", [joined[0]?.role_id, joined[0]?.joined_at ? true : false, joined[0]?.prenom], [null, true, "Frank"]);
+  await as(ana, "select public.ban_group_member($1, $2, 'test admission')", [salon, eve]);
+  check("une personne bannie ne rejoint pas un salon public", await refused(as(eve, "select public.join_public_group($1)", [salon])));
+  const [{ v: requestedSalon }] = await as<{ v: string }>(ana, "select public.create_group('Salon sur demande', '', 'Tests', 'demande') as v");
+  groups.push(requestedSalon);
+  check("la fonction publique refuse un salon sur demande", await refused(as(frank, "select public.join_public_group($1)", [requestedSalon])));
   check("le nom vient du compte", (await as<{ author_name: string }>(bob, "select author_name from public.group_messages where channel_id = $1", [general]))[0].author_name, "Ana");
+  check("un membre fraîchement entré écrit dans le général", await refused(say(frank, salon, general, "Bonjour depuis Frank")), false);
+  check("le message du nouveau membre arrive dans le général", (await reads(ana, general)).at(-1), "Bonjour depuis Frank");
+  check("un membre lit les messages du général", await reads(bob, general), ["Bonjour", "Bonjour depuis Frank"]);
   check("écrire sans canal est refusé", await refused(as(bob, "insert into public.group_messages (group_id, author_id, author_name, author_color, text) values ($1, $2, '', '', 'x')", [salon, bob])));
   check("écrire pour un autre est refusé", await refused(as(bob, "insert into public.group_messages (group_id, channel_id, author_id, author_name, author_color, text) values ($1, $2, $3, '', '', 'x')", [salon, general, ana])));
   check("se faire passer pour un robot est refusé", await refused(say(bob, salon, general, "x", { webhook_id: randomUUID() })));

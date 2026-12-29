@@ -62,6 +62,10 @@ export async function saveGroup(id: string, values: Partial<Pick<Group, "name" |
   return Array.isArray(data) && data.length === 0 ? "réservé au propriétaire" : null;
 }
 export const inviteUrl = (code: string) => `${window.location.origin}/groups/rejoindre/${code}`;
+export async function setGroupRules(group: string, rules: string): Promise<string | null> {
+  const { error } = await call("set_group_rules", { p_group: group, p_rules: rules });
+  return error ?? null;
+}
 export const requestGroup = (group: string, note: string) => call("request_group", { p_group: group, p_note: note });
 export const answerGroupRequest = (group: string, user: string, accept: boolean) => call("answer_group_request", { p_group: group, p_user: user, p_accept: accept });
 export const invitePreview = (code: string) => call<InvitePreview>("group_invite_preview", { p_code: code });

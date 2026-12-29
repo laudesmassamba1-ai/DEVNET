@@ -25,6 +25,8 @@ const ROUTES = [
   "/projects",
   "/groups",
   "/communities",
+  "/communities/frontend-ui",
+  "/communities/frontend-ui?panneau=file",
   "/projects/p-1",
   /* Revus à la main le 28/12 : ce sont les écrans dont la revue ne
      laissait aucune trace. Les inscrire ici, c'est refuser qu'ils
@@ -112,7 +114,11 @@ for (const width of WIDTHS) {
         undefined,
         { timeout: 60_000 },
       );
-      await page.waitForTimeout(1_000);
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      });
+      await page.waitForTimeout(250);
 
       const quit = page.getByRole("button", { name: "Quitter" });
       if (await quit.count()) await quit.first().click().catch(() => {});

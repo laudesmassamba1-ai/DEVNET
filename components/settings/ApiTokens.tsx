@@ -53,8 +53,10 @@ const DEMO_TOKENS: TokenRow[] = [
  * l'épaule et dans les captures.
  */
 export function ApiTokens() {
-  const { profile } = useSession();
-  const demo = usingDemoData();
+  const { profile, session, loading: sessionLoading } = useSession();
+  // A visitor in demo mode has no server session: show local sample data
+  // instead of calling the protected endpoint and creating a noisy 401.
+  const demo = usingDemoData() || (!sessionLoading && !session);
   const isAdmin = profile?.is_admin === true;
   const [tokens, setTokens] = useState<TokenRow[] | null>(null);
   const [name, setName] = useState("");
@@ -66,7 +68,10 @@ export function ApiTokens() {
   const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
+    // Wait until authentication has been resolved before choosing API/demo.
+    if (sessionLoading) return;
     if (demo) {
+      setError("");
       setTokens((current) => current ?? DEMO_TOKENS);
       return;
     }
@@ -79,7 +84,7 @@ export function ApiTokens() {
       setTokens([]);
       setError("La liste des jetons est indisponible.");
     }
-  }, [demo]);
+  }, [demo, sessionLoading]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {

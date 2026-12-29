@@ -52,7 +52,7 @@ async function main() {
 
   // ── Rôles : qui les crée ──
   const make = "insert into public.group_roles (group_id, name, rights) values ($1, $2, $3) returning id";
-  check("le créateur crée un rôle", await as(chef, make, [group, "Accueil", ["inviter", "epingler"]]), 1);
+  check("le créateur crée un rôle", await as(chef, make, [group, "Accueil", ["inviter", "epingler", "regles"]]), 1);
   check("un modérateur n'en crée pas", await as(modo, make, [group, "Pirate", ["exclure"]]), "refus");
   check("un membre n'en crée pas", await as(simple, make, [group, "Pirate", ["exclure"]]), "refus");
   check("un droit inconnu est refusé", await as(chef, make, [group, "Bizarre", ["tout"]]), "refus");
@@ -66,9 +66,20 @@ async function main() {
   check("un modérateur non plus", await as(modo, give, [group, modo, role]), 0);
   check("le rôle d'un autre salon est refusé", await as(chef, give, [group, helper, foreign]), "refus");
   check("le créateur le donne", await as(chef, give, [group, helper, role]), 1);
+  const setRules = "select public.set_group_rules($1, $2)";
+  check("un membre sans droit ne modifie pas les règles", await as(simple, setRules, [group, "Règle pirate"]), "refus");
+  check("un modérateur sans délégation ne modifie pas les règles", await as(modo, setRules, [group, "Règle pirate"]), "refus");
+  await as(chef, give, [group, modo, role]);
+  check("un modérateur explicitement désigné peut modifier les règles", await as(modo, setRules, [group, "Règles confiées au modérateur"]), 1);
+  await as(chef, give, [group, modo, null]);
+  check("le rôle règles ne change pas le nom du salon", await as(helper, "update public.groups set name = 'Nom volé' where id = $1 returning id", [group]), 0);
+  check("le rôle règles ne change pas la visibilité", await as(helper, "update public.groups set visibility = 'secret' where id = $1 returning id", [group]), 0);
+  check("le rôle choisi par le créateur modifie les règles", await as(helper, setRules, [group, "Respecter les autres"]), 1);
+  check("la règle déléguée est enregistrée", (await db.query("select rules from public.groups where id = $1", [group])).rows[0]?.rules, "Respecter les autres");
+  check("le créateur garde le droit de modifier les règles", await as(chef, setRules, [group, "Respecter les autres et rester prudent"]), 1);
   check("un membre lit la liste avec les rôles", await as(simple, "select group_id, user_id, role, role_id, joined_at from public.group_members where group_id = $1", [group]), 4);
   check("la sourdine des autres reste fermée", await as(simple, "select muted_until from public.group_members where group_id = $1", [group]), "refus");
-  check("le journal le dit", (await db.query("select detail from public.group_log where group_id = $1 and action = 'role'", [group])).rows, [{ detail: "Accueil" }]);
+  check("le journal trace le rôle du membre désigné", (await db.query("select detail from public.group_log where group_id = $1 and action = 'role' and target_id = $2", [group, helper])).rows, [{ detail: "Accueil" }]);
   check("entrer ne donne pas de rôle", await as(other, "insert into public.group_members (group_id, user_id, role, role_id) values ($1, $2, 'member', $3) returning user_id", [group, other, role]), "refus");
   check("entrer sans rôle marche", await as(other, "insert into public.group_members (group_id, user_id, role) values ($1, $2, 'member') returning user_id", [group, other]), 1);
 
@@ -87,6 +98,7 @@ async function main() {
   check("un rôle sans ce droit non plus", await as(helper, rename, [channel]), 0);
 
   await as(chef, "update public.group_roles set rights = '{exclure,effacer,canaux}' where id = $1", [role]);
+  check("retirer le droit ferme aussi l'édition des règles", await as(helper, setRules, [group, "Modification interdite"]), "refus");
   check("un droit retiré ne marche plus", await as(helper, "insert into public.group_invites (group_id, created_by) values ($1, $2) returning id", [group, helper]), "refus");
   check("régler un canal passe", await as(helper, "update public.channels set topic = 'sujet' where id = $1 returning id", [channel]), 1);
   check("mais pas l'emmener ailleurs", await as(helper, "update public.channels set group_id = $2 where id = $1 returning id", [channel, elsewhere]), "refus");
@@ -122,7 +134,8 @@ async function main() {
   check("dix rôles au plus", await as(chef, make, [group, "R10", []]), "dix");
 
   // ── Ce que l'écran en déduit ──
-  check("l'équipe a tout", rightsOf(true, null, []).size, RIGHTS.length);
+  check("l'équipe garde ses droits de modération sans délégation des règles", rightsOf(true, null, []).size, RIGHTS.length - 1);
+  check("un modérateur ne reçoit le droit règles qu'avec délégation", rightsOf(true, "a", [{ id: "a", name: "A", rights: ["regles"] }]).has("regles"), true);
   check("un rôle donne ses droits", [...rightsOf(false, "a", [{ id: "a", name: "A", rights: ["inviter"] }])], ["inviter"]);
   check("sans rôle, rien", rightsOf(false, null, []).size, 0);
   check("le refus se relit", [slowLeft("mode lent : encore 12 s"), slowLeft("autre"), slowLeft(undefined)], [12, null, null]);

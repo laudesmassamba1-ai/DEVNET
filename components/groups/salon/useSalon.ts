@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { HouseEmoji } from "@/components/messages/EmojiSheet";
 import { api } from "@/lib/api/client";
-import { fetchMembers, isStaff, type MemberRow } from "@/lib/groups/members";
+import { fetchMembersSnapshot, isStaff, type MemberRow } from "@/lib/groups/members";
 import { fetchRoles, rightsOf, type CustomRole, type Right } from "@/lib/groups/roles";
-import { fetchBoard, fetchChannels, fetchEmojis, fetchMyGroups, readChannel, type Board, type Category, type ChannelState, type MyGroup, type SalonChannel } from "@/lib/groups/salon";
+import { fetchBoard, fetchChannels, fetchEmojis, fetchMyGroupsSnapshot, readChannel, type Board, type Category, type ChannelState, type MyGroup, type SalonChannel } from "@/lib/groups/salon";
 import { invalidateCache } from "@/lib/queryCache";
 import type { Group, GroupMessage, GroupRole } from "@/lib/types";
 
@@ -23,6 +23,7 @@ export function useSalon(id: string, me: string | null) {
   const [channels, setChannels] = useState<SalonChannel[] | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [members, setMembers] = useState<MemberRow[] | null>(null);
+  const [membersError, setMembersError] = useState<string | null>(null);
   const [roles, setRoles] = useState<CustomRole[]>([]);
   const [emojis, setEmojis] = useState<HouseEmoji[]>([]);
   const [board, setBoard] = useState<Board>({});
@@ -30,6 +31,8 @@ export function useSalon(id: string, me: string | null) {
   const [ready, setReady] = useState(false);
   /** Mes alertes pour ce salon. */
   const [prefs, setPrefs] = useState<MyGroup | null>(null);
+  const [prefsLoaded, setPrefsLoaded] = useState(false);
+  const [prefsError, setPrefsError] = useState<string | null>(null);
   const alive = useRef(true);
   const listeners = useRef(new Set<Listener>());
   /** Le canal sous les yeux : ses messages ne comptent pas comme non lus. */
@@ -51,12 +54,20 @@ export function useSalon(id: string, me: string | null) {
     });
   }, [id]);
   const reloadPeople = useCallback(async () => {
-    const [people, titles] = await Promise.all([fetchMembers(id), fetchRoles(id)]);
+    const [people, titles] = await Promise.all([fetchMembersSnapshot(id), fetchRoles(id)]);
     if (!alive.current) return;
-    setMembers(people);
+    setMembers(people.rows);
+    setMembersError(people.error);
     setRoles(titles);
   }, [id]);
-  const reloadPrefs = useCallback(async () => { const next = await fetchMyGroups(); if (alive.current) setPrefs(next.find((one) => one.id === id) ?? null); }, [id]);
+  const reloadPrefs = useCallback(async () => {
+    const result = await fetchMyGroupsSnapshot();
+    if (!alive.current) return;
+    if (result.error) { setPrefsError(result.error); return; }
+    setPrefs(result.rows.find((one) => one.id === id) ?? null);
+    setPrefsError(null);
+    setPrefsLoaded(true);
+  }, [id]);
   const reloadEmojis = useCallback(async () => { const next = await fetchEmojis(id); if (alive.current) setEmojis(next); }, [id]);
 
   useEffect(() => {
@@ -72,8 +83,16 @@ export function useSalon(id: string, me: string | null) {
   }, [id, me, reloadBoard, reloadChannels, reloadEmojis, reloadPeople, reloadPrefs]);
 
   const mine = members?.find((one) => one.user_id === me);
-  const role = mine?.role ?? null;
-  const inside = Boolean(mine);
+  // my_groups() est une lecture SECURITY DEFINER : l'accès au salon ne
+  // dépend pas d'un SELECT sur toute la table utilisée pour afficher les gens.
+  const role = mine?.role ?? prefs?.role ?? null;
+  const inside = Boolean(mine || prefs);
+  // La RPC my_groups() est la source fiable. Une liste de membres vide
+  // ne suffit pas à déclarer quelqu'un dehors tant que cette RPC répond.
+  const membershipLoaded = prefsLoaded || Boolean(prefsError && members !== null && !membersError);
+  const membershipError = !membershipLoaded && prefsError && members !== null && membersError
+    ? membersError
+    : null;
 
   const bump = useCallback((channel: string, change: (state: ChannelState) => Partial<ChannelState>) =>
     setBoard((prev) => ({ ...prev, [channel]: { ...(prev[channel] ?? BLANK), ...change(prev[channel] ?? BLANK) } })), []);
@@ -141,7 +160,7 @@ export function useSalon(id: string, me: string | null) {
   })), [members, roles]);
 
   return {
-    id, group, channels, categories, members, roles, emojis, board, ready, prefs, people, mine, role, staff, creator: Boolean(me && group?.created_by === me), inside, rights,
+    id, group, channels, categories, members, membersError, roles, emojis, board, ready, prefs, people, mine, role, staff, creator: Boolean(me && group?.created_by === me), inside, membershipLoaded, membershipError, rights,
     listen, watch, read, readThread, setState, change, reloadChannels, reloadBoard, reloadPeople, reloadEmojis, reloadPrefs,
   };
 }

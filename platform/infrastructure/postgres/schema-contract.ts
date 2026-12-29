@@ -15,6 +15,9 @@
 import { getPostgresPool } from "./pool";
 
 const REQUIRED_TABLES: Record<string, string[]> = {
+  groups: ["id", "created_by", "visibility", "rules"],
+  group_members: ["group_id", "user_id", "role", "role_id", "joined_at", "nickname", "notify_level", "quiet_until", "muted_until"],
+  group_roles: ["id", "group_id", "rights"],
   moderation_roles: ["user_id", "role"],
   user_blocks: ["blocker_id", "blocked_id"],
   user_mutes: ["muter_id", "muted_id"],
@@ -45,6 +48,10 @@ const REQUIRED_FUNCTIONS = [
   "review_appeal",
   "can_view_trust_safety",
   "is_login_blocked",
+  "my_groups",
+  "group_board",
+  "join_public_group",
+  "set_group_rules",
 ];
 
 export interface SchemaContract {
