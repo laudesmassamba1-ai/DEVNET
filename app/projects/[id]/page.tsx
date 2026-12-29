@@ -1146,7 +1146,7 @@ async function showDiff(sha: string) {
               ))}
             </div>
             <p className="mt-1 flex items-center justify-end gap-1 text-11 text-chalk-4 md:hidden" aria-hidden="true">
-              Glisse horizontalement pour voir les autres onglets <Icon name="arrow-right" size={12} />
+              Glisse horizontalement pour voir les autres onglets <Icon name="chevron-right" size={12} />
             </p>
 
             {view === "issues" && <IssuePanel projectId={id} />}
