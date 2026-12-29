@@ -31,8 +31,7 @@ begin
     raise exception 'salon introuvable' using errcode = 'P0002';
   end if;
 
-  insert into public.group_log (group_id, actor_id, action, detail)
-  values (p_group, auth.uid(), 'reglages', 'règles du salon modifiées');
+  -- Le trigger groups_updated (migration 127) journalise déjà ce changement.
 end;
 $$;
 
