@@ -39,6 +39,7 @@ import { isLocalHost, loadEnvFiles } from "./db/lib";
 const alice = randomUUID();
 const bob = randomUUID();
 const PROBE = "__rest_gateway_probe";
+const TEST_GROUPS: string[] = [];
 
 let passed = 0;
 const failures: string[] = [];
@@ -155,6 +156,7 @@ async function seed(pool: Pool): Promise<void> {
 }
 
 async function cleanup(pool: Pool): Promise<void> {
+  await pool.query("delete from public.groups where id = any($1::uuid[])", [TEST_GROUPS]);
   await pool.query(`drop table if exists public.${PROBE}`);
   await pool.query("delete from auth.users where id = any($1::uuid[])", [[alice, bob]]);
   clearRestSchemaCache();
@@ -575,6 +577,80 @@ async function verifyWrites(pool: Pool): Promise<void> {
   }
 }
 
+async function verifySalonFunctions(pool: Pool): Promise<void> {
+  async function makeGroup(name: string, visibility: "public" | "demande" | "secret"): Promise<string> {
+    const [{ id }] = await withUser(
+      alice,
+      (query) => query<{ id: string }>(
+        "select public.create_group($1, '', 'Tests REST', $2, 'simple', '') as id",
+        [name, visibility],
+      ),
+      pool,
+    );
+    TEST_GROUPS.push(id);
+    return id;
+  }
+  async function rpc(name: string, args: Record<string, unknown>, user = alice): Promise<RestOutput> {
+    return withUser(user, (query) => executeRpc(name, args, query), pool);
+  }
+  async function refused(name: string, args: Record<string, unknown>, user: string): Promise<unknown> {
+    try {
+      await rpc(name, args, user);
+      return null;
+    } catch (error) {
+      return error;
+    }
+  }
+
+  const group = await makeGroup("RPC public", "public");
+  const ownerRules = await rpc("set_group_rules", { p_group: group, p_rules: "Règles initiales" }, alice);
+  check("rpc set_group_rules : créateur autorisé", ownerRules.rows?.length === 1);
+  check(
+    "rpc set_group_rules : texte stocké",
+    (await pool.query("select rules from public.groups where id = $1", [group])).rows[0]?.rules === "Règles initiales",
+  );
+  const strangerRules = await refused("set_group_rules", { p_group: group, p_rules: "Règles volées" }, bob);
+  check("rpc set_group_rules : visiteur refusé", strangerRules instanceof RestError && strangerRules.code === "42501");
+
+  const joined = await rpc("join_public_group", { p_group: group }, bob);
+  check("rpc join_public_group : adhésion confirmée", joined.rows?.[0]?.value === true, joined.rows);
+  const repeated = await rpc("join_public_group", { p_group: group }, bob);
+  check("rpc join_public_group : répétition idempotente", repeated.rows?.[0]?.value === true, repeated.rows);
+  check(
+    "rpc join_public_group : une seule adhésion",
+    (await pool.query("select count(*)::int as n from public.group_members where group_id = $1 and user_id = $2", [group, bob])).rows[0]?.n === 1,
+  );
+  const memberRules = await refused("set_group_rules", { p_group: group, p_rules: "Règles sans délégation" }, bob);
+  check("rpc set_group_rules : membre sans droit refusé", memberRules instanceof RestError && memberRules.code === "42501");
+
+  const [{ id: role }] = await withUser(
+    alice,
+    (query) => query<{ id: string }>(
+      "insert into public.group_roles (group_id, name, rights) values ($1, 'Rédacteur des règles', '{regles}') returning id",
+      [group],
+    ),
+    pool,
+  );
+  await pool.query("update public.group_members set role_id = $3 where group_id = $1 and user_id = $2", [group, bob, role]);
+  const delegatedRules = await rpc("set_group_rules", { p_group: group, p_rules: "Règles déléguées" }, bob);
+  check("rpc set_group_rules : droit délégué accepté", delegatedRules.rows?.length === 1);
+  check(
+    "rpc set_group_rules : droit délégué limité au texte",
+    (await pool.query("select name, visibility, rules from public.groups where id = $1", [group])).rows[0]?.rules === "Règles déléguées",
+  );
+
+  await withUser(alice, (query) => query("select public.ban_group_member($1, $2, 'test REST')", [group, bob]), pool);
+  const bannedJoin = await refused("join_public_group", { p_group: group }, bob);
+  check("rpc join_public_group : membre banni refusé", bannedJoin instanceof RestError && bannedJoin.code === "42501");
+
+  const requested = await makeGroup("RPC sur demande", "demande");
+  const closedJoin = await refused("join_public_group", { p_group: requested }, bob);
+  check("rpc join_public_group : salon sur demande refusé", closedJoin instanceof RestError && closedJoin.code === "42501");
+
+  const badArgs = await refused("join_public_group", { p_group: "pas-un-uuid" }, alice);
+  check("rpc join_public_group : UUID invalide refusé par la passerelle", badArgs instanceof RestError && badArgs.code === "PGRST202");
+}
+
 function verifyRewrite(): void {
   const origin = "https://devnet.example";
 
@@ -661,6 +737,7 @@ async function main(): Promise<void> {
     trace("écritures");
     await verifyPrivateColumns();
     await verifyWrites(pool);
+    await verifySalonFunctions(pool);
     trace("fin des vérifications");
 
     if (failures.length > 0) {
