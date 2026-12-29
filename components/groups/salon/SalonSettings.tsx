@@ -23,9 +23,9 @@ import { uploadMedia } from "@/lib/media";
 import { invalidateCache } from "@/lib/queryCache";
 import { fetchProjectsForGroup } from "@/lib/repo";
 
-export type SettingsView = "" | "alertes" | "infos" | "presentation" | "entree" | "canaux" | "emojis" | "robots" | "demandes" | "inviter" | "roles" | "exclus" | "activite" | "journal" | "partir" | "supprimer";
+export type SettingsView = "" | "alertes" | "infos" | "presentation" | "regles" | "entree" | "canaux" | "emojis" | "robots" | "demandes" | "inviter" | "roles" | "exclus" | "activite" | "journal" | "partir" | "supprimer";
 const TITLES: Record<SettingsView, string> = {
-  "": "", alertes: "Alertes", infos: "Règles et projets", presentation: "Présentation", entree: "Entrée et accueil", canaux: "Canaux et catégories", emojis: "Emojis", robots: "Robots", demandes: "Demandes", inviter: "Inviter",
+  "": "", alertes: "Alertes", infos: "Règles et projets", presentation: "Présentation", regles: "Règles du salon", entree: "Entrée et accueil", canaux: "Canaux et catégories", emojis: "Emojis", robots: "Robots", demandes: "Demandes", inviter: "Inviter",
   roles: "Rôles", exclus: "Personnes exclues", activite: "Activité", journal: "Journal", partir: "Quitter le salon", supprimer: "Supprimer le salon",
 };
 
@@ -62,7 +62,8 @@ export function SalonSettings({ salon, me, start, keeping, onKeeping, onClose, o
       { view: "activite", icon: "trend", label: "Activité", say: "Les trente derniers jours", may: salon.inside },
     ] },
     { title: "Le salon", rows: [
-      { view: "presentation", icon: "image", label: "Présentation", say: "Nom, photo, bannière, règles", may: creator },
+      { view: "presentation", icon: "image", label: "Présentation", say: "Nom, photo et bannière", may: creator },
+      { view: "regles", icon: "book", label: "Règles du salon", say: "Définir qui peut les modifier", may: rights.has("regles") },
       { view: "entree", icon: "key", label: "Entrée et accueil", say: ACCESS.find((one) => one.id === (group.visibility ?? "public"))?.label, may: creator },
       { view: "canaux", icon: "hash", label: "Canaux et catégories", say: "Les créer, les ranger", may: rights.has("canaux") },
       { view: "emojis", icon: "smile", label: "Emojis", say: `${salon.emojis.length} sur 100`, may: rights.has("emojis") },
@@ -124,6 +125,7 @@ export function SalonSettings({ salon, me, start, keeping, onKeeping, onClose, o
             </div>
           ) : null}
           {view === "presentation" && creator ? <Presentation salon={salon} /> : null}
+          {view === "regles" && rights.has("regles") ? <RulesEditor salon={salon} /> : null}
           {view === "entree" && creator ? <Entrance salon={salon} /> : null}
           {view === "canaux" && rights.has("canaux") ? <ShelvesPanel salon={salon} onChannel={onChannel} /> : null}
           {view === "emojis" && rights.has("emojis") ? <EmojisPanel salon={salon} me={me} /> : null}
@@ -151,9 +153,9 @@ export function SalonSettings({ salon, me, start, keeping, onKeeping, onClose, o
 function Presentation({ salon }: { salon: SalonApi }) {
   const toast = useToast();
   const group = salon.group!;
-  const [values, setValues] = useState({ name: group.name, description: group.description ?? "", category: group.category ?? "Groupe", rules: group.rules ?? "" });
+  const [values, setValues] = useState({ name: group.name, description: group.description ?? "", category: group.category ?? "Groupe" });
   const [busy, setBusy] = useState(false);
-  const changed = values.name.trim() !== group.name || values.description.trim() !== (group.description ?? "") || values.category !== (group.category ?? "Groupe") || values.rules.trim() !== (group.rules ?? "");
+  const changed = values.name.trim() !== group.name || values.description.trim() !== (group.description ?? "") || values.category !== (group.category ?? "Groupe");
   async function keep(next: Parameters<typeof saveGroup>[1], said: string) {
     setBusy(true);
     const error = await saveGroup(salon.id, next);
@@ -183,8 +185,33 @@ function Presentation({ salon }: { salon: SalonApi }) {
       <label>Nom<input className="cx-in" value={values.name} maxLength={60} onChange={(e) => setValues({ ...values, name: e.target.value })} /></label>
       <label>Description<input className="cx-in" value={values.description} maxLength={200} onChange={(e) => setValues({ ...values, description: e.target.value })} /></label>
       <fieldset className="cx"><legend>Domaine</legend><div className="pck">{GROUP_CATEGORIES.map((one) => <button key={one} type="button" aria-pressed={values.category === one} onClick={() => setValues({ ...values, category: one })}>{one}</button>)}</div></fieldset>
-      <label>Règles<textarea className="cx-in" rows={6} maxLength={2000} value={values.rules} placeholder="Une règle par ligne" onChange={(e) => setValues({ ...values, rules: e.target.value })} /></label>
-      <button type="button" className="ev-cta" disabled={busy || !changed || values.name.trim().length < 2} onClick={() => void keep({ name: values.name.trim(), description: values.description.trim(), category: values.category, rules: values.rules.trim() }, "Présentation enregistrée")}>Enregistrer</button>
+      <button type="button" className="ev-cta" disabled={busy || !changed || values.name.trim().length < 2} onClick={() => void keep({ name: values.name.trim(), description: values.description.trim(), category: values.category }, "Présentation enregistrée")}>Enregistrer</button>
+    </div>
+  );
+}
+
+
+function RulesEditor({ salon }: { salon: SalonApi }) {
+  const toast = useToast();
+  const group = salon.group!;
+  const [rules, setRules] = useState(group.rules ?? "");
+  const [busy, setBusy] = useState(false);
+  const changed = rules.trim() !== (group.rules ?? "");
+  async function keep() {
+    setBusy(true);
+    const error = await saveGroup(salon.id, { rules: rules.trim() });
+    setBusy(false);
+    if (error) return toast("Règles non enregistrées : " + error, "err");
+    salon.change({ rules: rules.trim() });
+    toast("Règles du salon enregistrées");
+  }
+  return (
+    <div className="fm">
+      <p className="lvs-note">Le créateur choisit les rôles autorisés à modifier ce règlement depuis « Rôles ».</p>
+      <label>Règles du salon
+        <textarea className="cx-in" rows={8} maxLength={2000} value={rules} placeholder="Une règle par ligne" onChange={(event) => setRules(event.target.value)} />
+      </label>
+      <button type="button" className="ev-cta" disabled={busy || !changed} onClick={() => void keep()}>{busy ? "Enregistrement…" : "Enregistrer les règles"}</button>
     </div>
   );
 }
