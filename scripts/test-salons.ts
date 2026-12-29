@@ -51,6 +51,19 @@ async function main() {
   await db.connect();
   const [ana, bob, chloe, dan, eve] = [await member("Ana"), await member("Bob"), await member("Chloé"), await member("Dan"), await member("Ève")];
 
+  // ── Accès publics et règlement délégué (150) ──
+  const [{ v: publicJoin }] = await as<{ v: string }>(ana, "select public.create_group('Salon ouvert de test', '', 'Groupe', 'public') as v");
+  groups.push(publicJoin);
+  await as(ana, "select public.ban_group_member($1, $2, 'test')", [publicJoin, eve]);
+  check("un compte banni ne rejoint pas un salon public", await refused(as(eve, "select public.join_public_group($1)", [publicJoin])));
+  await as(ana, "select public.unban_group_member($1, $2)", [publicJoin, eve]);
+  check("un visiteur rejoint un salon public via le point d'entrée sécurisé", (await as<{ v: string }>(eve, "select public.join_public_group($1) as v", [publicJoin]))[0].v, publicJoin);
+  await as(eve, "select public.join_public_group($1)", [publicJoin]);
+  check("rejoindre deux fois ne crée pas de doublon", (await db.query("select count(*)::int as n from public.group_members where group_id = $1 and user_id = $2", [publicJoin, eve])).rows[0].n, 1);
+  const [{ v: requestOnly }] = await as<{ v: string }>(ana, "select public.create_group('Salon sur demande de test', '', 'Groupe', 'demande') as v");
+  groups.push(requestOnly);
+  check("un salon sur demande refuse l'entrée publique directe", await refused(as(eve, "select public.join_public_group($1)", [requestOnly])));
+
   // ── Créer ──
   check("un nom trop court est refusé", await refused(as(ana, "select public.create_group('a', '', 'Projet', 'public')")));
   const [{ v: salon }] = await as<{ v: string }>(ana, "select public.create_group('Atelier Rust', 'On apprend ensemble', 'Projet', 'public', 'communaute') as v");
@@ -99,6 +112,15 @@ async function main() {
   await as(chloe, "select public.save_channel_access($1, true, $2::uuid[], $3::uuid[])", [secret, [role], [dan]]);
   check("le rôle ouvre le canal à Bob", await reads(bob, secret), ["Entre nous"]);
   check("et le droit d'annoncer", await refused(say(bob, salon, news, "Relecture ouverte")), false);
+  const rulesRole = randomUUID();
+  await as(ana, "insert into public.group_roles (id, group_id, name, rights) values ($1, $2, 'Rédacteurs', '{regles}')", [rulesRole, salon]);
+  check("un modérateur ne change pas le règlement implicitement", await refused(as(chloe, "select public.set_group_rules($1, 'Règlement modifié')", [salon])));
+  await db.query("update public.group_members set role_id = $3 where group_id = $1 and user_id = $2", [salon, bob, rulesRole]);
+  await as(bob, "select public.set_group_rules($1, 'Règles rédigées par un rôle autorisé')", [salon]);
+  check("un rôle explicitement autorisé peut modifier le règlement", (await as<{ rules: string }>(ana, "select rules from public.groups where id = $1", [salon]))[0].rules, "Règles rédigées par un rôle autorisé");
+  await db.query("update public.group_members set role_id = null where group_id = $1 and user_id = $2", [salon, bob]);
+  check("retirer le rôle retire le droit de modifier le règlement", await refused(as(bob, "select public.set_group_rules($1, 'Tentative')", [salon])));
+
   await db.query("update public.group_members set role_id = null where group_id = $1 and user_id = $2", [salon, bob]);
   check("le rôle retiré referme tout", [await reads(bob, secret), await refused(say(bob, salon, news, "x"))], [[], true]);
   check("un canal d'un autre salon ne se range pas ici", await why(as(bob, "select public.arrange_channels($1, '{}'::jsonb)", [salon])), "réservé à l'équipe du salon");
