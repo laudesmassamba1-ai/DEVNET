@@ -332,3 +332,214 @@
   .cm-acts { gap: 6px; padding-inline: 12px; }
   .cm-manage-nav > section { padding-inline: 11px; }
 }
+
+
+/* ── Formulaires, listes et outils propres aux communautés ── */
+.cm-manage-view .cx-in,
+.cm-write .cx-in,
+.cm-people .cx-in {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  background: var(--s2);
+  color: var(--tx);
+  font: inherit;
+  line-height: 1.4;
+  outline: none;
+}
+.cm-manage-view textarea.cx-in,
+.cm-write textarea.cx-in { min-height: 112px; resize: vertical; }
+.cm-manage-view .cx-in:focus-visible,
+.cm-write .cx-in:focus-visible,
+.cm-people .cx-in:focus-visible {
+  border-color: var(--or);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--or) 18%, transparent);
+}
+.cm-manage-view .cx-in::placeholder,
+.cm-write .cx-in::placeholder,
+.cm-people .cx-in::placeholder { color: var(--mu); opacity: .85; }
+
+/* Résultats de recherche, membres exclus et classements. */
+.cm-manage-view .sec-l,
+.cm-people .sec-l {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cm-manage-view .sec-l > li,
+.cm-people .sec-l > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--ln);
+}
+.cm-manage-view .sec-l > li > span,
+.cm-people .sec-l > li > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+.cm-manage-view .sec-l b,
+.cm-people .sec-l b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-manage-view .sec-l small,
+.cm-people .sec-l small { color: var(--mu); font-size: 12.5px; }
+.cm-manage-view .sec-l .ev-b,
+.cm-people .sec-l .ev-b { flex: none; }
+
+/* Indicateurs d'activité : quatre cartes et une série de trente jours. */
+.cm-manage-view .gd-n {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.cm-manage-view .gd-n > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid var(--ln);
+  border-radius: 14px;
+  background: var(--s2);
+}
+.cm-manage-view .gd-n dt {
+  color: var(--mu);
+  font-size: 12px;
+  font-weight: 650;
+}
+.cm-manage-view .gd-n dd {
+  margin: 0;
+  color: var(--tx);
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.cm-manage-view .gd-g {
+  display: grid;
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  align-items: end;
+  gap: 3px;
+  min-height: 128px;
+  padding: 12px 10px 0;
+  border: 1px solid var(--ln);
+  border-radius: 14px;
+  background: var(--s2);
+}
+.cm-manage-view .gd-g > i {
+  display: block;
+  min-height: 4px;
+  border-radius: 5px 5px 2px 2px;
+  background: var(--or);
+}
+.cm-manage-view .gd-g > i[data-none] { background: var(--s3, var(--ln)); }
+.cm-manage-view .gd-ax {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 2px 0;
+  color: var(--mu);
+  font-size: 11.5px;
+}
+
+/* Journal : chaque action tient dans la largeur disponible. */
+.cm-manage-view .gd-j {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cm-manage-view .gd-j > li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--ln);
+  color: var(--tx2);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.cm-manage-view .gd-j > li > span { min-width: 0; }
+.cm-manage-view .gd-j b { color: var(--tx); }
+.cm-manage-view .gd-j time { flex: none; color: var(--mu); font-size: 11.5px; white-space: nowrap; }
+
+/* Contrôle Écrire / Relire des guides et étiquettes. */
+.cm-manage-view .cx-seg {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  border: 1px solid var(--ln);
+  border-radius: 999px;
+  background: var(--s2);
+}
+.cm-manage-view .cx-seg > button {
+  position: relative;
+  z-index: 1;
+  min-width: 92px;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mu);
+  font-size: 13px;
+  font-weight: 700;
+}
+.cm-manage-view .cx-seg > button[aria-pressed="true"] {
+  background: var(--s1);
+  color: var(--tx);
+  box-shadow: 0 1px 4px #00000014;
+}
+
+/* Composer de publication : actions compactes mais accessibles au doigt. */
+.cm-write .cm-tools { padding-top: 2px; }
+.cm-write .dn-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  background: var(--s2);
+  color: var(--tx2);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.cm-write .dn-tool:hover,
+.cm-write .dn-tool[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--or) 45%, var(--ln));
+  background: var(--flame-soft);
+  color: var(--tx);
+}
+.cm-write .dn-tool:disabled { opacity: .5; cursor: not-allowed; }
+
+@media (min-width: 560px) {
+  .cm-manage-view .gd-n { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .cm-manage-view .gd-j > li { gap: 8px; }
+  .cm-manage-view .gd-j time { font-size: 10.5px; }
+  .cm-manage-view .cx-seg { width: 100%; }
+  .cm-manage-view .cx-seg > button { flex: 1; min-width: 0; }
+  .cm-write .dn-tool { min-height: 44px; }
+}
