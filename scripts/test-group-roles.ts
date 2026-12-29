@@ -68,6 +68,10 @@ async function main() {
   check("le créateur le donne", await as(chef, give, [group, helper, role]), 1);
   const setRules = "select public.set_group_rules($1, $2)";
   check("un membre sans droit ne modifie pas les règles", await as(simple, setRules, [group, "Règle pirate"]), "refus");
+  check("un modérateur sans délégation ne modifie pas les règles", await as(modo, setRules, [group, "Règle pirate"]), "refus");
+  await as(chef, give, [group, modo, role]);
+  check("un modérateur explicitement désigné peut modifier les règles", await as(modo, setRules, [group, "Règles confiées au modérateur"]), 1);
+  await as(chef, give, [group, modo, null]);
   check("le rôle règles ne change pas le nom du salon", await as(helper, "update public.groups set name = 'Nom volé' where id = $1 returning id", [group]), 0);
   check("le rôle règles ne change pas la visibilité", await as(helper, "update public.groups set visibility = 'secret' where id = $1 returning id", [group]), 0);
   check("le rôle choisi par le créateur modifie les règles", await as(helper, setRules, [group, "Respecter les autres"]), 1);
@@ -130,7 +134,8 @@ async function main() {
   check("dix rôles au plus", await as(chef, make, [group, "R10", []]), "dix");
 
   // ── Ce que l'écran en déduit ──
-  check("l'équipe a tout", rightsOf(true, null, []).size, RIGHTS.length);
+  check("l'équipe garde ses droits de modération sans délégation des règles", rightsOf(true, null, []).size, RIGHTS.length - 1);
+  check("un modérateur ne reçoit le droit règles qu'avec délégation", rightsOf(true, "a", [{ id: "a", name: "A", rights: ["regles"] }]).has("regles"), true);
   check("un rôle donne ses droits", [...rightsOf(false, "a", [{ id: "a", name: "A", rights: ["inviter"] }])], ["inviter"]);
   check("sans rôle, rien", rightsOf(false, null, []).size, 0);
   check("le refus se relit", [slowLeft("mode lent : encore 12 s"), slowLeft("autre"), slowLeft(undefined)], [12, null, null]);
