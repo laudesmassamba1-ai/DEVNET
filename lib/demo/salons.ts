@@ -61,8 +61,7 @@ const MODELS: Record<string, [string, [string, string, string][]][]> = {
 
 const CALLS: Record<string, (ctx: Ctx) => unknown> = {
   join_public_group: (ctx) => {
-    const group = ctx.store.groups.find((one) => one.id === ctx.args.p_group);
-    if (!group) refuse("salon introuvable");
+    const group = ctx.store.groups.find((one) => one.id === ctx.args.p_group) ?? refuse("salon introuvable");
     if (group.visibility !== "public") refuse("ce salon n'est pas ouvert");
     if (ctx.store.group_bans.some((one) => one.group_id === group.id && one.user_id === ctx.me)) {
       refuse("ce salon t'a exclu");
