@@ -208,7 +208,7 @@ function RulesPanel({ salon }: { salon: SalonApi }) {
 
   return (
     <div className="fm">
-      <p className="lvs-note">Le créateur du salon choisit les rôles autorisés à modifier ces règles. Cette permission ne donne aucun droit sur le nom, l'accès ou les autres réglages du salon.</p>
+      <p className="lvs-note">Le créateur du salon choisit les rôles autorisés à modifier ces règles. Cette permission ne donne aucun droit sur le nom, l&apos;accès ou les autres réglages du salon.</p>
       <label>Règles du salon
         <textarea className="cx-in" rows={8} maxLength={2000} value={rules} placeholder="Une règle par ligne" onChange={(e) => setRules(e.target.value)} />
       </label>
