@@ -60,6 +60,8 @@ export const REST_FUNCTIONS: Record<string, Record<string, ArgType>> = {
   set_group_notify: { p_group: "uuid", p_level: "text", p_until: "timestamptz" },
   set_channel_notify: { p_channel: "uuid", p_level: "text", p_until: "timestamptz" },
   create_group: { p_name: "text", p_about: "text", p_category: "text", p_visibility: "text", p_model: "text", p_photo: "text" },
+  join_public_group: { p_group: "uuid" },
+  set_group_rules: { p_group: "uuid", p_rules: "text" },
   save_channel_access: { p_channel: "uuid", p_private: "boolean", p_roles: "uuid[]", p_people: "uuid[]" },
   arrange_channels: { p_group: "uuid", p_order: "jsonb" },
   set_group_nickname: { p_group: "uuid", p_user: "uuid", p_name: "text" },
