@@ -71,7 +71,10 @@ async function main() {
   check("et il n'y écrit pas", await refused(say(eve, salon, general, "Coucou")));
   // Simule le parcours réel d'un visiteur : adhésion par sa propre session,
   // puis relecture des colonnes dont dépend fetchMembers côté client.
-  await as(frank, "insert into public.group_members (group_id, user_id, role) values ($1, $2, 'member')", [salon, frank]);
+  const [{ value: firstJoin }] = await as<{ value: boolean }>(frank, "select public.join_public_group($1) as value", [salon]);
+  check("l'entrée publique renvoie une adhésion confirmée", firstJoin, true);
+  const [{ value: repeatedJoin }] = await as<{ value: boolean }>(frank, "select public.join_public_group($1) as value", [salon]);
+  check("rejoindre deux fois reste idempotent", repeatedJoin, true);
   const joined = await as<{
     group_id: string; user_id: string; role: string; role_id: string | null;
     joined_at: string; nickname: string | null; quiet_until: string | null;
