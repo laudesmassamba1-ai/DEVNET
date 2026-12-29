@@ -590,7 +590,7 @@ async function verifySalonFunctions(pool: Pool): Promise<void> {
     TEST_GROUPS.push(id);
     return id;
   }
-  async function rpc(name: string, args: Record<string, unknown>, user = alice): Promise<RestOutput> {
+  async function rpc(name: string, args: Record<string, unknown>, user: string = alice): Promise<RestOutput> {
     return withUser(user, (query) => executeRpc(name, args, query), pool);
   }
   async function refused(name: string, args: Record<string, unknown>, user: string): Promise<unknown> {
