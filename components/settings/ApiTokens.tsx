@@ -53,10 +53,10 @@ const DEMO_TOKENS: TokenRow[] = [
  * l'épaule et dans les captures.
  */
 export function ApiTokens() {
-  const { profile, loading: sessionLoading } = useSession();
+  const { profile, session, loading: sessionLoading } = useSession();
   // A visitor in demo mode has no server session: show local sample data
   // instead of calling the protected endpoint and creating a noisy 401.
-  const demo = usingDemoData() || (!sessionLoading && !profile?.id);
+  const demo = usingDemoData() || (!sessionLoading && !session);
   const isAdmin = profile?.is_admin === true;
   const [tokens, setTokens] = useState<TokenRow[] | null>(null);
   const [name, setName] = useState("");
