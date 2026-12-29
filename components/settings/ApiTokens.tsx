@@ -53,7 +53,7 @@ const DEMO_TOKENS: TokenRow[] = [
  * l'épaule et dans les captures.
  */
 export function ApiTokens() {
-  const { profile } = useSession();
+  const { profile, loading: sessionLoading } = useSession();
   const demo = usingDemoData();
   const isAdmin = profile?.is_admin === true;
   const [tokens, setTokens] = useState<TokenRow[] | null>(null);
@@ -67,19 +67,32 @@ export function ApiTokens() {
 
   const load = useCallback(async () => {
     if (demo) {
+      setError("");
       setTokens((current) => current ?? DEMO_TOKENS);
+      return;
+    }
+    if (sessionLoading) return;
+    if (!profile?.id) {
+      setTokens([]);
+      setError("");
       return;
     }
     try {
       const response = await fetch("/api/settings/tokens", { cache: "no-store" });
+      if (response.status === 401) {
+        setTokens([]);
+        setError("Ta session a expiré. Reconnecte-toi pour gérer tes jetons.");
+        return;
+      }
       if (!response.ok) throw new Error("lecture");
       const body = (await response.json()) as { tokens?: TokenRow[] };
+      setError("");
       setTokens(body.tokens ?? []);
     } catch {
       setTokens([]);
       setError("La liste des jetons est indisponible.");
     }
-  }, [demo]);
+  }, [demo, profile?.id, sessionLoading]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -89,6 +102,7 @@ export function ApiTokens() {
   }, [load]);
 
   async function create() {
+    if (!demo && !profile?.id) { setError("Connecte-toi pour créer un jeton."); return; }
     const clean = name.trim();
     if (!clean) {
       setError("Donne un nom au jeton.");
@@ -144,6 +158,7 @@ export function ApiTokens() {
   }
 
   async function revoke(id: string) {
+    if (!demo && !profile?.id) { setError("Connecte-toi pour gérer tes jetons."); return; }
     if (demo) {
       setTokens((current) => (current ?? []).filter((token) => token.id !== id));
       setMessage("Jeton révoqué.");
@@ -186,10 +201,13 @@ export function ApiTokens() {
       icon="key"
       title="API et intégrations"
       tone={4}
-      lead={isAdmin
-        ? "Un jeton n’ouvre que les accès que tu coches. Ils sont revérifiés à chaque appel."
-        : "Un jeton permet à un script ou à une IA de lire DevNet en ton nom."}
+      lead={!profile?.id && !demo
+        ? "Connecte-toi pour créer et gérer tes jetons d’API."
+        : isAdmin
+          ? "Un jeton n’ouvre que les accès que tu coches. Ils sont revérifiés à chaque appel."
+          : "Un jeton permet à un script ou à une IA de lire DevNet en ton nom."}
     >
+      {profile?.id || demo ? <>
       <fieldset className="mt-4">
         <legend className="text-14 font-bold text-chalk">Accès du jeton</legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -354,6 +372,7 @@ export function ApiTokens() {
           garde-fous serveur et à une confirmation explicite.
         </p>
       </details>
+      </> : sessionLoading ? <p className="mt-4 text-sm text-chalk-3" role="status">Vérification de la session…</p> : <p className="mt-4 text-sm text-chalk-3" role="status">Connecte-toi pour accéder à tes jetons d’API.</p>}
     </Section>
   );
 }
