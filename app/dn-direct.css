@@ -368,3 +368,227 @@ html[data-pip][data-hosting] .lr-mini { position: fixed; inset: 0; z-index: var(
   :is(.lv-board, .lr, .lr-window, .lv, .mk, .len) :is(*, *::before) { animation-duration: .01ms; animation-delay: 0s; transition-duration: .01ms; }
 }
 :root[data-reduce-motion="true"] :is(.lv-board, .lr, .lr-window, .lv, .mk, .len) * { animation-duration: .01ms; animation-delay: 0s; transition-duration: .01ms; }
+
+/* ── Lives : disposition mobile, sans toucher à la DA ─────────────────────
+   On garde les composants, couleurs et typographies existants. Le panneau
+   latéral devient réellement défilable ; le composeur et les commandes de
+   l'hôte restent accessibles quand la salle contient beaucoup de contenu. */
+@media (max-width: 959px) and (orientation: portrait) {
+  .lv:not([data-full]) .lv-side {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #4A443E transparent;
+    scroll-padding-block: 12px;
+  }
+
+  .lv:not([data-full]) .lv-mid,
+  .lv:not([data-full]) .lv-talk {
+    min-height: 0;
+  }
+
+  .lv:not([data-full]) .lv-mid {
+    flex: 1 1 auto;
+  }
+
+  .lv:not([data-full]) .lv-talk {
+    flex: 1 1 auto;
+  }
+
+  .lv:not([data-full]) .lv-chat {
+    min-height: 104px;
+  }
+
+  /* Le champ reste à portée de pouce pendant le défilement du panneau. */
+  .lv:not([data-full]) .lv-side > .lv-write {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    flex: none;
+    padding-top: 6px;
+    background: #0B0A09;
+  }
+
+  /* L'hôte garde ses scènes et commandes accessibles sans figer toute la page. */
+  .lv:not([data-full])[data-host="true"] .lv-studio {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    flex: none;
+    padding-top: 8px;
+    background: #0B0A09;
+  }
+
+  .lv:not([data-full])[data-host="true"] .lv-board {
+    min-height: 0;
+    max-height: min(30dvh, 260px);
+    scrollbar-width: thin;
+  }
+
+  .lv:not([data-full])[data-host="true"] .lv-desk {
+    grid-auto-flow: initial;
+    grid-auto-columns: initial;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .lv:not([data-full])[data-host="true"] .lv-desk button {
+    min-height: 48px;
+    height: auto;
+    padding: 6px 2px;
+    overflow-wrap: anywhere;
+  }
+
+  .lv:not([data-full])[data-host="true"] .lv-scenes {
+    gap: 6px;
+    margin-inline: -8px;
+    padding-inline: 8px;
+  }
+
+  .lv:not([data-full])[data-host="true"] .lv-tune {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* Petits téléphones : libérer quelques pixels sans réduire les zones tactiles. */
+@media (max-width: 480px) and (orientation: portrait) {
+  .lv:not([data-full]) .lv-side {
+    padding-right: calc(8px + var(--sa-r));
+    padding-left: calc(8px + var(--sa-l));
+  }
+
+  .lv:not([data-full]) .lv-top {
+    gap: 4px;
+  }
+
+  .lv:not([data-full]) .lv-ib {
+    width: 40px;
+    height: 40px;
+  }
+
+  .lv:not([data-full]) .lv-on,
+  .lv:not([data-full]) .lv-n {
+    height: 26px;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+
+  .lv:not([data-full]) .lv-info {
+    gap: 8px;
+    padding-right: calc(8px + var(--sa-r));
+    padding-left: calc(8px + var(--sa-l));
+  }
+
+  .lv:not([data-full]) .lv-follow button {
+    height: 36px;
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+}
+
+/* En paysage, la colonne de discussion s'adapte aussi aux écrans étroits. */
+@media (max-width: 959px) and (orientation: landscape) and (max-height: 520px) {
+  .lv:not([data-full]) .lv-side {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #4A443E transparent;
+  }
+
+  .lv:not([data-full]) .lv-board {
+    max-height: 34dvh;
+  }
+}
+
+@media (max-width: 520px) and (orientation: landscape) and (max-height: 520px) {
+  .lv .lv-side,
+  .lv[data-host="true"] .lv-side {
+    width: min(280px, 48vw);
+  }
+}
+
+/* La régie flottante ne doit pas imposer 320 × 420 px à un petit téléphone. */
+@media (max-width: 640px) {
+  .lr-panel:not(.lr-window):not(.lr-pinned) {
+    width: calc(100vw - 16px);
+    min-width: 0;
+    max-width: calc(100vw - 16px);
+    height: min(76dvh, calc(100dvh - 16px - var(--sa-t) - var(--sa-b)));
+    min-height: 0;
+    max-height: calc(100dvh - 16px - var(--sa-t) - var(--sa-b));
+    gap: 8px;
+    padding-right: 10px;
+    padding-left: 10px;
+    padding-bottom: calc(10px + var(--sa-b));
+  }
+
+  .lr-panel:not(.lr-window):not(.lr-pinned) .lr-top {
+    gap: 4px;
+    padding-top: 16px;
+  }
+
+  .lr-panel:not(.lr-window):not(.lr-pinned) .lr-view {
+    height: 84px;
+  }
+
+  .lr-panel:not(.lr-window):not(.lr-pinned):has(.lv-board) .lr-view {
+    height: 64px;
+  }
+
+  .lr-panel:not(.lr-window):not(.lr-pinned) .lr-body {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .lr-panel:not(.lr-window):not(.lr-pinned) .lr-body .lv-mid,
+  .lr-panel:not(.lr-window):not(.lr-pinned) .lv-talk {
+    min-height: 0;
+  }
+
+  .lr-panel:not(.lr-window):not(.lr-pinned) .lv-chat {
+    min-height: 0;
+  }
+
+  .lr-panel:not(.lr-window):not(.lr-pinned) .lv-desk {
+    grid-auto-flow: initial;
+    grid-auto-columns: initial;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .lr-panel:not(.lr-window):not(.lr-pinned) .lv-desk button {
+    min-width: 0;
+    height: 48px;
+    padding-inline: 2px;
+    font-size: 11.5px;
+  }
+
+  .lr-panel:not(.lr-window):not(.lr-pinned) .lt-tabs [role="tablist"] {
+    min-width: 0;
+  }
+
+  .lr-panel:not(.lr-window):not(.lr-pinned) .lt-tabs [role="tab"] {
+    min-width: 0;
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 640px) and (max-height: 620px) {
+  .lr-panel:not(.lr-window):not(.lr-pinned) {
+    height: calc(100dvh - 12px - var(--sa-t) - var(--sa-b));
+    max-height: calc(100dvh - 12px - var(--sa-t) - var(--sa-b));
+  }
+
+  .lr-panel:not(.lr-window):not(.lr-pinned) .lr-view {
+    height: 64px;
+  }
+
+  .lr-panel:not(.lr-window):not(.lr-pinned):has(.lv-board) .lr-view {
+    height: 56px;
+  }
+}
