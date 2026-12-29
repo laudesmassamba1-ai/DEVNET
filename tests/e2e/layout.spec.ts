@@ -25,6 +25,8 @@ const ROUTES = [
   "/projects",
   "/groups",
   "/communities",
+  "/communities/frontend-ui",
+  "/communities/frontend-ui?panneau=file",
   "/projects/p-1",
   /* Revus à la main le 28/12 : ce sont les écrans dont la revue ne
      laissait aucune trace. Les inscrire ici, c'est refuser qu'ils
