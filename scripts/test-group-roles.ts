@@ -68,6 +68,8 @@ async function main() {
   check("le créateur le donne", await as(chef, give, [group, helper, role]), 1);
   const setRules = "select public.set_group_rules($1, $2)";
   check("un membre sans droit ne modifie pas les règles", await as(simple, setRules, [group, "Règle pirate"]), "refus");
+  check("le rôle règles ne change pas le nom du salon", await as(helper, "update public.groups set name = 'Nom volé' where id = $1 returning id", [group]), 0);
+  check("le rôle règles ne change pas la visibilité", await as(helper, "update public.groups set visibility = 'secret' where id = $1 returning id", [group]), 0);
   check("le rôle choisi par le créateur modifie les règles", await as(helper, setRules, [group, "Respecter les autres"]), 1);
   check("la règle déléguée est enregistrée", (await db.query("select rules from public.groups where id = $1", [group])).rows[0]?.rules, "Respecter les autres");
   check("le créateur garde le droit de modifier les règles", await as(chef, setRules, [group, "Respecter les autres et rester prudent"]), 1);
