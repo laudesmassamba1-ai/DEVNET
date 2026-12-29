@@ -1,13 +1,17 @@
 /**
  * Adaptateur `pg` pour Cloudflare Workers.
  *
- * Workerd interdit de réutiliser une socket (ou un WebSocket) entre deux
- * requêtes. Un pool classique garde donc des clients dont le contexte est
- * déjà annulé, et la requête suivante attend jusqu'au timeout. Ici chaque
- * `connect()` crée un client neuf, détruit à la fin de la transaction ;
- * les lectures simples passent par HTTP, sans session à garder.
+ * Workerd interdit de réutiliser une socket entre deux requêtes. Ici chaque
+ * `connect()` crée un client neuf, fermé à la fin de la transaction, et chaque
+ * lecture simple ouvre puis ferme son client. Cloudflare Hyperdrive garde le
+ * vrai regroupement de connexions vers PostgreSQL.
+ *
+ * Le pilote HTTP Neon ne sait parler qu'à Neon. La base DevNet est un
+ * PostgreSQL ordinaire (Systalink) : on garde donc `pg`, dont les sockets
+ * passent par Hyperdrive.
  */
-import { Client, neon, type NeonQueryFunction } from "@neondatabase/serverless";
+import { Client, type ClientConfig } from "pg";
+import { env } from "cloudflare:workers";
 
 type PoolOptions = {
   connectionString: string;
@@ -20,27 +24,43 @@ export type WorkerClient = Client & { release: () => void };
 
 export { Client };
 
+type HyperdriveEnv = {
+  HYPERDRIVE?: { connectionString?: string };
+};
+
+function clientConfig(options: PoolOptions): ClientConfig {
+  const hyperdrive = (env as unknown as HyperdriveEnv).HYPERDRIVE;
+  const useHyperdrive =
+    Boolean(hyperdrive?.connectionString) && options.application_name !== "devnet-web-standby";
+  const connectionString = useHyperdrive
+    ? hyperdrive!.connectionString!
+    : options.connectionString;
+  return {
+    connectionString,
+    connectionTimeoutMillis: options.connectionTimeoutMillis,
+    application_name: options.application_name,
+    query_timeout: 15_000,
+    ...(useHyperdrive ? {} : { ssl: { rejectUnauthorized: false } }),
+  };
+}
+
 export class WorkerPool {
-  private readonly connectionString: string;
-  private readonly sql: NeonQueryFunction<false, false>;
+  constructor(private readonly options: PoolOptions) {}
 
-  constructor(options: PoolOptions) {
-    this.connectionString = options.connectionString;
-    this.sql = neon(options.connectionString);
-  }
-
-  /** Lecture sans transaction : une requête HTTP, rien à rendre au pool. */
+  /** Lecture sans transaction : un client neuf, refermé aussitôt. */
   async query(text: string, values?: unknown[]) {
-    const rows = await this.sql.query(text, values);
-    return { rows, rowCount: rows.length, command: "", fields: [] };
+    const client = new Client(clientConfig(this.options));
+    await client.connect();
+    try {
+      return await client.query(text, values);
+    } finally {
+      await client.end().catch(() => undefined);
+    }
   }
 
   /** Transaction interactive : un client neuf, fermé au release. */
   async connect(): Promise<WorkerClient> {
-    // `release` n'existe pas sur `pg.Client` : c'est la surface du pool, que
-    // les appelants utilisent. On la pose ici pour qu'un `client.release()`
-    // ferme bien la connexion au lieu de laisser la socket ouverte.
-    const client = new Client({ connectionString: this.connectionString }) as WorkerClient;
+    const client = new Client(clientConfig(this.options)) as WorkerClient;
     await client.connect();
     const end = client.end.bind(client);
     client.release = () => {
@@ -56,4 +76,5 @@ export class WorkerPool {
 
   async end(): Promise<void> {}
 }
+
 export { WorkerPool as Pool };

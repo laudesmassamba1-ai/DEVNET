@@ -4,3 +4,7 @@ compatibility_date = "2026-11-12"
 [[r2_buckets]]
 binding = "R2"
 bucket_name = "devnet-media"
+
+[[hyperdrive]]
+binding = "HYPERDRIVE"
+id = "fb88396dfb2f4cc3ba4b67314c9ee316"

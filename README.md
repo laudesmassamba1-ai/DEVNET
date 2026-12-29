@@ -34,14 +34,16 @@ Trois pièces seulement portent la différence :
 
 | Fichier | Rôle |
 |---|---|
-| `cloudflare.config.ts` | nom du Worker, liaisons (`ASSETS`, R2), secrets envoyés au déploiement |
+| `cloudflare.config.ts` | nom du Worker, liaisons (`ASSETS`, `HYPERDRIVE`), secrets envoyés au déploiement |
 | `vite.config.ts` | les deux alias ci-dessous + les greffons `vinext` et `cloudflare` |
 | `cf-pg-neon.ts`, `cf-native-image-stub.ts` | les deux seules dépendances que workerd ne peut pas charger |
 
 **`pg`** garde un pool de sockets ; workerd interdit de réutiliser une socket
 entre deux requêtes, et le pool rend des clients dont le contexte est déjà
-annulé. L'alias branche `@neondatabase/serverless` : lectures en HTTP, une
-connexion neuve par transaction.
+annulé. Le Worker passe par **Cloudflare Hyperdrive** (`HYPERDRIVE`) :
+l'adaptateur `cf-pg-neon.ts` ouvre un client neuf par requête ou transaction,
+et Hyperdrive garde le regroupement de connexions vers PostgreSQL. Le pilote
+reste `pg`, donc la base Systalink ordinaire se connecte comme sur Vercel.
 
 **`@napi-rs/image`** publie un binaire natif par plateforme ; aucun ne se
 charge dans workerd. L'alias branche un stub qui lève : `lib/media/image.ts`

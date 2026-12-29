@@ -28,6 +28,8 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      /* Base PostgreSQL de production via Hyperdrive (pool côté Cloudflare). */
+      HYPERDRIVE: bindings.hyperdrive({ id: "fb88396dfb2f4cc3ba4b67314c9ee316" }),
       ...localEnv,
     },
   }),

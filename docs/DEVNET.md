@@ -388,13 +388,13 @@ flowchart LR
 
 | Fichier | Rôle |
 |---|---|
-| `cloudflare.config.ts` | nom du Worker, liaisons (`ASSETS`, R2), secrets envoyés au déploiement |
+| `cloudflare.config.ts` | nom du Worker, liaisons (`ASSETS`, `HYPERDRIVE`), secrets envoyés au déploiement |
 | `vite.config.ts` | alias + greffons `vinext` et `cloudflare` |
 | `cf-pg-neon.ts`, `cf-native-image-stub.ts` | les deux seules dépendances que `workerd` ne peut pas charger |
 
 | Problème | Solution |
 |---|---|
-| `pg` garde un pool de sockets ; `workerd` interdit de réutiliser une socket entre deux requêtes | alias → `@neondatabase/serverless` (lectures HTTP, connexion neuve par transaction) |
+| `pg` garde un pool de sockets ; `workerd` interdit de réutiliser une socket entre deux requêtes | alias → adaptateur `cf-pg-neon.ts` sur **Cloudflare Hyperdrive** (`HYPERDRIVE`) : client neuf par requête ou transaction, pool réel côté Hyperdrive ; pilote `pg` conservé pour PostgreSQL Systalink |
 | `@napi-rs/image` publie un binaire natif par plateforme | alias → stub qui lève ; `lib/media/image.ts` lit les dimensions dans les 30 premiers octets et republie tel quel (PNG/JPEG/WebP fixe/BMP) ; **AVIF et HEIC refusés** |
 
 ```bash
