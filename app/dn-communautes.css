@@ -30,7 +30,7 @@
   text-decoration: none;
 }
 .cm-place > a:hover { background: var(--s1); }
-.cm-place > span[data-ok] { color: var(--flame-ok); background: var(--flame-ok-soft); }
+.cm-place > span[data-ok] { color: var(--gl); background: var(--flame-ok-soft); }
 .cm-place > span[data-pin] { color: var(--or-tx); background: var(--flame-soft); }
 
 .cm-state {
