@@ -95,26 +95,19 @@ export default function GroupsPage() {
           <section>
             <div className="sec-t"><h2 className="disp">Mes salons</h2>{unread ? <button type="button" className="dm-link" onClick={() => void readAll()}>Tout marquer comme lu</button> : null}</div>
             <div className="sp-grid casc">
-              {inside.map((one) => {
-                const its = mine!.get(one.id)!;
-                const quiet = isMuted(its.muted_until);
-                const label = its.mentions > 0
-                  ? `${its.mentions} mention${its.mentions > 1 ? "s" : ""}`
-                  : its.unread && !quiet ? "À lire" : quiet ? "En sourdine" : one.category || "Mon salon";
-                return (
-                  <SpaceCard
-                    key={one.id}
-                    seed={one.id}
-                    icon={one.emoji}
-                    photo={faceOf(one)}
-                    name={one.name}
-                    description={one.description}
-                    members={Math.max(1, one.member_count || 1)}
-                    label={label}
-                    href={`/groups/${one.id}`}
-                  />
-                );
-              })}
+              {inside.map((one) => (
+                <SpaceCard
+                  key={one.id}
+                  seed={one.id}
+                  icon={one.emoji}
+                  photo={faceOf(one)}
+                  name={one.name}
+                  description={one.description}
+                  members={Math.max(1, one.member_count || 1)}
+                  label={one.visibility === "secret" ? "Secret" : one.category}
+                  href={`/groups/${one.id}`}
+                />
+              ))}
             </div>
           </section>
         ) : null}
