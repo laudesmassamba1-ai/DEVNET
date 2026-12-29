@@ -18,7 +18,7 @@ const face = (store: DemoStore, id: unknown) => {
 };
 const not = (community: unknown, user: unknown) => (one: Row) => one.community_id !== community || one.user_id !== user;
 const enter = (store: DemoStore, community: unknown, user: unknown) => {
-  if (!communityMember(store, community, user)) store.community_members.push({ community_id: community, user_id: user, role: "member", joined_at: now(), flair_id: null, notify: false, seen_at: now() });
+  if (!communityMember(store, community, user)) store.community_members.push({ community_id: community, user_id: user, role: "member", joined_at: now(), flair_id: null, notify: false, can_manage_content: false, seen_at: now() });
   store.community_invites = store.community_invites.filter(not(community, user));
   store.community_requests = store.community_requests.filter(not(community, user));
 };
@@ -37,7 +37,7 @@ const CALLS: Record<string, (ctx: Ctx) => unknown> = {
       id, slug, name, description: String(args.p_about ?? "").trim(), rules: "", icon: "grid", topic: String(args.p_topic ?? ""), visibility: args.p_visibility, created_by: me, member_count: 1, created_at: now(),
       photo_url: args.p_photo ?? "", banner_url: "", approval: "libre", flair_required: args.p_model === "entraide", welcome: "",
     });
-    store.community_members.push({ community_id: id, user_id: me, role: "owner", joined_at: now(), flair_id: null, notify: false, seen_at: now() });
+    store.community_members.push({ community_id: id, user_id: me, role: "owner", joined_at: now(), flair_id: null, notify: false, can_manage_content: false, seen_at: now() });
     const flair = (kind: string, label: string, tone: number, position: number) => store.community_flairs.push({ id: crypto.randomUUID(), community_id: id, kind, name: label, tone, staff_only: false, position });
     const rule = (title: string, body: string, position: number) => store.community_rules.push({ id: crypto.randomUUID(), community_id: id, title, body, position });
     if (args.p_model === "entraide") {
@@ -60,7 +60,7 @@ const CALLS: Record<string, (ctx: Ctx) => unknown> = {
     };
   },
   my_communities: ({ store, me }) => store.community_members.filter((one) => one.user_id === me).map((one) => ({
-    id: one.community_id, role: one.role, notify: Boolean(one.notify), flair_id: one.flair_id ?? null,
+    id: one.community_id, role: one.role, notify: Boolean(one.notify), flair_id: one.flair_id ?? null, can_manage_content: Boolean(one.can_manage_content || store.communities.find((community) => community.id === one.community_id)?.created_by === me),
     fresh: store.posts.filter((p) => p.community_id === one.community_id && !p.state && p.author_id !== me && at(p.created_at) > at(one.seen_at)).length,
     waiting: one.role === "member" ? 0 : store.posts.filter((p) => p.community_id === one.community_id && p.state === "attente").length
       + new Set(store.community_reports.filter((r) => r.community_id === one.community_id && !r.handled_at).map((r) => r.post_id ?? r.comment_id)).size
