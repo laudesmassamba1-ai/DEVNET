@@ -112,7 +112,11 @@ for (const width of WIDTHS) {
         undefined,
         { timeout: 60_000 },
       );
-      await page.waitForTimeout(1_000);
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      });
+      await page.waitForTimeout(250);
 
       const quit = page.getByRole("button", { name: "Quitter" });
       if (await quit.count()) await quit.first().click().catch(() => {});
