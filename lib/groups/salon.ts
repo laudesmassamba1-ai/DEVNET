@@ -63,8 +63,19 @@ export async function fetchBoard(group: string): Promise<Board> {
   const { data } = await call<(ChannelState & { id: string })[]>("group_board", { p_group: group });
   return Object.fromEntries((data ?? []).map(({ id, ...state }) => [id, state]));
 }
+export async function fetchMyGroupsSnapshot(): Promise<{ rows: MyGroup[]; error: string | null }> {
+  const { data, error } = await call<MyGroup[]>("my_groups");
+  return { rows: data ?? [], error };
+}
 export async function fetchMyGroups(): Promise<MyGroup[]> {
-  return (await call<MyGroup[]>("my_groups")).data ?? [];
+  return (await fetchMyGroupsSnapshot()).rows;
+}
+
+/** Entrée publique idempotente : la base vérifie l'accès et confirme l'adhésion. */
+export async function joinPublicGroup(group: string): Promise<{ error: string | null }> {
+  const { data, error } = await call<boolean>("join_public_group", { p_group: group });
+  if (error) return { error: plainError(error, "Tu n'as pas pu entrer dans ce salon, réessaie") };
+  return { error: data ? null : "Tu n'as pas pu entrer dans ce salon, réessaie" };
 }
 export const readChannel = (channel: string) => call("read_channel", { p_channel: channel });
 export const unreadChannel = (channel: string, message: string) => call("unread_channel", { p_channel: channel, p_message: message });
