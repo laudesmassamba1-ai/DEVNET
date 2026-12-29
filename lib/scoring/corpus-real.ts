@@ -128,7 +128,7 @@ export const REAL_CORPUS: RealRepoSpec[] = [
   {
     name: "postcss",
     package: "postcss",
-    version: "8.5.34",
+    version: "8.5.35",
     license: "MIT",
     dir: "node_modules/postcss",
     roots: ["lib"],

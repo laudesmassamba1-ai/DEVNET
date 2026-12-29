@@ -34,8 +34,13 @@
 .slide-mark__wake[data-dir="right"] { background: linear-gradient(to left, var(--was), transparent); clip-path: polygon(100% 0, 100% 100%, 60% 92%, 0 74%, 0 26%, 60% 8%); }
 .slide-mark__wake[data-dir="left"] { background: linear-gradient(to right, var(--was), transparent); clip-path: polygon(0 0, 0 100%, 40% 92%, 100% 74%, 100% 26%, 40% 8%); }
 [data-mark] > :not(.slide-mark) { position: relative; z-index: 1; }
-/* L'onglet ouvert porte son fond ; il le confie au repère pendant le trajet. */
-[data-mark="fill"] > :is([aria-selected="true"], [aria-current="page"], [aria-pressed="true"], [aria-checked="true"]) { background: var(--mark, transparent) !important; border-color: transparent !important; box-shadow: none !important; }
+/* L'onglet ouvert porte son fond ; il le confie au repère pendant le trajet.
+   Repli sur `--bgc` quand `--mark` n'est pas encore posé : le repère se
+   mesure en JavaScript, et tant qu'il ne l'a pas fait le fond tombait à
+   `transparent`. Le mot, lui, est déjà en `--fgc` (foncé) : 1,03:1, un
+   libellé invisible au premier rendu — d'autant plus longtemps que la page
+   met à charger. Le ton de la destination est connu dès le rendu serveur. */
+[data-mark="fill"] > :is([aria-selected="true"], [aria-current="page"], [aria-pressed="true"], [aria-checked="true"]) { background: var(--mark, var(--bgc, var(--raised))) !important; border-color: transparent !important; box-shadow: none !important; }
 [data-mark="fill"][data-moving] > * { transition-property: color; }
 [data-mark="fill"][data-moving] > :is([aria-selected="true"], [aria-current="page"], [aria-pressed="true"], [aria-checked="true"]) { background: transparent !important; }
 [data-mark="line"] > [aria-selected="true"]::after { display: none; }
@@ -47,6 +52,12 @@
 /* La colonne de gauche : la section ouverte prend sa couleur, la même que
    dans la barre basse du téléphone. */
 .dn .side .nav[aria-current="page"] { color: var(--fgc); }
+/* Pendant le trajet, la pastille n'est pas encore sous le mot : le lien
+   ouvert gardait `--fgc` (foncé) sur le rail sombre, soit 1,01:1 — son
+   libellé disparaissait à chaque navigation, et la porte d'accessibilité
+   le mesurait. Il reprend la couleur d'un lien ordinaire le temps du
+   glissement, puis la pastille arrive et le mot repasse en `--fgc`. */
+.dn .dn-side-in[data-mark="fill"][data-moving] .nav[aria-current="page"] { color: var(--tx2); }
 .dn .side .nav:not([aria-current="page"]):hover { background: var(--raised); }
 .dn .side .nav[aria-current="page"] .badge { background: var(--fgc); color: var(--bgc); }
 .dn .dock { position: relative; }
