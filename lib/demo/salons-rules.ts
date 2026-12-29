@@ -10,7 +10,13 @@ const later = (value: unknown) => Boolean(value) && Date.parse(String(value)) > 
 
 export const memberOf = (store: DemoStore, group: unknown, user: string): Row | undefined => store.group_members.find((one) => one.group_id === group && one.user_id === user);
 export function memberCan(store: DemoStore, user: string, group: unknown, right: string): boolean {
-  if (store.groups.some((one) => one.id === group && one.created_by === user)) return true;
+  const creator = store.groups.some((one) => one.id === group && one.created_by === user);
+  if (right === "regles") {
+    if (creator) return true;
+    const row = memberOf(store, group, user);
+    return Boolean(row && list(store.group_roles.find((one) => one.id === row.role_id)?.rights).includes(right));
+  }
+  if (creator) return true;
   const row = memberOf(store, group, user);
   if (!row) return false;
   return row.role === "owner" || row.role === "moderator" || list(store.group_roles.find((one) => one.id === row.role_id)?.rights).includes(right);
