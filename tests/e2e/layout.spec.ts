@@ -103,6 +103,7 @@ for (const width of WIDTHS) {
   test(`aucun débordement ni texte < 12 px à ${width}px`, async ({ page }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await demoSession(page);
 
     for (const route of ROUTES) {
@@ -112,7 +113,7 @@ for (const width of WIDTHS) {
         undefined,
         { timeout: 60_000 },
       );
-      await page.waitForTimeout(1_000);
+      await page.evaluate(() => document.fonts.ready);
 
       const quit = page.getByRole("button", { name: "Quitter" });
       if (await quit.count()) await quit.first().click().catch(() => {});
