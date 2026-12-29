@@ -8,6 +8,7 @@ export const RIGHTS = [
   { id: "annoncer", label: "Écrire dans les annonces, citer tout le monde" },
   { id: "inviter", label: "Inviter et accepter" },
   { id: "exclure", label: "Couper la parole, exclure" },
+  { id: "regles", label: "Modifier les règles du salon" },
   { id: "emojis", label: "Ajouter des emojis" },
 ] as const;
 export type Right = (typeof RIGHTS)[number]["id"];
