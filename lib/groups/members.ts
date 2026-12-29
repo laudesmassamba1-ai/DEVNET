@@ -49,7 +49,7 @@ export function isStaff(role: GroupRole | null | undefined): boolean {
 
 /** La liste des membres d'un groupe, profils joints. */
 export async function fetchMembers(groupId: string): Promise<MemberRow[]> {
-  const { data } = await api
+  const { data, error } = await api
     .from("group_members")
     .select(
       "group_id, user_id, role, role_id, joined_at, nickname, quiet_until, " +
@@ -58,6 +58,10 @@ export async function fetchMembers(groupId: string): Promise<MemberRow[]> {
     .eq("group_id", groupId)
     .order("joined_at", { ascending: true });
 
+  // Une lecture refusée ne doit jamais ressembler à un salon vide : si
+  // l'erreur est avalée, l'écran croit que personne n'est dedans et
+  // ressort la porte d'adhésion après une adhésion réussie.
+  if (error) return [];
   const rows = (data as unknown as MemberRow[]) ?? [];
   const xp = await loadAuthorXp(rows.map((r) => (r.user?.verified ? r.user.id : null)));
   if (xp.size === 0) return rows;
@@ -95,12 +99,18 @@ export async function setMemberRole(
   role: GroupRole,
   roleId: string | null = null,
 ): Promise<{ error: string | null }> {
-  const { error } = await api
+  const { data, error } = await api
     .from("group_members")
     .update({ role, role_id: roleId })
     .eq("group_id", groupId)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("user_id");
 
+  // Sans `return=representation`, un refus de RLS ne touchait aucune ligne
+  // et ressemblait à un succès. Zéro ligne renvoyée est un refus.
+  if (!error && Array.isArray(data) && data.length === 0) {
+    return { error: "Le rôle n'a pas pu être changé : seul le créateur du salon décide des rôles." };
+  }
   return { error: error?.message ?? null };
 }
 

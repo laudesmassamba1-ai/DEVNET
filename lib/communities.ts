@@ -109,7 +109,12 @@ export const createCommunity = async (values: { name: string; about: string; top
 };
 export type CommunityPatch = Partial<Pick<Community, "name" | "description" | "visibility" | "photo_url" | "banner_url" | "topic" | "welcome" | "approval" | "flair_required">>;
 export async function updateCommunity(id: string, patch: CommunityPatch): Promise<{ error: string | null }> {
-  const { error } = await api.from("communities").update(patch).eq("id", id);
+  const { data, error } = await api.from("communities").update(patch).eq("id", id).select("id");
+  // Sans `return=representation`, un refus de RLS ne touchait aucune ligne
+  // et l'écran annonçait un réglage enregistré alors que rien n'avait bougé.
+  if (!error && Array.isArray(data) && data.length === 0) {
+    return { error: "Réglage non gardé : seul l'équipe de la communauté peut le changer." };
+  }
   return { error: error?.message ?? null };
 }
 export async function deleteCommunity(id: string): Promise<{ error: string | null }> {

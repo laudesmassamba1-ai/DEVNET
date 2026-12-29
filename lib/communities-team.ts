@@ -21,7 +21,12 @@ export const giveCommunity = async (community: string, user: string) => (await c
 export const reportToCommunity = async (type: "post" | "comment", id: string, rule: string, note: string) => (await call<null>("report_to_community", { p_type: type, p_id: id, p_rule: rule, p_note: note })).error;
 
 export async function setRole(community: string, user: string, role: CommunityRole): Promise<string | null> {
-  const { error } = await api.from("community_members").update({ role }).eq("community_id", community).eq("user_id", user);
+  const { data, error } = await api.from("community_members").update({ role }).eq("community_id", community).eq("user_id", user).select("user_id");
+  // Le déclencheur de la 148 refuse déjà tout changement de rôle qui n'est
+  // pas décidé par le créateur ; ici, c'est le refus silencieux qu'on rend visible.
+  if (!error && Array.isArray(data) && data.length === 0) {
+    return "Le rôle n'a pas pu être changé : seul le créateur de la communauté décide des rôles.";
+  }
   return error?.message ?? null;
 }
 export async function removeMember(community: string, user: string): Promise<string | null> {
