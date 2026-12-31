@@ -18,6 +18,7 @@ import { withUser } from "@/platform/infrastructure/postgres/with-user";
 import { evaluateText, recordModerationFlag } from "@/lib/moderation/service";
 import { inspectImage } from "@/lib/moderation/image";
 import {
+  encodeAudio,
   encodeStoryMedia,
   getServerStoriesRepository,
   mediaKind,
@@ -84,10 +85,26 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     dataUrl?: unknown;
     mediaUrl?: unknown;
     audience?: unknown;
+    audioDataUrl?: unknown;
+    audioUrl?: unknown;
+    audioKind?: unknown;
+    audioTitle?: unknown;
+    audioArtist?: unknown;
   } | null;
   const dataUrl = typeof body?.dataUrl === "string" ? body.dataUrl : "";
   const mediaUrl = typeof body?.mediaUrl === "string" ? body.mediaUrl.trim() : "";
   const caption = typeof body?.caption === "string" ? body.caption.trim() : "";
+  const audioDataUrl = typeof body?.audioDataUrl === "string" ? body.audioDataUrl : "";
+  const audioUrlRaw = typeof body?.audioUrl === "string" ? body.audioUrl.trim() : "";
+  const audioKind: "music" | "voice" | undefined =
+    body?.audioKind === "music" ? "music" : body?.audioKind === "voice" ? "voice" : undefined;
+  const audioTitle = typeof body?.audioTitle === "string" ? body.audioTitle.trim().slice(0, 120) : "";
+  const audioArtist = typeof body?.audioArtist === "string" ? body.audioArtist.trim().slice(0, 120) : "";
+  const audioMeta: { audioKind?: "music" | "voice"; audioTitle?: string; audioArtist?: string } = {
+    ...(audioKind ? { audioKind } : {}),
+    ...(audioTitle ? { audioTitle } : {}),
+    ...(audioArtist ? { audioArtist } : {}),
+  };
   const audience =
     body?.audience === "followers" || body?.audience === "private"
       ? body.audience
@@ -109,6 +126,34 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
+  /* Bande-son éventuelle : encodée en base (petit fichier) ou déjà
+     déposée sur le stockage objet (URL). Une photo garde son image et
+     reçoit le son en fond ; un statut audio seul porte le son comme média. */
+  let soundtrack: { bytes: Buffer; mime: string; durationMs: number | null } | undefined;
+  let soundtrackUrl: string | undefined;
+  if (audioDataUrl) {
+    const audioMatch = DATA_URL.exec(audioDataUrl);
+    const audioMime = audioMatch?.[1]?.toLowerCase() ?? "";
+    if (!audioMatch || mediaKind(audioMime) !== "audio") {
+      return NextResponse.json({ error: "audio attendu" }, { status: 400, headers: NO_STORE });
+    }
+    const audioEncoded = await encodeAudio(Buffer.from(audioMatch[2], "base64"), audioMime);
+    if (!audioEncoded.ok) {
+      return NextResponse.json({ error: audioEncoded.error }, { status: 422, headers: NO_STORE });
+    }
+    soundtrack = {
+      bytes: audioEncoded.media.bytes,
+      mime: audioEncoded.media.mime,
+      durationMs: audioEncoded.media.durationMs,
+    };
+  } else if (audioUrlRaw) {
+    const resolvedAudio = await resolveMediaUrl(audioUrlRaw, authorId, request.nextUrl.origin);
+    if ("error" in resolvedAudio) {
+      return NextResponse.json({ error: resolvedAudio.error }, { status: 400, headers: NO_STORE });
+    }
+    soundtrackUrl = resolvedAudio.url;
+  }
+
   // Voie URL : les octets sont déjà sur le stockage objet, rien à
   // re-encoder ici. On refuse tout ce qui n'est pas https pour ne pas
   // transformer la story en relais vers une ressource locale ou `data:`.
@@ -125,6 +170,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         caption,
         mediaUrl: resolved.url,
         audience,
+        ...audioMeta,
+        ...(soundtrack ? { audio: soundtrack } : {}),
+        ...(soundtrackUrl ? { audioUrl: soundtrackUrl } : {}),
       });
       if (captionModeration && captionModeration.verdict !== "allow") {
         await recordModerationFlag({
@@ -187,6 +235,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       caption,
       media: encoded.media,
       audience,
+      ...audioMeta,
+      ...(soundtrack ? { audio: soundtrack } : {}),
+      ...(soundtrackUrl ? { audioUrl: soundtrackUrl } : {}),
     });
     if (captionModeration && captionModeration.verdict !== "allow") {
       await recordModerationFlag({

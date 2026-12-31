@@ -48,6 +48,10 @@ interface StoryRow extends Record<string, unknown> {
   author_id: string;
   caption: string;
   media_url: string;
+  audio_url?: string;
+  audio_kind?: string;
+  audio_title?: string;
+  audio_artist?: string;
   created_at: Date | string;
   expires_at: Date | string;
   author: AuthorWithBadge | null;
@@ -105,6 +109,7 @@ export class PostgresStoriesRepository implements StoriesRepository {
       rows = await this.dependencies.asUser(readerId, (query) =>
         query<StoryRow>(
           `select s.id, s.author_id, s.caption, s.media_url, s.audience,
+                  s.audio_url, s.audio_kind, s.audio_title, s.audio_artist,
                   s.created_at, s.expires_at, ${AUTHOR_JSON},
                   case when s.author_id = $1 then (
                     select count(*) from public.story_likes l where l.story_id = s.id
@@ -154,6 +159,7 @@ export class PostgresStoriesRepository implements StoriesRepository {
     let payload: {
       stickers: StickerRow[];
       media: { story_id: string; mime: string }[];
+      audio: { story_id: string; mime: string }[];
     };
     try {
       payload = await this.dependencies.asUser(readerId, async (query) => {
@@ -183,14 +189,22 @@ export class PostgresStoriesRepository implements StoriesRepository {
           if (isConnectionFailure(error)) throw error;
           return [] as { story_id: string; mime: string }[];
         });
-        return { stickers, media };
+        const audio = await query<{ story_id: string; mime: string }>(
+          "select story_id::text as story_id, mime from public.story_audio where story_id = any($1::uuid[])",
+          [ids],
+        ).catch((error: unknown) => {
+          if (isConnectionFailure(error)) throw error;
+          return [] as { story_id: string; mime: string }[];
+        });
+        return { stickers, media, audio };
       });
     } catch (error) {
       throw new StoriesRepositoryError("list-stories", pgCode(error), { cause: error });
     }
 
-    const { stickers, media } = payload;
+    const { stickers, media, audio } = payload;
     const mediaByStory = new Map(media.map((row) => [String(row.story_id), row.mime]));
+    const audioByStory = new Map(audio.map((row) => [String(row.story_id), row.mime]));
 
     const byStory = new Map<string, PlacedSticker[]>();
     for (const sticker of stickers) {
@@ -229,6 +243,9 @@ export class PostgresStoriesRepository implements StoriesRepository {
         stickers: byStory.get(String(row.id)) ?? [],
         media: mediaByStory.has(String(row.id))
           ? { mime: String(mediaByStory.get(String(row.id))) }
+          : null,
+        audio: audioByStory.has(String(row.id))
+          ? { mime: String(audioByStory.get(String(row.id))) }
           : null,
       };
     });
@@ -517,15 +534,34 @@ export class PostgresStoriesRepository implements StoriesRepository {
         durationMs: number | null;
       };
       mediaUrl?: string;
+      audio?: {
+        bytes: Buffer;
+        mime: string;
+        durationMs: number | null;
+      };
+      audioUrl?: string;
+      audioKind?: "music" | "voice";
+      audioTitle?: string;
+      audioArtist?: string;
     },
   ): Promise<{ id: string }> {
     try {
       return await this.dependencies.asUser(authorId, async (query) => {
         const rows = await query<{ id: string }>(
-          `insert into public.stories (author_id, caption, media_url, audience)
-           values ($1, $2, $3, $4)
+          `insert into public.stories
+             (author_id, caption, media_url, audience, audio_url, audio_kind, audio_title, audio_artist)
+           values ($1, $2, $3, $4, $5, $6, $7, $8)
            returning id::text as id`,
-          [authorId, input.caption, input.mediaUrl ?? "", input.audience ?? "public"],
+          [
+            authorId,
+            input.caption,
+            input.mediaUrl ?? "",
+            input.audience ?? "public",
+            input.audioUrl ?? "",
+            input.audioKind ?? "",
+            input.audioTitle ?? "",
+            input.audioArtist ?? "",
+          ],
         );
         const id = rows[0]?.id;
         if (!id) throw new StoriesRepositoryError("create-story", "insertion-sans-ligne");
@@ -543,6 +579,20 @@ export class PostgresStoriesRepository implements StoriesRepository {
               input.media.width,
               input.media.height,
               input.media.durationMs,
+            ],
+          );
+        }
+        if (input.audio) {
+          await query(
+            `insert into public.story_audio
+               (story_id, mime, bytes, byte_size, duration_ms)
+             values ($1, $2, $3, $4, $5)`,
+            [
+              id,
+              input.audio.mime,
+              input.audio.bytes,
+              input.audio.bytes.length,
+              input.audio.durationMs,
             ],
           );
         }
@@ -571,6 +621,26 @@ export class PostgresStoriesRepository implements StoriesRepository {
       return row ? { mime: row.mime, bytes: row.bytes } : null;
     } catch (error) {
       throw new StoriesRepositoryError("read-story-media", pgCode(error), { cause: error });
+    }
+  }
+
+  async fetchStoryAudio(
+    readerId: string | null,
+    storyId: string,
+  ): Promise<{ mime: string; bytes: Buffer } | null> {
+    try {
+      const rows = await this.dependencies.asUser(
+        readerId ?? "00000000-0000-0000-0000-000000000000",
+        (query) =>
+          query<{ mime: string; bytes: Buffer }>(
+            "select mime, bytes from public.story_audio where story_id = $1",
+            [storyId],
+          ),
+      );
+      const row = rows[0];
+      return row ? { mime: row.mime, bytes: row.bytes } : null;
+    } catch (error) {
+      throw new StoriesRepositoryError("read-story-audio", pgCode(error), { cause: error });
     }
   }
 

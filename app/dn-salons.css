@@ -65,7 +65,7 @@
 .dn .sal .chan[data-muted] { opacity: .55; }
 .dn .sal .chan[aria-current] { background: var(--psoft); color: var(--tx); font-weight: 700; opacity: 1; }
 .dn .sal .chan[aria-current] > svg:first-child { color: var(--ptx); }
-.dn .sal .chan.unr::before { content: ""; position: absolute; top: 50%; left: -8px; width: 4px; height: 12px; margin-top: -6px; border-radius: 0 4px 4px 0; background: var(--tx); }
+.dn .sal .chan.unr::before { content: ""; position: absolute; top: 50%; left: 0; width: 3px; height: 14px; margin-top: -7px; border-radius: 999px; background: var(--tx); }
 .dn .sal .vc > li { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 14px; color: var(--tx2); }
 .dn .sal .vc span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dn .sal-add { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 6px 8px; padding: 0 10px; font-size: 14.5px; font-weight: 700; color: var(--ptx); }

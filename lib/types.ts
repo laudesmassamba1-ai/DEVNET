@@ -415,6 +415,11 @@ export interface Story {
   audience: StoryAudience;
   created_at: string;
   expires_at: string;
+  /** Bande-son de fond (migration 141) : adresse éventuelle sur le stockage, type et crédit. */
+  audio_url?: string;
+  audio_kind?: string;
+  audio_title?: string;
+  audio_artist?: string;
 }
 
 /* ── Lives (migration 110) ─────────────────────────────────────────── */

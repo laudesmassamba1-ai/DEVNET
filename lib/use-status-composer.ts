@@ -178,33 +178,42 @@ export function useStatusComposer(options: {
     });
   }
 
-  /** Pose un audio (voix ou musique) : il remplace le média visuel. */
+  /** Pose un audio (voix ou musique).
+   *
+   * Sur une photo (ou un fond texte), il devient une bande-son : l'image et
+   * les calques restent. Sans visuel, ou devant une vidéo, il remplace le
+   * média comme avant. */
   function setAudio(next: AudioSource | null) {
     if (ownedAudio.current) URL.revokeObjectURL(ownedAudio.current);
     ownedAudio.current = next && next.file && next.url.startsWith("blob:") ? next.url : null;
     setAudioState(next);
     if (!next) return;
-    if (ownedUrl.current) URL.revokeObjectURL(ownedUrl.current);
-    ownedUrl.current = null;
-    setSource(null);
-    setGif(null);
     setError(null);
-    setDrawing(false);
-    setStickersOpen(false);
-    setSelectedId(null);
-    setEditingId(null);
-    // Un audio n'a pas de calques exportés : les garder dans l'aperçu
-    // montrerait un texte qui n'atteindrait jamais le statut publié.
-    setLayers([]);
+    if (source?.kind === "video" || gif) {
+      if (ownedUrl.current) URL.revokeObjectURL(ownedUrl.current);
+      ownedUrl.current = null;
+      setSource(null);
+      setGif(null);
+      setDrawing(false);
+      setStickersOpen(false);
+      setSelectedId(null);
+      setEditingId(null);
+      // Un audio seul n'a pas de calques exportés : les garder dans l'aperçu
+      // montrerait un texte qui n'atteindrait jamais le statut publié.
+      setLayers([]);
+    }
   }
 
-  /** Remplace le média : le fond et les calques restent, le GIF est retiré. */
+  /** Remplace le média : le fond et les calques restent, le GIF est retiré.
+   *  Une musique déjà posée reste sur une photo ; une vidéo la remplace. */
   function replaceSource(file: File) {
     const next = sourceFromFile(file);
     if (ownedUrl.current) URL.revokeObjectURL(ownedUrl.current);
-    if (ownedAudio.current) URL.revokeObjectURL(ownedAudio.current);
-    ownedAudio.current = null;
-    setAudioState(null);
+    if (next.kind === "video" && ownedAudio.current) {
+      URL.revokeObjectURL(ownedAudio.current);
+      ownedAudio.current = null;
+      setAudioState(null);
+    }
     ownedUrl.current = next.url;
     setSource(next);
     setGif(null);

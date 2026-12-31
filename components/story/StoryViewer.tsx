@@ -27,6 +27,7 @@ import {
   removeStorySticker,
   replyToStory,
   sendStickerToStory,
+  storyAudioUrl,
   storyMediaUrl,
   toggleStoryLike,
   type PlacedSticker,
@@ -114,6 +115,9 @@ export function StoryViewer({
   const [ready, setReady] = useState<string | null>(null);
   const [tall, setTall] = useState(true);
   const [seconds, setSeconds] = useState<number | null>(null);
+  const [audioAt, setAudioAt] = useState(0);
+  const [audioDur, setAudioDur] = useState(0);
+  const [audioPlaying, setAudioPlaying] = useState(false);
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
   const [flying, setFlying] = useState<StickerRowView | null>(null);
   const [viewers, setViewers] = useState<StoryViewerEntry[] | null>(null);
@@ -148,10 +152,32 @@ export function StoryViewer({
   const dataMime = /^data:((?:image|video|audio)\/[a-z0-9.+-]+);/i.exec(src)?.[1]?.toLowerCase() ?? "";
   const mediaMime = (dbMime || dataMime).toLowerCase();
   const video = mediaMime.startsWith("video/") || (Boolean(src) && !dataMime && isVideoUrl(src));
-  const audio = mediaMime.startsWith("audio/");
-  const musicTitle = audio && current?.caption.startsWith("♫")
+  const urlAudio = Boolean(src) && !dataMime && !video && /\.(mp3|m4a|aac|ogg|oga|opus|wav)(?:[?#]|$)/i.test(src);
+  const audio = mediaMime.startsWith("audio/") || urlAudio;
+  const legacyMusic = audio && current?.caption.startsWith("♫")
     ? current.caption.split("\n")[0]
     : "";
+  /* Bande-son de fond d'une photo : les octets viennent de la route dédiée
+     en production, ou de la ligne (data URL) en démonstration. */
+  const backdropUrl = current && !audio
+    ? entry?.audio
+      ? storyAudioUrl(current.id)
+      : (current.audio_url ?? "")
+    : "";
+  const hasBackdrop = Boolean(backdropUrl && src && !audio);
+  const musicFromMeta = current?.audio_kind === "music" || Boolean(current?.audio_title);
+  const legacyParts = legacyMusic.replace(/^♫\s*/, "").split(" — ");
+  const audioKindView: "music" | "voice" = musicFromMeta || legacyMusic || (hasBackdrop && current?.audio_kind !== "voice")
+    ? "music"
+    : "voice";
+  const audioTitleText = current?.audio_title?.trim()
+    || (legacyMusic ? legacyParts[0] : "")
+    || (audioKindView === "music" ? "Musique" : "Note vocale");
+  const audioArtistText = current?.audio_artist?.trim()
+    || (legacyMusic && legacyParts.length > 1 ? legacyParts.slice(1).join(" — ") : "");
+  const captionExtra = current?.caption.startsWith("♫")
+    ? current.caption.split("\n").slice(1).join("\n")
+    : (current?.caption ?? "");
   /** Le média a pu être rangé en base : tant qu'on ne sait pas, on attend. */
   const waiting = (!src && play.status === "loading") || (Boolean(src) && ready !== id);
   const halted = play.paused || play.hidden || writing || moving || panel !== null || waiting || sending;
@@ -160,6 +186,9 @@ export function StoryViewer({
 
   const reset = useCallback(() => {
     setSeconds(null);
+    setAudioAt(0);
+    setAudioDur(0);
+    setAudioPlaying(false);
     setNote(null);
     setDraft("");
     setErasing("");
@@ -257,9 +286,38 @@ export function StoryViewer({
     const clip = stage.current?.querySelector<HTMLMediaElement>("video, audio");
     if (!clip || clip.readyState < 1) return;
     const length = clip.duration;
-    if (Number.isFinite(length) && length > 0) setSeconds(length);
+    if (Number.isFinite(length) && length > 0) {
+      setAudioDur(length);
+      // La durée de la bande-son ne pilote pas l'avancement d'une photo.
+      if (audio || video) setSeconds(length);
+    }
     setReady(id);
   }, [id, src, audio, video]);
+
+  function audioClock(value: number): string {
+    const total = Math.max(0, Math.floor(value));
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+  }
+
+  function toggleAudio() {
+    const el = stage.current?.querySelector<HTMLAudioElement>("audio.sv-audio-el");
+    if (!el) return;
+    if (el.paused) {
+      if (play.paused) dispatch({ type: "resume" });
+      void el.play().catch(() => undefined);
+    } else {
+      if (!play.paused) dispatch({ type: "pause" });
+      el.pause();
+    }
+  }
+
+  function seekAudio(event: React.ChangeEvent<HTMLInputElement>) {
+    const el = stage.current?.querySelector<HTMLAudioElement>("audio.sv-audio-el");
+    const value = Number(event.target.value);
+    if (!Number.isFinite(value)) return;
+    if (el) el.currentTime = value;
+    setAudioAt(value);
+  }
 
   useEffect(() => {
     const clip = stage.current?.querySelector<HTMLMediaElement>("video, audio");
@@ -465,32 +523,59 @@ export function StoryViewer({
           onContextMenu={(event) => event.preventDefault()}
         >
           {src && audio ? (
-            <div key={current.id} className="sv-audio" role="group" aria-label={musicTitle ? "Statut musical" : "Note vocale"}>
-              <span className="sv-audio-icon" aria-hidden="true">
-                <FxIcon name={musicTitle ? "vol" : "mic"} size={36} />
-              </span>
-              <b>{musicTitle || "Note vocale"}</b>
-              {!musicTitle && current.caption ? <p>{current.caption}</p> : null}
-              {musicTitle && current.caption.includes("\n") ? <p>{current.caption.slice(current.caption.indexOf("\n") + 1)}</p> : null}
-              <span className="sv-audio-wave" aria-hidden="true">
-                {[3, 7, 4, 9, 5, 8, 3, 6, 10, 4, 7, 5].map((height, i) => (
-                  <i key={i} style={{ height: `${height * 4}px` }} />
-                ))}
-              </span>
+            <div key={current.id} className="sv-audio" role="group" aria-label={audioKindView === "music" ? "Statut musical" : "Note vocale"}>
               <audio
+                className="sv-audio-el"
                 src={src}
-                controls
                 playsInline
                 preload="auto"
                 onLoadedMetadata={(event) => {
                   const length = event.currentTarget.duration;
-                  if (Number.isFinite(length) && length > 0) setSeconds(length);
+                  if (Number.isFinite(length) && length > 0) {
+                    setSeconds(length);
+                    setAudioDur(length);
+                  }
                   setReady(current.id);
                 }}
+                onTimeUpdate={(event) => setAudioAt(event.currentTarget.currentTime)}
+                onPlay={() => setAudioPlaying(true)}
+                onPause={() => setAudioPlaying(false)}
                 onLoadedData={() => setReady(current.id)}
                 onError={() => setReady(current.id)}
-                onEnded={next}
               />
+              <div className="sv-audio-cover" data-playing={audioPlaying || undefined} aria-hidden="true">
+                <span className="sv-audio-disc">
+                  <FxIcon name={audioKindView === "music" ? "vol" : "mic"} size={38} />
+                </span>
+                <span className="sv-audio-eq">
+                  {[7, 13, 9, 18, 11, 16, 8, 14, 19, 10, 15, 12].map((height, i) => (
+                    <i key={i} style={{ height: `${height}px`, animationDelay: `${i * 90}ms` }} />
+                  ))}
+                </span>
+              </div>
+              <div className="sv-audio-info">
+                <b>{audioTitleText}</b>
+                {audioArtistText ? <small>{audioArtistText}</small> : null}
+                {captionExtra ? <p>{captionExtra}</p> : null}
+              </div>
+              <div className="sv-audio-player">
+                <button type="button" className="sv-audio-play" onClick={toggleAudio} aria-label={audioPlaying ? "Mettre en pause l’audio" : "Lire l’audio"}>
+                  <FxIcon name={audioPlaying ? "pause" : "play"} size={22} />
+                </button>
+                <span className="sv-audio-time">{audioClock(audioAt)}</span>
+                <input
+                  type="range"
+                  className="sv-audio-seek"
+                  min={0}
+                  max={audioDur > 0 ? audioDur : (seconds ?? 0)}
+                  step={0.1}
+                  value={Math.min(audioAt, audioDur > 0 ? audioDur : (seconds ?? 0))}
+                  onChange={seekAudio}
+                  aria-label="Position de lecture"
+                  style={{ "--p": `${audioDur > 0 ? Math.min(100, (audioAt / audioDur) * 100) : 0}%` } as CSSProperties}
+                />
+                <span className="sv-audio-time">{audioClock(audioDur || seconds || 0)}</span>
+              </div>
             </div>
           ) : src && video ? (
             <video
@@ -538,6 +623,39 @@ export function StoryViewer({
                 ),
               )}
             </p>
+          ) : null}
+
+          {hasBackdrop ? (
+            <>
+              <audio
+                key={`bg-${current.id}`}
+                className="sv-audio-el"
+                src={backdropUrl}
+                loop
+                playsInline
+                preload="auto"
+                onLoadedMetadata={(event) => {
+                  const length = event.currentTarget.duration;
+                  if (Number.isFinite(length) && length > 0) setAudioDur(length);
+                }}
+                onTimeUpdate={(event) => setAudioAt(event.currentTarget.currentTime)}
+                onPlay={() => setAudioPlaying(true)}
+                onPause={() => setAudioPlaying(false)}
+                onError={() => { setAudioDur(0); setAudioPlaying(false); }}
+              />
+              <div className="sv-music" role="group" aria-label={`Musique : ${audioTitleText}`} onPointerDown={(event) => event.stopPropagation()}>
+                <button type="button" className="sv-music-play" onClick={toggleAudio} aria-label={audioPlaying ? "Mettre en pause la musique" : "Lire la musique"}>
+                  <FxIcon name={audioPlaying ? "pause" : "play"} size={16} />
+                </button>
+                <span className="sv-music-text">
+                  <b><span aria-hidden="true">♫</span> {audioTitleText}</b>
+                  {audioArtistText ? <small>{audioArtistText}</small> : null}
+                </span>
+                <span className="sv-music-bar" aria-hidden="true">
+                  <i style={{ transform: `scaleX(${audioDur > 0 ? Math.min(1, audioAt / audioDur) : 0})` }} />
+                </span>
+              </div>
+            </>
           ) : null}
 
           {waiting ? <span className="sv-wait" role="status" aria-label="Chargement du statut" /> : null}

@@ -7,15 +7,15 @@
  */
 .status-editor { --st-1: #17181c; --st-2: #24262c; --tx: #ffffff; --tx2: #c9ccd3; --tx3: #9095a0; font-family: var(--font-sans); }
 .st-top { display: flex; flex: none; align-items: center; gap: 4px; padding: 8px 10px; }
-.st-top h2 { flex: 1; padding-left: 4px; font-size: 19px; font-weight: 800; letter-spacing: -.02em; }
+.st-top h2 { flex: 1; min-width: 0; overflow: hidden; padding-left: 4px; font-size: 19px; font-weight: 800; letter-spacing: -.02em; text-overflow: ellipsis; white-space: nowrap; }
 .st-ib { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; transition: background .2s ease, opacity .25s ease; }
 .st-ib:hover:not(:disabled) { background: var(--st-2); }
 .st-ib:disabled { opacity: .28; }
 .status-editor :is(button, input):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
-.status-editor__body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.status-editor__body { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .status-editor__left { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
-.status-editor__main { display: flex; flex: 1; align-items: center; justify-content: center; min-height: 0; padding: 0 12px 10px; }
+.status-editor__main { display: flex; flex: 1; align-items: center; justify-content: center; min-width: 0; min-height: 0; padding: 0 12px 10px; }
 .status-stage { transition: background .4s ease; }
 .st-alert { padding: 0 16px 8px; color: #ff9d9d; font-size: 14.5px; font-weight: 600; text-align: center; }
 
@@ -39,17 +39,19 @@
 .st-link { z-index: 4; width: min(520px, calc(100% - 24px)); padding-left: 16px; color: var(--tx2); }
 .st-link input { flex: 1; min-width: 0; height: 44px; border: 0; background: none; color: #fff; font-size: 16px; outline: 0; }
 
-.st-dock { display: grid; flex: none; gap: 14px; padding: 4px 0 12px; }
-.st-tools { display: flex; gap: 0; padding: 0 8px; transition: opacity .24s ease; overflow-x: auto; scrollbar-width: none; }
+.st-dock { display: grid; grid-template-columns: minmax(0, 1fr); flex: none; gap: 14px; min-width: 0; padding: 4px 0 12px; }
+.st-tools-wrap { position: relative; min-width: 0; }
+.st-tools-wrap::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 20px; background: linear-gradient(to right, transparent, #08080a); pointer-events: none; }
+.st-tools { display: flex; gap: 0; padding: 0 24px 0 8px; transition: opacity .24s ease; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; scroll-snap-type: x proximity; }
 .st-tools::-webkit-scrollbar { display: none; }
-.st-tool { display: grid; flex: 1 0 58px; justify-items: center; gap: 6px; color: var(--tx2); font-size: 12.5px; font-weight: 650; transition: color .22s ease, opacity .25s ease; }
-.st-tool > span { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 18px; background: var(--st-2); color: var(--bgc); transition: background .3s ease, color .3s ease; }
+.st-tool { display: grid; flex: 0 0 54px; justify-items: center; gap: 6px; color: var(--tx2); font-size: 12.5px; font-weight: 650; scroll-snap-align: start; transition: color .22s ease, opacity .25s ease; }
+.st-tool > span { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 17px; background: var(--st-2); color: var(--bgc); transition: background .3s ease, color .3s ease; }
 .st-tool b { font-size: 15px; font-weight: 850; letter-spacing: -.01em; }
 .st-tool:hover { color: #fff; }
 .st-tool:is(:hover, [aria-pressed="true"]) > span { background: var(--bgc); color: var(--fgc); }
 .st-tool:disabled { opacity: .3; pointer-events: none; }
-.st-bgs { display: flex; justify-content: space-between; gap: 6px; padding: 0 16px; }
-.st-bgs button { position: relative; flex: none; width: 34px; height: 34px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .24); outline: 2px solid transparent; outline-offset: 3px; transition: outline-color .28s ease; }
+.st-bgs { display: flex; justify-content: space-between; gap: 4px; padding: 0 12px; }
+.st-bgs button { position: relative; flex: 1 1 0; width: 34px; min-width: 0; max-width: 34px; aspect-ratio: 1; height: auto; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .24); outline: 2px solid transparent; outline-offset: 3px; transition: outline-color .28s ease; }
 .st-bgs button::after { content: ""; position: absolute; inset: -5px; }
 .st-bgs button[aria-pressed="true"] { outline-color: #fff; }
 .st-note { padding: 0 16px; color: var(--tx2); font-size: 14px; line-height: 1.4; }
@@ -75,6 +77,7 @@
   .status-editor__body { flex-direction: row; }
   .status-editor__main { padding: 0 24px 86px; }
   .st-dock { align-content: start; gap: 26px; width: 380px; padding: 4px 24px 24px 0; overflow-y: auto; }
+  .st-tools-wrap::after { display: none; }
   .st-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0; overflow: visible; }
   .st-tool { position: relative; align-content: space-between; justify-items: start; min-height: 104px; padding: 14px; border-radius: 24px; background: var(--st-1); font-size: 15px; font-weight: 750; transition: background .3s ease, color .3s ease, opacity .25s ease; }
   .st-tool > span { width: auto; height: auto; background: none !important; }
@@ -86,20 +89,43 @@
   .st-end { display: grid; gap: 14px; padding: 0; }
   .status-editor .st-go { width: 100%; }
 }
-@media (max-height: 700px) and (max-width: 899px) { .st-dock { gap: 10px; } .st-tool > span { width: 44px; height: 44px; } }
+@media (max-width: 380px) {
+  .st-top h2 { font-size: 17px; }
+  .st-tool { flex-basis: 46px; font-size: 12px; letter-spacing: -.02em; }
+  .st-tool > span { width: 42px; height: 42px; border-radius: 15px; }
+  .st-end { gap: 8px; padding: 0 10px; }
+  .st-who button { font-size: 13px; }
+  .status-editor :is(.st-go, .st-top .btn) { min-width: 92px; padding: 0 12px; font-size: 14.5px; }
+}
+@media (max-height: 700px) and (max-width: 899px) { .st-dock { gap: 10px; } .st-tool > span { width: 42px; height: 42px; } }
 @media (prefers-reduced-motion: reduce) { .st-ctx, .st-link { animation: none; } }
 :root[data-reduce-motion="true"] :is(.st-ctx, .st-link) { animation: none; }
 
 /* ── Statut audio : note vocale et musique ── */
-.st-voice { position: fixed; right: 0; bottom: 0; left: 0; z-index: 2; display: flex; justify-content: center; padding: 16px; background: linear-gradient(transparent, rgba(0, 0, 0, .65)); pointer-events: none; }
+.st-voice { position: fixed; right: 0; bottom: 0; left: 0; z-index: 2; display: flex; justify-content: center; padding: 16px 16px calc(16px + var(--h-safe-bottom, 0px)); background: linear-gradient(transparent, rgba(0, 0, 0, .65)); pointer-events: none; }
+.status-editor:has(.st-voice) .st-dock { opacity: 0; pointer-events: none; }
 .st-voice .vb { width: min(560px, 100%); pointer-events: auto; }
-.status-audio-card { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 28px; text-align: center; color: #fff; background: radial-gradient(circle at 30% 20%, #3b2a5e, #120f1c 72%); }
-.status-audio-card b { font-size: 24px; font-weight: 800; line-height: 1.15; }
+.status-audio-el { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.status-audio-card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 22px; text-align: center; color: #fff; background: radial-gradient(circle at 28% 16%, #4a2a1b, #15100e 74%); }
+.status-audio-card b { max-width: 100%; font-size: 23px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
 .status-audio-card small { color: rgba(255, 255, 255, .68); font-size: 14px; }
-.status-audio-icon { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: rgba(255, 255, 255, .14); }
-.status-audio-wave { display: flex; align-items: center; gap: 4px; height: 44px; }
+.status-audio-icon { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 30px; background: linear-gradient(145deg, #FF7A45, #D7263D); color: #241007; box-shadow: 0 14px 32px rgb(0 0 0 / .35); }
+.status-audio-wave { display: flex; align-items: center; gap: 4px; height: 44px; opacity: .75; }
+.status-audio-wave[data-playing] { opacity: 1; }
 .status-audio-wave i { width: 4px; border-radius: 999px; background: rgba(255, 255, 255, .72); }
-.status-audio-card audio { width: min(280px, 78vw); margin-top: 6px; }
+.status-audio-wave[data-playing] i { background: #FF7A45; }
+.status-audio-player { display: flex; align-items: center; gap: 8px; width: min(280px, 100%); padding: 6px 12px 6px 6px; border-radius: 999px; background: rgb(255 255 255 / .1); }
+.status-audio-play { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #FF7A45; color: #241007; transition: scale .15s ease; }
+.status-audio-play:active { scale: .94; }
+.status-audio-bar { flex: 1; height: 3px; overflow: hidden; border-radius: 999px; background: rgb(255 255 255 / .22); }
+.status-audio-bar i { display: block; width: 100%; height: 100%; background: #FF7A45; transform-origin: left center; transition: transform .2s linear; }
+.status-audio-time { flex: none; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: rgb(255 255 255 / .76); }
+.status-audio-chip { position: absolute; right: 10px; bottom: 10px; left: 10px; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; border-radius: 999px; background: rgb(12 11 11 / .66); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); backdrop-filter: blur(10px); }
+.status-audio-chip .status-audio-play { width: 34px; height: 34px; }
+.status-audio-chip-text { display: grid; flex: 1; gap: 4px; min-width: 0; }
+.status-audio-chip-text b { overflow: hidden; font-size: 12.5px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+.st-audio-note { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+.st-audio-note button { margin-left: 4px; }
 
 /* ── Sélecteur de musique ── */
 .music-pick { display: grid; gap: 14px; }

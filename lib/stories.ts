@@ -123,11 +123,32 @@ export async function publishStory(
  */
 const STORY_DATA_URL_MAX = 3 * 1024 * 1024;
 
+/** Son de fond choisi pour accompagner une photo ou un texte. */
+export interface StoryBackdropAudio {
+  file: File;
+  kind: "music" | "voice";
+  title: string;
+  artist?: string;
+}
+
+/** Ce que l'éditeur de statut transmet en publiant. */
+export interface StoryComposerMeta {
+  /** Ancien chemin : statut musical seul (le titre est aussi dans la légende). */
+  music?: { title: string; artist: string };
+  /** Photo ou texte accompagné d'une musique / note vocale. */
+  audio?: StoryBackdropAudio;
+}
+
 async function postStoryMedia(payload: {
   caption: string;
   dataUrl?: string;
   mediaUrl?: string;
   audience: StoryAudience;
+  audioDataUrl?: string;
+  audioUrl?: string;
+  audioKind?: "music" | "voice";
+  audioTitle?: string;
+  audioArtist?: string;
 }): Promise<{ id: string | null; error: string | null }> {
   try {
     const response = await fetch("/api/stories/media", {
@@ -163,6 +184,8 @@ export async function publishStoryMedia(
   /** Auteur — nécessaire en démonstration, où la route serveur n'a pas de session. */
   authorId?: string,
   audience: StoryAudience = "public",
+  /** Musique ou voix posée en fond d'une photo. */
+  backdrop?: StoryBackdropAudio | null,
 ): Promise<{ id: string | null; error: string | null }> {
   const clean = caption.trim();
 
@@ -170,8 +193,34 @@ export async function publishStoryMedia(
   // répond 401 et la publication échouait sans le dire. On écrit donc la
   // ligne directement dans le moteur local, média compris.
   if (isDemoMode() && authorId) {
-    return insertDemoStory(authorId, clean, file, audience);
+    return insertDemoStory(authorId, clean, file, audience, backdrop ?? null);
   }
+
+  /* Le son de fond suit le même partage que le média : petit fichier en
+     data URL (ré-encodé côté serveur), gros fichier d'abord sur le stockage
+     objet. */
+  const audioMeta = backdrop
+    ? {
+        audioKind: backdrop.kind,
+        audioTitle: backdrop.title.slice(0, 120),
+        audioArtist: (backdrop.artist ?? "").slice(0, 120),
+      }
+    : {};
+  let audioDataUrl: string | undefined;
+  let audioUrl: string | undefined;
+  if (backdrop) {
+    if (backdrop.file.size > STORY_DATA_URL_MAX) {
+      const uploadedAudio = await uploadMedia(backdrop.file);
+      if (!uploadedAudio.ok) return { id: null, error: uploadedAudio.error };
+      const resolved = new URL(uploadedAudio.media.url, window.location.origin).href;
+      if (!resolved.startsWith("https://")) return { id: null, error: "Stockage des audios indisponible" };
+      audioUrl = resolved;
+    } else {
+      audioDataUrl = (await readAsDataUrl(backdrop.file)) ?? undefined;
+      if (!audioDataUrl) return { id: null, error: "Lecture de l’audio impossible" };
+    }
+  }
+  const audioPayload = { ...audioMeta, audioDataUrl, audioUrl };
 
   /*
    * Une vidéo est d'abord rendue lisible. Un `.mov` HEVC d'iPhone se lit sur
@@ -196,19 +245,23 @@ export async function publishStoryMedia(
     if (!url.startsWith("https://")) {
       return { id: null, error: "Stockage des vidéos indisponible" };
     }
-    return postStoryMedia({ caption: clean, mediaUrl: url, audience });
+    return postStoryMedia({ caption: clean, mediaUrl: url, audience, ...audioPayload });
   }
 
-  const dataUrl = await new Promise<string | null>((resolve) => {
+  const dataUrl = await readAsDataUrl(prepared);
+  if (!dataUrl) return { id: null, error: "Lecture du fichier impossible" };
+
+  return postStoryMedia({ caption: clean, dataUrl, audience, ...audioPayload });
+}
+
+async function readAsDataUrl(file: File): Promise<string | null> {
+  return new Promise<string | null>((resolve) => {
     const reader = new FileReader();
     reader.onerror = () => resolve(null);
     reader.onload = () =>
       resolve(typeof reader.result === "string" ? reader.result : null);
-    reader.readAsDataURL(prepared);
+    reader.readAsDataURL(file);
   });
-  if (!dataUrl) return { id: null, error: "Lecture du fichier impossible" };
-
-  return postStoryMedia({ caption: clean, dataUrl, audience });
 }
 
 /**
@@ -253,21 +306,28 @@ async function insertDemoStory(
   caption: string,
   file: File,
   audience: StoryAudience,
+  backdrop: StoryBackdropAudio | null = null,
 ): Promise<{ id: string | null; error: string | null }> {
   // En démonstration, tout le média vit dans la ligne (data URL), y compris
   // une vidéo ou un audio : pas de stockage objet hors ligne. Au-delà de la
   // limite du stockage local, la story reste en mémoire pour la session.
-  const dataUrl = await new Promise<string | null>((resolve) => {
-    const reader = new FileReader();
-    reader.onerror = () => resolve(null);
-    reader.onload = () => (typeof reader.result === "string" ? resolve(reader.result) : resolve(null));
-    reader.readAsDataURL(file);
-  });
+  const dataUrl = await readAsDataUrl(file);
   if (!dataUrl) return { id: null, error: "Lecture du fichier impossible" };
+  const audioUrl = backdrop ? await readAsDataUrl(backdrop.file) : null;
+  if (backdrop && !audioUrl) return { id: null, error: "Lecture de l’audio impossible" };
 
   const { data, error } = await api
     .from("stories")
-    .insert({ author_id: authorId, caption, media_url: dataUrl, audience })
+    .insert({
+      author_id: authorId,
+      caption,
+      media_url: dataUrl,
+      audience,
+      audio_url: audioUrl ?? "",
+      audio_kind: backdrop?.kind ?? "",
+      audio_title: backdrop?.title ?? "",
+      audio_artist: backdrop?.artist ?? "",
+    })
     .select("id")
     .single();
   if (error) return { id: null, error: error.message };
@@ -301,6 +361,11 @@ export async function fetchStoryViewers(
 /** URL des octets du média d'un statut. */
 export function storyMediaUrl(storyId: string): string {
   return `/api/stories/${encodeURIComponent(storyId)}/media`;
+}
+
+/** URL des octets de la bande-son d'un statut (photo + musique). */
+export function storyAudioUrl(storyId: string): string {
+  return `/api/stories/${encodeURIComponent(storyId)}/audio`;
 }
 
 /** Retire une story — la sienne, la RLS n'autorisant rien d'autre. */

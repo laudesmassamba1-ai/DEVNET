@@ -45,6 +45,8 @@ export interface StoryEntry extends StoryWithAuthor {
    * les octets sont servis par une route dédiée, jamais dans la liste.
    */
   media: { mime: string } | null;
+  /** Bande-son de fond de la story (photo + musique), si elle existe. */
+  audio?: { mime: string } | null;
   /** Nombre de likes — renseigné pour l'auteur seulement. */
   likes: number;
   /** Nombre de vues — renseigné pour l'auteur seulement. */
@@ -145,10 +147,26 @@ export interface StoriesRepository {
        * (la limite de corps de Vercel est de 4,5 Mo) ni par la base.
        */
       mediaUrl?: string;
+      /** Bande-son encodée en base (photo + musique, note vocale de fond). */
+      audio?: {
+        bytes: Buffer;
+        mime: string;
+        durationMs: number | null;
+      };
+      /** Bande-son déjà déposée sur le stockage objet. */
+      audioUrl?: string;
+      audioKind?: "music" | "voice";
+      audioTitle?: string;
+      audioArtist?: string;
     },
   ): Promise<{ id: string }>;
   /** Octets du média, sous les droits du lecteur. */
   fetchStoryMedia(
+    readerId: string | null,
+    storyId: string,
+  ): Promise<{ mime: string; bytes: Buffer } | null>;
+  /** Octets de la bande-son, sous les droits du lecteur. */
+  fetchStoryAudio(
     readerId: string | null,
     storyId: string,
   ): Promise<{ mime: string; bytes: Buffer } | null>;
@@ -172,6 +190,7 @@ export class StoriesRepositoryError extends Error {
       | "place-sticker"
       | "create-story"
       | "read-story-media"
+      | "read-story-audio"
       | "list-viewers",
     readonly code: string,
     options?: ErrorOptions,

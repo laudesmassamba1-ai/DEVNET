@@ -86,7 +86,7 @@ export type StoryMediaResult =
   | { ok: true; media: EncodedStoryMedia }
   | { ok: false; error: string };
 
-async function encodeAudio(source: Buffer, mime: string): Promise<StoryMediaResult> {
+export async function encodeAudio(source: Buffer, mime: string): Promise<StoryMediaResult> {
   const dir = await mkdtemp(path.join(tmpdir(), "devnet-story-"));
   const input = path.join(dir, "entree");
   try {

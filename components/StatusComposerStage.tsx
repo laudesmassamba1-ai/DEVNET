@@ -6,7 +6,7 @@
  * 1080 × 1920 et les tailles sont des fractions de la largeur. Ainsi l'aperçu
  * et le fichier publié ne peuvent pas diverger.
  */
-import type { PointerEventHandler, RefObject } from "react";
+import { useEffect, useRef, useState, type PointerEventHandler, type RefObject } from "react";
 import { FxIcon } from "@/components/flamme/FxIcon";
 import {
   INK_VARS,
@@ -91,6 +91,27 @@ export function StatusComposerStage(props: StageProps) {
     onEmptyText,
   } = props;
   const strokes = layers.filter((layer) => layer.kind === "stroke");
+  /** Audio seul : la carte plein écran. Sinon, une pastille discrète sur la photo. */
+  const showAudioCard = Boolean(audioUrl && !imageUrl && !videoUrl && !gifUrl && layers.length === 0);
+  const showAudioChip = Boolean(audioUrl && !showAudioCard);
+  const clip = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [at, setAt] = useState(0);
+  const [dur, setDur] = useState(0);
+  useEffect(() => {
+    setPlaying(false);
+    setAt(0);
+    setDur(0);
+  }, [audioUrl]);
+  useEffect(() => () => { clip.current?.pause(); }, []);
+  function toggleAudio() {
+    const el = clip.current;
+    if (!el) return;
+    if (el.paused) void el.play().catch(() => undefined);
+    else el.pause();
+  }
+  const audioClock = (value: number) => `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, "0")}`;
+  const audioLabel = audioTitle ?? (audioKind === "music" ? "Musique" : "Note vocale");
 
   /* La pose du média est calculée dans le repère de la scène (1080 ×
      1920), puis ramenée aux pixels de l'écran. La formule est celle du
@@ -125,18 +146,55 @@ export function StatusComposerStage(props: StageProps) {
         <img src={gifUrl} alt={gifAlt} draggable={false} className="absolute inset-0 h-full w-full object-contain" />
       ) : null}
       {audioUrl ? (
-        <div className="status-audio-card" aria-label={audioKind === "music" ? "Extrait de musique" : "Note vocale"} role="group">
+        <audio
+          ref={clip}
+          src={audioUrl}
+          preload="metadata"
+          className="status-audio-el"
+          onLoadedMetadata={(event) => {
+            const length = event.currentTarget.duration;
+            setDur(Number.isFinite(length) && length > 0 ? length : 0);
+          }}
+          onTimeUpdate={(event) => setAt(event.currentTarget.currentTime)}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onEnded={() => { setPlaying(false); setAt(0); }}
+        />
+      ) : null}
+      {showAudioCard ? (
+        <div className="status-audio-card" aria-label={audioKind === "music" ? "Extrait de musique" : "Note vocale"} role="group" onPointerDown={(event) => event.stopPropagation()}>
           <span className="status-audio-icon" aria-hidden="true">
             <FxIcon name={audioKind === "music" ? "vol" : "mic"} size={40} />
           </span>
-          <b>{audioTitle ?? (audioKind === "music" ? "Musique" : "Note vocale")}</b>
+          <b>{audioLabel}</b>
           <small>{audioKind === "music" ? "Extrait ajouté au statut" : "Enregistrement vocal"}</small>
-          <span className="status-audio-wave" aria-hidden="true">
+          <span className="status-audio-wave" data-playing={playing || undefined} aria-hidden="true">
             {[3, 7, 4, 9, 5, 8, 3, 6, 10, 4, 7, 5].map((height, index) => (
               <i key={index} style={{ height: `${height * 4}px` }} />
             ))}
           </span>
-          <audio src={audioUrl} controls playsInline preload="metadata" />
+          <div className="status-audio-player">
+            <button type="button" className="status-audio-play" aria-label={playing ? "Mettre en pause" : "Lire l’audio"} onClick={toggleAudio}>
+              <FxIcon name={playing ? "pause" : "play"} size={20} />
+            </button>
+            <span className="status-audio-bar" aria-hidden="true">
+              <i style={{ transform: `scaleX(${dur > 0 ? Math.min(1, at / dur) : 0})` }} />
+            </span>
+            <span className="status-audio-time">{audioClock(at)} / {audioClock(dur)}</span>
+          </div>
+        </div>
+      ) : null}
+      {showAudioChip && audioUrl ? (
+        <div className="status-audio-chip" role="group" aria-label={`Musique : ${audioLabel}`} onPointerDown={(event) => event.stopPropagation()}>
+          <button type="button" className="status-audio-play" aria-label={playing ? "Mettre en pause" : "Lire la musique"} onClick={toggleAudio}>
+            <FxIcon name={playing ? "pause" : "play"} size={16} />
+          </button>
+          <span className="status-audio-chip-text">
+            <b><span aria-hidden="true">♫</span> {audioLabel}</b>
+            <span className="status-audio-bar" aria-hidden="true">
+              <i style={{ transform: `scaleX(${dur > 0 ? Math.min(1, at / dur) : 0})` }} />
+            </span>
+          </span>
         </div>
       ) : null}
       {imageUrl && placement && mediaSize ? (

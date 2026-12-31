@@ -40,6 +40,7 @@ import { useStatusComposer } from "@/lib/use-status-composer";
 import { useOverlayChrome } from "@/lib/use-overlay-chrome";
 import type { Gif } from "@/lib/gifs";
 import type { StoryAudience } from "@/lib/types";
+import type { StoryComposerMeta } from "@/lib/stories";
 import { FxIcon } from "@/components/flamme/FxIcon";
 
 type ComposerProps = {
@@ -52,12 +53,12 @@ type ComposerProps = {
   onUse: (
     file: File,
     audience: StoryAudience,
-    meta?: { music?: { title: string; artist: string } },
+    meta?: StoryComposerMeta,
   ) => void | Promise<void>;
   onUseSource?: (
     file: File,
     audience: StoryAudience,
-    meta?: { music?: { title: string; artist: string } },
+    meta?: StoryComposerMeta,
   ) => void | Promise<void>;
   /** GIF choisi : il part en lien, animé, sans passer par le canvas. */
   onUseGif?: (gif: Gif, audience: StoryAudience) => void | Promise<void>;
@@ -142,9 +143,12 @@ function EditorShell({
   const isVideo = source?.kind === "video";
   const isPhoto = source?.kind === "image";
   const hasSticker = layers.some((layer) => layer.kind === "sticker");
-  const canPublish = Boolean(gif || source || audio || hasContent(layers));
-  const mediaReason = audio
-    ? "Tu ne peux pas ajouter de texte, de dessin ou de sticker sur un audio."
+  const layersPresent = hasContent(layers);
+  const canPublish = Boolean(gif || source || audio || layersPresent);
+  /** Audio seul : aucun visuel ni texte ne l'accompagne encore. */
+  const audioOnly = Boolean(audio && !source && !gif && !layersPresent);
+  const mediaReason = audioOnly
+    ? "Tu ne peux pas ajouter de texte, de dessin ou de sticker sur un audio seul."
     : isVideo
       ? "Tu ne peux pas ajouter de dessin, de sticker ou de filtre sur une vidéo."
       : gif
@@ -327,20 +331,16 @@ function EditorShell({
         await onUseGif(gif, audience);
       }, "La publication du GIF a échoué. Réessaie.");
     }
-    if (!source && !audio && !hasContent(layers)) return setError("Ajoute un texte, une photo, un audio ou un GIF.");
-    if (audio) {
+    if (!source && !audio && !layersPresent) return setError("Ajoute un texte, une photo, un audio ou un GIF.");
+    if (audioOnly && audio) {
       const take = audio;
       return run(async () => {
-        let file = take.file;
-        if (!file) {
-          const response = await fetch(take.url);
-          if (!response.ok) throw new Error("audio");
-          const blob = await response.blob();
-          file = new File([blob], `${take.title ?? "audio"}.mp3`, { type: blob.type || "audio/mpeg" });
-        }
-        const meta = take.kind === "music"
-          ? { music: { title: take.title ?? "Musique", artist: take.artist ?? "" } }
-          : undefined;
+        const file = await audioFileOf(take);
+        const meta: StoryComposerMeta = {
+          ...(take.kind === "music"
+            ? { music: { title: take.title ?? "Musique", artist: take.artist ?? "" } }
+            : {}),
+        };
         await (onUseSource ?? onUse)(file, audience, meta);
       }, "La publication de l’audio a échoué. Réessaie.");
     }
@@ -384,8 +384,26 @@ function EditorShell({
       });
       if (!blob) throw new Error("render");
       const file = new File([blob], `statut-${Date.now()}.webp`, { type: "image/webp" });
-      await onUse(file, audience);
+      const meta: StoryComposerMeta = {};
+      if (audio) {
+        meta.audio = {
+          file: await audioFileOf(audio),
+          kind: audio.kind,
+          title: audio.title ?? (audio.kind === "music" ? "Musique" : "Note vocale"),
+          artist: audio.artist ?? "",
+        };
+      }
+      await onUse(file, audience, meta);
     }, "La publication a échoué. Réessaie.");
+  }
+
+  /** Le fichier audio à envoyer, même si seul son URL blob est disponible. */
+  async function audioFileOf(take: NonNullable<typeof audio>): Promise<File> {
+    if (take.file) return take.file;
+    const response = await fetch(take.url);
+    if (!response.ok) throw new Error("audio");
+    const blob = await response.blob();
+    return new File([blob], `${take.title ?? "audio"}.mp3`, { type: blob.type || "audio/mpeg" });
   }
 
   function addPickedSticker(sticker: StickerRowView) {
@@ -593,6 +611,15 @@ function EditorShell({
         hasSource={Boolean(source)}
         hasSticker={hasSticker}
         hasAudio={Boolean(audio)}
+        audioOnly={audioOnly}
+        audioLabel={
+          audio
+            ? audio.kind === "music"
+              ? `${audio.title ?? "Musique"}${audio.artist ? ` — ${audio.artist}` : ""}`
+              : "Note vocale"
+            : undefined
+        }
+        onRemoveAudio={() => setAudio(null)}
         link={link}
         linkOpen={linkOpen}
         photoOpen={photoOpen}

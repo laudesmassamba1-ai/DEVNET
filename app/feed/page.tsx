@@ -69,6 +69,7 @@ import {
   publishStoryGif,
   publishStoryMedia,
   type StoryAudience,
+  type StoryComposerMeta,
 } from "@/lib/stories";
 import {
   fetchBookmarkedPostIds,
@@ -892,15 +893,15 @@ function FeedScreen() {
   async function publishStoryFromStudio(
     file: File,
     audience: StoryAudience,
-    meta?: { music?: { title: string; artist: string } },
+    meta?: StoryComposerMeta,
   ) {
-    // Un extrait de musique garde son titre dans la légende : le lecteur
-    // n'a pas d'autre endroit où le lire (pas de colonne dédiée), et un
-    // statut musical montre toujours ce qui joue.
+    // Un statut musical seul garde son titre dans la légende (anciens
+    // statuts et lecteurs) ; une photo accompagnée d'une musique porte le
+    // son à part, avec son titre et son artiste.
     const caption = meta?.music
       ? `♫ ${meta.music.title}${meta.music.artist ? ` — ${meta.music.artist}` : ""}${storyText.trim() ? `\n${storyText.trim()}` : ""}`
       : storyText;
-    const { id, error } = await publishStoryMedia(caption, file, profile?.id, audience);
+    const { id, error } = await publishStoryMedia(caption, file, profile?.id, audience, meta?.audio ?? null);
     if (error || !id) return toast(error ?? "Publication du statut impossible", "err");
     setStoryText("");
     await refreshStories();

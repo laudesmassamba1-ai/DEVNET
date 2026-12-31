@@ -255,6 +255,10 @@ export type FooterProps = {
   /** Une vidéo est posée : elle ne se recadre pas, contrairement à une photo. */
   hasVideo?: boolean;
   hasAudio?: boolean;
+  /** Un audio seul, sans photo ni texte : les calques sont verrouillés. */
+  audioOnly?: boolean;
+  audioLabel?: string;
+  onRemoveAudio?: () => void;
   hasSource: boolean;
   hasSticker: boolean;
   link: string;
@@ -290,12 +294,13 @@ const AUDIENCES = [
 export function StatusComposerFooter(props: FooterProps) {
   const layerDisabled = Boolean(props.mediaReason);
   const layerTitle = props.mediaReason;
-  const styleLocked = props.hasSource || props.hasGif || props.hasAudio;
+  const styleLocked = props.hasSource || props.hasGif || props.audioOnly;
 
   return (
     <footer className="st-dock">
       {/* Un outil n'apparaît que s'il peut servir : la retouche et le cadrage
           viennent avec le média, au lieu d'attendre éteints. */}
+      <div className="st-tools-wrap">
       <div className="st-tools" role="group" aria-label="Ajouter au statut">
         <ToolItem label="Photo" tone={2} icon="image" title="Photo ou vidéo" onClick={props.onMedia} />
         <ToolItem label="Voix" tone={6} icon="mic" title="Enregistrer une note vocale" onClick={props.onVoice} />
@@ -318,7 +323,14 @@ export function StatusComposerFooter(props: FooterProps) {
         <ToolItem label="GIF" tone={5} icon="gif" active={props.hasGif} disabled={props.hasSource} onClick={props.onGif} />
         <ToolItem label="Lien" tone={3} icon="link" active={props.linkOpen || props.link.trim().length > 0} onClick={props.onLink} />
       </div>
+      </div>
 
+      {props.hasAudio && props.audioLabel && props.onRemoveAudio && !props.audioOnly ? (
+        <p className="st-note st-audio-note">
+          <span aria-hidden="true">♫</span> {props.audioLabel}
+          <button type="button" onClick={props.onRemoveAudio}>Retirer la musique</button>
+        </p>
+      ) : null}
       {styleLocked ? (
         <p className="st-note">
           {layerTitle ?? "Le média remplace le fond."}
