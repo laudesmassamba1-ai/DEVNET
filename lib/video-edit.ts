@@ -178,8 +178,29 @@ export async function renderEditedVideo(
     if (!width || !height) return null;
 
     const total = Number.isFinite(video.duration) ? video.duration : 0;
+    const crop = edit.crop ?? FULL_CROP;
+    const fullCrop = crop.x === 0 && crop.y === 0 && crop.w === 1 && crop.h === 1;
+    const fullDuration = edit.trimEnd <= 0 || (total > 0 && edit.trimEnd >= total - 0.05);
+    /* Heure 0 du montage : aucun réglage ne change le fichier d'origine.
+       Sans ce raccourci, `trimEnd = 0` (valeur initiale tant que le
+       découpeur n'a pas été ouvert) était lu comme « fin à 0 s » et toute
+       vidéo publiée était réduite à 0,2 seconde. */
+    if (
+      edit.trimStart <= 0.001 &&
+      fullDuration &&
+      !edit.muted &&
+      edit.rotation === 0 &&
+      !edit.flipH &&
+      !edit.flipV &&
+      edit.fit === "contain" &&
+      (edit.zoom ?? 1) === 1 &&
+      fullCrop
+    ) {
+      return null;
+    }
     const start = Math.max(0, Math.min(edit.trimStart, total || edit.trimStart));
-    const end = Math.max(start + 0.2, Math.min(edit.trimEnd, total || edit.trimEnd));
+    const wantedEnd = total > 0 ? Math.min(edit.trimEnd > 0 ? edit.trimEnd : total, total) : edit.trimEnd;
+    const end = Math.max(start + 0.2, wantedEnd);
 
     const canvas = document.createElement("canvas");
     canvas.width = STAGE_W;

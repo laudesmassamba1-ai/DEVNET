@@ -7,6 +7,7 @@
  * et le fichier publié ne peuvent pas diverger.
  */
 import type { PointerEventHandler, RefObject } from "react";
+import { FxIcon } from "@/components/flamme/FxIcon";
 import {
   INK_VARS,
   STAGE_H,
@@ -34,6 +35,10 @@ export type StageProps = {
   videoUrl: string | null;
   gifUrl: string | null;
   gifAlt: string;
+  /** Audio posé : note vocale ou extrait de musique. */
+  audioUrl?: string | null;
+  audioKind?: "voice" | "music" | null;
+  audioTitle?: string;
   /**
    * Taille naturelle du média, en pixels.
    *
@@ -79,6 +84,7 @@ export type StageProps = {
 export function StatusComposerStage(props: StageProps) {
   const {
     layers, filter, zoom, backgroundCss, imageUrl, videoUrl, posterUrl, gifUrl, gifAlt,
+    audioUrl, audioKind, audioTitle,
     mediaSize, crop, empty, stageWidth, stageHeight, interactive, selectedId,
     editingId, textRef, stageRef, onTextChange, onTextDone, onPointerDown,
     onPointerMove, onPointerUp, drawing, rotation, flipH, flipV, fit,
@@ -117,6 +123,21 @@ export function StatusComposerStage(props: StageProps) {
       {gifUrl ? (
         /* eslint-disable-next-line @next/next/no-img-element */
         <img src={gifUrl} alt={gifAlt} draggable={false} className="absolute inset-0 h-full w-full object-contain" />
+      ) : null}
+      {audioUrl ? (
+        <div className="status-audio-card" aria-label={audioKind === "music" ? "Extrait de musique" : "Note vocale"} role="group">
+          <span className="status-audio-icon" aria-hidden="true">
+            <FxIcon name={audioKind === "music" ? "vol" : "mic"} size={40} />
+          </span>
+          <b>{audioTitle ?? (audioKind === "music" ? "Musique" : "Note vocale")}</b>
+          <small>{audioKind === "music" ? "Extrait ajouté au statut" : "Enregistrement vocal"}</small>
+          <span className="status-audio-wave" aria-hidden="true">
+            {[3, 7, 4, 9, 5, 8, 3, 6, 10, 4, 7, 5].map((height, index) => (
+              <i key={index} style={{ height: `${height * 4}px` }} />
+            ))}
+          </span>
+          <audio src={audioUrl} controls playsInline preload="metadata" />
+        </div>
       ) : null}
       {imageUrl && placement && mediaSize ? (
         <div

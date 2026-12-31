@@ -27,7 +27,7 @@
  * (`MAX_TRANSCODE_SECONDS`) et on le dit à l'appelant, qui affiche un état.
  */
 
-export const MAX_TRANSCODE_SECONDS = 120;
+export const MAX_TRANSCODE_SECONDS = 180;
 
 export type VideoPreparation = {
   file: File;

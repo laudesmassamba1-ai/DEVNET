@@ -58,8 +58,12 @@ export function isAllowedMediaUrl(raw: unknown): raw is string {
   }
 }
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+/**
+ * Un identifiant de sticker : UUID du catalogue, ou `custom-<uuid>` pour un
+ * sticker créé par un utilisateur. Le même format que `STICKER_ID` côté
+ * serveur (`modules/stickers/application/sticker-input.ts`).
+ */
+const STICKER_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 
 /** Un message peut être vide de texte s'il porte une pièce jointe. */
 const EMPTY: AttachmentColumns = {
@@ -79,7 +83,7 @@ export function canSendMessage(text: string, attachment?: MessageAttachment): bo
   if (!attachment) return false;
   if (attachment.kind === "gif") return isAllowedGifUrl(attachment.gif.url);
   if (attachment.kind === "media") return isAllowedMediaUrl(attachment.url);
-  return UUID.test(attachment.stickerId);
+  return STICKER_ID.test(attachment.stickerId);
 }
 
 export function attachmentColumns(attachment?: MessageAttachment): AttachmentColumns {
@@ -87,7 +91,7 @@ export function attachmentColumns(attachment?: MessageAttachment): AttachmentCol
   if (attachment.kind === "sticker") {
     return {
       ...EMPTY,
-      sticker_id: UUID.test(attachment.stickerId) ? attachment.stickerId : null,
+      sticker_id: STICKER_ID.test(attachment.stickerId) ? attachment.stickerId : null,
     };
   }
   if (attachment.kind === "media") {

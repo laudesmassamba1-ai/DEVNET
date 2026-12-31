@@ -51,7 +51,7 @@ const inSeconds = (seconds: number) => Date.now() + seconds * 1000;
 export type Target = { channel?: string; thread?: string | null; message?: string | null };
 
 /** Un canal ouvert, ou un de ses fils. Monté une fois par endroit (`key`). */
-export function Room({ salon, channel, thread, threads, me, stickers, jumpTo, onBack, onGo, onPerson, onAbout, onMembers, membersOpen }: {
+export function Room({ salon, channel, thread, threads, me, stickers, jumpTo, onBack, onGo, onPerson, onAbout, onMembers, membersOpen, onStickerAdded }: {
   salon: SalonApi;
   channel: SalonChannel;
   /** Le fil montré, ou `null` pour le canal. */
@@ -59,6 +59,8 @@ export function Room({ salon, channel, thread, threads, me, stickers, jumpTo, on
   threads: ThreadsApi;
   me: Person;
   stickers: Map<string, StickerRowView>;
+  /** Un sticker créé à l'instant doit être lisible dans la bulle avant même la réponse du serveur. */
+  onStickerAdded?: (sticker: StickerRowView) => void;
   jumpTo: string | null;
   onBack: () => void;
   onGo: (to: Target) => void;
@@ -263,7 +265,7 @@ export function Room({ salon, channel, thread, threads, me, stickers, jumpTo, on
               if (last) pen.edit(last);
             }}
             onEscape={written ? pen.cancel : undefined}
-            attachments={<MessageAttachmentButtons disabled={held || Boolean(pen.sending) || Boolean(pen.editing)} onGif={(gif) => void pen.send({ kind: "gif", gif })} onSticker={(one) => void pen.send({ kind: "sticker", stickerId: one.id })} onFiles={pen.take} onPoll={() => setPolling(true)} />}
+            attachments={<MessageAttachmentButtons disabled={held || Boolean(pen.sending) || Boolean(pen.editing)} onGif={(gif) => void pen.send({ kind: "gif", gif })} onSticker={(one) => { onStickerAdded?.(one); void pen.send({ kind: "sticker", stickerId: one.id }); }} onFiles={pen.take} onPoll={() => setPolling(true)} />}
             onVoice={pen.editing || pen.sending || held ? undefined : pen.sendVoice} code={pen.code} onToggleCode={pen.toggleCode}
             placeholder={pen.editing ? "Corriger…" : pen.code ? "Code…" : thread ? "Répondre…" : `Écrire dans ${name}…`}
           />

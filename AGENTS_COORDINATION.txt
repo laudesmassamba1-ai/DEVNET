@@ -874,3 +874,8 @@ sont des sections de page et non cette route.
 - tests/e2e/layout.spec.ts : /groups/g-1, /post/p-1 et /u/koffi entrent dans la porte (6/6 à toutes les largeurs). La revue de ces écrans ne repose plus sur un avis.
 - Styles en ligne des trois écrans : ce sont des réductions voulues des boutons (38 px/16 px/13 px contre 40/18/14 pour .btn), pas des restes. Laissés tels quels.
 - /projects/[id] : la barre d'onglets (9 onglets, 727 px) défile horizontalement sous 960 px, dernier onglet atteignable. Barre masquée : c'est le motif déjà utilisé ailleurs, pas une régression.
+
+[29/12] Lead — DEUX DÉFAUTS TROUVÉS PAR LA CAMPAGNE DE VÉRIFICATION
+- app/dn-motion.css : le libellé de la section ouverte dans le rail passait à 1,01–1,03:1, donc invisible, à deux moments : pendant le glissement de la pastille, et tant que le repère ne s'était pas mesuré en JavaScript (`--mark` absent → fond `transparent` sur rail sombre, texte déjà en `--fgc`). Aucune logique touchée : repli sur `--bgc` quand `--mark` manque, et couleur de lien ordinaire pendant le trajet. Mesuré après : 6,86:1 au repos et 8,48:1 en mouvement. C'est ce qui faisait échouer tests/e2e/a11y.spec.ts sur /feed ; 15/15 passent maintenant, et a11y-themes 8/8.
+- lib/scoring/corpus-real.ts : la version épinglée de postcss (8.5.34) avait dérivé à 8.5.35 par la mise à jour de dépendances du 28/12 (commit 4e7b138). Le corpus est volontairement strict sur la provenance ; la bande de notes reste tenue sur la nouvelle version, donc la version est mise à jour, pas la bande. test:scoring : 507/507.
+- Corrige aussi un piège : `npm test` s'arrête au premier échec, donc les 40 suites suivantes ne tournaient plus. Relancées une à une : toutes vertes (dont test:pwa, 285 vérifications).

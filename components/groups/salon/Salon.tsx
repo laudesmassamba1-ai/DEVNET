@@ -152,7 +152,7 @@ export function Salon({ id }: { id: string }) {
     try { localStorage.setItem(CROWD, next ? "oui" : "non"); } catch { /* rien à retenir */ }
   };
   const waiting = keeping?.requests.length ?? 0;
-  const common = { salon, me: person!, stickers, onGo: go, onPerson: setWho, onMembers: toggleCrowd, membersOpen: showCrowd };
+  const common = { salon, me: person!, stickers, onStickerAdded: (one: StickerRowView) => setStickers((prev) => new Map(prev).set(one.id, one)), onGo: go, onPerson: setWho, onMembers: toggleCrowd, membersOpen: showCrowd };
   const outside = Boolean(me && salon.membershipLoaded && !inside);
   const lost = threadId && threads.list !== null && !thread;
 

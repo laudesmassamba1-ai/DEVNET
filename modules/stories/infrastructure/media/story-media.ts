@@ -2,8 +2,10 @@
  * Re-encodage serveur des médias de statut.
  *
  * Une image (ou un GIF) est bornée à 1080 px et convertie en WebP — animée
- * pour un GIF. Une vidéo est transcodée en MP4/H.264, 15 secondes au plus,
- * 720 px de haut, sans jamais publier le fichier reçu.
+ * pour un GIF. Une vidéo est transcodée en MP4/H.264, 3 minutes au plus,
+ * 720 px de haut, sans jamais publier le fichier reçu. Un audio (note vocale
+ * ou extrait de musique) est conservé tel quel après contrôle de taille et de
+ * durée.
  *
  * ffmpeg est un binaire du serveur : ce module vit côté serveur, jamais dans
  * le paquet du navigateur.
@@ -15,9 +17,11 @@ import path from "node:path";
 import { imageMetadata, toWebp } from "@/lib/media/image";
 
 export const STORY_IMAGE_INPUT_MAX = 6 * 1024 * 1024;
-export const STORY_VIDEO_INPUT_MAX = 40 * 1024 * 1024;
-export const STORY_VIDEO_MAX_SECONDS = 15;
-export const STORY_MEDIA_OUTPUT_MAX = 8 * 1024 * 1024;
+export const STORY_VIDEO_INPUT_MAX = 100 * 1024 * 1024;
+export const STORY_VIDEO_MAX_SECONDS = 180;
+export const STORY_AUDIO_INPUT_MAX = 8 * 1024 * 1024;
+export const STORY_AUDIO_MAX_SECONDS = 180;
+export const STORY_MEDIA_OUTPUT_MAX = 24 * 1024 * 1024;
 
 /**
  * Durée maximale d'un transcodage avant arrêt forcé.
@@ -28,7 +32,7 @@ export const STORY_MEDIA_OUTPUT_MAX = 8 * 1024 * 1024;
  * partagé ; au-delà, le fichier est refusé plutôt que de faire échouer la
  * requête entière.
  */
-export const STORY_TRANSCODE_TIMEOUT_MS = 90_000;
+export const STORY_TRANSCODE_TIMEOUT_MS = 180_000;
 
 /**
  * Taille maximale des journaux conservés en mémoire.
@@ -39,7 +43,7 @@ export const STORY_TRANSCODE_TIMEOUT_MS = 90_000;
  */
 const LOG_LIMIT = 8_000;
 
-export type StoryMediaKind = "image" | "video";
+export type StoryMediaKind = "image" | "video" | "audio";
 
 export interface StoryMediaInput {
   mime: string;
@@ -58,17 +62,21 @@ export interface EncodedStoryMedia {
 export function mediaKind(mime: string): StoryMediaKind | null {
   if (/^image\/(png|jpeg|webp|gif)$/.test(mime)) return "image";
   if (/^video\/(mp4|webm|quicktime)$/.test(mime)) return "video";
+  if (/^audio\/(webm|ogg|mp4|mpeg|wav)$/.test(mime)) return "audio";
   return null;
 }
 
 export function checkStoryMediaInput(input: StoryMediaInput): string | null {
   const kind = mediaKind(input.mime);
-  if (!kind) return "format de média non accepté (image, GIF ou vidéo MP4/WebM)";
+  if (!kind) return "format de média non accepté (image, GIF, vidéo ou audio)";
   if (kind === "image" && input.bytes.length > STORY_IMAGE_INPUT_MAX) {
     return "image trop lourde (6 Mo maximum)";
   }
   if (kind === "video" && input.bytes.length > STORY_VIDEO_INPUT_MAX) {
-    return "vidéo trop lourde (40 Mo maximum)";
+    return "vidéo trop lourde (100 Mo maximum)";
+  }
+  if (kind === "audio" && input.bytes.length > STORY_AUDIO_INPUT_MAX) {
+    return "audio trop lourd (8 Mo maximum)";
   }
   if (input.bytes.length === 0) return "média vide";
   return null;
@@ -77,6 +85,33 @@ export function checkStoryMediaInput(input: StoryMediaInput): string | null {
 export type StoryMediaResult =
   | { ok: true; media: EncodedStoryMedia }
   | { ok: false; error: string };
+
+async function encodeAudio(source: Buffer, mime: string): Promise<StoryMediaResult> {
+  const dir = await mkdtemp(path.join(tmpdir(), "devnet-story-"));
+  const input = path.join(dir, "entree");
+  try {
+    await writeFile(input, source);
+    const duration = await probeDuration(input);
+    if (duration !== null && duration > STORY_AUDIO_MAX_SECONDS + 0.5) {
+      return { ok: false, error: `audio trop long (${STORY_AUDIO_MAX_SECONDS} s maximum)` };
+    }
+    return {
+      ok: true,
+      media: {
+        mime,
+        bytes: source,
+        width: null,
+        height: null,
+        durationMs: duration === null ? null : Math.round(duration * 1000),
+        kind: "audio",
+      },
+    };
+  } catch {
+    return { ok: false, error: "audio illisible" };
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
 
 /**
  * Nombre de transcodages vidéo simultanés par instance serveur.
@@ -106,7 +141,9 @@ export async function encodeStoryMedia(input: StoryMediaInput): Promise<StoryMed
   const refusal = checkStoryMediaInput(input);
   if (refusal) return { ok: false, error: refusal };
 
-  if (mediaKind(input.mime) !== "video") return encodeImage(input.bytes);
+  const kind = mediaKind(input.mime);
+  if (kind === "audio") return encodeAudio(input.bytes, input.mime);
+  if (kind !== "video") return encodeImage(input.bytes);
 
   const release = acquireTranscodeSlot();
   if (!release) {
@@ -195,7 +232,7 @@ async function encodeVideo(source: Buffer): Promise<StoryMediaResult> {
 
     const encoded = await readFile(output);
     if (encoded.length > STORY_MEDIA_OUTPUT_MAX) {
-      return { ok: false, error: "vidéo trop lourde après transcodage (8 Mo maximum)" };
+      return { ok: false, error: "vidéo trop lourde après transcodage (24 Mo maximum)" };
     }
 
     const dimensions = await probeDimensions(output);

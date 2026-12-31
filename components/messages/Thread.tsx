@@ -44,13 +44,15 @@ import type { UserLite } from "@/lib/types";
 const HELLO = HOUSE_STICKERS.find((sticker) => sticker.builtin === "coucou")?.id ?? HOUSE_STICKERS[0].id;
 
 /** Une conversation ouverte. Montée une fois par conversation (`key`). */
-export function Thread({ peer, me, peers, standing, seen, stickers, jumpTo, onBack, onRead, onArrange, onPerson, onGroupWith, onChanged, onLeft }: {
+export function Thread({ peer, me, peers, standing, seen, stickers, jumpTo, onBack, onRead, onArrange, onPerson, onGroupWith, onChanged, onLeft, onStickerAdded }: {
   peer: Peer;
   me: Person;
   peers: Peer[];
   standing: Standing | undefined;
   seen: Seen;
   stickers: Map<string, StickerRowView>;
+  /** Un sticker créé à l'instant doit être lisible dans la bulle avant même la réponse du serveur. */
+  onStickerAdded?: (sticker: StickerRowView) => void;
   /** Un message à montrer en arrivant : résultat de recherche. */
   jumpTo: string | null;
   onBack: () => void;
@@ -268,7 +270,7 @@ export function Thread({ peer, me, peers, standing, seen, stickers, jumpTo, onBa
               if (last) pen.edit(last);
             }}
             onEscape={written ? pen.cancel : undefined}
-            attachments={<MessageAttachmentButtons disabled={Boolean(pen.sending) || Boolean(pen.editing)} onGif={(gif) => void pen.send({ kind: "gif", gif })} onSticker={(one) => void pen.send({ kind: "sticker", stickerId: one.id })} onFiles={pen.take} onPoll={() => setPolling(true)} />}
+            attachments={<MessageAttachmentButtons disabled={Boolean(pen.sending) || Boolean(pen.editing)} onGif={(gif) => void pen.send({ kind: "gif", gif })} onSticker={(one) => { onStickerAdded?.(one); void pen.send({ kind: "sticker", stickerId: one.id }); }} onFiles={pen.take} onPoll={() => setPolling(true)} />}
             onVoice={pen.editing || pen.sending ? undefined : pen.sendVoice} code={pen.code} onToggleCode={pen.toggleCode}
             placeholder={pen.editing ? "Corriger…" : pen.code ? "Code…" : "Message…"}
           />

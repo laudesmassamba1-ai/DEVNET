@@ -184,7 +184,7 @@ function Messages() {
         ) : <div className="list" />}
         <div className={`pane${active ? " open" : ""}`}>
           {active && mine ? (
-            <Thread key={active.conv.id + (jumpTo ?? "")} peer={active} me={mine} peers={peers ?? []} standing={standing[active.conv.id]} seen={seen} stickers={stickers} jumpTo={jumpTo}
+            <Thread key={active.conv.id + (jumpTo ?? "")} peer={active} me={mine} peers={peers ?? []} standing={standing[active.conv.id]} seen={seen} stickers={stickers} onStickerAdded={(one) => setStickers((prev) => new Map(prev).set(one.id, one))} jumpTo={jumpTo}
               onBack={back} onRead={read} onArrange={arrangeOne} onPerson={(person) => void openWith(person)} onGroupWith={(person) => setStarting({ with: [person] })} onChanged={() => void refresh()} onLeft={left} />
           ) : (
             <div className="dn-welcome dm-wall">

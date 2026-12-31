@@ -202,9 +202,18 @@ check("message : un sticker uuid suffit", canSendMessage("", {
   kind: "sticker",
   stickerId: "3f1c2a44-1a2b-4c3d-8e9f-0a1b2c3d4e5f",
 }));
+check("message : un sticker créé (custom-<uuid>) suffit", canSendMessage("", {
+  kind: "sticker",
+  stickerId: "custom-3f1c2a44-1a2b-4c3d-8e9f-0a1b2c3d4e5f",
+}));
+eq(
+  "message : un sticker créé garde son identifiant",
+  attachmentColumns({ kind: "sticker", stickerId: "custom-3f1c2a44-1a2b-4c3d-8e9f-0a1b2c3d4e5f" }).sticker_id,
+  "custom-3f1c2a44-1a2b-4c3d-8e9f-0a1b2c3d4e5f",
+);
 check("message : un identifiant de sticker invalide est refusé", !canSendMessage("", {
   kind: "sticker",
-  stickerId: "pas-un-uuid",
+  stickerId: "pas un sticker !",
 }));
 eq(
   "message : les colonnes d'un GIF filtré restent vides",
@@ -239,7 +248,7 @@ eq(
 eq(
   "message : sans pièce jointe, toutes les colonnes sont vides",
   JSON.stringify(attachmentColumns()),
-  JSON.stringify({ gif_url: "", gif_alt: "", sticker_id: null, media_url: "", media_type: "", media_waveform: "", media_duration_ms: 0 }),
+  JSON.stringify({ gif_url: "", gif_alt: "", sticker_id: null, media_url: "", media_type: "", media_name: "", media_size: 0, media_waveform: "", media_duration_ms: 0 }),
 );
 
 console.log(`\n${passed} vérification(s) passée(s), ${failures.length} échec(s)\n`);

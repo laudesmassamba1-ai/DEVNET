@@ -27,7 +27,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
-const DATA_URL = /^data:((?:image|video)\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/i;
+const DATA_URL = /^data:((?:image|video|audio)\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/i;
 
 /**
  * Résout l'adresse d'un média déjà téléversé.
@@ -152,7 +152,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const match = DATA_URL.exec(dataUrl);
   if (!match) {
     return NextResponse.json(
-      { error: "image, GIF ou vidéo attendue" },
+      { error: "image, GIF, vidéo ou audio attendu" },
       { status: 400, headers: NO_STORE },
     );
   }

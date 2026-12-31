@@ -1070,3 +1070,13 @@ a.ob-go:hover { background: var(--psoft); }
 .len .len-with { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 .len .lv-cta { width: 100%; min-height: 52px; }
 .dn .s18-send { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; margin-top: 18px; padding: 0 17px; border-radius: 15px; background: var(--fgc); color: var(--bgc); font-size: 15px; font-weight: 800; }
+
+/* ── Statut audio dans le lecteur (note vocale, musique) ── */
+.sv-audio { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 32px 24px; text-align: center; color: #fff; background: linear-gradient(160deg, #35255c, #0d0b14 75%); }
+.sv-audio b { max-width: 86%; font-size: 25px; font-weight: 800; line-height: 1.15; }
+.sv-audio p { max-width: 84%; margin: 0; color: rgba(255, 255, 255, .82); font-size: 15px; line-height: 1.45; white-space: pre-wrap; }
+.sv-audio-icon { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: rgba(255, 255, 255, .14); }
+.sv-audio-wave { display: flex; align-items: center; gap: 4px; height: 44px; }
+.sv-audio-wave i { width: 4px; border-radius: 999px; background: rgba(255, 255, 255, .72); }
+.sv-audio audio { width: min(280px, 78vw); margin-top: 6px; }
+.sv-card[data-show="attente"] .sv-audio { opacity: 0; }
