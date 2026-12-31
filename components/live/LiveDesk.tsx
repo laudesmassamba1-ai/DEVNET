@@ -13,7 +13,7 @@ const SIZES = [
 ];
 
 /** La régie sous le chat de l'hôte : les scènes, puis les commandes. */
-export function LiveDesk({ studio, state, guests, asked, onCrowd, onPlay, onStop }: {
+export function LiveDesk({ studio, state, guests, asked, onCrowd, onPlay, onScenes, onStop }: {
   /** Absente quand un autre appareil diffuse : il ne reste que la salle à mener. */
   studio: LiveStudio | null;
   state: StudioState;
@@ -22,12 +22,35 @@ export function LiveDesk({ studio, state, guests, asked, onCrowd, onPlay, onStop
   asked: number;
   onCrowd: () => void;
   onPlay: () => void;
+  /** Sur téléphone : ouvre le choix de scène dans une feuille. */
+  onScenes: () => void;
   onStop: () => void;
 }) {
   const { onAir, scene, inset, busy } = state;
   const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+  const sceneLabel = LIVE_SCENES.find((item) => item.scene === scene)?.label ?? "Voix";
   return (
     <div className="lv-studio">
+      <div className="lv-scene-row">
+        {studio ? (
+          <button
+            type="button"
+            className="lv-scene-switch"
+            aria-label={`Scène : ${sceneLabel}. Changer de scène`}
+            disabled={!onAir || busy}
+            onClick={onScenes}
+          >
+            <FxIcon name="layers" size={19} />
+            <span>Scène : <b>{sceneLabel}</b></span>
+            <small>Changer</small>
+          </button>
+        ) : null}
+        {studio && touch && state.camera ? (
+          <button type="button" className="lv-scene-flip" data-haptic="medium" aria-label="Retourner la caméra" onClick={() => void studio.flip()}>
+            <FxIcon name="repost" size={20} />
+          </button>
+        ) : null}
+      </div>
       {studio ? <div className="lv-scenes" role="group" aria-label="Scènes" data-overflow-ok>
         {LIVE_SCENES.map((item) => (
           <button
@@ -79,7 +102,7 @@ export function LiveDesk({ studio, state, guests, asked, onCrowd, onPlay, onStop
           </>
         ) : null}
         {studio && touch && state.camera ? (
-          <button type="button" disabled={busy} data-haptic="medium" onClick={() => void studio.flip()}>
+          <button type="button" className="lv-flip-desk" disabled={busy} data-haptic="medium" onClick={() => void studio.flip()}>
             <FxIcon name="repost" size={21} />
             Retourner
           </button>
@@ -91,7 +114,7 @@ export function LiveDesk({ studio, state, guests, asked, onCrowd, onPlay, onStop
         </button>
         <button type="button" className="lv-play" onClick={onPlay}>
           <FxIcon name="poll" size={21} />
-          Interagir
+          Animer
         </button>
         <button type="button" className="lv-stop" data-haptic="heavy" onClick={onStop}>
           <FxIcon name="x" size={21} />

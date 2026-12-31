@@ -29,6 +29,7 @@ import { LiveEnd } from "@/components/live/LiveEnd";
 import { LiveSparks, REACTIONS } from "@/components/live/LiveSparks";
 import { LiveTalk } from "@/components/live/LiveTalk";
 import { RoundMaker } from "@/components/live/RoundMaker";
+import { SceneMark } from "@/components/live/SceneMark";
 import { StageBar } from "@/components/live/StageBar";
 import { StageDoor } from "@/components/live/StageDoor";
 import { Uptime } from "@/components/live/Uptime";
@@ -47,7 +48,7 @@ import { askAgain, hangUp, listen, mute, playSound } from "@/lib/live-listen";
 import { useHosting, useListening } from "@/lib/live-on";
 import { canPop, popRemote } from "@/lib/live-remote";
 import { MAX_VIEWERS, type ReceiverState } from "@/lib/live-stream";
-import { needsScreen, type StudioState } from "@/lib/live-studio";
+import { LIVE_SCENES, needsScreen, type StudioState } from "@/lib/live-studio";
 import { goDark, hold, keepAwake } from "@/lib/native";
 import { objectOf } from "@/lib/objects";
 import { useFocusOnMount } from "@/lib/ui/focus-on-mount";
@@ -106,7 +107,7 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
   const [chatOpen, toggleChat] = useChatChoice();
   const [awake, setAwake] = useState(true);
   const [sharing, setSharing] = useState(false);
-  const [sheet, setSheet] = useState<"salle" | "participer" | "monter" | null>(null);
+  const [sheet, setSheet] = useState<"salle" | "participer" | "monter" | "scene" | null>(null);
   const [tab, setTab] = useState("chat");
   /** L'invitation mise de côté : la salle garde un bouton pour y revenir. */
   const [later, setLater] = useState(false);
@@ -522,7 +523,7 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
         ) : null}
         {mine?.stage ? <StageBar stage={mine.stage} hushed={scene.mine?.hushed ?? false} onLeave={() => toast("Tu es redescendu. Tu continues à regarder.")} /> : null}
         {isHost ? (
-          <LiveDesk studio={studio} state={desk} guests={guests.length} asked={asked} onCrowd={() => setSheet("salle")} onPlay={() => setSheet("participer")} onStop={() => setLeaving(true)} />
+          <LiveDesk studio={studio} state={desk} guests={guests.length} asked={asked} onCrowd={() => setSheet("salle")} onPlay={() => setSheet("participer")} onScenes={() => setSheet("scene")} onStop={() => setLeaving(true)} />
         ) : null}
       </section>
 
@@ -544,6 +545,27 @@ export function LiveRoom({ liveId, me, onClose }: { liveId: string; me: User | n
       {sheet === "participer" && meId && feed ? (
         <Sheet open onClose={() => setSheet(null)} title="Faire participer la salle">
           <RoundMaker feed={feed} me={meId} onDone={() => setSheet(null)} />
+        </Sheet>
+      ) : null}
+      {sheet === "scene" && studio ? (
+        <Sheet open onClose={() => setSheet(null)} title="Choisir la scène">
+          <div className="lvs lvs--scenes" role="group" aria-label="Scènes">
+            {LIVE_SCENES.map((item) => (
+              <button
+                key={item.scene}
+                type="button"
+                aria-pressed={desk.scene === item.scene}
+                disabled={!desk.onAir || desk.busy}
+                onClick={() => {
+                  setSheet(null);
+                  void studio.go(item.scene);
+                }}
+              >
+                <SceneMark scene={item.scene} />
+                <span><b>{item.label}</b><small>{item.note}</small></span>
+              </button>
+            ))}
+          </div>
         </Sheet>
       ) : null}
       {me && ((invited && !later && !mine?.stage) || sheet === "monter") ? (
