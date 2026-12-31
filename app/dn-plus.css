@@ -1140,3 +1140,11 @@ a.ob-go:hover { background: var(--psoft); }
 @media (max-width: 899px) {
   .dn:has(.fab) .screen { padding-bottom: calc(96px + 64px + env(safe-area-inset-bottom, 0px)); }
 }
+
+
+/* Téléphone étroit : un titre de section ne se coupe pas en deux ; l'action passe à la ligne. */
+@media (max-width: 380px) {
+  .dn .sec-t { flex-wrap: wrap; gap: 2px 10px; }
+  .dn .sec-t h2 { flex: none; white-space: nowrap; }
+  .dn .sec-t > :is(a, button) { margin-left: auto; }
+}
