@@ -19,6 +19,9 @@ import type { StickerRowView } from "@/lib/stickers";
 import { safeHttpUrl } from "@/lib/links";
 import { readMediaSize, readVideoFrame } from "@/lib/media-size";
 import { renderEditedVideo } from "@/lib/video-edit";
+import { VoiceBar } from "@/components/voice/VoiceBar";
+import { MusicPicker } from "@/components/MusicPicker";
+import type { MusicTrack } from "@/lib/music";
 import { StatusComposerStage } from "@/components/StatusComposerStage";
 import { StatusComposerContext, StatusComposerFooter } from "@/components/StatusComposerTools";
 import { renderStageBlob } from "@/lib/status-export";
@@ -46,8 +49,16 @@ type ComposerProps = {
   initialMedia?: { url: string; kind: "image" | "video"; name?: string } | null;
   /** Fichier choisi avant l'ouverture. */
   sourceFile?: File | null;
-  onUse: (file: File, audience: StoryAudience) => void | Promise<void>;
-  onUseSource?: (file: File, audience: StoryAudience) => void | Promise<void>;
+  onUse: (
+    file: File,
+    audience: StoryAudience,
+    meta?: { music?: { title: string; artist: string } },
+  ) => void | Promise<void>;
+  onUseSource?: (
+    file: File,
+    audience: StoryAudience,
+    meta?: { music?: { title: string; artist: string } },
+  ) => void | Promise<void>;
   /** GIF choisi : il part en lien, animé, sans passer par le canvas. */
   onUseGif?: (gif: Gif, audience: StoryAudience) => void | Promise<void>;
   onLayersChange?: (text: string) => void;
@@ -84,7 +95,7 @@ function EditorShell({
   useOverlayChrome();
   const state = useStatusComposer({ sourceFile, initialMedia });
   const {
-    snapshot, source, gif, error, setError, selectedId, setSelectedId, selected,
+    snapshot, source, gif, audio, setAudio, error, setError, selectedId, setSelectedId, selected,
     selectedText, editingId, setEditingId, drawing, setDrawing, penColor,
     setPenColor, penWidth, setPenWidth, audience, setAudience, history, apply,
     pickGif, removeMedia, replaceSource, endGesture, link, setLink,
@@ -95,6 +106,8 @@ function EditorShell({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [gifPickerOpen, setGifPickerOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [cropperOpen, setCropperOpen] = useState(false);
   const [stageWidth, setStageWidth] = useState(360);
@@ -129,12 +142,14 @@ function EditorShell({
   const isVideo = source?.kind === "video";
   const isPhoto = source?.kind === "image";
   const hasSticker = layers.some((layer) => layer.kind === "sticker");
-  const canPublish = Boolean(gif || source || hasContent(layers));
-  const mediaReason = isVideo
-    ? "Tu ne peux pas ajouter de dessin, de sticker ou de filtre sur une vidéo."
-    : gif
-      ? "Un GIF ne peut pas être modifié."
-      : undefined;
+  const canPublish = Boolean(gif || source || audio || hasContent(layers));
+  const mediaReason = audio
+    ? "Tu ne peux pas ajouter de texte, de dessin ou de sticker sur un audio."
+    : isVideo
+      ? "Tu ne peux pas ajouter de dessin, de sticker ou de filtre sur une vidéo."
+      : gif
+        ? "Un GIF ne peut pas être modifié."
+        : undefined;
 
   /* La taille du média est lue dès qu'il arrive : elle sert à poser la
      photo dans la scène, et elle change avec chaque fichier.
@@ -312,7 +327,23 @@ function EditorShell({
         await onUseGif(gif, audience);
       }, "La publication du GIF a échoué. Réessaie.");
     }
-    if (!source && !hasContent(layers)) return setError("Ajoute un texte, une photo ou un GIF.");
+    if (!source && !audio && !hasContent(layers)) return setError("Ajoute un texte, une photo, un audio ou un GIF.");
+    if (audio) {
+      const take = audio;
+      return run(async () => {
+        let file = take.file;
+        if (!file) {
+          const response = await fetch(take.url);
+          if (!response.ok) throw new Error("audio");
+          const blob = await response.blob();
+          file = new File([blob], `${take.title ?? "audio"}.mp3`, { type: blob.type || "audio/mpeg" });
+        }
+        const meta = take.kind === "music"
+          ? { music: { title: take.title ?? "Musique", artist: take.artist ?? "" } }
+          : undefined;
+        await (onUseSource ?? onUse)(file, audience, meta);
+      }, "La publication de l’audio a échoué. Réessaie.");
+    }
     if (source?.kind === "video") {
       return run(async () => {
         const file = source.file ?? (await fileFromUrl(source.url, "statut.mp4"));
@@ -370,6 +401,32 @@ function EditorShell({
       src: image ?? undefined,
       name: sticker.name,
     });
+  }
+
+  function pickMusic(track: MusicTrack) {
+    setMusicOpen(false);
+    setError(null);
+    // Le fichier n'est téléchargé qu'au moment du choix : écouter une piste
+    // ne remplit pas la scène tant qu'elle n'est pas retenue.
+    void fetch(track.url)
+      .then((response) => {
+        if (!response.ok) throw new Error("music");
+        return response.blob();
+      })
+      .then((blob) => {
+        const file = new File([blob], `${track.id}.mp3`, { type: blob.type || "audio/mpeg" });
+        setAudio({ url: URL.createObjectURL(file), file, kind: "music", title: track.title, artist: track.artist });
+      })
+      .catch(() => setError("Cet extrait de musique n’a pas pu être chargé."));
+  }
+
+  function importMusic(file: File, title: string) {
+    setMusicOpen(false);
+    setError(null);
+    if (file.size > 8 * 1024 * 1024) {
+      return setError("Audio trop lourd (8 Mo maximum).");
+    }
+    setAudio({ url: URL.createObjectURL(file), file, kind: "music", title, artist: "Ma musique" });
   }
 
   function rotatePhoto() {
@@ -443,13 +500,16 @@ function EditorShell({
             posterUrl={isVideo ? stillFrame : null}
             gifUrl={gif?.url ?? null}
             gifAlt={gif?.alt ?? ""}
+            audioUrl={audio?.url ?? null}
+            audioKind={audio?.kind ?? null}
+            audioTitle={audio ? (audio.kind === "music" ? `${audio.title ?? "Musique"}${audio.artist ? ` — ${audio.artist}` : ""}` : "Note vocale") : undefined}
             mediaSize={measuredSize}
             crop={crop}
             rotation={rotation}
             flipH={flipH}
             flipV={flipV}
             fit={fit}
-            empty={!gif && !source && layers.length === 0}
+            empty={!gif && !source && !audio && layers.length === 0}
             stageWidth={stageWidth}
             stageHeight={stageHeight}
             interactive
@@ -532,12 +592,23 @@ function EditorShell({
         hasGif={Boolean(gif)}
         hasSource={Boolean(source)}
         hasSticker={hasSticker}
+        hasAudio={Boolean(audio)}
         link={link}
         linkOpen={linkOpen}
         photoOpen={photoOpen}
         background={background}
         drawing={drawing}
         onMedia={() => mediaInput.current?.click()}
+        onVoice={() => {
+          setMusicOpen(false);
+          setPickerOpen(false);
+          setVoiceOpen(true);
+        }}
+        onMusic={() => {
+          setVoiceOpen(false);
+          setPickerOpen(false);
+          setMusicOpen(true);
+        }}
         onStickers={() => setPickerOpen(true)}
         onGif={() => setGifPickerOpen(true)}
         onRemoveMedia={removeMedia}
@@ -618,6 +689,24 @@ function EditorShell({
         open={gifPickerOpen}
         onClose={() => setGifPickerOpen(false)}
         onPick={pickGif}
+      />
+      {voiceOpen ? (
+        <div className="st-voice" role="dialog" aria-label="Note vocale">
+          <VoiceBar
+            onClose={() => setVoiceOpen(false)}
+            onSend={(note) => {
+              setVoiceOpen(false);
+              setError(null);
+              setAudio({ url: URL.createObjectURL(note.file), file: note.file, kind: "voice", title: "Note vocale" });
+            }}
+          />
+        </div>
+      ) : null}
+      <MusicPicker
+        open={musicOpen}
+        onClose={() => setMusicOpen(false)}
+        onPick={pickMusic}
+        onFile={importMusic}
       />
       <StickerGifPicker
         open={pickerOpen}

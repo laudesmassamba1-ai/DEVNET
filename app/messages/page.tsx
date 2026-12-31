@@ -1702,7 +1702,13 @@ export default function MessagesPage() {
                     <MessageAttachmentButtons
                       disabled={!active || sending || uploadingMedia}
                       onGif={(gif) => void send({ kind: "gif", gif })}
-                      onSticker={(sticker) => void send({ kind: "sticker", stickerId: sticker.id })}
+                      onSticker={(sticker) => {
+                        // Le catalogue est chargé à l'ouverture : un sticker créé
+                        // dans le sélecteur n'y figure pas encore. On l'ajoute
+                        // avant l'envoi, sinon la bulle restait vide.
+                        setStickerCatalog((prev) => new Map(prev).set(sticker.id, sticker));
+                        void send({ kind: "sticker", stickerId: sticker.id });
+                      }}
                       onMedia={attachMedia}
                     />
                   }

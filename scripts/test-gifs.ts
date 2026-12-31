@@ -202,9 +202,18 @@ check("message : un sticker uuid suffit", canSendMessage("", {
   kind: "sticker",
   stickerId: "3f1c2a44-1a2b-4c3d-8e9f-0a1b2c3d4e5f",
 }));
+check("message : un sticker créé (custom-<uuid>) suffit", canSendMessage("", {
+  kind: "sticker",
+  stickerId: "custom-3f1c2a44-1a2b-4c3d-8e9f-0a1b2c3d4e5f",
+}));
+eq(
+  "message : un sticker créé garde son identifiant",
+  attachmentColumns({ kind: "sticker", stickerId: "custom-3f1c2a44-1a2b-4c3d-8e9f-0a1b2c3d4e5f" }).sticker_id,
+  "custom-3f1c2a44-1a2b-4c3d-8e9f-0a1b2c3d4e5f",
+);
 check("message : un identifiant de sticker invalide est refusé", !canSendMessage("", {
   kind: "sticker",
-  stickerId: "pas-un-uuid",
+  stickerId: "pas un sticker !",
 }));
 eq(
   "message : les colonnes d'un GIF filtré restent vides",

@@ -33,6 +33,15 @@ import type { StoryAudience } from "@/lib/types";
 
 export type Source = { url: string; kind: "image" | "video"; file: File | null };
 
+/** Un audio posé sur le statut : note vocale enregistrée ou extrait de musique. */
+export type AudioSource = {
+  url: string;
+  file: File | null;
+  kind: "voice" | "music";
+  title?: string;
+  artist?: string;
+};
+
 export function sourceFromFile(file: File): Source {
   return {
     url: URL.createObjectURL(file),
@@ -62,6 +71,7 @@ export function useStatusComposer(options: {
    */
   const [link, setLink] = useState("");
   const [gif, setGif] = useState<Gif | null>(null);
+  const [audio, setAudioState] = useState<AudioSource | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [source, setSource] = useState<Source | null>(() => {
     if (options.sourceFile) return sourceFromFile(options.sourceFile);
@@ -71,9 +81,11 @@ export function useStatusComposer(options: {
 
   // L'URL créée localement est révoquée à la fermeture, pas à chaque rendu.
   const ownedUrl = useRef<string | null>(source?.file ? source.url : null);
+  const ownedAudio = useRef<string | null>(null);
   useEffect(() => {
     return () => {
       if (ownedUrl.current) URL.revokeObjectURL(ownedUrl.current);
+      if (ownedAudio.current) URL.revokeObjectURL(ownedAudio.current);
     };
   }, []);
 
@@ -166,10 +178,33 @@ export function useStatusComposer(options: {
     });
   }
 
+  /** Pose un audio (voix ou musique) : il remplace le média visuel. */
+  function setAudio(next: AudioSource | null) {
+    if (ownedAudio.current) URL.revokeObjectURL(ownedAudio.current);
+    ownedAudio.current = next && next.file && next.url.startsWith("blob:") ? next.url : null;
+    setAudioState(next);
+    if (!next) return;
+    if (ownedUrl.current) URL.revokeObjectURL(ownedUrl.current);
+    ownedUrl.current = null;
+    setSource(null);
+    setGif(null);
+    setError(null);
+    setDrawing(false);
+    setStickersOpen(false);
+    setSelectedId(null);
+    setEditingId(null);
+    // Un audio n'a pas de calques exportés : les garder dans l'aperçu
+    // montrerait un texte qui n'atteindrait jamais le statut publié.
+    setLayers([]);
+  }
+
   /** Remplace le média : le fond et les calques restent, le GIF est retiré. */
   function replaceSource(file: File) {
     const next = sourceFromFile(file);
     if (ownedUrl.current) URL.revokeObjectURL(ownedUrl.current);
+    if (ownedAudio.current) URL.revokeObjectURL(ownedAudio.current);
+    ownedAudio.current = null;
+    setAudioState(null);
     ownedUrl.current = next.url;
     setSource(next);
     setGif(null);
@@ -193,6 +228,9 @@ export function useStatusComposer(options: {
   /** Un GIF remplace la photo : il part animé, en lien. */
   function pickGif(next: Gif) {
     if (ownedUrl.current) URL.revokeObjectURL(ownedUrl.current);
+    if (ownedAudio.current) URL.revokeObjectURL(ownedAudio.current);
+    ownedAudio.current = null;
+    setAudioState(null);
     ownedUrl.current = null;
     setSource(null);
     setGif(next);
@@ -206,14 +244,17 @@ export function useStatusComposer(options: {
 
   function removeMedia() {
     if (ownedUrl.current) URL.revokeObjectURL(ownedUrl.current);
+    if (ownedAudio.current) URL.revokeObjectURL(ownedAudio.current);
     ownedUrl.current = null;
+    ownedAudio.current = null;
     setSource(null);
     setGif(null);
+    setAudioState(null);
   }
 
   return {
     apply, pickGif, removeMedia,
-    history, setHistory, snapshot, source, gif, setGif, error, setError,
+    history, setHistory, snapshot, source, gif, setGif, audio, setAudio, error, setError,
     selectedId, setSelectedId, selected, selectedText, editingId, setEditingId,
     drawing, setDrawing, stickersOpen, setStickersOpen, penColor, setPenColor,
     penWidth, setPenWidth, audience, setAudience,

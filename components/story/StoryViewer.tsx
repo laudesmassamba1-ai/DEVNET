@@ -19,6 +19,7 @@ import { haptic } from "@/lib/haptics";
 import { extractLinks, linkHost } from "@/lib/links";
 import {
   fetchStoryFeed,
+  readSeenStoryIds,
   fetchStoryViewers,
   markStorySeen,
   moveStorySticker,
@@ -87,7 +88,19 @@ export function StoryViewer({
 }) {
   const router = useRouter();
   const [authorId, setAuthorId] = useState(start);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() => {
+    // On ouvre la série sur ce qui vient d'être publié : la story la plus
+    // récente pour soi, la première non vue sinon — et non la plus ancienne,
+    // qui cachait la photo ou la vidéo fraîchement postée derrière un ancien
+    // statut de texte.
+    const first = groups.find((row) => row.authorId === start);
+    const count = first?.items.length ?? 0;
+    if (count <= 1) return 0;
+    if (me && first?.authorId === me.id) return count - 1;
+    const seen = readSeenStoryIds();
+    const unseen = first?.items.findIndex((story) => !seen.has(story.id)) ?? -1;
+    return unseen >= 0 ? unseen : 0;
+  });
   /** Le sens du dernier changement de personne, pour l'entrée de la carte. */
   const [way, setWay] = useState<"av" | "ar" | "">("");
   const [play, dispatch] = useReducer(storyPlaybackReducer, initialStoryPlayback);
@@ -129,7 +142,16 @@ export function StoryViewer({
 
   const dbMime = entry?.media?.mime ?? "";
   const src = !current ? "" : dbMime ? storyMediaUrl(current.id) : (current.media_url ?? "");
-  const video = dbMime.startsWith("video/") || Boolean(src && isVideoUrl(src));
+  // En démonstration, le média vit dans la ligne sous forme de data URL :
+  // son type se lit dans le préfixe. Sans ça, un audio ou une vidéo était
+  // rendu comme une image cassée.
+  const dataMime = /^data:((?:image|video|audio)\/[a-z0-9.+-]+);/i.exec(src)?.[1]?.toLowerCase() ?? "";
+  const mediaMime = (dbMime || dataMime).toLowerCase();
+  const video = mediaMime.startsWith("video/") || (Boolean(src) && !dataMime && isVideoUrl(src));
+  const audio = mediaMime.startsWith("audio/");
+  const musicTitle = audio && current?.caption.startsWith("♫")
+    ? current.caption.split("\n")[0]
+    : "";
   /** Le média a pu être rangé en base : tant qu'on ne sait pas, on attend. */
   const waiting = (!src && play.status === "loading") || (Boolean(src) && ready !== id);
   const halted = play.paused || play.hidden || writing || moving || panel !== null || waiting || sending;
@@ -226,8 +248,21 @@ export function StoryViewer({
     return () => document.removeEventListener("visibilitychange", sync);
   }, []);
 
+  /* Un média en data URL (démonstration) peut être déjà chargé quand
+     React pose ses écouteurs : `loadedmetadata` ne rappelle jamais, et le
+     lecteur restait bloqué sur « attente » (opacité 0). On lit donc l'état
+     réel de l'élément après le rendu. */
   useEffect(() => {
-    const clip = stage.current?.querySelector("video");
+    if (!id) return;
+    const clip = stage.current?.querySelector<HTMLMediaElement>("video, audio");
+    if (!clip || clip.readyState < 1) return;
+    const length = clip.duration;
+    if (Number.isFinite(length) && length > 0) setSeconds(length);
+    setReady(id);
+  }, [id, src, audio, video]);
+
+  useEffect(() => {
+    const clip = stage.current?.querySelector<HTMLMediaElement>("video, audio");
     if (!clip) return;
     if (halted && ready === id) clip.pause();
     else if (!still) void clip.play().catch(() => undefined);
@@ -355,7 +390,7 @@ export function StoryViewer({
   }
 
   function down(event: React.PointerEvent<HTMLDivElement>) {
-    if ((event.target as HTMLElement).closest("button, a, input")) return;
+    if ((event.target as HTMLElement).closest("button, a, input, audio, video")) return;
     if (writing) return field.current?.blur();
     event.currentTarget.setPointerCapture(event.pointerId);
     touch.current = { x: event.clientX, y: event.clientY, at: performance.now() };
@@ -429,7 +464,35 @@ export function StoryViewer({
           }}
           onContextMenu={(event) => event.preventDefault()}
         >
-          {src && video ? (
+          {src && audio ? (
+            <div key={current.id} className="sv-audio" role="group" aria-label={musicTitle ? "Statut musical" : "Note vocale"}>
+              <span className="sv-audio-icon" aria-hidden="true">
+                <FxIcon name={musicTitle ? "vol" : "mic"} size={36} />
+              </span>
+              <b>{musicTitle || "Note vocale"}</b>
+              {!musicTitle && current.caption ? <p>{current.caption}</p> : null}
+              {musicTitle && current.caption.includes("\n") ? <p>{current.caption.slice(current.caption.indexOf("\n") + 1)}</p> : null}
+              <span className="sv-audio-wave" aria-hidden="true">
+                {[3, 7, 4, 9, 5, 8, 3, 6, 10, 4, 7, 5].map((height, i) => (
+                  <i key={i} style={{ height: `${height * 4}px` }} />
+                ))}
+              </span>
+              <audio
+                src={src}
+                controls
+                playsInline
+                preload="auto"
+                onLoadedMetadata={(event) => {
+                  const length = event.currentTarget.duration;
+                  if (Number.isFinite(length) && length > 0) setSeconds(length);
+                  setReady(current.id);
+                }}
+                onLoadedData={() => setReady(current.id)}
+                onError={() => setReady(current.id)}
+                onEnded={next}
+              />
+            </div>
+          ) : src && video ? (
             <video
               key={current.id}
               src={src}
@@ -441,6 +504,7 @@ export function StoryViewer({
               onLoadedMetadata={(event) => {
                 const length = event.currentTarget.duration;
                 if (Number.isFinite(length) && length > 0) setSeconds(length);
+                setReady(current.id);
               }}
               onLoadedData={() => setReady(current.id)}
               onError={() => setReady(current.id)}

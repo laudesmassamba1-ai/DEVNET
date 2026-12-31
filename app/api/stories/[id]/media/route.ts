@@ -42,7 +42,7 @@ export async function GET(
     if (!media) {
       return NextResponse.json({ error: "média introuvable" }, { status: 404 });
     }
-    const mime = /^(image|video)\/[a-z0-9.+-]+$/i.test(media.mime)
+    const mime = /^(image|video|audio)\/[a-z0-9.+-]+$/i.test(media.mime)
       ? media.mime
       : "application/octet-stream";
     // Le média d'une story ne change pas : son contenu identifie sa version.

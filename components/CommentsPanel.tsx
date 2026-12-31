@@ -454,7 +454,10 @@ export function CommentsPanel({
           <MessageAttachmentButtons
             disabled={!me || busy}
             onGif={(gif) => void send({ kind: "gif", gif })}
-            onSticker={(sticker) => void send({ kind: "sticker", stickerId: sticker.id })}
+            onSticker={(sticker) => {
+              setStickerCatalog((prev) => new Map(prev).set(sticker.id, sticker));
+              void send({ kind: "sticker", stickerId: sticker.id });
+            }}
           />
           <textarea
             ref={composerRef}

@@ -895,8 +895,18 @@ function FeedScreen() {
   }
 
   /** Publie le dessin de l'atelier comme statut de 24 h. */
-  async function publishStoryFromStudio(file: File, audience: StoryAudience) {
-    const { id, error } = await publishStoryMedia(storyText, file, profile?.id, audience);
+  async function publishStoryFromStudio(
+    file: File,
+    audience: StoryAudience,
+    meta?: { music?: { title: string; artist: string } },
+  ) {
+    // Un extrait de musique garde son titre dans la légende : le lecteur
+    // n'a pas d'autre endroit où le lire (pas de colonne dédiée), et un
+    // statut musical montre toujours ce qui joue.
+    const caption = meta?.music
+      ? `♫ ${meta.music.title}${meta.music.artist ? ` — ${meta.music.artist}` : ""}${storyText.trim() ? `\n${storyText.trim()}` : ""}`
+      : storyText;
+    const { id, error } = await publishStoryMedia(caption, file, profile?.id, audience);
     if (error || !id) return toast(error ?? "Publication du statut impossible", "err");
     setStoryText("");
     await refreshStories();
@@ -2252,9 +2262,7 @@ function FeedScreen() {
           setStoryText("");
         }}
         onLayersChange={setStoryText}
-        onUse={(file, audience) => {
-          void publishStoryFromStudio(file, audience);
-        }}
+        onUse={(file, audience, meta) => publishStoryFromStudio(file, audience, meta)}
         onUseGif={(picked, audience) => {
           void publishStoryGifFromStudio(picked.url, audience);
         }}

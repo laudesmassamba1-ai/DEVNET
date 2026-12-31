@@ -89,3 +89,29 @@
 @media (max-height: 700px) and (max-width: 899px) { .st-dock { gap: 10px; } .st-tool > span { width: 44px; height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .st-ctx, .st-link { animation: none; } }
 :root[data-reduce-motion="true"] :is(.st-ctx, .st-link) { animation: none; }
+
+/* ── Statut audio : note vocale et musique ── */
+.st-voice { position: fixed; right: 0; bottom: 0; left: 0; z-index: 2; display: flex; justify-content: center; padding: 16px; background: linear-gradient(transparent, rgba(0, 0, 0, .65)); pointer-events: none; }
+.st-voice .vb { width: min(560px, 100%); pointer-events: auto; }
+.status-audio-card { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 28px; text-align: center; color: #fff; background: radial-gradient(circle at 30% 20%, #3b2a5e, #120f1c 72%); }
+.status-audio-card b { font-size: 24px; font-weight: 800; line-height: 1.15; }
+.status-audio-card small { color: rgba(255, 255, 255, .68); font-size: 14px; }
+.status-audio-icon { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: rgba(255, 255, 255, .14); }
+.status-audio-wave { display: flex; align-items: center; gap: 4px; height: 44px; }
+.status-audio-wave i { width: 4px; border-radius: 999px; background: rgba(255, 255, 255, .72); }
+.status-audio-card audio { width: min(280px, 78vw); margin-top: 6px; }
+
+/* ── Sélecteur de musique ── */
+.music-pick { display: grid; gap: 14px; }
+.music-import { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border: 1px solid var(--line-2, rgba(255, 255, 255, .12)); border-radius: 18px; background: transparent; color: inherit; text-align: left; }
+.music-import b { display: block; font-size: 15px; font-weight: 750; }
+.music-import small { color: var(--chalk-3, #a8a29a); font-size: 12.5px; }
+.music-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.music-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: var(--surface-2, rgba(255, 255, 255, .06)); }
+.music-play { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--signal, #ff5a36); color: #fff; }
+.music-meta { display: grid; gap: 2px; min-width: 0; }
+.music-meta b { overflow: hidden; font-size: 15px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+.music-meta small { color: var(--chalk-3, #a8a29a); font-size: 12.5px; }
+.music-bar { grid-column: 2 / 4; height: 3px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, .14); }
+.music-bar i { display: block; width: 100%; height: 100%; background: var(--signal, #ff5a36); transform-origin: left center; transition: transform .2s linear; }
+.music-use { min-height: 38px; padding: 0 14px; font-size: 13.5px; }

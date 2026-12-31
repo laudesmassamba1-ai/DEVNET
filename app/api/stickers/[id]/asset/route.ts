@@ -14,14 +14,15 @@ import { getServerStickersRepository } from "@/platform/server-container";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Même format que le catalogue : UUID, ou `custom-<uuid>` pour un sticker créé. */
+const STICKER_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 
 export async function GET(
   _request: Request,
   context: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   const { id } = await context.params;
-  if (!UUID.test(id)) {
+  if (!STICKER_ID.test(id)) {
     return NextResponse.json({ error: "sticker introuvable" }, { status: 404 });
   }
 

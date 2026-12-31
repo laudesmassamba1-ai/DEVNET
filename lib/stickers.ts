@@ -187,7 +187,7 @@ export async function createImageSticker(input: {
       : await boundDataUrl(input.dataUrl, 320);
   if (!bounded) return { ok: false, error: "Image illisible." };
   const sticker: StickerRowView = {
-    id: crypto.randomUUID(),
+    id: `custom-${crypto.randomUUID()}`,
     pack: "local",
     kind: "image",
     glyph: "",

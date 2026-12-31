@@ -254,6 +254,7 @@ export type FooterProps = {
   hasGif: boolean;
   /** Une vidéo est posée : elle ne se recadre pas, contrairement à une photo. */
   hasVideo?: boolean;
+  hasAudio?: boolean;
   hasSource: boolean;
   hasSticker: boolean;
   link: string;
@@ -262,6 +263,8 @@ export type FooterProps = {
   drawing: boolean;
   photoOpen: boolean;
   onMedia: () => void;
+  onVoice: () => void;
+  onMusic: () => void;
   onStickers: () => void;
   /** Ouvre directement la bibliothèque de GIF. */
   onGif: () => void;
@@ -287,7 +290,7 @@ const AUDIENCES = [
 export function StatusComposerFooter(props: FooterProps) {
   const layerDisabled = Boolean(props.mediaReason);
   const layerTitle = props.mediaReason;
-  const styleLocked = props.hasSource || props.hasGif;
+  const styleLocked = props.hasSource || props.hasGif || props.hasAudio;
 
   return (
     <footer className="st-dock">
@@ -295,6 +298,8 @@ export function StatusComposerFooter(props: FooterProps) {
           viennent avec le média, au lieu d'attendre éteints. */}
       <div className="st-tools" role="group" aria-label="Ajouter au statut">
         <ToolItem label="Photo" tone={2} icon="image" title="Photo ou vidéo" onClick={props.onMedia} />
+        <ToolItem label="Voix" tone={6} icon="mic" title="Enregistrer une note vocale" onClick={props.onVoice} />
+        <ToolItem label="Musique" tone={5} icon="volume" title="Ajouter un extrait de musique" onClick={props.onMusic} />
         {props.isPhoto ? (
           <ToolItem label="Retouche" tone={1} icon="filter" active={props.photoOpen} title="Rotation, miroir, filtres" onClick={props.onPhotoTools} />
         ) : null}

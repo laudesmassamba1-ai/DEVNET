@@ -254,12 +254,9 @@ async function insertDemoStory(
   file: File,
   audience: StoryAudience,
 ): Promise<{ id: string | null; error: string | null }> {
-  if (file.type.startsWith("video/")) {
-    return {
-      id: null,
-      error: "En démonstration, les vidéos de statut demandent le stockage objet.",
-    };
-  }
+  // En démonstration, tout le média vit dans la ligne (data URL), y compris
+  // une vidéo ou un audio : pas de stockage objet hors ligne. Au-delà de la
+  // limite du stockage local, la story reste en mémoire pour la session.
   const dataUrl = await new Promise<string | null>((resolve) => {
     const reader = new FileReader();
     reader.onerror = () => resolve(null);
